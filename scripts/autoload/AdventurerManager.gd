@@ -322,6 +322,7 @@ func _maybe_start(player: CharacterData, npc: Dictionary, day: int) -> void:
 	var t: Dictionary = RankManager.info(nxt).get("trial", {}) if nxt != "" else {}
 	if nxt != "" and int(npc.points) >= int(RankManager.info(nxt).get("points", 0)) \
 			and int(npc.level) >= int(ceil(int(t.get("min_floor", 1)) * float(jobs.get("trial_level_per_floor", 1.6)))) \
+			and day - int(npc.get("trial_failed_day", -9999)) >= int(jobs.get("trial_retry_days", 0)) \
 			and RandomManager.randf() < float(jobs.get("trial_chance", 0.5)):
 		_start_job(npc, day, "trial", String(t.get("location", "the_dungeon")), int(t.get("min_floor", 1)))
 		_history(npc, day, "Set out for the %s." % t.get("title", "promotion trial"))
@@ -455,6 +456,8 @@ func _resolve_job(player: CharacterData, npc: Dictionary, day: int) -> void:
 					_history(m, day, "Came back from %s with the job done%s." % [where, _with(members, m)])
 	if members.size() > 1:
 		RelationsManager.after_group_job(player, members, won, day)
+	if not won and kind == "trial":
+		npc["trial_failed_day"] = day   # trains a while before trying again
 	if not won:
 		for m in members:
 			m.record.fails = int(m.record.fails) + 1

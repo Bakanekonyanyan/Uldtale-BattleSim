@@ -167,6 +167,35 @@ career level):
 Skills matter, but so do timing, guarding and recovering. Skill spam no
 longer matches careful play.
 
-**Still to look at:** the floor-10 boss is too easy for a level-33 hero
-(98%). Boss scaling (`boss_hp_mult`, `boss_damage_mult`) needs a pass for
-the middle floors.
+## Boss pass: middle and deep floors
+
+**Bug: bosses never levelled.** Normal enemies are levelled to the floor;
+`create_boss` skipped that step, so every boss kept a floor-1 boss's base
+stats (times the floor multiplier). From floor 8 a careful solo hero won
+98–100% of boss fights with 80–97% HP left. Bosses now level with the floor.
+
+**Per-floor boss multiplier** (`progression.json` `boss_floor_mult`):
+calibrated with duels (a careful solo hero at career level, full HP) toward
+about 50% on floor 1, 55% on floors 2–5 and 65% from floor 6. Floors 10–17
+were then eased 7%, so the whole floor stays clearable.
+
+| Boss | Careful solo, before | After |
+|---|---|---|
+| Floor 1 | 46% | 46–52% |
+| Floor 5 | 84% | 55% |
+| Floor 10 | 98% | 66–70% |
+| Floor 15 | 99% | 64–70% |
+| Floor 20 | 100% | about 70% |
+
+The normal-wave multipliers were recalibrated around the new bosses.
+
+**Career after both** (smart solo, 2 potions, 8 runs × 12 classes):
+- Floors 1–12: 54–69% first try.
+- Floors 13–17: 37–58% first try. The dip at floors 14–15 is worth a later
+  look.
+- Floors 18–25: 48–76% first try.
+- 40% of solo careers reach floor 25.
+
+Deep bosses are long fights (about 40–48 turns). If that feels like a
+grind, shift their strength from HP towards damage (`boss_hp_mult` down,
+`boss_damage_mult` up) and recalibrate.

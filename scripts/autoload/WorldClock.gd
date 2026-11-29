@@ -123,7 +123,8 @@ func advance(player: CharacterData, days: int, why: String = "") -> void:
 	if why != "":
 		add_news(player, "%s (%d day%s)." % [why.substr(0, 1).to_upper() + why.substr(1), days, "" if days == 1 else "s"], "time")
 	GameEvents.days_advanced.emit(player, from, int(s.day))
-	SaveManager.save_game(player)
+	if not WorldGen.is_prehistory(player):   # world generation saves once, at the end
+		SaveManager.save_game(player)
 
 func _daily(player: CharacterData) -> void:
 	var s = state(player)

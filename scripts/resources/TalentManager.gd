@@ -49,6 +49,17 @@ var tree_class: String = ""
 ## Attribute-threshold passives currently on (data/thresholds.json), by id.
 var thresholds_on: Array = []
 var points_override: int = -1
+## While batching (building heroes and enemies), learn() skips the rebuild;
+## end_batch() does it once.
+var _batching := false
+
+func begin_batch() -> void:
+	_batching = true
+
+func end_batch() -> void:
+	_batching = false
+	_rebuild()
+	_apply()
 
 func _init(owner_character: CharacterData):
 	character = owner_character
@@ -190,8 +201,9 @@ func learn(key: String) -> bool:
 		character.add_skills([String(n.skill)])
 		if character.equipped_skills.size() < loadout_size() and not String(n.skill) in character.equipped_skills:
 			character.equipped_skills.append(String(n.skill))
-	_rebuild()
-	_apply()
+	if not _batching:
+		_rebuild()
+		_apply()
 	return true
 
 func respec_cost() -> int:

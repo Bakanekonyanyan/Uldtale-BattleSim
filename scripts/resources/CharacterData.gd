@@ -723,6 +723,22 @@ func level_up():
 	
 	calculate_secondary_attributes()
 
+## Gain `n` levels at once: the same as n x level_up(), but the stats are
+## recalculated once instead of every level (building heroes and enemies).
+func level_up_many(n: int) -> void:
+	if n <= 0:
+		return
+	level += n
+	for stat in ["vitality", "strength", "dexterity", "intelligence", "faith", "mind", "endurance", "arcane", "agility", "fortitude"]:
+		set(stat, int(get(stat)) + n)
+	if is_player:
+		attribute_points += 3 * n
+		learn_class_skills()
+	else:
+		for _i in range(n):
+			distribute_enemy_points()
+	calculate_secondary_attributes()
+
 func distribute_enemy_points():
 	for _i in range(3):
 		var attr = RandomManager.randi() % 10

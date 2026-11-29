@@ -85,8 +85,7 @@ func create_enemy(level: int = 1, floor: int = 1, wave: int = 1, momentum_level:
 	enemy.initialize_racial_elementals(true)
 
 	enemy.level = level + 1
-	for _i in range(level - 1):
-		enemy.level_up()
+	enemy.level_up_many(level - 1)
 	
 	enemy.hp_multiplier = _scale("enemy_hp_mult", 0.5)
 	enemy.damage_multiplier = _scale("enemy_damage_mult", 0.72)
@@ -171,8 +170,7 @@ func create_boss(floor: int = 1, wave: int = 1, momentum_level: int = 0) -> Char
 	# Bosses level with the floor like their minions (they used to stay at
 	# their base stats, so mid- and deep-floor bosses fell far behind)
 	boss.level = floor + 1 + int(_scale("boss_level_bonus", 0))
-	for _i in range(max(0, boss.level - 2)):
-		boss.level_up()
+	boss.level_up_many(max(0, boss.level - 2))
 	boss.level = floor + 1 + int(_scale("boss_level_bonus", 0))
 	boss.hp_multiplier = _scale("boss_hp_mult", 1.0)
 	boss.damage_multiplier = _scale("boss_damage_mult", 0.65)

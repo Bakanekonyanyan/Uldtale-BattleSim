@@ -10,10 +10,8 @@ extends RefCounted
 ## (from `branch_index` onward) and class-appropriate gear for `gear_floor`.
 static func build_hero(npc: Dictionary) -> CharacterData:
 	var p = CharacterFactory.create_character(String(npc.name), String(npc.race), String(npc.cls), true)
-	for i in range(int(npc.level) - 1):
-		p.level_up()
-	while p.attribute_points > 0:
-		_spend_point(p)
+	p.level_up_many(int(npc.level) - 1)
+	_spend_points(p)
 	_spend_talents(p, int(npc.get("branch", 0)), npc)
 	if not npc.get("traits", []).is_empty():
 		p.set_meta("traits", npc.get("traits", []).duplicate())   # temperament in battle
@@ -92,13 +90,25 @@ static func _equip(p: CharacterData, id: String, floor_num: int) -> void:
 		p.inventory.add_item(item, 1)
 		p.equip_item(item)
 
-static func _spend_point(p: CharacterData) -> void:
+## Spend every attribute point the way _spend_point would, recalculating once.
+static func _spend_points(p: CharacterData) -> void:
+	if p.attribute_points <= 0:
+		return
 	var main = p.attack_power_type if p.attack_power_type != "" else "strength"
 	if p.spell_power > p.attack_power:
 		main = p.spell_power_type if p.spell_power_type in ["intelligence", "arcane", "faith"] else "intelligence"
-	p.spend_attribute_point(main if p.attribute_points % 3 != 0 else "vitality")
+	while p.attribute_points > 0:
+		var stat = main if p.attribute_points % 3 != 0 else "vitality"
+		p.set(stat, int(p.get(stat)) + 1)
+		p.attribute_points -= 1
+	p.calculate_secondary_attributes()
 
 static func _spend_talents(p: CharacterData, start_branch: int, npc: Dictionary = {}) -> void:
+	p.talents.begin_batch()   # one rebuild at the end, not one per point
+	_spend_talents_in(p, start_branch, npc)
+	p.talents.end_batch()
+
+static func _spend_talents_in(p: CharacterData, start_branch: int, npc: Dictionary = {}) -> void:
 	var branches = TalentManager.branches_for(p.character_class)
 	if branches.is_empty():
 		return

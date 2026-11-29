@@ -147,6 +147,7 @@ static func apply_talents(c: CharacterData, archetype_id: String, points: int, u
 		if int(n.get("tier", 1)) == 5:
 			ult = n
 	var progressed := true
+	c.talents.begin_batch()
 	while c.talents.available_points() > 0 and progressed:
 		progressed = false
 		if ultimate_first and not ult.is_empty() and c.talents.can_learn(ult.key):
@@ -158,6 +159,7 @@ static func apply_talents(c: CharacterData, archetype_id: String, points: int, u
 				c.talents.learn(n.key)
 				progressed = true
 				break
+	c.talents.end_batch()
 	return c.talents.talent_skills()
 
 ## The tier-5 (ultimate) skill of the archetype's branch: learned, or (with

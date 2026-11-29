@@ -97,6 +97,12 @@
      "help": "Only try a trial at level >= trial floor x this."
     },
     {
+     "name": "trial_retry_days",
+     "type": "int",
+     "min": 0,
+     "help": "Days an adventurer trains before trying a failed promotion trial again."
+    },
+    {
      "name": "floors",
      "type": "json",
      "help": "[min, max] floors per job (sets its length in days)."

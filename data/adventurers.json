@@ -42,8 +42,9 @@
     "xp_per_floor": 180,
     "gear_floor_per_level": 0.6,
     "compete_chance": 0.12,
-    "_doc": "Power = level x 0.5 + gear floor - job floor x 1.5 (positive = easy). Success = success_base + success_per_power x power (+ traits), clamped. Each success gives points_base + points_per_floor x floor Guild Points and xp_per_floor x floor XP. Adventurers only attempt a promotion trial at level >= trial floor x trial_level_per_floor; boss hunts are one floor shallower than their everyday jobs.",
-    "trial_level_per_floor": 1.6
+    "_doc": "Power = level x 0.5 + gear floor - job floor x 1.5 (positive = easy). Success = success_base + success_per_power x power (+ traits), clamped. Each success gives points_base + points_per_floor x floor Guild Points and xp_per_floor x floor XP. Adventurers only attempt a promotion trial at level >= trial floor x trial_level_per_floor, and wait trial_retry_days after failing one; boss hunts are one floor shallower than their everyday jobs.",
+    "trial_level_per_floor": 3.0,
+    "trial_retry_days": 20
   },
   "fates": {
     "_doc": "After a failed job: death_chance, else retire_chance, else an injury of injury_days. Big moments (real battles) use the boss_ values. Trait death/retire multipliers apply.",
