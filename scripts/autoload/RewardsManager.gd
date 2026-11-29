@@ -145,13 +145,6 @@ func clear_saved_state() -> void:
 	rewards_state_changed.emit()
 	Log.debug("rewards", "RewardsManager: Cleared saved state")
 
-func has_saved_state() -> bool:
-	"""Check if there's a saved reward session"""
-	return not saved_reward_state.is_empty()
-
-func is_session_active() -> bool:
-	"""Check if reward session is active"""
-	return is_reward_session_active
 
 # ===== HELPER METHODS =====
 

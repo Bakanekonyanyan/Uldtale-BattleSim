@@ -207,8 +207,6 @@ func change_to_guild(character: CharacterData) -> void:
 func change_to_tavern(character: CharacterData) -> void:
 	navigate(ScenePath.TAVERN, TransitionType.PUSH, character)
 
-func change_to_talents(character: CharacterData) -> void:
-	navigate(ScenePath.TALENTS, TransitionType.PUSH, character)
 
 func change_to_equipment(character: CharacterData) -> void:
 	navigate(ScenePath.EQUIPMENT, TransitionType.PUSH, character)

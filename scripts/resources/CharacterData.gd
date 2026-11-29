@@ -871,20 +871,6 @@ func track_armor_proficiency():
 				proficiency_manager.use_armor(armor.type)
 				break
 
-func debug_proficiency_status():
-	if not proficiency_manager:
-		Log.debug("character", "[PROFICIENCY] ERROR: No proficiency manager!")
-		return
-	Log.debug("character", "=== PROFICIENCY DEBUG ===")
-	if equipment["main_hand"]:
-		var weapon = equipment["main_hand"]
-		Log.debug("character", "Main Hand: %s" % weapon.name)
-		if weapon is Equipment and weapon.key != "":
-			var uses = proficiency_manager.get_weapon_proficiency_uses(weapon.key)
-			var level = proficiency_manager.get_weapon_proficiency_level(weapon.key)
-			var next = proficiency_manager.get_uses_for_next_level(level)
-			Log.debug("character", "  Proficiency: Level %d (%d/%d uses)" % [level, uses, next])
-	Log.debug("character", "========================")
 
 # === ELEMENTAL DELEGATES ===
 func get_elemental_resistance(element: ElementalDamage.Element) -> float:

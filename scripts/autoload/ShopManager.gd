@@ -259,9 +259,3 @@ func clear_buyback_on_floor_change(new_floor: int):
 		buyback_inventory.clear()
 		last_floor = new_floor
 
-func reset_shop():
-	"""Reset shop inventory (for new game/testing)"""
-	equipment_inventory.clear()
-	buyback_inventory.clear()
-	shop_initialized = false
-	Log.debug("shop", "ShopManager: Shop inventory reset")

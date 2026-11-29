@@ -136,15 +136,6 @@ func get_resistance_string(element: ElementalDamage.Element) -> String:
 		return "Normal"
 	return ", ".join(parts)
 
-func print_all_resistances():
-	"""Debug: Print all elemental modifiers"""
-	Log.debug("elements", "=== Elemental Resistances for %s ===" % character.name)
-	for element in ElementalDamage.Element.values():
-		if element == ElementalDamage.Element.NONE:
-			continue
-		var name = ElementalDamage.get_element_name(element)
-		var info = get_resistance_string(element)
-		Log.debug("elements", "  %s: %s" % [name, info])
 
 # === BACKWARD COMPATIBILITY ===
 # These methods provide simpler access for external code

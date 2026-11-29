@@ -244,8 +244,6 @@ func has_level_up() -> bool:
 func get_description() -> String:
 	return message
 
-func was_successful() -> bool:
-	return success
 
 func get_log_color() -> String:
 	"""Get appropriate combat log color for this result"""

@@ -100,8 +100,6 @@ func set_enemies(enemy_list: Array[CharacterData]) -> void:
 	if DungeonStateManager.dungeon_active:
 		RunState.apply_to_enemies(context.enemies)   # Omens / boons
 
-func set_enemy(new_enemy: CharacterData) -> void:
-	set_enemies([new_enemy])
 
 ## Last setup call for PvE - starts the battle on the next frames.
 func set_dungeon_info(boss_fight: bool, wave: int, floor_num: int, max_floor: int, description: String) -> void:

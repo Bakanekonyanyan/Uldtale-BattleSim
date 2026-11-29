@@ -27,8 +27,6 @@ func load_data():
 	classes = DataRegistry.get_data("classes")
 	skills = DataRegistry.section("skills", "skills")
 
-func get_dungeon_race() -> String:
-	return current_dungeon_race
 
 ## Choose where the expedition takes place. Call when an expedition starts and
 ## when it advances to a new floor (mixed locations re-roll their headline race).

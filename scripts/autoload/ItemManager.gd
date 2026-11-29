@@ -140,18 +140,6 @@ func get_random_equipment() -> String:
 		return all_equipment[RandomManager.randi() % all_equipment.size()]
 	return ""
 
-func filter_array(arr: Array, condition: Callable) -> Array:
-	var result = []
-	for item in arr:
-		if condition.call(item):
-			result.append(item)
-	return result
-
-func print_consumables():
-	Log.debug("items", "Available consumables: ", consumables.keys())
-
-func print_materials():
-	Log.debug("items", "Available materials: ", materials.keys())
 
 #  FIXED: Make min_rarity_tier OPTIONAL with default value of 0
 func create_equipment_for_floor(item_id: String, floor: int, min_rarity_tier: int = 0) -> Equipment:

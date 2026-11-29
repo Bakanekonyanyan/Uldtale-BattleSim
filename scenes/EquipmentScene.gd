@@ -352,12 +352,6 @@ func _on_exit_pressed():
 	CharacterManager.save_character(current_character)
 	SceneManager.leave_screen(current_character)
 
-func get_equipment_from_inventory() -> Array:
-	var items = []
-	for key in current_character.inventory.items:
-		if current_character.inventory.items[key].item is Equipment:
-			items.append(current_character.inventory.items[key].item)
-	return items
 
 ## Status / Equipment / Inventory / Talents tabs in the header.
 var char_tabs: HBoxContainer

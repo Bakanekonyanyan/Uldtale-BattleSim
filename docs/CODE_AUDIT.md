@@ -250,3 +250,116 @@ No hot spot needs work now. Watch the world day as the roster and real battles g
 | D3, O3, O4, O5 | step 5 | 57 connections and 39 emits now typed; AI personality via `RandomManager` with ranges in data; the balance sim uses `AutoBattler.hero_policy` (one policy, same balance band); shop prices in `data/shop.json`, enemy scaling in `enemy_archetypes.json` "scaling" (Content Manager tabs Shop and Enemy Archetypes) |
 
 **Still open:** section 4 (split the big files and the smoke test; a PvP loopback test; the ~60 old "FIX:" comment markers).
+
+---
+
+# Second pass (Nov 29): after the living world, shared worlds and the new screens
+
+The codebase is about 35,600 lines of GDScript (scripts 15k, scenes 14k,
+tests 4k), with 43 autoloads and 480 KB of data.
+
+## Measured (headless, before → after this pass)
+
+| | Before | After | Fix |
+|---|---|---|---|
+| World generation (224 days) | ~17 s | **~5.5 s** | see below |
+| One simulated day | ~76 ms | ~45 ms | NPC trial fix, faster builds |
+| `build_hero` (level 30) | 85 ms | **15 ms** | batched level-ups, points and talents |
+| `create_enemy` (floor 5) | 3.6 ms | 1.9 ms | batched level-ups |
+| Save / load / character list (8) | 16 / 11 / 46 ms | 11 / 7 / 30 ms | (smaller world, measurement noise) |
+| Town refresh, Ledger standings | 1.7 ms, 0.4 ms | same | fine |
+
+### P1 (fixed): adventurers retried promotion trials they couldn't win
+
+- **Cause:** after the rookie difficulty pass, adventurers attempted trials
+  at only 1.6 × the trial floor in level, while players are at about 3.7 ×.
+  They won 5 of 57 trials, kept retrying, and each retry was a real
+  six-wave fight. Those fights were about 95% of the daily simulation.
+- **Fix:** `trial_level_per_floor` 3.0 and `trial_retry_days` 20
+  (`adventurers.json` jobs).
+- **Result:** about 60% of trials pass, and the Guild has a spread of ranks
+  again.
+
+### P2 (fixed): the game saved after every simulated day
+
+`WorldClock.advance` saves after each call, including all 224 days of world
+generation. It now skips the save during prehistory; world generation saves
+once at the end.
+
+### P3 (fixed): building a character recalculated everything at every step
+
+- Every `level_up()`, every attribute point and every talent learned ran a
+  full stat recalculation.
+- **New:** `CharacterData.level_up_many(n)`,
+  `AutoBattler._spend_points` (all points at once) and
+  `TalentManager.begin_batch()` / `end_batch()`.
+- Used for built heroes (NPC jobs, companions, sims) and enemies.
+- Enemy stats are identical (the dice are rolled in the same order).
+
+### P4 (open): NPC boss hunts are still real six-wave fights
+
+- What's left of the daily cost is real fights: boss hunts and trials.
+- **Option:** fight only the boss wave for real and roll for the five waves
+  before it (about 4× faster).
+- This changes how often NPCs succeed, so it needs a world-sim check.
+  Worth doing if world generation still feels slow on lower-end hardware.
+
+## Dead code
+
+- **Removed:** 14 functions that were never called: `change_to_talents`,
+  `get_momentum_status`, `print_consumables`, `print_materials`,
+  `filter_array`, `debug_proficiency_status`, `print_all_resistances`,
+  `reset_shop`, `get_equipment_from_inventory`, `set_enemy`,
+  `has_saved_state`, `is_session_active`, `get_dungeon_race`,
+  `was_successful`. Also `AutoBattler._spend_point`, which batching replaced.
+- **Kept on purpose:**
+  - About 40 small unused getters (ElementalResistanceManager,
+    ProficiencyManager, SkillProgressionManager, CharacterData). They're a
+    reasonable API.
+  - `LedgerManager.record_first` and `is_champion_npc`, for World Firsts
+    (planned).
+  - TemperamentManager's `_scene_*`, which are called by name at runtime.
+
+## Recommendations (not done; your call)
+
+1. **Arena / online PvP:** `scenes/arena`, `scripts/network`, about 1,100
+   lines.
+   - It's unreachable: the Arena button was hidden even before the hub
+     rework.
+   - It predates parties, the combat rhythm, Link, Break and intents, so it
+     would need real work to revive.
+   - Choose: delete it (it stays in git history), or park it on a branch.
+2. **Pass the character explicitly.** 26 files call
+   `CharacterManager.get_current_character()` to find "the player"
+   implicitly. For example, `MemoryManager.add` uses it for the day and for
+   temperament tags.
+   - With shared worlds and the simulators building characters
+     side by side, this hidden global is a bug waiting to happen.
+   - Effort: medium. It's mechanical, autoload by autoload.
+3. **UI helpers before the 1080p move.**
+   - 22 dialogs and 39 RichTextLabels are built by hand, and 86 controls are
+     placed at fixed pixel positions. 13 places hard-code 1200×720.
+   - Add a small `UiKit` (`info_dialog`, `confirm_dialog`, `text_panel`,
+     `button_row`), and move screens to containers as each is restyled with
+     the new theme.
+   - The 1920×1080 move will need this anyway.
+4. **Split the big files.**
+   - `tests/battle_smoke_test.gd` (3,000 lines) → `tests/smoke/<area>.gd`
+     with one runner.
+   - `BattleUIController` (985 lines): split into menus, panels and the log.
+   - `CharacterData` (946 lines): move proficiency and elemental helpers
+     into their components.
+   - `TownScene` (712 lines): the expedition dialogs move out when the Gate
+     map screen is built.
+5. **Balance tooling into the repo.** The calibration helpers I've been
+   using (parallel career sim, floor and boss calibration, duel batches)
+   live outside the repo. Moving them to `tools/balance/` would let you
+   rerun calibrations yourself after content changes.
+
+## Test infrastructure (done this week)
+
+- The smoke test is seeded: same dice every run, no flaky social checks.
+- Headless imports should use `--headless --import`. The old
+  `--editor --quit` sometimes quits before the file scan finishes.
+- Real saves from older versions (`tests/fixtures/old_saves`) are loaded
+  on every run.

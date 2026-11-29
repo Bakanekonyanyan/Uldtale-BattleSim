@@ -97,15 +97,6 @@ func apply_momentum_effects(character: CharacterData) -> void:
 	
 	momentum_bonus_applied.emit(character)
 
-func get_momentum_status() -> String:
-	"""Get formatted momentum status string"""
-	if current_momentum == 0:
-		return "No Momentum"
-	var damage_bonus = int(round((get_damage_multiplier() - 1.0) * 100))
-	var reward_bonus = int(round(get_reward_bonus() * 100))
-	var status = "Momentum x%d (+%d%% damage, +%d%% rewards on Breather" % [current_momentum, damage_bonus, reward_bonus]
-	status += ", MAX)" if get_reward_bonus() >= MAX_REWARD_BONUS else ")"
-	return status
 
 func should_show_bonus_notification() -> bool:
 	"""True on the Press On that first reaches the reward bonus cap"""
