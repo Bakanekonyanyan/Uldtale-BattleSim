@@ -168,6 +168,12 @@ func create_boss(floor: int = 1, wave: int = 1, momentum_level: int = 0) -> Char
 		boss.elemental_resistances = ElementalResistanceManager.new(boss)
 	boss.initialize_racial_elementals(true)
 	
+	# Bosses level with the floor like their minions (they used to stay at
+	# their base stats, so mid- and deep-floor bosses fell far behind)
+	boss.level = floor + 1 + int(_scale("boss_level_bonus", 0))
+	for _i in range(max(0, boss.level - 2)):
+		boss.level_up()
+	boss.level = floor + 1 + int(_scale("boss_level_bonus", 0))
 	boss.hp_multiplier = _scale("boss_hp_mult", 1.0)
 	boss.damage_multiplier = _scale("boss_damage_mult", 0.65)
 	# A full branch: the ultimate is learned as soon as it is reachable
@@ -197,7 +203,7 @@ func apply_enemy_scaling(enemy: CharacterData, floor: int, wave: int, is_boss: b
 		momentum_multiplier = 1.0 + (momentum_level * 0.10)
 	
 	# Boss scaling
-	var boss_multiplier = _scale("boss_stat_mult", 1.0) if is_boss else 1.0
+	var boss_multiplier = _scale("boss_stat_mult", 1.0) * get_boss_floor_mult(floor) if is_boss else 1.0
 	
 	# World event in this location (e.g. a Monster Surge)
 	var event_multiplier = WorldClock.current_modifier("enemy_power", current_location)
@@ -251,6 +257,15 @@ func get_base_multiplier(floor: int) -> float:
 		return float(t[f - 1])
 	var step = float(t[-1]) - float(t[-2]) if t.size() > 1 else 0.0
 	return float(t[-1]) + step * (f - t.size())
+
+## Extra boss strength for a floor (data/progression.json boss_floor_mult,
+## calibrated so a boss stays the hardest fight of its floor); 1.0 if unset.
+func get_boss_floor_mult(floor: int) -> float:
+	var d = DataRegistry.get_data("progression")
+	var t: Array = d.get("boss_floor_mult", []) if d is Dictionary else []
+	if t.is_empty():
+		return 1.0
+	return float(t[clamp(floor, 1, t.size()) - 1])
 
 func get_available_equipment_slots(floor: int, is_boss: bool) -> Array:
 	"""Equipment slots scale better with floor progression"""

@@ -27,6 +27,16 @@
      "name": "enemy_floor_mult",
      "type": "json",
      "help": "25 values: enemy stat multiplier for floors 1..25 (on top of enemy level = floor + 1)"
+    },
+    {
+     "name": "boss_floor_mult",
+     "type": "json",
+     "help": "Extra stats for each floor's boss (one number per floor; the last repeats deeper)."
+    },
+    {
+     "name": "_boss_floor_mult",
+     "type": "text",
+     "help": "Note on boss_floor_mult."
     }
    ]
   }
