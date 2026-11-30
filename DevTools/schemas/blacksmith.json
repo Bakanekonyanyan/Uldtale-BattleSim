@@ -107,8 +107,35 @@
      "help": "Failing at this level or higher drops one level."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "rarities",
+      "case": "lower"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "ore",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ]
+       },
+       {
+        "name": "core_chance",
+        "type": "float",
+        "min": 0,
+        "max": 1
+       }
+      ]
+     },
      "name": "salvage",
-     "type": "json",
      "help": "rarity -> {ore: [min, max], core_chance}."
     },
     {
@@ -128,8 +155,22 @@
      ]
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "map",
+      "key": {
+       "type": "ref",
+       "source": "materials"
+      },
+      "value": {
+       "type": "ref",
+       "source": "materials"
+      }
+     },
      "name": "armor_material_swap",
-     "type": "json",
      "help": "armor type -> {ore id: material id}. Cloth and leather armor use cloth/hide in place of the listed ore (upgrades and salvage)."
     }
    ]

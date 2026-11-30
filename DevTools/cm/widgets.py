@@ -32,7 +32,9 @@ def _num(field: Field, text: str):
     if text == "":
         return False, None
     try:
-        v = int(text) if field.type == "int" else float(text)
+        # a float field keeps whole numbers as written ("1" stays 1), so saving
+        # an untouched entry never rewrites 1 as 1.0
+        v = int(text) if field.type == "int" or text.lstrip("-").isdigit() else float(text)
     except ValueError:
         return False, None
     if field.type == "int" and isinstance(v, float):
@@ -267,7 +269,8 @@ class ListEditor(Editor):
 class JsonEditor(Editor):
     def __init__(self, master, field, choices, on_change, height=5):
         super().__init__(master, field, choices, on_change)
-        self.text = tk.Text(self, height=height, width=70, wrap="none", undo=True, relief="flat",
+        self.compact = height == 1
+        self.text = tk.Text(self, height=height, width=22 if self.compact else 70, wrap="none", undo=True, relief="flat",
                             font=("TkFixedFont", 10), bg=COLORS["field"], fg=COLORS["fg"],
                             insertbackground=COLORS["fg"], highlightthickness=1,
                             highlightbackground=COLORS["border"])
@@ -289,7 +292,7 @@ class JsonEditor(Editor):
         self.text.delete("1.0", "end")
         txt = json.dumps(value, indent=2, ensure_ascii=False)
         self.text.insert("1.0", txt)
-        self.text.configure(height=max(2, min(14, txt.count("\n") + 1)))
+        self.text.configure(height=1 if self.compact and "\n" not in txt else max(2, min(14, txt.count("\n") + 1)))
         self.text.edit_modified(False)
         self._loading = False
 
@@ -430,6 +433,229 @@ class ObjectEditor(Editor):
         return True, d
 
 
+class ValueListEditor(Editor):
+    """An ordered list of single values (`list`): numbers, words or lines of text.
+    Long numeric lists are laid out in a grid (`columns`)."""
+
+    def __init__(self, master, field, choices, on_change):
+        super().__init__(master, field, choices, on_change)
+        self.cells: list = []
+        self.labels = list(field.spec.get("labels", []))       # e.g. ["min", "max"]: a fixed-size list
+        self.fixed = bool(self.labels)
+        self.cols = len(self.labels) if self.fixed else max(1, field.grid_columns)
+        self.body = ttk.Frame(self, style="Form.TFrame")
+        self.body.pack(fill="x")
+        self.count = None
+        if not self.fixed:
+            bar = ttk.Frame(self, style="Form.TFrame")
+            bar.pack(fill="x", pady=(2, 0))
+            ttk.Button(bar, text="+ Add", command=self._add).pack(side="left")
+            self.count = ttk.Label(bar, text="", style="Muted.TLabel")
+            self.count.pack(side="left", padx=8)
+
+    def _layout(self):
+        for w in self.body.winfo_children():
+            w.destroy()
+        rows = self.cells
+        self.cells = []
+        for i, val in enumerate(rows):
+            self._make_cell(i, val)
+        if self.count is not None:
+            self.count.configure(text=f"{len(self.cells)} item{'s' if len(self.cells) != 1 else ''}")
+
+    def _make_cell(self, i, val):
+        f = ttk.Frame(self.body, style="Form.TFrame")
+        f.grid(row=i // self.cols, column=i % self.cols, sticky="w", padx=(0, 12), pady=1)
+        tag = self.labels[i] if i < len(self.labels) else f"{i + 1}."
+        ttk.Label(f, text=tag, style="Muted.TLabel", width=max(3, len(tag) + 1), anchor="e").pack(side="left")
+        ed = make_editor(f, self.field.item, self.choices, self.changed, compact=True)
+        ed.set_value(val)
+        ed.pack(side="left", padx=(2, 4))
+        if self.fixed:
+            self.cells.append(ed)
+            return
+        if self.cols == 1:
+            ttk.Button(f, text="↑", width=2, command=lambda: self._move(i, -1)).pack(side="left")
+            ttk.Button(f, text="↓", width=2, command=lambda: self._move(i, 1)).pack(side="left")
+        ttk.Button(f, text="x", width=2, command=lambda: self._remove(i)).pack(side="left", padx=(2, 0))
+        self.cells.append(ed)
+
+    def _values(self):
+        out = []
+        for ed in self.cells:
+            ok, v = ed.value() if not isinstance(ed, (int, float, str)) else (True, ed)
+            out.append(v if ok else None)
+        return out
+
+    def _add(self):
+        vals = self._values()
+        vals.append(vals[-1] if vals and self.field.item.type in ("int", "float") else self.field.item.default_value())
+        self.cells = vals
+        self._layout()
+        self.changed()
+
+    def _remove(self, i):
+        vals = self._values()
+        del vals[i]
+        self.cells = vals
+        self._layout()
+        self.changed()
+
+    def _move(self, i, d):
+        vals = self._values()
+        j = i + d
+        if 0 <= j < len(vals):
+            vals[i], vals[j] = vals[j], vals[i]
+            self.cells = vals
+            self._layout()
+            self.changed()
+
+    def set_value(self, value):
+        self._loading = True
+        self.cells = list(value) if isinstance(value, list) else []
+        if self.fixed:
+            while len(self.cells) < len(self.labels):
+                self.cells.append(self.field.item.default_value())
+        self._layout()
+        self._loading = False
+
+    def value(self):
+        out = []
+        for ed in self.cells:
+            ok, v = ed.value()
+            if not ok:
+                return False, None
+            out.append(v)
+        return True, out
+
+
+class ObjectListEditor(Editor):
+    """A list of small forms (`object_list`), e.g. a talent's effects. With
+    variants, each item's fields follow its type; changing the type swaps them."""
+
+    def __init__(self, master, field, choices, on_change):
+        super().__init__(master, field, choices, on_change)
+        self.items: list = []        # {"frame", "form", "kind", "extra"}
+        self.body = ttk.Frame(self, style="Form.TFrame")
+        self.body.pack(fill="x")
+        bar = ttk.Frame(self, style="Form.TFrame")
+        bar.pack(fill="x", pady=(2, 0))
+        if field.variants:
+            self.new_kind = tk.StringVar(value=next(iter(field.variants)))
+            box = ttk.Combobox(bar, textvariable=self.new_kind, values=list(field.variants), state="readonly", width=16)
+            box._cm_state = "readonly"
+            box.pack(side="left", padx=(0, 4))
+        ttk.Button(bar, text="+ Add " + field.spec.get("item_label", "item"), command=self._add).pack(side="left")
+
+    def _build(self, data: dict):
+        f = self.field
+        box = ttk.Frame(self.body, style="Item.TFrame", padding=(8, 4))
+        box.pack(fill="x", pady=(0, 4))
+        head = ttk.Frame(box, style="Form.TFrame")
+        head.pack(fill="x")
+        item = {"frame": box, "data": dict(data)}
+        ttk.Label(head, text=f"#{len(self.items) + 1}", style="Section.TLabel").pack(side="left")
+        if f.variant_key:
+            kv = tk.StringVar(value=str(data.get(f.variant_key, "")))
+            kb = ttk.Combobox(head, textvariable=kv, values=list(f.variants), state="readonly", width=16)
+            kb._cm_state = "readonly"
+            kb.pack(side="left", padx=8)
+            kb.bind("<<ComboboxSelected>>", lambda e: self._retype(item, kv.get()))
+            hint = f.spec.get("variant_help", {}).get(kv.get(), "")
+            item["hint"] = ttk.Label(head, text=hint, style="Help.TLabel")
+            item["hint"].pack(side="left")
+        for text, cmd in (("x", lambda: self._remove(item)), ("↓", lambda: self._move(item, 1)), ("↑", lambda: self._move(item, -1))):
+            ttk.Button(head, text=text, width=2, command=cmd).pack(side="right", padx=(2, 0))
+        fields = f.fields_for(data)
+        form = Form(box, fields, self.choices, self.changed)
+        form.pack(fill="x")
+        form.load(data)
+        item["form"] = form
+        names = {x.name for x in fields} | ({f.variant_key} if f.variant_key else set())
+        item["extra"] = {k: v for k, v in data.items() if k not in names}
+        self.items.append(item)
+        return item
+
+    def _collect(self, item):
+        ok, d = item["form"].collect()
+        if not ok:
+            return False, None
+        out = {}
+        if self.field.variant_key:
+            out[self.field.variant_key] = item["data"].get(self.field.variant_key, "")
+        out.update(d)
+        out.update(item["extra"])
+        return True, out
+
+    def _rebuild(self, datas):
+        for it in self.items:
+            it["frame"].destroy()
+        self.items = []
+        for d in datas:
+            self._build(d)
+
+    def _datas(self):
+        out = []
+        for it in self.items:
+            ok, d = self._collect(it)
+            out.append(d if ok else it["data"])
+        return out
+
+    def _retype(self, item, kind):
+        datas = self._datas()
+        i = self.items.index(item)
+        common = {x.name for x in self.field.fields}
+        new = {self.field.variant_key: kind}
+        new.update({k: v for k, v in datas[i].items() if k in common})
+        for x in self.field.variants.get(kind, []):
+            if not x.optional:
+                new[x.name] = x.default_value()
+        datas[i] = new
+        self._rebuild(datas)
+        self.changed()
+
+    def _add(self):
+        datas = self._datas()
+        new = {}
+        if self.field.variant_key:
+            new[self.field.variant_key] = self.new_kind.get()
+        for x in self.field.fields_for(new):
+            if not x.optional:
+                new[x.name] = x.default_value()
+        datas.append(new)
+        self._rebuild(datas)
+        self.changed()
+
+    def _remove(self, item):
+        datas = self._datas()
+        del datas[self.items.index(item)]
+        self._rebuild(datas)
+        self.changed()
+
+    def _move(self, item, d):
+        datas = self._datas()
+        i = self.items.index(item)
+        j = i + d
+        if 0 <= j < len(datas):
+            datas[i], datas[j] = datas[j], datas[i]
+            self._rebuild(datas)
+            self.changed()
+
+    def set_value(self, value):
+        self._loading = True
+        self._rebuild([v if isinstance(v, dict) else {} for v in (value or [])])
+        self._loading = False
+
+    def value(self):
+        out = []
+        for it in self.items:
+            ok, d = self._collect(it)
+            if not ok:
+                return False, None
+            out.append(d)
+        return True, out
+
+
 def make_editor(master, field: Field, choices, on_change, compact=False) -> Editor:
     t = field.type
     if t in ("str",) and (field.options or field.source):
@@ -450,6 +676,12 @@ def make_editor(master, field: Field, choices, on_change, compact=False) -> Edit
         return TableEditor(master, field, choices, on_change)
     if t == "object":
         return ObjectEditor(master, field, choices, on_change)
+    if t == "list":
+        return ValueListEditor(master, field, choices, on_change)
+    if t == "object_list":
+        return ObjectListEditor(master, field, choices, on_change)
+    if compact:
+        return JsonEditor(master, field, choices, on_change, height=1)
     return JsonEditor(master, field, choices, on_change)
 
 

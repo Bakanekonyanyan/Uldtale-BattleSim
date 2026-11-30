@@ -23,8 +23,11 @@
      "min": 0
     },
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
      "name": "skip_waves",
-     "type": "json",
      "help": "Waves that never have an encounter, e.g. [1]."
     },
     {
@@ -65,20 +68,40 @@
      "optional": true
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "traits_any",
-     "type": "json",
-     "optional": true,
-     "help": "saboteur: needs one of these traits."
+     "help": "saboteur: needs one of these traits.",
+     "optional": true
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "start",
+       "mid",
+       "after"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0
+     },
      "name": "modes",
-     "type": "json",
-     "optional": true,
-     "help": "{start|mid|after: weight} - when they join the fight."
+     "help": "{start|mid|after: weight} - when they join the fight.",
+     "optional": true
     },
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
      "name": "mid_round",
-     "type": "json",
      "optional": true
     },
     {
@@ -87,8 +110,15 @@
      "optional": true
     },
     {
+     "type": "list",
+     "item": {
+      "type": "float"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
      "name": "steal_fraction",
-     "type": "json",
      "optional": true
     },
     {
@@ -147,8 +177,15 @@
      "min": 0
     },
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
      "name": "injury_days",
-     "type": "json",
      "optional": true
     },
     {
@@ -220,10 +257,16 @@
      "help": "nemesis: rapport after you beat them"
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "text"
+     },
      "name": "grudges",
-     "type": "json",
-     "optional": true,
-     "help": "nemesis: trait -> opening line"
+     "help": "nemesis: trait -> opening line",
+     "optional": true
     }
    ]
   }

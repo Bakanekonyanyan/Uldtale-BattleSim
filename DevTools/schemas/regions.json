@@ -31,13 +31,62 @@
      "help": "Chance an adventurer was born in their race's homeland (else anywhere)."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "races"
+     },
+     "value": {
+      "type": "enum_list",
+      "source": "regions"
+     },
      "name": "race_homelands",
-     "type": "json",
      "help": "race -> [region ids]."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "px_per_day",
+       "type": "int"
+      },
+      {
+       "name": "island_extra_days",
+       "type": "int"
+      },
+      {
+       "name": "island_regions",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "island_towns",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "coords",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ]
+       }
+      }
+     ],
      "name": "map",
-     "type": "json",
      "help": "Town positions on the map concept, px_per_day, island_regions/island_towns and island_extra_days: travel from Nexus."
     }
    ]
@@ -67,8 +116,11 @@
      "help": "The part of Nyxara's body it was formed from."
     },
     {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
      "name": "towns",
-     "type": "json",
      "help": "Towns (birthplaces)."
     },
     {

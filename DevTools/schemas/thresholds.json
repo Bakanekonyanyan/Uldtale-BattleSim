@@ -45,8 +45,8 @@
      "help": "Raw attribute (base + gear) needed."
     },
     {
+     "use": "effects",
      "name": "effects",
-     "type": "json",
      "help": "Talent effect list (stats, damage, defense, heal_bonus, lifesteal, regen, status_chance...). See TalentManager.gd."
     }
    ]

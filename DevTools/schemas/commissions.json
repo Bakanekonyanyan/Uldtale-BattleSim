@@ -24,16 +24,88 @@
      "min": 0
     },
     {
+     "type": "object_list",
+     "item_label": "tier",
+     "fields": [
+      {
+       "name": "done",
+       "type": "int",
+       "min": 0,
+       "help": "Commissions completed."
+      },
+      {
+       "name": "name",
+       "type": "str"
+      },
+      {
+       "name": "discount",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      }
+     ],
      "name": "standing_tiers",
-     "type": "json",
      "help": "[{done, name, discount, success}]"
-    },
-    {
-     "name": "shops",
-     "type": "json",
-     "help": "shop -> {name, line, materials: {id: {qty: [min,max], min_floor}}}"
     }
    ]
+  },
+  {
+   "kind": "collection",
+   "label": "Shops",
+   "path": [
+    "shops"
+   ],
+   "key_label": "Shop",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "line",
+     "type": "text"
+    },
+    {
+     "name": "materials",
+     "type": "map",
+     "key": {
+      "type": "ref",
+      "source": "materials"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "qty",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ]
+       },
+       {
+        "name": "min_floor",
+        "type": "int",
+        "optional": true,
+        "min": 1
+       }
+      ]
+     },
+     "help": "Material -> quantity range and the deepest floor reached needed."
+    }
+   ],
+   "key_help": "shop -> {name, line, materials: {id: {qty: [min,max], min_floor}}}",
+   "name_field": "name"
   }
  ]
 }

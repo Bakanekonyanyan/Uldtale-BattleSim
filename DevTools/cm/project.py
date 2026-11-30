@@ -318,6 +318,15 @@ class Project:
             return list(_entries(d.get("Combos", {}).get("combos", {})))
         if name == "item_stats":
             return list(ITEM_STATS)
+        if name == "attributes":
+            return ["vitality", "strength", "dexterity", "intelligence", "faith", "mind",
+                    "endurance", "arcane", "agility", "fortitude"]
+        if name == "traits":
+            return list(_entries(d.get("Adventurers", {}).get("traits", {})))
+        if name == "archetypes":
+            return list(_entries(d.get("Personalities", {}).get("archetypes", {})))
+        if name == "regions":
+            return list(_entries(d.get("Regions", {}).get("regions", {})))
         if name == "ranks":
             return list(_entries(d.get("Ranks", {}).get("ranks", {})))
         raise KeyError(f"unknown source '{name}'")

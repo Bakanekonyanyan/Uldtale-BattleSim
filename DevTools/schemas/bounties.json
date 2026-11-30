@@ -72,8 +72,50 @@
      "help": "Placeholders: {location_name} {class_plural} {race_plural} {count} {floor} {item_name}"
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "type",
+       "type": "str"
+      },
+      {
+       "name": "target",
+       "type": "object",
+       "fields": [
+        {
+         "name": "location",
+         "type": "str"
+        },
+        {
+         "name": "class",
+         "type": "str",
+         "optional": true
+        },
+        {
+         "name": "race",
+         "type": "str",
+         "optional": true
+        }
+       ],
+       "optional": true
+      },
+      {
+       "name": "count",
+       "type": "json",
+       "optional": true
+      },
+      {
+       "name": "floor",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "item",
+       "type": "str",
+       "optional": true
+      }
+     ],
      "name": "objective",
-     "type": "json",
      "help": "{type: KILL|KILL_BOSS|CLEAR_FLOOR|WIN_STREAK|DELIVER, target: {location, race, class}, count: n or [min, max], floor, item}. Values may be placeholders like {any_location}."
     },
     {
@@ -97,8 +139,58 @@
      "help": "Relative chance to appear on the board."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "gold_per_count",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "materials",
+       "type": "object",
+       "fields": [
+        {
+         "name": "{location_material}",
+         "type": "list",
+         "item": {
+          "type": "int"
+         },
+         "labels": [
+          "min",
+          "max"
+         ]
+        }
+       ],
+       "optional": true
+      },
+      {
+       "name": "points",
+       "type": "int"
+      },
+      {
+       "name": "chance",
+       "type": "object",
+       "fields": [
+        {
+         "name": "monster_core",
+         "type": "float"
+        }
+       ],
+       "optional": true
+      },
+      {
+       "name": "gold_flat",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "recipe",
+       "type": "str",
+       "optional": true
+      }
+     ],
      "name": "rewards",
-     "type": "json",
      "help": "{gold_flat, gold_per_count, points, materials: {id: [min,max]}, chance: {id: p}, recipe}"
     }
    ]

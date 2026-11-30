@@ -105,13 +105,84 @@
    ],
    "fields": [
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "aggression",
+       "type": "list",
+       "item": {
+        "type": "float"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "intelligence",
+       "type": "list",
+       "item": {
+        "type": "float"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "desperation",
+       "type": "list",
+       "item": {
+        "type": "float"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      }
+     ],
      "name": "enemy",
-     "type": "json",
      "help": "{aggression, intelligence, desperation: [min, max]}"
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "aggression",
+       "type": "list",
+       "item": {
+        "type": "float"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "intelligence",
+       "type": "list",
+       "item": {
+        "type": "float"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "desperation",
+       "type": "list",
+       "item": {
+        "type": "float"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      }
+     ],
      "name": "boss",
-     "type": "json"
+     "help": "{aggression, intelligence, desperation: [min, max]}"
     }
    ]
   },
@@ -229,8 +300,15 @@
    "key_style": "title",
    "fields": [
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "int",
+      "min": 0
+     },
      "name": "archetype_weights",
-     "type": "json",
      "help": "{archetype: weight} - how often each archetype appears for this race."
     },
     {
@@ -349,8 +427,26 @@
      }
     },
     {
+     "type": "object_list",
+     "item_label": "phase",
+     "fields": [
+      {
+       "name": "hp_below",
+       "type": "float",
+       "min": 0,
+       "max": 1,
+       "help": "Fires once when the boss drops below this HP fraction."
+      },
+      {
+       "name": "use",
+       "type": "enum",
+       "options": [
+        "signature",
+        "ultimate"
+       ]
+      }
+     ],
      "name": "phases",
-     "type": "json",
      "help": "[{\"hp_below\": 0.6, \"use\": \"signature\"|\"ultimate\"}] - each fires once."
     }
    ]
@@ -374,8 +470,11 @@
      "source": "locations"
     },
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
      "name": "floors",
-     "type": "json",
      "help": "Floors this boss appears on, e.g. [5, 10]."
     },
     {

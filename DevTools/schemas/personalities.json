@@ -9,37 +9,255 @@
    "label": "Personalities",
    "fields": [
     {
-     "name": "reveal",
-     "type": "json"
+     "type": "object",
+     "fields": [
+      {
+       "name": "drive_after_chats",
+       "type": "int"
+      },
+      {
+       "name": "drive_at_rapport",
+       "type": "int"
+      },
+      {
+       "name": "flaw_at_rapport",
+       "type": "int"
+      }
+     ],
+     "name": "reveal"
     },
     {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
      "name": "contexts",
-     "type": "json",
      "help": "voice contexts every archetype should cover"
     },
     {
-     "name": "archetypes",
-     "type": "json",
-     "help": "id -> {name, summary, weight, trait_bias, mods, mood_offset, voice {context: [lines]}, arc [{id, name, rapport, news, voice}]}"
+     "type": "list",
+     "item": {
+      "type": "text"
+     },
+     "name": "quirks"
     },
     {
-     "name": "drives",
-     "type": "json"
-    },
-    {
-     "name": "flaws",
-     "type": "json"
-    },
-    {
-     "name": "quirks",
-     "type": "json"
-    },
-    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "threshold",
+       "type": "int"
+      },
+      {
+       "name": "lead",
+       "type": "int"
+      },
+      {
+       "name": "events",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "map",
+        "key": {
+         "type": "str"
+        },
+        "value": {
+         "type": "int"
+        }
+       }
+      }
+     ],
      "name": "player_voice",
-     "type": "json",
      "help": "{threshold, lead, events {event: {archetype: points}}}"
     }
    ]
+  },
+  {
+   "kind": "collection",
+   "label": "Archetypes",
+   "path": [
+    "archetypes"
+   ],
+   "key_label": "Id",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "summary",
+     "type": "text"
+    },
+    {
+     "name": "weight",
+     "type": "float"
+    },
+    {
+     "name": "trait_bias",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     }
+    },
+    {
+     "name": "mods",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "json"
+     }
+    },
+    {
+     "name": "mood_offset",
+     "type": "int",
+     "optional": true
+    },
+    {
+     "name": "mood_offset_until_stage",
+     "type": "str",
+     "optional": true
+    },
+    {
+     "name": "voice",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "text"
+      }
+     }
+    },
+    {
+     "name": "arc",
+     "type": "object_list",
+     "fields": [
+      {
+       "name": "id",
+       "type": "str"
+      },
+      {
+       "name": "name",
+       "type": "str"
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "news",
+       "type": "text",
+       "optional": true
+      },
+      {
+       "name": "voice",
+       "type": "object",
+       "fields": [
+        {
+         "name": "greeting",
+         "type": "list",
+         "item": {
+          "type": "str"
+         },
+         "optional": true
+        },
+        {
+         "name": "join",
+         "type": "list",
+         "item": {
+          "type": "str"
+         },
+         "optional": true
+        }
+       ],
+       "optional": true
+      }
+     ]
+    }
+   ],
+   "name_field": "name",
+   "key_help": "id -> {name, summary, weight, trait_bias, mods, mood_offset, voice {context: [lines]}, arc [{id, name, rapport, news, voice}]}"
+  },
+  {
+   "kind": "collection",
+   "label": "Drives",
+   "path": [
+    "drives"
+   ],
+   "key_label": "Id",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "name": "mods",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "json"
+     }
+    },
+    {
+     "name": "fulfil",
+     "type": "str",
+     "optional": true
+    }
+   ],
+   "name_field": "name"
+  },
+  {
+   "kind": "collection",
+   "label": "Flaws",
+   "path": [
+    "flaws"
+   ],
+   "key_label": "Id",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "str"
+    },
+    {
+     "name": "mods",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     },
+     "optional": true
+    },
+    {
+     "name": "avoid_place",
+     "type": "bool",
+     "optional": true
+    }
+   ],
+   "name_field": "name"
   }
  ]
 }

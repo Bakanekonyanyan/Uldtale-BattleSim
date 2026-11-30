@@ -80,15 +80,62 @@
    "label": "Memory kinds",
    "fields": [
     {
-     "name": "kinds",
-     "type": "json",
-     "help": "kind -> {weight, cap, core, text ({about}), you_text (their memory of you), mine_text (your memory of them), hint, grudge, honorable_weight}"
-    },
-    {
      "name": "heard_hint",
      "type": "str"
     }
    ]
+  },
+  {
+   "kind": "collection",
+   "label": "Memory kind list",
+   "path": [
+    "kinds"
+   ],
+   "key_label": "Kind",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "weight",
+     "type": "int"
+    },
+    {
+     "name": "cap",
+     "type": "int"
+    },
+    {
+     "name": "text",
+     "type": "str"
+    },
+    {
+     "name": "you_text",
+     "type": "str"
+    },
+    {
+     "name": "hint",
+     "type": "str"
+    },
+    {
+     "name": "grudge",
+     "type": "bool",
+     "optional": true
+    },
+    {
+     "name": "honorable_weight",
+     "type": "int",
+     "optional": true
+    },
+    {
+     "name": "core",
+     "type": "bool",
+     "optional": true
+    },
+    {
+     "name": "mine_text",
+     "type": "str",
+     "optional": true
+    }
+   ],
+   "key_help": "kind -> {weight, cap, core, text ({about}), you_text (their memory of you), mine_text (your memory of them), hint, grudge, honorable_weight}"
   },
   {
    "kind": "settings",
@@ -115,33 +162,81 @@
      "min": 0
     },
     {
+     "type": "list",
+     "item": {
+      "type": "list",
+      "item": {
+       "type": "enum",
+       "source": "traits"
+      },
+      "labels": [
+       "",
+       "+"
+      ]
+     },
      "name": "compatible",
-     "type": "json",
      "help": "Trait pairs that get along: +1 affinity per pair each time they meet in town."
     },
     {
+     "type": "list",
+     "item": {
+      "type": "list",
+      "item": {
+       "type": "enum",
+       "source": "traits"
+      },
+      "labels": [
+       "",
+       "vs"
+      ]
+     },
      "name": "clashing",
-     "type": "json",
      "help": "Trait pairs that grate: -1 affinity per pair each time they meet."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "int"
+     },
      "name": "events",
-     "type": "json",
      "help": "Affinity changes: job_success, job_fail, job_fail_blame, rescued, rescuer, generous, ledger_rivalry_week (two Ambitious within 3 places), ledger_neighbour_week (anyone within 2 places), passed_over."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "blame_traits",
-     "type": "json",
      "help": "Traits that blame partners after a failed job."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "generous_traits",
-     "type": "json",
      "help": "Traits that buy rounds (+generous when either has one)."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "friends",
+       "type": "int"
+      },
+      {
+       "name": "sworn",
+       "type": "int"
+      },
+      {
+       "name": "rivals",
+       "type": "int"
+      },
+      {
+       "name": "feud",
+       "type": "int"
+      }
+     ],
      "name": "thresholds",
-     "type": "json",
      "help": "Affinity for friends, sworn, rivals, feud."
     },
     {
@@ -236,33 +331,99 @@
      "help": "Notes for designers."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "max_size",
+       "type": "int"
+      },
+      {
+       "name": "join_min_affinity",
+       "type": "int"
+      },
+      {
+       "name": "adjectives",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "nouns",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      }
+     ],
      "name": "companies",
-     "type": "json",
      "help": "max_size, join_min_affinity (with every member), adjectives/nouns for names ('The Ember Wardens')."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     },
      "name": "invitations",
-     "type": "json",
      "help": "chance_per_day, min_rapport (a member's rapport with you), valid_days, max_heroes (you + allies), decline_limit, decline_rapport, victory_rapport, hardship_rapport, guest_days (guests leave if you don't set out)."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "weekly_chance",
+       "type": "float"
+      },
+      {
+       "name": "compatible_mult",
+       "type": "float"
+      },
+      {
+       "name": "aloof_trait",
+       "type": "str"
+      },
+      {
+       "name": "pair_mult",
+       "type": "float"
+      }
+     ],
      "name": "romance",
-     "type": "json",
      "help": "weekly_chance for sworn pairs, compatible_mult, aloof_trait (one aloof stops it; two may), pair_mult (partners go on jobs together more)."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "json"
+     },
      "name": "grief",
-     "type": "json",
      "help": "min_affinity (who grieves: relations at or above it); days [min,max]; job_chance_mult while grieving; outcomes {vengeance, withdraws, hardens, carries_on: {base, traits: {trait: mult}}}; harden_traits; vengeance_job_chance, vengeance_days, vengeance_feud, avenged_rapport."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "json"
+     },
      "name": "feuds",
-     "type": "json",
      "help": "weekly_chance, cruel_mult, gentle_mult + gentle_traits, lethal_chance (if cruel or level gap >= lethal_level_gap), injury_days, killer_affinity (mourners vs the killer), honourable_conduct, killer_demerits, killer_rank_drop."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "json"
+     },
      "name": "jealousy",
-     "type": "json",
      "help": "archetype + stage that is jealous, margin, affinity per week, gossip_at / sabotage_at (opinion of the rival), gossip_listeners, gossip_affinity, sabotage_chance, caught_chance, caught_affinity, injury_days, break_below (rapport: they turn on you), break_rivalry."
     }
    ]

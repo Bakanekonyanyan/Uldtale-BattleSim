@@ -81,6 +81,24 @@ Each data file has a schema in `DevTools/schemas/<name>.json`; the format is doc
 the top of `DevTools/cm/schema.py`. A new data file only needs a new schema file. A new
 GDScript enum used for dropdowns is registered in `GD_ENUMS` in `DevTools/cm/enums.py`.
 
+## Editors for nested data
+Nothing in the data files needs hand-written JSON any more (a handful of mixed-type
+values aside). Beyond the plain fields, a form can show:
+- **Maps** (key -> value rows, e.g. a background's attribute bonuses) with **+ Add row**.
+- **Lists** (numbers, words or lines of text) with **+ Add**, reorder and remove;
+  long number lists (floor curves) are laid out in a grid, and `[min, max]` pairs
+  show as two labelled boxes.
+- **Effect lists** (talents, thresholds): pick the effect type, and the form shows
+  that type's fields; add, reorder, remove or switch an effect's type.
+- **Nested groups as their own sections**: things like personality archetypes,
+  drives and flaws, duo techs, commission shops, rumour types, weapon families and
+  memory kinds are listed in the entry list, so New / Duplicate / Rename / Delete
+  work on them.
+- `_doc` / `_comment` notes in a file show as read-only **Notes in the file**.
+
+Field types are documented at the top of `DevTools/cm/schema.py`; the shared effect
+definitions are in `DevTools/schemas/shared/effects.json`.
+
 ## Sidebar groups and guides
 The groups and guide text live in `DevTools/cm/catalog.py` (`CATEGORIES`, `GUIDES`). A
 new data file shows up under **Other** until you add it there. A schema can also set

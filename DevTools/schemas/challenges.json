@@ -22,8 +22,28 @@
      "max": 1
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "gold_base",
+       "type": "int"
+      },
+      {
+       "name": "boss_mult",
+       "type": "float"
+      },
+      {
+       "name": "material_rolls",
+       "type": "int"
+      },
+      {
+       "name": "gear_chance",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      }
+     ],
      "name": "reward",
-     "type": "json",
      "help": "{gold_base (x the gold curve), boss_mult, material_rolls, gear_chance}"
     }
    ]

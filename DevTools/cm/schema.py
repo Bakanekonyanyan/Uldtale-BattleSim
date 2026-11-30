@@ -14,8 +14,14 @@ Each section lists its `fields`. Field types:
   enum_multi   one value or a list; keeps whichever shape the data already has
   ref, ref_list   like enum / enum_list but the values are ids from other files
   map          dict: `key` spec -> `value` spec (e.g. ingredients: material -> count)
-  table        list of dicts with `columns`
+  table        list of dicts with `columns`, one row each (short rows)
+  list         ordered list of single values: `item` is the value spec
+               (e.g. {"type": "float"}); `columns` > 1 lays long lists out in a grid
   object       nested dict with its own `fields`
+  object_list  list of dicts, each edited as a small form with `fields`. With
+               `variant_key` + `variants` ({value: [fields]}) the fields depend on
+               that key (e.g. an effect's "type"). `use` loads a shared spec from
+               schemas/shared/<name>.json (e.g. "use": "effects").
   json         anything else, edited as raw JSON
 
 Common field options: label, help, default, optional (key may be absent),
@@ -30,7 +36,21 @@ import os
 SCHEMA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "schemas")
 
 FIELD_TYPES = {"str", "text", "int", "float", "bool", "enum", "enum_list", "enum_multi",
-               "ref", "ref_list", "map", "table", "object", "json"}
+               "ref", "ref_list", "map", "table", "object", "json", "list", "object_list"}
+
+SHARED_DIR = os.path.join(SCHEMA_DIR, "shared")
+_shared_cache: dict = {}
+
+
+def _shared(name: str) -> dict:
+    if name not in _shared_cache:
+        path = os.path.join(SHARED_DIR, name + ".json")
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                _shared_cache[name] = json.load(f)
+        except (OSError, ValueError) as e:
+            raise SchemaError(f"shared spec '{name}': {e}") from e
+    return _shared_cache[name]
 
 
 class SchemaError(Exception):
@@ -41,6 +61,8 @@ class Field:
     def __init__(self, spec: dict, where: str = ""):
         if "name" not in spec and where != "sub":
             raise SchemaError(f"{where}: field without a name: {spec}")
+        if "use" in spec:
+            spec = {**_shared(spec["use"]), **{k: v for k, v in spec.items() if k != "use"}}
         self.spec = spec
         self.name: str = spec.get("name", "")
         self.type: str = spec.get("type", "str")
@@ -59,8 +81,18 @@ class Field:
         self.required: bool = bool(spec.get("required", not self.optional))
         self.key = Field(spec["key"], "sub") if "key" in spec else None
         self.value = Field(spec["value"], "sub") if "value" in spec else None
-        self.columns = [Field(c, f"{where}.{self.name}") for c in spec.get("columns", [])]
+        cols = spec.get("columns", [])
+        self.columns = [Field(c, f"{where}.{self.name}") for c in cols] if isinstance(cols, list) else []
         self.fields = [Field(c, f"{where}.{self.name}") for c in spec.get("fields", [])]
+        self.item = Field(spec["item"], "sub") if "item" in spec else None
+        self.grid_columns: int = int(spec.get("columns", 1)) if isinstance(spec.get("columns", 1), int) else 1
+        self.variant_key: str = spec.get("variant_key", "")
+        self.variants = {k: [Field(c, f"{where}.{self.name}.{k}") for c in v]
+                         for k, v in spec.get("variants", {}).items()}
+        if self.type == "list" and self.item is None:
+            raise SchemaError(f"{where}: list field '{self.name}' needs 'item'")
+        if self.type == "table" and isinstance(spec.get("columns"), int):
+            raise SchemaError(f"{where}: table field '{self.name}' needs a list of columns")
         if self.type == "map" and (self.key is None or self.value is None):
             raise SchemaError(f"{where}: map field '{self.name}' needs 'key' and 'value'")
 
@@ -68,13 +100,19 @@ class Field:
     def has_choices(self) -> bool:
         return self.type in ("enum", "enum_list", "enum_multi", "ref", "ref_list")
 
+    def fields_for(self, item: dict) -> list:
+        """object_list: the fields for one item (common fields + its variant's)."""
+        if not self.variant_key:
+            return list(self.fields)
+        return list(self.fields) + list(self.variants.get(str(item.get(self.variant_key, "")), []))
+
     def default_value(self):
         if "default" in self.spec:
             return json.loads(json.dumps(self.spec["default"]))
         return {
             "str": "", "text": "", "int": 0, "float": 0.0, "bool": False, "enum": "",
             "enum_list": [], "enum_multi": "", "ref": "", "ref_list": [], "map": {},
-            "table": [], "object": {}, "json": None,
+            "table": [], "object": {}, "json": None, "list": [], "object_list": [],
         }[self.type]
 
 

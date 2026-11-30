@@ -22,8 +22,22 @@
      "help": "item -> base price (copper)"
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "equipment",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "other",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      }
+     ],
      "name": "sell_fraction",
-     "type": "json",
      "help": "{equipment, other}: share of an item's value the shop pays when you sell it"
     }
    ]

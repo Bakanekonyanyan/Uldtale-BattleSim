@@ -29,10 +29,17 @@
      "help": "How your Legend remembers your youth ({birthplace})."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "attributes"
+     },
+     "value": {
+      "type": "int"
+     },
      "name": "attributes",
-     "type": "json",
-     "optional": true,
-     "help": "{attribute: +n}, applied once at creation."
+     "help": "{attribute: +n}, applied once at creation.",
+     "optional": true
     },
     {
      "name": "start_copper",
@@ -41,10 +48,24 @@
      "help": "Added to (or taken from) starting money."
     },
     {
+     "type": "table",
+     "columns": [
+      {
+       "name": "id",
+       "type": "ref",
+       "source": "items",
+       "label": "Item"
+      },
+      {
+       "name": "qty",
+       "type": "int",
+       "min": 1,
+       "label": "Qty"
+      }
+     ],
      "name": "start_items",
-     "type": "json",
-     "optional": true,
-     "help": "[{id, qty}] added to the pack at the start of a game."
+     "help": "[{id, qty}] added to the pack at the start of a game.",
+     "optional": true
     },
     {
      "name": "sell_bonus",
@@ -54,22 +75,48 @@
      "help": "Share added to what shops pay you."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "blacksmith",
+       "enchanter"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0,
+      "max": 1
+     },
      "name": "craft_discount",
-     "type": "json",
-     "optional": true,
-     "help": "{blacksmith|enchanter: share off gold costs}."
+     "help": "{blacksmith|enchanter: share off gold costs}.",
+     "optional": true
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "traits"
+     },
+     "value": {
+      "type": "int"
+     },
      "name": "rapport_traits",
-     "type": "json",
-     "optional": true,
-     "help": "{trait: starting rapport with adventurers who have it}."
+     "help": "{trait: starting rapport with adventurers who have it}.",
+     "optional": true
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "archetypes"
+     },
+     "value": {
+      "type": "int"
+     },
      "name": "reputation",
-     "type": "json",
-     "optional": true,
-     "help": "{archetype: points} toward how the Guild sees you."
+     "help": "{archetype: points} toward how the Guild sees you.",
+     "optional": true
     },
     {
      "name": "training_points",

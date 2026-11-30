@@ -9,8 +9,38 @@
    "label": "Ledger",
    "fields": [
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "per_rank",
+       "type": "int"
+      },
+      {
+       "name": "per_point",
+       "type": "float"
+      },
+      {
+       "name": "per_floor",
+       "type": "int"
+      },
+      {
+       "name": "per_boss",
+       "type": "int"
+      },
+      {
+       "name": "per_level",
+       "type": "int"
+      },
+      {
+       "name": "per_first",
+       "type": "int"
+      },
+      {
+       "name": "per_crown",
+       "type": "int"
+      }
+     ],
      "name": "weights",
-     "type": "json",
      "help": "{per_rank, per_point, per_floor, per_boss, per_level, per_first, per_crown}"
     },
     {
@@ -24,8 +54,30 @@
      "min": 1
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "warning_days",
+       "type": "int"
+      },
+      {
+       "name": "per_crown",
+       "type": "int"
+      },
+      {
+       "name": "player_gold",
+       "type": "int"
+      },
+      {
+       "name": "player_gold_per_floor",
+       "type": "int"
+      },
+      {
+       "name": "player_points",
+       "type": "int"
+      }
+     ],
      "name": "crowning",
-     "type": "json",
      "help": "{warning_days, per_crown, player_gold, player_gold_per_floor, player_points}: the yearly crowning of the Ledger's #1"
     }
    ]

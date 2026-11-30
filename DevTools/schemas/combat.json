@@ -113,13 +113,15 @@
      "help": "Off = all enemy weaknesses are always shown."
     },
     {
+     "type": "enum_list",
+     "source": "classes",
      "name": "scholar_classes",
-     "type": "json",
      "help": "Classes whose Inspect reveals all weaknesses."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "scholar_traits",
-     "type": "json",
      "help": "Companion traits that do the same."
     }
    ]

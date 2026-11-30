@@ -12,8 +12,15 @@
    ],
    "fields": [
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
      "name": "roster_start",
-     "type": "json",
      "help": "[min, max] adventurers in a new game."
     },
     {
@@ -32,8 +39,15 @@
      "min": 0
     },
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
      "name": "start_level",
-     "type": "json",
      "help": "[min, max] level of the starting roster."
     },
     {
@@ -43,8 +57,15 @@
      "max": 1
     },
     {
-     "name": "newcomer_level",
-     "type": "json"
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "name": "newcomer_level"
     },
     {
      "name": "history_max",
@@ -58,8 +79,18 @@
      "help": "Fallen/retired adventurers kept in the save (oldest dropped)."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "prime_years",
+       "type": "int"
+      },
+      {
+       "name": "retire_per_week",
+       "type": "float"
+      }
+     ],
      "name": "career",
-     "type": "json",
      "help": "{prime_years, retire_per_week}: past prime_years with the Guild, each week a retire_per_week x (years past prime) chance to retire (traits' retire multiplier applies; not while in your party or on a job)."
     }
    ]
@@ -103,8 +134,15 @@
      "help": "Days an adventurer trains before trying a failed promotion trial again."
     },
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
      "name": "floors",
-     "type": "json",
      "help": "[min, max] floors per job (sets its length in days)."
     },
     {
@@ -187,8 +225,15 @@
      "max": 1
     },
     {
-     "name": "injury_days",
-     "type": "json"
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "name": "injury_days"
     }
    ]
   },
@@ -205,12 +250,26 @@
      "min": 0
     },
     {
-     "name": "drink_rapport",
-     "type": "json"
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "name": "drink_rapport"
     },
     {
-     "name": "chat_rapport",
-     "type": "json"
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "name": "chat_rapport"
     },
     {
      "name": "gift_rapport_per_copper",
@@ -240,8 +299,15 @@
      "min": 1
     },
     {
-     "name": "start_rapport",
-     "type": "json"
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "name": "start_rapport"
     },
     {
      "name": "alignment_known_after_chats",
@@ -344,8 +410,15 @@
      "help": "x trait 'leave'."
     },
     {
-     "name": "ko_injury_days",
-     "type": "json"
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "name": "ko_injury_days"
     },
     {
      "name": "wipe_death_chance",
@@ -394,10 +467,11 @@
      "type": "text"
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "exclusive",
-     "type": "json",
-     "optional": true,
-     "help": "Trait ids this one can't appear with."
+     "help": "Trait ids this one can't appear with.",
+     "optional": true
     },
     {
      "name": "job_chance",
@@ -525,18 +599,30 @@
    "key_style": "title",
    "fields": [
     {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 4,
      "name": "start",
-     "type": "json",
      "help": "Given-name first syllables."
     },
     {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 4,
      "name": "end",
-     "type": "json",
      "help": "Given-name last syllables."
     },
     {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 4,
      "name": "family",
-     "type": "json",
      "help": "Surnames or epithets."
     }
    ]

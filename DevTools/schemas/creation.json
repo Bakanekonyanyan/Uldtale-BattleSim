@@ -14,8 +14,45 @@
      "help": "Notes for designers."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "race",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "class",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "origin",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "world",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "name",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      }
+     ],
      "name": "lore_drops",
-     "type": "json",
      "help": "{step: [lines]} - one is shown at random on each step (race, class, origin, world, name)."
     }
    ]

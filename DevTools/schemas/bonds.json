@@ -9,35 +9,128 @@
    "label": "Bonds",
    "fields": [
     {
+     "type": "object_list",
+     "item_label": "tier",
+     "fields": [
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "name",
+       "type": "str"
+      }
+     ],
      "name": "tiers",
-     "type": "json",
      "help": "[{rapport, name}] - each tier plays a scene; the last unlocks the duo tech."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "map",
+      "key": {
+       "type": "enum",
+       "source": "traits"
+      },
+      "value": {
+       "type": "int"
+      }
+     },
      "name": "opinions",
-     "type": "json",
      "help": "event -> {trait: rapport change}"
     },
     {
-     "name": "opinion_lines",
-     "type": "json"
+     "type": "object",
+     "fields": [
+      {
+       "name": "up",
+       "type": "str"
+      },
+      {
+       "name": "down",
+       "type": "str"
+      }
+     ],
+     "name": "opinion_lines"
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "text"
+      }
+     },
      "name": "scenes",
-     "type": "json",
      "help": "trait -> one line per tier; {name} = companion"
     },
     {
      "name": "link_cost",
      "type": "int",
      "min": 0
-    },
-    {
-     "name": "duo_techs",
-     "type": "json",
-     "help": "class -> skill fields (name, description, ability_type, type, target, element/damage_type, status_effect, power, duration)"
     }
    ]
+  },
+  {
+   "kind": "collection",
+   "label": "Duo techs",
+   "path": [
+    "duo_techs"
+   ],
+   "key_label": "Class",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "str"
+    },
+    {
+     "name": "ability_type",
+     "type": "str"
+    },
+    {
+     "name": "type",
+     "type": "str"
+    },
+    {
+     "name": "target",
+     "type": "str"
+    },
+    {
+     "name": "element",
+     "type": "str",
+     "optional": true
+    },
+    {
+     "name": "status_effect",
+     "type": "str"
+    },
+    {
+     "name": "power",
+     "type": "int"
+    },
+    {
+     "name": "duration",
+     "type": "int"
+    },
+    {
+     "name": "damage_type",
+     "type": "str",
+     "optional": true
+    }
+   ],
+   "name_field": "name",
+   "key_help": "class -> skill fields (name, description, ability_type, type, target, element/damage_type, status_effect, power, duration)"
   }
  ]
 }

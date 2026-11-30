@@ -34,9 +34,107 @@
      "type": "text"
     },
     {
-     "name": "effects",
-     "type": "json",
-     "help": "break_heal, link_gain_mult, reveal_weaknesses, enemy_break_delta, hero_break_delta, wave_heal, start_link, gold_mult, guard_pips (and any Omen effect key)"
+     "type": "object",
+     "fields": [
+      {
+       "name": "break_heal",
+       "type": "float",
+       "optional": true,
+       "help": "Heal this fraction of max HP when you Break an enemy."
+      },
+      {
+       "name": "reveal_weaknesses",
+       "type": "bool",
+       "optional": true,
+       "help": "Enemy weaknesses are shown."
+      },
+      {
+       "name": "enemy_break_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break enemies +/- this."
+      },
+      {
+       "name": "hero_break_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break you +/- this."
+      },
+      {
+       "name": "wave_heal",
+       "type": "float",
+       "optional": true,
+       "help": "Heal this fraction after each wave."
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true,
+       "help": "Link gauge at the start of each fight."
+      },
+      {
+       "name": "gold_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Gold x this."
+      },
+      {
+       "name": "guard_pips",
+       "type": "int",
+       "optional": true,
+       "help": "Extra Perfect Guard pips."
+      },
+      {
+       "name": "enemy_damage_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy damage x this."
+      },
+      {
+       "name": "enemy_hp_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy HP x this."
+      },
+      {
+       "name": "enemy_agility_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy agility x this."
+      },
+      {
+       "name": "elite_chance_add",
+       "type": "float",
+       "optional": true,
+       "help": "Elite chance + this (0.1 = 10 points)."
+      },
+      {
+       "name": "break_hits_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break an enemy +/- this."
+      },
+      {
+       "name": "gear_drop_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Gear drop chance x this."
+      },
+      {
+       "name": "link_gain_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Link gauge gain x this."
+      },
+      {
+       "name": "hide_weaknesses",
+       "type": "bool",
+       "optional": true,
+       "help": "Enemy weaknesses stay hidden."
+      }
+     ],
+     "help": "Tick the effects this boon has (Omen effects work here too).",
+     "name": "effects"
     }
    ]
   }

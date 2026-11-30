@@ -83,6 +83,7 @@ def apply_theme(root: tk.Tk, dark: bool) -> None:
     st.configure("Step.TLabel", background=c["field"], foreground=c["accent"], font=("TkDefaultFont", 18, "bold"))
     st.configure("Cat.TLabel", background=c["panel"], foreground=c["accent"], font=("TkDefaultFont", 13, "bold"))
     st.configure("Big.TLabel", background=c["panel"], foreground=c["accent"], font=("TkDefaultFont", 20, "bold"))
+    st.configure("Item.TFrame", background=c["panel"], bordercolor=c["border"], relief="solid", borderwidth=1)
     st.configure("Flat.TButton", background=c["panel"], foreground=c["muted"], padding=(6, 1), borderwidth=0)
     st.map("Flat.TButton", background=[("active", c["field"])], foreground=[("active", c["accent"])])
 
@@ -246,7 +247,13 @@ class TabView(ttk.Frame):
         right = ttk.Frame(pw, style="Panel.TFrame")
         pw.add(left, weight=0)
         pw.add(right, weight=1)
-        self.after(50, lambda: pw.sashpos(0, 330))
+        self._sash_set = False
+
+        def place_sash(_e=None):
+            if not self._sash_set and pw.winfo_width() > 400:
+                pw.sashpos(0, 330)
+                self._sash_set = True
+        pw.bind("<Configure>", place_sash, add="+")
 
         bar = ttk.Frame(left)
         bar.pack(fill="x")
@@ -384,9 +391,10 @@ class TabView(ttk.Frame):
         data = self.p.get(ref)
         for si, (frame, _f) in self.forms.items():
             frame.pack_forget()
-        if self.other_frame is not None:
-            self.other_frame.destroy()
-            self.other_frame = None
+        for attr in ("other_frame", "notes_frame"):
+            if getattr(self, attr, None) is not None:
+                getattr(self, attr).destroy()
+                setattr(self, attr, None)
         if not isinstance(data, dict):
             self.title_lbl.configure(text=f"{ref.label()} (missing)")
             return
@@ -404,7 +412,17 @@ class TabView(ttk.Frame):
             except (KeyError, IndexError, ValueError):
                 pass
         self.sub_lbl.configure(text=sub or (self.schema.description or self.schema.file))
-        others = [k for k in self.p.other_fields(ref)]
+        all_others = [k for k in self.p.other_fields(ref)]
+        notes = [str(data[k]) for k in all_others if k.startswith("_") and isinstance(data[k], str)]
+        others = [k for k in all_others if not k.startswith("_")]
+        if notes:
+            self.notes_frame = ttk.Frame(self.scroll.inner, style="Form.TFrame")
+            self.notes_frame.pack(fill="x", pady=(0, 8), before=frame)
+            box = ttk.Frame(self.notes_frame, style="Guide.TFrame", padding=(10, 6))
+            box.pack(fill="x")
+            ttk.Label(box, text="NOTES IN THE FILE", style="GuideHead.TLabel").pack(anchor="w")
+            for n in notes:
+                ttk.Label(box, text=n, style="Guide.TLabel", wraplength=900, justify="left").pack(anchor="w")
         if others:
             self.other_frame = ttk.Frame(self.scroll.inner, style="Form.TFrame")
             self.other_frame.pack(fill="x", pady=(16, 0))

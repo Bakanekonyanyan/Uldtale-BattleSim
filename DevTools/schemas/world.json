@@ -22,13 +22,19 @@
      "min": 1
     },
     {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
      "name": "seasons",
-     "type": "json",
      "help": "Season names, in order."
     },
     {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
      "name": "weekdays",
-     "type": "json",
      "help": "Weekday names (days_per_week of them)."
     }
    ]

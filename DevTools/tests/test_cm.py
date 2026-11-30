@@ -197,6 +197,41 @@ class TestValidate(TempProject):
         d["Skills"]["skills"]["Iaido"]["type"] = "damage"
         self.assertCaught("did you mean 'DAMAGE'")
 
+    def test_lists_and_effect_lists(self):
+        d = self.p.data
+        hardy = d["Thresholds"]["passives"]["hardy"]
+        hardy["effects"].append({"type": "explode", "mult": 1})
+        self.assertCaught("unknown type 'explode'")
+        hardy["effects"][-1] = {"type": "damage"}
+        self.assertCaught("has no 'mult'")
+        hardy["effects"][-1] = {"type": "damage", "mult": 0.1, "skill": "No Such Skill"}
+        self.assertCaught("'No Such Skill' is not in the skills")
+        hardy["effects"].pop()
+        d["Progression"]["enemy_floor_mult"][3] = "big"
+        self.assertCaught("enemy_floor_mult[4]")
+        d["Progression"]["enemy_floor_mult"][3] = 1.5
+        d["Backgrounds"]["backgrounds"]["orphan"]["attributes"]["luck"] = 2
+        self.assertCaught("'luck' is not in the attributes")
+
+    def test_every_nested_value_has_an_editor(self):
+        """No schema field is left as raw JSON except the few that really are free-form."""
+        allowed = {("Armors", "attribute_increase"), ("Weapons", "attribute_increase")}
+        raw = []
+
+        def walk(tab, f):
+            if f.type == "json" and f.name and (tab, f.name) not in allowed:
+                raw.append((tab, f.name))
+            for sub in list(f.fields) + list(f.columns) + [x for v in f.variants.values() for x in v]:
+                walk(tab, sub)
+            for sub in (f.key, f.value, f.item):
+                if sub is not None and sub.type != "json":
+                    walk(tab, sub)
+        for s in self.p.schemas:
+            for sec in s.sections:
+                for f in sec.fields:
+                    walk(s.tab, f)
+        self.assertLessEqual(len(raw), 12, f"raw JSON fields: {raw}")
+
     def test_cross_file_rules(self):
         d = self.p.data
         d["Armors"]["plate"]["head"][next(iter(d["Armors"]["plate"]["head"]))]["slot"] = "feet"

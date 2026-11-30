@@ -33,18 +33,156 @@
      "help": "How many lines of Tavern talk are kept."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "cowardly",
+       "type": "object",
+       "fields": [
+        {
+         "name": "freeze_below",
+         "type": "float"
+        },
+        {
+         "name": "chance",
+         "type": "float"
+        }
+       ]
+      },
+      {
+       "name": "loyal",
+       "type": "object",
+       "fields": [
+        {
+         "name": "protect_below",
+         "type": "float"
+        }
+       ]
+      },
+      {
+       "name": "kind",
+       "type": "object",
+       "fields": [
+        {
+         "name": "heal_below",
+         "type": "float"
+        }
+       ]
+      },
+      {
+       "name": "cautious",
+       "type": "object",
+       "fields": [
+        {
+         "name": "guard_below",
+         "type": "float"
+        },
+        {
+         "name": "chance",
+         "type": "float"
+        }
+       ]
+      },
+      {
+       "name": "reckless",
+       "type": "object",
+       "fields": [
+        {
+         "name": "never_guard",
+         "type": "bool"
+        }
+       ]
+      },
+      {
+       "name": "cruel",
+       "type": "object",
+       "fields": [
+        {
+         "name": "finisher",
+         "type": "bool"
+        }
+       ]
+      },
+      {
+       "name": "lazy",
+       "type": "object",
+       "fields": [
+        {
+         "name": "basic_chance",
+         "type": "float"
+        }
+       ]
+      }
+     ],
      "name": "battle",
-     "type": "json",
      "help": "Per trait: cowardly {freeze_below, chance}, loyal {protect_below}, kind {heal_below}, cautious {guard_below, chance}, reckless {never_guard}, cruel {finisher}, lazy {basic_chance}."
     },
     {
+     "type": "object_list",
+     "fields": [
+      {
+       "name": "id",
+       "type": "str"
+      },
+      {
+       "name": "has",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "tag",
+       "type": "str"
+      },
+      {
+       "name": "count",
+       "type": "int"
+      },
+      {
+       "name": "chance",
+       "type": "float"
+      },
+      {
+       "name": "remove",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "add",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "news",
+       "type": "text"
+      },
+      {
+       "name": "lacks",
+       "type": "str",
+       "optional": true
+      }
+     ],
      "name": "growth",
-     "type": "json",
      "help": "Rules [{id, has?, lacks?, tag, count, chance, remove?, add?, news}]. Tags: rescuer, saved_by, near_death, boss_win, wronged, friend_died, passed_over, company_week, lost_spar, top_rank, taught, bullied."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "traits"
+     },
+     "value": {
+      "type": "map",
+      "key": {
+       "type": "str"
+      },
+      "value": {
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      }
+     },
      "name": "voice",
-     "type": "json",
      "help": "trait -> context -> [lines]. Contexts: greeting, chat, battle_start, victory, low_hp (also join, refuse, ally_down, gift_liked...)."
     }
    ]
@@ -96,10 +234,11 @@
      "help": "Affinity of the mark toward the thief if caught."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "amused",
-     "type": "json",
-     "optional": true,
-     "help": "Traits amused by it."
+     "help": "Traits amused by it.",
+     "optional": true
     },
     {
      "name": "amused_affinity",
@@ -108,10 +247,11 @@
      "help": "Affinity for the amused."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "annoyed",
-     "type": "json",
-     "optional": true,
-     "help": "Traits annoyed by it."
+     "help": "Traits annoyed by it.",
+     "optional": true
     },
     {
      "name": "annoyed_affinity",
@@ -132,10 +272,17 @@
      "help": "Chance the mark notices."
     },
     {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
      "name": "days_off",
-     "type": "json",
-     "optional": true,
-     "help": "Injury days taken off ([min,max])."
+     "help": "Injury days taken off ([min,max]).",
+     "optional": true
     },
     {
      "name": "friend_affinity",
@@ -144,10 +291,11 @@
      "help": "Affinity if they're friends."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "generous",
-     "type": "json",
-     "optional": true,
-     "help": "Traits who don't mind."
+     "help": "Traits who don't mind.",
+     "optional": true
     },
     {
      "name": "generous_affinity",
@@ -204,10 +352,11 @@
      "help": "Chance you notice (memory + news)."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "partners",
-     "type": "json",
-     "optional": true,
-     "help": "Traits that join in."
+     "help": "Traits that join in.",
+     "optional": true
     },
     {
      "name": "points",
@@ -252,16 +401,18 @@
      "help": "News when someone stands up ({witness})."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "stand_up_traits",
-     "type": "json",
-     "optional": true,
-     "help": "Traits that may stand up for the victim."
+     "help": "Traits that may stand up for the victim.",
+     "optional": true
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "stingy",
-     "type": "json",
-     "optional": true,
-     "help": "Traits who mind."
+     "help": "Traits who mind.",
+     "optional": true
     },
     {
      "name": "stingy_affinity",
@@ -294,10 +445,11 @@
      "help": "Share of your copper taken."
     },
     {
+     "type": "enum_list",
+     "source": "traits",
      "name": "targets",
-     "type": "json",
-     "optional": true,
-     "help": "Traits they fuss over."
+     "help": "Traits they fuss over.",
+     "optional": true
     },
     {
      "name": "xp_per_level",

@@ -9,8 +9,28 @@
    "label": "Compendium",
    "fields": [
     {
+     "type": "object_list",
+     "item_label": "topic",
+     "fields": [
+      {
+       "name": "id",
+       "type": "str"
+      },
+      {
+       "name": "section",
+       "type": "str"
+      },
+      {
+       "name": "title",
+       "type": "str"
+      },
+      {
+       "name": "text",
+       "type": "text",
+       "help": "BBCode; {pct:file:path} etc. pull live numbers."
+      }
+     ],
      "name": "topics",
-     "type": "json",
      "help": "[{id, section, title, text}]"
     }
    ]

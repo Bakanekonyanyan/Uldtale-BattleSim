@@ -40,9 +40,59 @@
      "help": "Loot bonus (0.2 = +20% gold and materials)."
     },
     {
-     "name": "effects",
-     "type": "json",
-     "help": "enemy_damage_mult, enemy_hp_mult, enemy_agility_mult, elite_chance_add, break_hits_delta, gear_drop_mult, link_gain_mult, hide_weaknesses"
+     "type": "object",
+     "fields": [
+      {
+       "name": "enemy_damage_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy damage x this."
+      },
+      {
+       "name": "enemy_hp_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy HP x this."
+      },
+      {
+       "name": "enemy_agility_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy agility x this."
+      },
+      {
+       "name": "elite_chance_add",
+       "type": "float",
+       "optional": true,
+       "help": "Elite chance + this (0.1 = 10 points)."
+      },
+      {
+       "name": "break_hits_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break an enemy +/- this."
+      },
+      {
+       "name": "gear_drop_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Gear drop chance x this."
+      },
+      {
+       "name": "link_gain_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Link gauge gain x this."
+      },
+      {
+       "name": "hide_weaknesses",
+       "type": "bool",
+       "optional": true,
+       "help": "Enemy weaknesses stay hidden."
+      }
+     ],
+     "help": "Tick the effects this omen has.",
+     "name": "effects"
     }
    ]
   }

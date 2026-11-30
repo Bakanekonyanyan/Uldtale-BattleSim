@@ -14,31 +14,111 @@
      "help": "Notes for designers."
     },
     {
-     "name": "families",
-     "type": "json",
-     "help": "family -> {name, items: [weapon ids]}. Uses of every item add up to the family's proficiency."
-    },
-    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "signature",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "first",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "second",
+       "type": "int",
+       "min": 0
+      }
+     ],
      "name": "unlock",
-     "type": "json",
      "help": "Family proficiency level for: signature (class art), first and second generic art."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "ref",
+       "source": "skills"
+      },
+      "labels": [
+       "first",
+       "second"
+      ]
+     },
      "name": "arts",
-     "type": "json",
      "help": "family -> [first art, second art] (skill names, category ART, weapon_family set)."
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "classes"
+     },
+     "value": {
+      "type": "map",
+      "key": {
+       "type": "str"
+      },
+      "value": {
+       "type": "ref",
+       "source": "skills"
+      }
+     },
      "name": "signatures",
-     "type": "json",
      "help": "class -> {family: skill}. One per class; the Myrmidon (weapon master) has one per family."
     },
     {
+     "type": "object",
+     "fields": [
+      {
+       "name": "signature",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "first",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "second",
+       "type": "int",
+       "min": 0
+      }
+     ],
      "name": "npc_levels",
-     "type": "json",
      "help": "Generated adventurers get arts for what they hold at these levels."
     }
    ]
+  },
+  {
+   "kind": "collection",
+   "label": "Families",
+   "path": [
+    "families"
+   ],
+   "key_label": "Family id",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "items",
+     "type": "enum_list",
+     "source": "weapons",
+     "help": "Weapon ids in this family."
+    }
+   ],
+   "name_field": "name",
+   "key_help": "family -> {name, items: [weapon ids]}. Uses of every item add up to the family's proficiency."
   }
  ]
 }

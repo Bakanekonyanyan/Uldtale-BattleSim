@@ -33,8 +33,34 @@
      "min": 0
     },
     {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "rarities",
+      "case": "lower"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "materials",
+        "type": "int",
+        "min": 0
+       },
+       {
+        "name": "cores",
+        "type": "int",
+        "min": 0
+       },
+       {
+        "name": "chance",
+        "type": "float",
+        "min": 0,
+        "max": 1
+       }
+      ]
+     },
      "name": "cost_by_target",
-     "type": "json",
      "help": "target rarity -> {materials, cores, chance}."
     }
    ]

@@ -130,6 +130,29 @@ class Validator:
                             add("error", f"row {i + 1} has no '{c.name}'")
                         continue
                     self.check_value(tab, ref, f"{label}[{i + 1}].{c.name}", c, row[c.name])
+        elif t == "list":
+            if not isinstance(v, list):
+                add("error", f"should be a list, is {json.dumps(v)}")
+                return
+            for i, x in enumerate(v):
+                self.check_value(tab, ref, f"{label}[{i + 1}]", f.item, x)
+        elif t == "object_list":
+            if not isinstance(v, list):
+                add("error", "should be a list")
+                return
+            for i, item in enumerate(v):
+                if not isinstance(item, dict):
+                    add("error", f"item {i + 1} is not an object")
+                    continue
+                if f.variant_key:
+                    kind = item.get(f.variant_key)
+                    if kind not in f.variants:
+                        add("error", f"item {i + 1}: unknown {f.variant_key} '{kind}' (known: {', '.join(f.variants)})")
+                for sub in f.fields_for(item):
+                    if sub.name in item:
+                        self.check_value(tab, ref, f"{label}[{i + 1}].{sub.name}", sub, item[sub.name])
+                    elif not sub.optional:
+                        add("error", f"item {i + 1} has no '{sub.name}'")
         elif t == "object":
             if not isinstance(v, dict):
                 add("error", "should be an object")
