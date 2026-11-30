@@ -11,8 +11,14 @@ Needs Python 3.9+ with Tkinter (the python.org Windows installer includes it). I
 the project it lives in; **Change...** points it at another checkout.
 
 ## Using it
-- One tab per data file. Pick an entry on the left, edit on the right; edits apply
-  immediately in memory and the tab gets a `*`.
+- The sidebar lists every data file ("section"), grouped by what it's for: Heroes,
+  Combat & Enemies, Items & Gear, Town Services, Expeditions, Progression & Economy,
+  Living World and Game Text. Type in **Filter** to find one. **Start here** opens an
+  overview of every section.
+- Each section starts with a short guide (**What it is** / **Edit this to**); **Hide
+  guide** turns the guides off everywhere.
+- Pick an entry in the list, edit on the right; edits apply immediately in memory and
+  the section gets a `*` in the sidebar.
 - **Save all** (Ctrl+S) writes only the files you changed, and only the lines you
   changed (hand formatting is kept). The previous version goes to `DevTools/backups/`.
 - **New** asks for the group (e.g. armor type and slot), a name and an id; the entry
@@ -74,6 +80,11 @@ always see what's on screen.
 Each data file has a schema in `DevTools/schemas/<name>.json`; the format is documented at
 the top of `DevTools/cm/schema.py`. A new data file only needs a new schema file. A new
 GDScript enum used for dropdowns is registered in `GD_ENUMS` in `DevTools/cm/enums.py`.
+
+## Sidebar groups and guides
+The groups and guide text live in `DevTools/cm/catalog.py` (`CATEGORIES`, `GUIDES`). A
+new data file shows up under **Other** until you add it there. A schema can also set
+its own `"category"` and `"guide"` (`["what it is", "edit this to"]`).
 
 ## Tests
 ```bash

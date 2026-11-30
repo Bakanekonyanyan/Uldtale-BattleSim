@@ -8,7 +8,7 @@ import os
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import widgets
+from . import catalog, widgets
 from .config import Config, is_project_root
 from .project import EntryRef, Project
 from .panels import ProblemsPanel
@@ -65,6 +65,26 @@ def apply_theme(root: tk.Tk, dark: bool) -> None:
     st.configure("TNotebook.Tab", background=c["bg"], foreground=c["muted"], padding=(8, 4), font=("TkDefaultFont", 10))
     st.map("TNotebook.Tab", background=[("selected", c["panel"])], foreground=[("selected", c["accent"])])
     st.configure("TPanedwindow", background=c["bg"])
+    # sidebar, start page and guide box
+    st.configure("Side.TFrame", background=c["bg"])
+    st.configure("Nav.Treeview", background=c["bg"], fieldbackground=c["bg"], foreground=c["fg"],
+                 rowheight=26, font=("TkDefaultFont", 10), borderwidth=0)
+    st.map("Nav.Treeview", background=[("selected", c["select"])], foreground=[("selected", c["accent"])])
+    st.configure("Crumb.TLabel", background=c["panel"], foreground=c["muted"], font=("TkDefaultFont", 9))
+    st.configure("Section.TLabel", background=c["panel"], foreground=c["accent"], font=("TkDefaultFont", 10, "bold"))
+    st.configure("Entry.TLabel", background=c["panel"], foreground=c["fg"], font=("TkDefaultFont", 13, "bold"))
+    st.configure("Guide.TFrame", background=c["field"])
+    st.configure("GuideHead.TLabel", background=c["field"], foreground=c["accent"], font=("TkDefaultFont", 9, "bold"))
+    st.configure("Guide.TLabel", background=c["field"], foreground=c["fg"], font=("TkDefaultFont", 10))
+    st.configure("Card.TFrame", background=c["field"], bordercolor=c["border"], relief="solid", borderwidth=1)
+    st.configure("CardTitle.TLabel", background=c["field"], foreground=c["accent"], font=("TkDefaultFont", 11, "bold"))
+    st.configure("Card.TLabel", background=c["field"], foreground=c["fg"], font=("TkDefaultFont", 9))
+    st.configure("CardMuted.TLabel", background=c["field"], foreground=c["muted"], font=("TkDefaultFont", 9))
+    st.configure("Step.TLabel", background=c["field"], foreground=c["accent"], font=("TkDefaultFont", 18, "bold"))
+    st.configure("Cat.TLabel", background=c["panel"], foreground=c["accent"], font=("TkDefaultFont", 13, "bold"))
+    st.configure("Big.TLabel", background=c["panel"], foreground=c["accent"], font=("TkDefaultFont", 20, "bold"))
+    st.configure("Flat.TButton", background=c["panel"], foreground=c["muted"], padding=(6, 1), borderwidth=0)
+    st.map("Flat.TButton", background=[("active", c["field"])], foreground=[("active", c["accent"])])
 
 
 class ScrollFrame(ttk.Frame):
@@ -212,7 +232,7 @@ class TabView(ttk.Frame):
     """One data file: entry tree on the left, form on the right."""
 
     def __init__(self, app, tab: str):
-        super().__init__(app.notebook)
+        super().__init__(app.content)
         self.app, self.tab = app, tab
         self.p: Project = app.project
         self.schema = self.p.by_tab[tab]
@@ -226,12 +246,13 @@ class TabView(ttk.Frame):
         right = ttk.Frame(pw, style="Panel.TFrame")
         pw.add(left, weight=0)
         pw.add(right, weight=1)
-        self.after(50, lambda: pw.sashpos(0, 300))
+        self.after(50, lambda: pw.sashpos(0, 330))
 
         bar = ttk.Frame(left)
         bar.pack(fill="x")
-        for text, cmd in [("New", self.new), ("Duplicate", self.duplicate), ("Rename", self.rename), ("Delete", self.delete)]:
-            ttk.Button(bar, text=text, command=cmd).pack(side="left", padx=(0, 3))
+        for i, (text, cmd) in enumerate([("New", self.new), ("Duplicate", self.duplicate), ("Rename", self.rename), ("Delete", self.delete)]):
+            ttk.Button(bar, text=text, command=cmd, width=1, padding=(2, 3)).grid(row=0, column=i, sticky="ew", padx=(0, 3))
+            bar.columnconfigure(i, weight=1, uniform="btn")
         srow = ttk.Frame(left)
         srow.pack(fill="x", pady=6)
         ttk.Label(srow, text="Search", style="Bar.TLabel").pack(side="left", padx=(0, 6))
@@ -253,14 +274,44 @@ class TabView(ttk.Frame):
 
         head = ttk.Frame(right, style="Panel.TFrame", padding=(14, 10, 14, 4))
         head.pack(fill="x")
-        self.title_lbl = ttk.Label(head, text=tab, style="Title.TLabel")
-        self.title_lbl.pack(anchor="w")
-        self.sub_lbl = ttk.Label(head, text=self.schema.description or self.schema.file, style="Sub.TLabel", wraplength=760, justify="left")
+        top = ttk.Frame(head, style="Panel.TFrame")
+        top.pack(fill="x")
+        ttk.Label(top, text=tab, style="Title.TLabel").pack(side="left")
+        ttk.Label(top, text="   %s  ·  %s" % (catalog.category_of(self.schema), self.schema.file),
+                  style="Crumb.TLabel").pack(side="left", anchor="s", pady=(0, 3))
+        self.guide_btn = ttk.Button(top, style="Flat.TButton", command=app.toggle_guides)
+        self.guide_btn.pack(side="right")
+        what, when = catalog.guide_of(self.schema)
+        self.guide = ttk.Frame(head, style="Guide.TFrame", padding=(12, 8))
+        for i, (h, t) in enumerate([("WHAT IT IS", what), ("EDIT THIS TO", when)]):
+            if not t:
+                continue
+            ttk.Label(self.guide, text=h, style="GuideHead.TLabel", width=14).grid(row=i, column=0, sticky="nw", pady=2)
+            lbl = ttk.Label(self.guide, text=t, style="Guide.TLabel", justify="left", wraplength=700)
+            lbl.grid(row=i, column=1, sticky="w", pady=2)
+            self._wrap(lbl, 160)
+        self.guide.columnconfigure(1, weight=1)
+        self.title_lbl = ttk.Label(head, text="", style="Entry.TLabel")
+        self.title_lbl.pack(anchor="w", pady=(8, 0))
+        self.sub_lbl = ttk.Label(head, text="", style="Sub.TLabel", wraplength=760, justify="left")
         self.sub_lbl.pack(anchor="w")
+        self._wrap(self.sub_lbl, 40)
+        self.show_guide(app.cfg.get("show_guides", True))
         self.scroll = ScrollFrame(right)
         self.scroll.pack(fill="both", expand=True)
         self.other_frame = None
         self.refresh_tree()
+
+    def _wrap(self, label, margin):
+        """Re-wrap a label's text when the section is resized (the entry list takes ~300 px)."""
+        self.bind("<Configure>", lambda e, l=label: l.configure(wraplength=max(240, e.width - 340 - margin)), add="+")
+
+    def show_guide(self, on: bool):
+        if on:
+            self.guide.pack(fill="x", pady=(8, 0), before=self.title_lbl)
+        else:
+            self.guide.pack_forget()
+        self.guide_btn.configure(text="Hide guide" if on else "Show guide")
 
     # ------------------------------------------------------------- tree
 
@@ -479,6 +530,57 @@ def _ask_string(parent, title, prompt, initial=""):
     return simpledialog.askstring(title, prompt, initialvalue=initial, parent=parent)
 
 
+class HomeView(ttk.Frame):
+    """The start page: how to use the tool, and every section by category."""
+
+    def __init__(self, app):
+        super().__init__(app.content, style="Panel.TFrame")
+        self.app = app
+        sf = ScrollFrame(self)
+        sf.pack(fill="both", expand=True)
+        body = sf.inner
+        body.configure(padding=(28, 20))
+        ttk.Label(body, text="Uldtale Content Manager", style="Big.TLabel").pack(anchor="w")
+        ttk.Label(body, text="Edit the game's data files without touching JSON. Every section on the left is one "
+                  "data file; pick one here or in the sidebar.", style="Sub.TLabel").pack(anchor="w", pady=(2, 14))
+        steps = ttk.Frame(body, style="Panel.TFrame")
+        steps.pack(fill="x")
+        for i, (n, head, text) in enumerate(catalog.HOW_TO):
+            card = ttk.Frame(steps, style="Card.TFrame", padding=(12, 10))
+            card.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
+            steps.columnconfigure(i, weight=1, uniform="step")
+            ttk.Label(card, text=n, style="Step.TLabel").grid(row=0, column=0, rowspan=2, sticky="n", padx=(0, 10))
+            ttk.Label(card, text=head, style="CardTitle.TLabel").grid(row=0, column=1, sticky="w")
+            ttk.Label(card, text=text, style="Card.TLabel", wraplength=200, justify="left").grid(row=1, column=1, sticky="w")
+        self.cards = []
+        for title, blurb, schemas in catalog.grouped(app.project.schemas):
+            ttk.Label(body, text=title, style="Cat.TLabel").pack(anchor="w", pady=(22, 0))
+            if blurb:
+                ttk.Label(body, text=blurb, style="Sub.TLabel").pack(anchor="w", pady=(0, 6))
+            grid = ttk.Frame(body, style="Panel.TFrame")
+            grid.pack(fill="x")
+            cols = 3
+            for i, sch in enumerate(schemas):
+                card = ttk.Frame(grid, style="Card.TFrame", padding=(12, 8))
+                card.grid(row=i // cols, column=i % cols, sticky="nsew", padx=(0, 8), pady=(0, 8))
+                t = ttk.Label(card, text=sch.tab, style="CardTitle.TLabel", cursor="hand2")
+                t.pack(anchor="w")
+                what = catalog.guide_of(sch)[0]
+                d = ttk.Label(card, text=what, style="Card.TLabel", wraplength=300, justify="left", cursor="hand2")
+                d.pack(anchor="w", pady=(2, 0))
+                for w in (card, t, d):
+                    w.bind("<Button-1>", lambda e, tab=sch.tab: app.open_tab(tab))
+                self.cards.append(d)
+            for c in range(cols):
+                grid.columnconfigure(c, weight=1, uniform="card")
+        self.bind("<Configure>", self._rewrap)
+
+    def _rewrap(self, e):
+        w = max(220, (e.width - 56) // 3 - 40)
+        for d in self.cards:
+            d.configure(wraplength=w)
+
+
 class App(tk.Tk):
     def __init__(self, config: Config | None = None):
         super().__init__()
@@ -517,12 +619,17 @@ class App(tk.Tk):
 
         self.vpane = ttk.PanedWindow(self, orient="vertical")
         self.vpane.pack(fill="both", expand=True)
-        self.notebook = ttk.Notebook(self.vpane)
-        self.vpane.add(self.notebook, weight=5)
-        for s in self.project.schemas:
-            v = TabView(self, s.tab)
-            self.views[s.tab] = v
-            self.notebook.add(v, text=s.tab)
+        main = ttk.Frame(self.vpane)
+        self.vpane.add(main, weight=5)
+        side = self._build_sidebar(main)
+        side.configure(width=230)
+        side.pack_propagate(False)
+        side.pack(side="left", fill="y")
+        self.content = ttk.Frame(main, style="Panel.TFrame")
+        self.content.pack(side="left", fill="both", expand=True)
+        self._shown = None
+        self.home = HomeView(self)
+        self.open_tab(None)
         self.dock = ttk.Notebook(self.vpane)       # Problems / Godot output / sim history
         self._dock_shown = False
         self.problems = ProblemsPanel(self.dock, self)
@@ -533,6 +640,95 @@ class App(tk.Tk):
         self.status_var = tk.StringVar(value="Ready. Ctrl+S saves all changed files; Ctrl+F searches the current tab.")
         ttk.Label(self, textvariable=self.status_var, style="Bar.TLabel", padding=(8, 3)).pack(fill="x", side="bottom")
 
+    def _build_sidebar(self, master):
+        side = ttk.Frame(master, style="Side.TFrame", padding=(6, 6, 0, 6))
+        frow = ttk.Frame(side, style="Side.TFrame")
+        frow.pack(fill="x", pady=(0, 6))
+        ttk.Label(frow, text="Filter", style="Bar.TLabel").pack(side="left", padx=(2, 6))
+        self.nav_filter = tk.StringVar()
+        self.nav_filter.trace_add("write", lambda *_: self._fill_nav())
+        ttk.Entry(frow, textvariable=self.nav_filter).pack(side="left", fill="x", expand=True)
+        tf = ttk.Frame(side, style="Side.TFrame")
+        tf.pack(fill="both", expand=True)
+        self.nav = ttk.Treeview(tf, show="tree", selectmode="browse", style="Nav.Treeview")
+        sb = ttk.Scrollbar(tf, orient="vertical", command=self.nav.yview)
+        self.nav.configure(yscrollcommand=sb.set)
+        self.nav.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.nav.tag_configure("cat", foreground=COLORS["accent"], font=("TkDefaultFont", 10, "bold"))
+        self.nav.tag_configure("home", foreground=COLORS["accent"], font=("TkDefaultFont", 10, "bold"))
+        self.nav.tag_configure("dirty", foreground="#e07a5f")
+        self.nav.bind("<<TreeviewSelect>>", self._nav_selected)
+        self._nav_iids: dict = {}
+        self._fill_nav()
+        return side
+
+    def _fill_nav(self):
+        q = self.nav_filter.get().strip().lower()
+        dirty = set(self.project.dirty_tabs())
+        self.nav.delete(*self.nav.get_children())
+        self._nav_iids = {}
+        if not q:
+            self._nav_iids[None] = self.nav.insert("", "end", text="  Start here", tags=("home",))
+        for title, _blurb, schemas in catalog.grouped(self.project.schemas):
+            hits = [s for s in schemas if not q or q in s.tab.lower() or q in title.lower()
+                    or q in catalog.guide_of(s)[0].lower()]
+            if not hits:
+                continue
+            cat = self.nav.insert("", "end", text=title.upper(), open=True, tags=("cat",))
+            for s in hits:
+                star = " *" if s.tab in dirty else ""
+                self._nav_iids[s.tab] = self.nav.insert(cat, "end", text="   " + s.tab + star,
+                                                        tags=("dirty",) if star else ())
+        cur = getattr(self, "_shown", None)
+        if cur in self._nav_iids:
+            self._nav_quiet = True
+            self.nav.selection_set(self._nav_iids[cur])
+            self.nav.see(self._nav_iids[cur])
+            self._nav_quiet = False
+
+    def _nav_selected(self, _e=None):
+        if getattr(self, "_nav_quiet", False):
+            return
+        sel = self.nav.selection()
+        if not sel:
+            return
+        for tab, iid in self._nav_iids.items():
+            if iid == sel[0]:
+                self.open_tab(tab)
+                return
+        # a category row: open its first section
+        kids = self.nav.get_children(sel[0])
+        if kids:
+            self.nav.selection_set(kids[0])
+
+    def view(self, tab: str) -> "TabView":
+        """The section's view, built the first time it is opened."""
+        if tab not in self.views:
+            self.views[tab] = TabView(self, tab)
+        return self.views[tab]
+
+    def open_tab(self, tab: str | None):
+        """Show a section (None = the start page)."""
+        frame = self.home if tab is None else self.view(tab)
+        for child in self.content.winfo_children():
+            if child is not frame:
+                child.pack_forget()
+        frame.pack(fill="both", expand=True)
+        self._shown = tab
+        if tab in self._nav_iids and self.nav.selection() != (self._nav_iids[tab],):
+            self._nav_quiet = True
+            self.nav.selection_set(self._nav_iids[tab])
+            self.nav.see(self._nav_iids[tab])
+            self._nav_quiet = False
+
+    def toggle_guides(self):
+        on = not self.cfg.get("show_guides", True)
+        self.cfg["show_guides"] = on
+        self.cfg.save()
+        for v in self.views.values():
+            v.show_guide(on)
+
     def show_dock(self, page=None):
         if not self._dock_shown:
             self.vpane.add(self.dock, weight=2)
@@ -541,16 +737,13 @@ class App(tk.Tk):
             self.dock.select(page)
 
     def current_view(self) -> TabView | None:
-        try:
-            return self.views[self.notebook.tab(self.notebook.select(), "text").rstrip(" *")]
-        except (KeyError, tk.TclError):
-            return None
+        return self.views.get(self._shown) if self._shown else None
 
     def go_to(self, tab: str, ref: EntryRef | None, field: str | None = None):
-        view = self.views.get(tab)
-        if view is None:
+        if tab not in self.project.by_tab:
             return
-        self.notebook.select(view)
+        self.open_tab(tab)
+        view = self.view(tab)
         if ref is not None and view.p.get(ref) is not None:
             view.search.set("")
             view.current = ref
@@ -564,8 +757,7 @@ class App(tk.Tk):
 
     def mark_changed(self, tab: str | None = None):
         dirty = self.project.dirty_tabs()
-        for t, v in self.views.items():
-            self.notebook.tab(v, text=t + (" *" if t in dirty else ""))
+        self._fill_nav()
         self.save_btn.configure(text=f"Save all ({len(dirty)})" if dirty else "Save all")
         self.title(APP_TITLE + (" *" if dirty else ""))
 
