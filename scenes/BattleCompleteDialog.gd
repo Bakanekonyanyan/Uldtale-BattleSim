@@ -88,12 +88,8 @@ func show_dialog(character: CharacterData, xp: int, allies: Array = []):
 	breather_button.text = "TAKE A BREATHER\n\nOpen the spoils of %d wave%s%s.\nRest and recover. Momentum resets." % [
 		m + 1, "" if m == 0 else "s", " (+%d%% bonus)" % int(round(MomentumSystem.get_reward_bonus() * 100)) if MomentumSystem.has_momentum_bonus() else ""]
 	if MomentumSystem.should_show_bonus_notification():
-		var bonus_popup = AcceptDialog.new()
-		bonus_popup.dialog_text = "Maximum Momentum Bonus!\n\nMomentum x%d: your next Breather opens everything you've banked with +%d%% rewards.\nPressing on still raises your damage - and the danger." % [
-			MomentumSystem.get_momentum(), int(MomentumSystem.MAX_REWARD_BONUS * 100)]
-		bonus_popup.title = "Momentum Bonus!"
-		add_child(bonus_popup)
-		bonus_popup.popup_centered()
+		UiKit.info(self, "Momentum Bonus!", "[b]Maximum Momentum Bonus![/b]\n\nMomentum x%d: your next Breather opens everything you've banked with +%d%% rewards.\nPressing on still raises your damage - and the danger." % [
+			MomentumSystem.get_momentum(), int(MomentumSystem.MAX_REWARD_BONUS * 100)], 460)
 	show()
 
 func _party_text() -> String:

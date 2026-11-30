@@ -511,12 +511,7 @@ func _cleanup_and_next_floor():
 	SceneManager.start_battle(battle_data)
 
 func _show_collection_prompt(action: String):
-	var dialog = ConfirmationDialog.new()
-	dialog.title = "Items Remaining"
-	dialog.dialog_text = "You must collect or dispose of all items before you can %s!" % action
-	dialog.ok_button_text = "OK"
-	add_child(dialog)
-	dialog.popup_centered()
+	UiKit.info(self, "Items Remaining", "You must collect or dispose of all items before you can %s!" % action, 420)
 
 ## The rest, the party's condition, and a line or two from companions.
 func _camp_text() -> String:

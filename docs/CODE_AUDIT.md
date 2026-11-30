@@ -353,21 +353,35 @@ once at the end.
      explicit context for the expedition's events.
    - **Still allowed:** screens read the global when they open. It's the
      UI's "selected character", which SceneManager also hands them.
-3. **UI helpers before the 1080p move.**
-   - 22 dialogs and 39 RichTextLabels are built by hand, and 86 controls are
-     placed at fixed pixel positions. 13 places hard-code 1200×720.
-   - Add a small `UiKit` (`info_dialog`, `confirm_dialog`, `text_panel`,
-     `button_row`), and move screens to containers as each is restyled with
-     the new theme.
-   - The 1920×1080 move will need this anyway.
-4. **Split the big files.**
-   - `tests/battle_smoke_test.gd` (3,000 lines) → `tests/smoke/<area>.gd`
-     with one runner.
-   - `BattleUIController` (985 lines): split into menus, panels and the log.
-   - `CharacterData` (946 lines): move proficiency and elemental helpers
-     into their components.
-   - `TownScene` (712 lines): the expedition dialogs move out when the Gate
-     map screen is built.
+3. **UI helpers. Done (Nov 30).** `ui/UiKit.gd` has these helpers:
+   - `info`: a BBCode dialog that frees itself, with optional `on_close`.
+   - `confirm`: OK / Cancel callbacks and optional custom content.
+   - `text_panel`: a padded BBCode panel.
+   - `button`: a button with its rect and callback.
+
+   Fourteen hand-built dialogs now use it (Tavern, Talents, Guild, Shop,
+   Rewards, Victory, Character Selection). That also fixed the Shop's "Not
+   enough money" dialog showing raw BBCode tags.
+
+   Seven stay hand-built on purpose: dialogs a screen keeps and reuses (inn,
+   abandon bounty, the blacksmith's confirm) and multi-step flows (welcome
+   back, the three expedition steps).
+
+   **Still to do when the 1080p / theme work starts:** fixed-position
+   layouts (86 places) and 13 hard-coded 1200×720 sizes. Move screens to
+   containers as each one is restyled.
+4. **Split the big files. Done (Nov 30).**
+   - The smoke test is split into `tests/smoke/`: base → combat → battle
+     runs → economy → world → social. Each part extends the one before it,
+     and the runner is `tests/battle_smoke_test.gd`.
+   - `BattleUIController` is split into `BattleUIDisplay` (HUD, panels, log;
+     525 lines) and the controller that extends it (actions, skill menu,
+     targeting; 465 lines).
+   - The expedition pickers moved from `TownScene` (now 522 lines) into
+     `scenes/town/ExpeditionPicker.gd`.
+   - `CharacterData` is long but cohesive (an entity that mostly delegates
+     to its components). It lost 7 dead functions and was otherwise left
+     alone.
 5. **Balance tooling into the repo. Done (Nov 30):** `tools/balance/balance.py`
    (`verify`, `duel`, `career`, `calibrate-floors`, `calibrate-bosses`).
    See `tools/balance/README.md`. The load check is now

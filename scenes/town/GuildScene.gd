@@ -399,14 +399,7 @@ func _on_training() -> void:
 		t += "[color=#ff9f6b]Wearing %d untrained piece%s%s: %+d%% accuracy, %+d%% dodge, +%d%% SP costs.[/color]\n" % [int(pen.pieces), "" if int(pen.pieces) == 1 else "s", " and an untrained shield" if pen.shield else "",
 			int(round(float(pen.accuracy) * 100)), int(round(float(pen.dodge) * 100)), int(round(float(pen.sp_cost) * 100))]
 	t += "\nTraining points: [b]%d[/b] (one per promotion)." % ArmorTraining.points(p)
-	var d = AcceptDialog.new()
-	d.title = "Guild Training"
-	var label = RichTextLabel.new()
-	label.bbcode_enabled = true
-	label.fit_content = true
-	label.custom_minimum_size = Vector2(560, 0)
-	label.text = t
-	d.add_child(label)
+	var d = UiKit.info(self, "Guild Training", t)
 	if ArmorTraining.points(p) > 0:
 		for o in ArmorTraining.options(p):
 			d.add_button("Train: %s" % o.text, false, String(o.id))
@@ -416,32 +409,12 @@ func _on_training() -> void:
 			status_label.text = msg
 			SaveManager.save_game(p)
 		d.queue_free())
-	d.confirmed.connect(d.queue_free)
-	d.canceled.connect(d.queue_free)
-	add_child(d)
-	d.popup_centered(Vector2i(600, 0))
 
 ## Retire: end this character's story and write their Legend (LegendManager).
 func _on_retire() -> void:
-	var c = ConfirmationDialog.new()
-	c.title = "Retire?"
-	c.dialog_text = "Retire %s from adventuring?\n\nYour Chronicle will be written as a Legend - told by bards, kept in the Hall of Legends, and remembered in every world you play after.\nThis character's story ends here." % player_character.name
-	c.ok_button_text = "Write my Legend"
-	add_child(c)
-	c.confirmed.connect(func():
-		var leg = LegendManager.retire(player_character)
-		SaveManager.save_game(player_character)
-		var d = AcceptDialog.new()
-		d.title = "Your Legend"
-		var label = RichTextLabel.new()
-		label.bbcode_enabled = true
-		label.custom_minimum_size = Vector2(700, 480)
-		label.text = LegendManager.legend_text(leg)
-		d.add_child(label)
-		add_child(d)
-		d.confirmed.connect(func(): SceneManager.change_to_main_menu())
-		d.canceled.connect(func(): SceneManager.change_to_main_menu())
-		d.popup_centered(Vector2i(740, 0)))
-	c.canceled.connect(c.queue_free)
-	c.popup_centered()
+	UiKit.confirm(self, "Retire?", "Retire %s from adventuring?\n\nYour Chronicle will be written as a Legend - told by bards, kept in the Hall of Legends, and remembered in every world you play after.\nThis character's story ends here." % player_character.name,
+		"Write my Legend", func():
+			var leg = LegendManager.retire(player_character)
+			SaveManager.save_game(player_character)
+			UiKit.info(self, "Your Legend", LegendManager.legend_text(leg), 700, 480, func(): SceneManager.change_to_main_menu()))
 

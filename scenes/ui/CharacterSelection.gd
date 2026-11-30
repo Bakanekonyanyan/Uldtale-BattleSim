@@ -220,8 +220,6 @@ func _ask_new_world() -> void:
 	var c = selected_character
 	if c == null:
 		return
-	var d := ConfirmationDialog.new()
-	d.title = "Start %s in a new world" % c.name
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(520, 0)
 	box.add_theme_constant_override("separation", 10)
@@ -236,14 +234,8 @@ func _ask_new_world() -> void:
 		pick.add_item("Join %s (day %d)" % [w.name, int(w.day)])
 		pick.set_item_metadata(pick.item_count - 1, String(w.id))
 	box.add_child(pick)
-	d.add_child(box)
-	d.ok_button_text = "Start over"
-	d.confirmed.connect(func():
-		_start_new_world(c, String(pick.get_item_metadata(pick.selected)))
-		d.queue_free())
-	d.canceled.connect(d.queue_free)
-	add_child(d)
-	d.popup_centered()
+	UiKit.confirm(self, "Start %s in a new world" % c.name, "", "Start over",
+		func(): _start_new_world(c, String(pick.get_item_metadata(pick.selected))), "Cancel", Callable(), 520, box)
 
 func _start_new_world(c: CharacterData, join_from: String) -> void:
 	c.reset_for_new_game()
@@ -258,8 +250,6 @@ func _ask_delete() -> void:
 	var c = selected_character
 	if c == null:
 		return
-	var d := ConfirmationDialog.new()
-	d.title = "Delete %s?" % c.name
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(460, 0)
 	var l := Label.new()
@@ -269,16 +259,9 @@ func _ask_delete() -> void:
 	var input := LineEdit.new()
 	input.placeholder_text = c.name
 	box.add_child(input)
-	d.add_child(box)
-	d.ok_button_text = "Delete"
+	var d = UiKit.confirm(self, "Delete %s?" % c.name, "", "Delete", func(): _delete(c), "Cancel", Callable(), 460, box)
 	d.get_ok_button().disabled = true
 	input.text_changed.connect(func(t): d.get_ok_button().disabled = t.strip_edges() != c.name)
-	d.confirmed.connect(func():
-		_delete(c)
-		d.queue_free())
-	d.canceled.connect(d.queue_free)
-	add_child(d)
-	d.popup_centered()
 
 func _delete(c: CharacterData) -> void:
 	SaveManager.delete_character(c.name)

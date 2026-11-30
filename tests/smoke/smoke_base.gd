@@ -44,3 +44,25 @@ func _bounty(p: CharacterData, tid: String, type: String, target: Dictionary, co
 	b.type = type; b.target = target; b.count = count; b.progress = 0; b.deadline = 3
 	GuildManager.state(p).active.append(b)
 	return b
+
+## UiKit: dialogs run their callbacks and free themselves.
+func _uikit_checks() -> void:
+	var host := Node.new()
+	add_child(host)
+	var closed := [false]
+	var d = UiKit.info(host, "Test", "[b]Hello[/b]", 300, 0, func(): closed[0] = true)
+	d.confirmed.emit()
+	await get_tree().process_frame
+	check(closed[0] and not is_instance_valid(d), "UiKit.info runs on_close and frees itself")
+	var said := [""]
+	var c = UiKit.confirm(host, "Sure?", "Really?", "Yes", func(): said[0] = "yes", "No", func(): said[0] = "no")
+	c.canceled.emit()
+	await get_tree().process_frame
+	check(said[0] == "no" and not is_instance_valid(c), "UiKit.confirm runs on_cancel and frees itself")
+	var c2 = UiKit.confirm(host, "Sure?", "Really?", "Yes", func(): said[0] = "yes")
+	c2.confirmed.emit()
+	await get_tree().process_frame
+	check(said[0] == "yes" and not is_instance_valid(c2), "UiKit.confirm runs on_ok and frees itself")
+	var label = UiKit.text_panel(host, Rect2(0, 0, 200, 100))
+	check(label is RichTextLabel and label.get_parent() is Panel and label.bbcode_enabled, "UiKit.text_panel makes a padded BBCode panel")
+	host.queue_free()

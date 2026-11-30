@@ -28,6 +28,7 @@ func _ready():
 	await _encounter_battle_run("helper", "mid")
 	await _levelup_on_breather_check()
 	await _expedition_picker_checks()
+	await _uikit_checks()
 	print("SMOKE RESULT: %d passed, %d failed" % [passes, failures.size()])
 	for f in failures:
 		print("  FAILED -> ", f)

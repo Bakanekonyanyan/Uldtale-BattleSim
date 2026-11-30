@@ -294,17 +294,7 @@ func _on_thresholds() -> void:
 		var on = String(p.id) in t.thresholds_on
 		txt += "  [color=%s]%s %d  %s[/color] - %s\n" % [GOOD if on else MUTED, "●" if on else "○", int(p.at), p.name,
 			"; ".join(TalentManager.describe_effects(p, 1))]
-	var d = AcceptDialog.new()
-	d.title = "Attribute passives"
-	var label = RichTextLabel.new()
-	label.bbcode_enabled = true
-	label.custom_minimum_size = Vector2(760, 520)
-	label.text = txt
-	d.add_child(label)
-	add_child(d)
-	d.popup_centered(Vector2i(800, 0))
-	d.confirmed.connect(d.queue_free)
-	d.canceled.connect(d.queue_free)
+	UiKit.info(self, "Attribute passives", txt, 760, 520)
 
 func _on_back_pressed() -> void:
 	SaveManager.save_game(player_character)

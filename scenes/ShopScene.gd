@@ -390,11 +390,7 @@ func _on_buy_pressed():
 	# Check if player can afford
 	if player_character.currency.copper < total_cost:
 		Log.debug("shop", "Not enough gold!")
-		var dialog = AcceptDialog.new()
-		dialog.dialog_text = "[color=#FF4444]Not enough gold![/color]\n\nNeed: %d copper\nHave: %d copper" % [total_cost, player_character.currency.copper]
-		dialog.title = "Cannot Purchase"
-		add_child(dialog)
-		dialog.popup_centered()
+		UiKit.info(self, "Cannot Purchase", "[color=#FF4444]Not enough money![/color]\n\nNeed: %s\nHave: %s" % [Currency.format_copper(total_cost), Currency.format_copper(player_character.currency.copper)], 360)
 		return
 	
 	# Process purchases

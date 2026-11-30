@@ -40,18 +40,8 @@ func _play_bond_scenes() -> void:
 		var scene = BondManager.play_scene(player_character, npc)
 		if scene.is_empty():
 			continue
-		var d = AcceptDialog.new()
-		d.title = scene.title
-		var label = RichTextLabel.new()
-		label.bbcode_enabled = true
-		label.fit_content = true
-		label.custom_minimum_size = Vector2(520, 0)
-		label.text = scene.text
-		d.add_child(label)
-		add_child(d)
-		d.popup_centered(Vector2i(560, 0))
-		await d.visibility_changed
-		d.queue_free()
+		var d = UiKit.info(self, scene.title, scene.text, 520)
+		await d.tree_exited
 	_refresh()
 
 func set_player(character: CharacterData) -> void:
@@ -262,34 +252,14 @@ func _on_rumours() -> void:
 		t += "[b]Tavern talk[/b]\n"
 		for l in talk:
 			t += "[color=gray]Day %d[/color]  %s\n" % [int(l.day), l.text]
-	var d = AcceptDialog.new()
-	d.title = "Rumours"
-	var label = RichTextLabel.new()
-	label.bbcode_enabled = true
-	label.fit_content = true
-	label.custom_minimum_size = Vector2(560, 0)
-	label.text = t if t != "" else "[i]Nobody's talking tonight.[/i]"
-	d.add_child(label)
-	add_child(d)
-	d.popup_centered(Vector2i(600, 0))
-	d.confirmed.connect(d.queue_free)
+	UiKit.info(self, "Rumours", t if t != "" else "[i]Nobody's talking tonight.[/i]")
 
 ## A bard tells one of the Legends of past worlds (LegendManager).
 func _on_bard() -> void:
 	var song = LegendManager.bard_song()
 	if song == "":
 		return
-	var d = AcceptDialog.new()
-	d.title = "The Bard"
-	var label = RichTextLabel.new()
-	label.bbcode_enabled = true
-	label.fit_content = true
-	label.custom_minimum_size = Vector2(620, 0)
-	label.text = song
-	d.add_child(label)
-	add_child(d)
-	d.popup_centered(Vector2i(660, 0))
-	d.confirmed.connect(d.queue_free)
+	UiKit.info(self, "The Bard", song, 620)
 
 ## A company has invited you along (DramaManager): join them, decline, or decide later.
 func _on_invitation() -> void:
@@ -300,22 +270,15 @@ func _on_invitation() -> void:
 		return
 	var c = DramaManager.company(p, int(inv.company))
 	var names = DramaManager.company_members(p, c).map(func(m): return "%s (%s %s, Lv %d)" % [m.name, m.rank, m.cls, int(m.level)])
-	var d = AcceptDialog.new()
-	d.title = c.name
-	d.dialog_text = "%s invite you along on their next job:\n  %s\n\nThey'd fight beside you on your next expedition (taking their share of the gold), then go back to their own work.\nThe offer stands until day %d." % [c.name, "\n  ".join(names), int(inv.expires)]
+	var d = UiKit.info(self, c.name, "%s invite you along on their next job:\n  %s\n\nThey'd fight beside you on your next expedition (taking their share of the gold), then go back to their own work.\nThe offer stands until day %d." % [c.name, "\n  ".join(names), int(inv.expires)])
 	d.ok_button_text = "Join them"
 	d.add_button("Decline", true, "decline")
 	d.add_cancel_button("Later")
-	add_child(d)
-	d.confirmed.connect(func():
-		_after(DramaManager.accept_invitation(p))
-		d.queue_free())
+	d.confirmed.connect(func(): _after(DramaManager.accept_invitation(p)))
 	d.custom_action.connect(func(_a):
 		status_label.text = DramaManager.decline_invitation(p)
 		_refresh()
 		d.queue_free())
-	d.canceled.connect(d.queue_free)
-	d.popup_centered()
 
 func _after(r: Dictionary) -> void:
 	status_label.text = r.reason
