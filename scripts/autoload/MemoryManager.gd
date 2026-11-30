@@ -41,7 +41,10 @@ func list(holder) -> Array:
 	return []
 
 ## Remember `k` about `about` ("you" or "npc:<id>"). Returns the memory.
-func add(holder, k: String, about: String, day: int = -1, weight_override = null, heard_from := "") -> Dictionary:
+## `player` is whose world it is: it dates the memory when `day` is not given
+## (a player holding the memory dates it themselves) and lets a grudge leave
+## its mark on the adventurer (TemperamentManager growth).
+func add(holder, k: String, about: String, day: int = -1, weight_override = null, heard_from := "", player: CharacterData = null) -> Dictionary:
 	var kd = kind(k)
 	if kd.is_empty() or about == "":
 		return {}
@@ -49,12 +52,13 @@ func add(holder, k: String, about: String, day: int = -1, weight_override = null
 	# honour: an Honorable adventurer respects the one who beat them fairly
 	if k == "beat_me" and holder is Dictionary and "honorable" in holder.get("traits", []):
 		w = float(kd.get("honorable_weight", w))
+	if player == null and holder is CharacterData:
+		player = holder
 	if day < 0:
-		var pl = CharacterManager.get_current_character()
-		day = WorldClock.day(pl) if pl else 1
+		day = WorldClock.day(player) if player else 1
 	# being wronged leaves a mark on who they are (TemperamentManager growth)
-	if holder is Dictionary and kd.get("grudge", false) and heard_from == "" and k != "bullied_me":
-		TemperamentManager.tag(CharacterManager.get_current_character(), holder, "wronged", day)
+	if holder is Dictionary and kd.get("grudge", false) and heard_from == "" and k != "bullied_me" and player:
+		TemperamentManager.tag(player, holder, "wronged", day)
 	var mems = list(holder)
 	for m in mems:
 		if m.kind == k and m.about == about and String(m.get("heard_from", "")) == heard_from:
@@ -128,7 +132,7 @@ func gossip(player: CharacterData, day: int) -> Array:
 		var w = float(mem.w) * float(_m().get("gossip_share", 0.3))
 		add(ear, mem.kind, mem.about, day, w, key_npc(teller))
 		if mem.about == "you":
-			AdventurerManager._set_rapport(ear, int(round(w * float(_m().get("heard_rapport_factor", 0.5)))))
+			AdventurerManager._set_rapport(player, ear, int(round(w * float(_m().get("heard_rapport_factor", 0.5)))))
 		out.append({"teller": teller, "listener": ear, "memory": mem})
 	return out
 

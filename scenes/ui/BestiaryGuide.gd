@@ -1,15 +1,18 @@
 # res://scenes/ui/BestiaryGuide.gd
 # What you've learned about each enemy race (Bestiary autoload): known
-# weaknesses, kills, Breaks. Open with BestiaryGuide.open(parent). Built in code.
+# weaknesses, kills, Breaks. Open with BestiaryGuide.open(parent, player). Built in code.
 class_name BestiaryGuide
 extends CanvasLayer
+
+var player: CharacterData
 
 var races: Array = []
 var list: ItemList
 var details: RichTextLabel
 
-static func open(parent: Node) -> BestiaryGuide:
+static func open(parent: Node, player: CharacterData) -> BestiaryGuide:
 	var g = BestiaryGuide.new()
+	g.player = player
 	parent.add_child(g)
 	return g
 
@@ -60,7 +63,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _fill() -> void:
 	list.clear()
-	var book = Bestiary.book()
+	var book = Bestiary.book(player)
 	races = book.keys()
 	races.sort()
 	for r in races:
@@ -77,7 +80,7 @@ func _fill() -> void:
 func _show(i: int) -> void:
 	if i < 0 or i >= races.size():
 		return
-	var e: Dictionary = Bestiary.book()[races[i]]
+	var e: Dictionary = Bestiary.book(player)[races[i]]
 	var t = "[b][font_size=22]%s[/font_size][/b]\n\n" % races[i]
 	t += "[b]Defeated:[/b] %d    [b]Broken:[/b] %d\n\n" % [int(e.get("kills", 0)), int(e.get("breaks", 0))]
 	var weak: Array = e.get("weak", [])

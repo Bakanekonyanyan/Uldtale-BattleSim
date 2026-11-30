@@ -49,7 +49,7 @@ func roll_wave_rewards(battle_data: Dictionary) -> Dictionary:
 	
 	# Location reward multiplier x world event (e.g. a Monster Surge)
 	var loc = DungeonStateManager.current_location
-	rewards["currency"] = int(round(rewards["currency"] * LocationManager.get_reward_mult(loc) * WorldClock.current_modifier("reward_mult", loc)))
+	rewards["currency"] = int(round(rewards["currency"] * LocationManager.get_reward_mult(loc) * WorldClock.modifier(DungeonStateManager.active_player, "reward_mult", loc)))
 	
 	# Materials: from the races of the enemies just defeated (data/loot/material_tables.json)
 	_merge_counts(rewards, roll_material_drops(battle_data))

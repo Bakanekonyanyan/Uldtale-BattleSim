@@ -202,7 +202,7 @@ func apply_enemy_scaling(enemy: CharacterData, floor: int, wave: int, is_boss: b
 	var boss_multiplier = _scale("boss_stat_mult", 1.0) * get_boss_floor_mult(floor) if is_boss else 1.0
 	
 	# World event in this location (e.g. a Monster Surge)
-	var event_multiplier = WorldClock.current_modifier("enemy_power", current_location)
+	var event_multiplier = WorldClock.modifier(DungeonStateManager.active_player, "enemy_power", current_location)
 	var total_multiplier = base_multiplier * wave_multiplier * momentum_multiplier * boss_multiplier * event_multiplier
 	
 	# Apply scaling

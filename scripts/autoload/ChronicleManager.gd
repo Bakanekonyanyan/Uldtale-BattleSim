@@ -69,8 +69,7 @@ func record(player: CharacterData, text: String, kind := "chronicle", imp := -1,
 func on_news(player: CharacterData, text: String, kind: String) -> void:
 	record(player, text, kind)
 
-func _on_floor_cleared(location_id: String, fl: int) -> void:
-	var p = CharacterManager.get_current_character()
+func _on_floor_cleared(p: CharacterData, location_id: String, fl: int) -> void:
 	if p == null or fl < p.get_max_floor(location_id):
 		return   # only new ground
 	record(p, "%s cleared floor %d of %s." % [p.name, fl, LocationManager.get_display_name(location_id)], "chronicle", 5 if fl % 5 == 0 else 3)

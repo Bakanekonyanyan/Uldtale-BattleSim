@@ -132,6 +132,8 @@ def cmd_verify(args) -> int:
         m = re.search(r"CHECKED (\d+) files, (\d+) failures", out)
         if m and m.group(2) == "0":
             break
+        if "LOAD FAILED" not in out:
+            break   # a script error, not a missing import: importing again won't help
         print("(import incomplete - importing again)")
         import_project(g, dest, fresh=True)
     print("load check:", m.group(0) if m else "did not finish")

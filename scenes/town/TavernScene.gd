@@ -210,7 +210,7 @@ func _update_details() -> void:
 	if n.has("heir_of"):
 		t += "[color=#ffd166]Heir to the legend of %s.[/color]\n" % n.heir_of
 	if AdventurerManager.in_town(n) and tab == Tab.ROSTER:
-		var hi = PersonalityManager.say(n, "greeting")
+		var hi = PersonalityManager.say(n, "greeting", p)
 		if hi != "":
 			t += "[i]%s[/i]\n" % hi
 	var bond = BondManager.tier_name(n)

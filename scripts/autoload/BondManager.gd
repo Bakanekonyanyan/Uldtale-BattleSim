@@ -109,7 +109,7 @@ func react(player: CharacterData, event: String, times: int = 1) -> Array:
 	PersonalityManager.player_event(player, event, times)   # your choices shape how you're seen
 	if event in ["boss_win", "challenge_done"]:
 		for n in PartyManager.members(player):
-			MemoryManager.add(n, "fought_beside", "you")
+			MemoryManager.add(n, "fought_beside", "you", -1, null, "", player)
 			MemoryManager.add(player, "fought_beside", MemoryManager.key_npc(n))
 	var table: Dictionary = cfg().get("opinions", {}).get(event, {})
 	if table.is_empty():
@@ -122,7 +122,7 @@ func react(player: CharacterData, event: String, times: int = 1) -> Array:
 		delta *= times
 		if delta == 0:
 			continue
-		AdventurerManager._set_rapport(npc, delta)
+		AdventurerManager._set_rapport(player, npc, delta)
 		var w = String(words.get("up" if delta > 0 else "down", "{name}"))
 		lines.append("%s (%+d rapport)" % [w.replace("{name}", String(npc.name)), delta])
 	return lines

@@ -366,7 +366,7 @@ func _on_battle_completed(player_won: bool, xp_gained: int) -> void:
 	if DungeonStateManager.is_boss_fight:
 		var cleared_floor = DungeonStateManager.current_floor
 		var player = DungeonStateManager.active_player
-		GameEvents.floor_cleared.emit(location_id, cleared_floor)
+		GameEvents.floor_cleared.emit(player, location_id, cleared_floor)
 		
 		if cleared_floor + 1 > player.get_max_floor(location_id):
 			player.unlock_floor(location_id, cleared_floor + 1)

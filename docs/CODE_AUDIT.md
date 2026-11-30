@@ -322,20 +322,37 @@ once at the end.
 
 ## Recommendations (not done; your call)
 
-1. **Arena / online PvP:** `scenes/arena`, `scripts/network`, about 1,100
+1. **Arena / online PvP:** left in place for now (Nov 30); multiplayer would get its own branch. `scenes/arena`, `scripts/network`, about 1,100
    lines.
    - It's unreachable: the Arena button was hidden even before the hub
      rework.
    - It predates parties, the combat rhythm, Link, Break and intents, so it
      would need real work to revive.
    - Choose: delete it (it stays in git history), or park it on a branch.
-2. **Pass the character explicitly.** 26 files call
-   `CharacterManager.get_current_character()` to find "the player"
-   implicitly. For example, `MemoryManager.add` uses it for the day and for
-   temperament tags.
-   - With shared worlds and the simulators building characters
-     side by side, this hidden global is a bug waiting to happen.
-   - Effort: medium. It's mechanical, autoload by autoload.
+2. **Pass the character explicitly. Done (Nov 30).** Game systems no
+   longer call `CharacterManager.get_current_character()`:
+   - **Shops and crafters:** `ShopManager.sell_price` and
+     `get_consumable_price`, `BlacksmithManager` costs and chances, and
+     `EnchantManager` costs and chances take the player. Without one they
+     give neutral prices (no background or standing bonus).
+   - **`MemoryManager.add(..., player)`:** a player holding a memory dates it
+     themselves, and a grudge only marks an adventurer when the player is
+     given.
+   - **Events:** `GameEvents.floor_cleared(player, location, floor)` and
+     `champion_crowned(player, name, year, is_player)`. Every handler uses
+     the player from the signal.
+   - **Bestiary:** every function takes the player. In battle it's the
+     battle context's player.
+   - **`AdventurerManager._set_rapport(player, npc, delta)`:** used for arcs
+     and ripples.
+   - **`PersonalityManager.line` / `say(npc, context, player)`:** `{you}` is
+     the player's name, or "you" without one.
+   - **World events:** `WorldClock.modifier(player, ...)` and
+     `price_drift(item, player)`; `_current` / `current_modifier` are gone.
+     During an expedition, `DungeonStateManager.active_player` is the
+     explicit context for the expedition's events.
+   - **Still allowed:** screens read the global when they open. It's the
+     UI's "selected character", which SceneManager also hands them.
 3. **UI helpers before the 1080p move.**
    - 22 dialogs and 39 RichTextLabels are built by hand, and 86 controls are
      placed at fixed pixel positions. 13 places hard-code 1200×720.
@@ -351,10 +368,10 @@ once at the end.
      into their components.
    - `TownScene` (712 lines): the expedition dialogs move out when the Gate
      map screen is built.
-5. **Balance tooling into the repo.** The calibration helpers I've been
-   using (parallel career sim, floor and boss calibration, duel batches)
-   live outside the repo. Moving them to `tools/balance/` would let you
-   rerun calibrations yourself after content changes.
+5. **Balance tooling into the repo. Done (Nov 30):** `tools/balance/balance.py`
+   (`verify`, `duel`, `career`, `calibrate-floors`, `calibrate-bosses`).
+   See `tools/balance/README.md`. The load check is now
+   `tests/load_check.tscn`.
 
 ## Test infrastructure (done this week)
 

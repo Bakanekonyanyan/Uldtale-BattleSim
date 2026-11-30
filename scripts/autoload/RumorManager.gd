@@ -85,8 +85,9 @@ func claim(player: CharacterData, rumour_id: int, enemies: Array = []) -> String
 			return _pay(player, r, enemies)
 	return ""
 
-func _on_floor_cleared(location: String, fl: int) -> void:
-	var player = DungeonStateManager.active_player
+func _on_floor_cleared(player: CharacterData, location: String, fl: int) -> void:
+	if player == null:
+		return
 	for r in list(player).duplicate():
 		if String(r.type) == "cache" and String(r.location) == location and int(r.floor) == fl:
 			list(player).erase(r)

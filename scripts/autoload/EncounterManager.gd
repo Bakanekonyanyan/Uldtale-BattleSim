@@ -162,18 +162,18 @@ func begin(enc: Dictionary, player: CharacterData, parent: Node) -> Dictionary:
 			var day = WorldClock.day(player)
 			if pick == "give":
 				player.inventory.remove_item(item_id, 1)
-				AdventurerManager._set_rapport(npc, int(c.get("give_rapport", 10)))
+				AdventurerManager._set_rapport(player, npc, int(c.get("give_rapport", 10)))
 				AdventurerManager._history(npc, day, "%s shared a potion when they were bleeding out." % player.name)
 				out.log.append("%s thanks you warmly (+%d rapport)." % [npc.name, int(c.get("give_rapport", 10))])
 				MemoryManager.add(npc, "saved_me", "you", day)
 				out.log.append_array(BondManager.react(player, "help_wounded"))
 			else:
 				var d = int(c.get("refuse_rapport", -4)) if has else 0
-				AdventurerManager._set_rapport(npc, d)
+				AdventurerManager._set_rapport(player, npc, d)
 				out.log.append("You leave %s behind.%s" % [npc.name, " (%d rapport)" % d if d != 0 else ""])
 				if has:
 					out.log.append_array(BondManager.react(player, "refuse_wounded"))
-					MemoryManager.add(npc, "abandoned_me", "you", day)
+					MemoryManager.add(npc, "abandoned_me", "you", day, null, "", player)
 		"rival_theft":
 			var banked: Dictionary = MomentumSystem.momentum_loot_accumulated
 			var frac = RandomManager.randf_range(float(c.get("steal_fraction", [0.3, 0.5])[0]), float(c.get("steal_fraction", [0.3, 0.5])[1]))
@@ -190,7 +190,7 @@ func begin(enc: Dictionary, player: CharacterData, parent: Node) -> Dictionary:
 				out.pending.append({"side": "enemy", "chars": [rival], "trigger": "victory", "text": "%s stands their ground, purse in hand. Fight!" % npc.name})
 				out.log.append_array(BondManager.react(player, "confront_thief"))
 			else:
-				AdventurerManager._set_rapport(npc, int(c.get("let_go_rapport", -3)))
+				AdventurerManager._set_rapport(player, npc, int(c.get("let_go_rapport", -3)))
 				WorldClock.add_news(player, _fmt(String(c.get("news", "")), npc, loc), "rival")
 				out.log.append("%s saunters off with %s." % [npc.name, Currency.format_copper(stolen)])
 				out.log.append_array(BondManager.react(player, "let_thief_go"))
@@ -266,7 +266,7 @@ func finish(enc: Dictionary, player: CharacterData, won: bool, joined: Array) ->
 		"helper":
 			if joined.is_empty():
 				return lines
-			AdventurerManager._set_rapport(npc, int(c.get("rapport_after", 3)))
+			AdventurerManager._set_rapport(player, npc, int(c.get("rapport_after", 3)))
 			MemoryManager.add(npc, "fought_beside", "you", day)
 			MemoryManager.add(player, "helped_me", MemoryManager.key_npc(npc), day)
 			AdventurerManager._history(npc, day, "Fought beside %s in %s." % [player.name, LocationManager.get_display_name(loc)])
@@ -286,7 +286,7 @@ func finish(enc: Dictionary, player: CharacterData, won: bool, joined: Array) ->
 				npc.status = "injured"
 				npc.job = {}
 				npc.injured_until = day + _rangei(c.get("injury_days", [5, 9]))
-				AdventurerManager._set_rapport(npc, int(c.get("win_rapport", 5)))
+				AdventurerManager._set_rapport(player, npc, int(c.get("win_rapport", 5)))
 				AdventurerManager._history(npc, day, "Was defeated by their nemesis %s." % player.name)
 				WorldClock.add_news(player, String(c.get("news_beaten", "")).format({"name": npc.name, "location": LocationManager.get_display_name(loc), "item": item.display_name if item else "weapon"}), "rival")
 				lines.append("%s yields. Their %s is yours (banked with your loot)." % [npc.name, item.display_name if item else "gear"])
@@ -306,14 +306,14 @@ func finish(enc: Dictionary, player: CharacterData, won: bool, joined: Array) ->
 				npc.injured_until = day + _rangei(sab.get("injury_days", [3, 6]))
 				npc.rivalry = int(npc.get("rivalry", 0)) + 1
 				if String(enc.type) == "saboteur":
-					AdventurerManager._set_rapport(npc, int(sab.get("beaten_rapport", -8)))
+					AdventurerManager._set_rapport(player, npc, int(sab.get("beaten_rapport", -8)))
 					AdventurerManager._history(npc, day, "Ambushed %s and was beaten." % player.name)
 					WorldClock.add_news(player, _fmt(String(sab.get("news_beaten", "")), npc, loc), "rival")
 					lines.append("%s limps away, beaten." % npc.name)
 				else:
 					var stolen = int(joined[0].get_meta("stolen", 0))
 					MomentumSystem.momentum_loot_accumulated.currency = int(MomentumSystem.momentum_loot_accumulated.get("currency", 0)) + stolen
-					AdventurerManager._set_rapport(npc, int(c.get("confront_win_rapport", -6)))
+					AdventurerManager._set_rapport(player, npc, int(c.get("confront_win_rapport", -6)))
 					AdventurerManager._history(npc, day, "Was made to give back what they stole from %s." % player.name)
 					lines.append("You take back your %s." % Currency.format_copper(stolen))
 			else:

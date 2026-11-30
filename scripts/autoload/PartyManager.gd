@@ -133,7 +133,7 @@ func hire(player: CharacterData, id: int) -> Dictionary:
 	n["earned"] = int(n.get("earned", 0)) + fee
 	party_ids(player).append(id)
 	AdventurerManager._history(n, WorldClock.day(player), "Hired on by %s for an expedition." % player.name)
-	var yes = PersonalityManager.say(n, "join")
+	var yes = PersonalityManager.say(n, "join", player)
 	return {"ok": true, "reason": "%s is hired for your next expedition (%s, and %d%% of the gold).%s" % [n.name, Currency.format_copper(fee), int(round(share(n) * 100)), ("\n" + yes) if yes != "" else ""]}
 
 ## A hire goes back to their own work.
@@ -156,7 +156,7 @@ func recruit(player: CharacterData, id: int) -> Dictionary:
 	var why = why_not_recruit(player, id)
 	if why != "":
 		var who = AdventurerManager.get_npc(player, id)
-		var no = PersonalityManager.say(who, "refuse") if not who.is_empty() and int(who.get("rapport", 0)) < 20 else ""
+		var no = PersonalityManager.say(who, "refuse", player) if not who.is_empty() and int(who.get("rapport", 0)) < 20 else ""
 		return {"ok": false, "reason": why + (("\n" + no) if no != "" else "")}
 	var n = AdventurerManager.get_npc(player, id)
 	n.status = "party"
@@ -165,7 +165,7 @@ func recruit(player: CharacterData, id: int) -> Dictionary:
 	var day = WorldClock.day(player)
 	AdventurerManager._history(n, day, "Joined %s's party." % player.name)
 	WorldClock.add_news(player, "%s joined %s's party." % [n.name, player.name], "adventurer")
-	var yes = PersonalityManager.say(n, "join")
+	var yes = PersonalityManager.say(n, "join", player)
 	return {"ok": true, "reason": "%s joins your party! They'll take %d%% of the gold.%s" % [n.name, int(round(share(n) * 100)), ("\n" + yes) if yes != "" else ""]}
 
 func dismiss(player: CharacterData, id: int, reason := "") -> Dictionary:

@@ -44,6 +44,8 @@ func tier_name(player: CharacterData, shop: String) -> String:
 	return String(cfg().get("standing_tiers", [])[i].get("name", "")) if i >= 0 else "Stranger"
 
 func perk(player: CharacterData, shop: String, key: String) -> float:
+	if player == null:
+		return 0.0
 	var i = tier(player, shop)
 	return float(cfg().get("standing_tiers", [])[i].get(key, 0.0)) if i >= 0 and player else 0.0
 

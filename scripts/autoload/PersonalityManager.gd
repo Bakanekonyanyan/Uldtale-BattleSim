@@ -131,13 +131,9 @@ func drive_place(npc: Dictionary) -> String:
 # ------------------------------------------------------------------ text
 
 func _fmt(text: String, npc: Dictionary, you: String = "") -> String:
-	var who = you if you != "" else _player_name()
+	var who = you if you != "" else "you"
 	return text.format({"name": String(npc.get("name", "")), "you": who,
 		"place": LocationManager.get_display_name(String(p(npc).get("place", "")))})
-
-func _player_name() -> String:
-	var c = CharacterManager.get_current_character()
-	return c.name if c else "you"
 
 func archetype_name(npc: Dictionary) -> String:
 	return String(archetype(String(p(npc).archetype)).get("name", "?"))
@@ -148,7 +144,8 @@ func stage_data(npc: Dictionary) -> Dictionary:
 	return arc[i] if not arc.is_empty() else {}
 
 ## A voice line for `context` ("" if none). Arc stages may override lines.
-func line(npc: Dictionary, context: String) -> String:
+## A voice line for `context`; {you} is `player`'s name ("you" without one).
+func line(npc: Dictionary, context: String, player: CharacterData = null) -> String:
 	if npc.is_empty():
 		return ""
 	var lines: Array = stage_data(npc).get("voice", {}).get(context, [])
@@ -156,15 +153,15 @@ func line(npc: Dictionary, context: String) -> String:
 		# their traits speak too, not just their archetype (TemperamentManager)
 		var tl = TemperamentManager.trait_line(npc, context)
 		if tl != "" and RandomManager.randf() < float(TemperamentManager.cfg().get("trait_voice_share", 0.4)):
-			return _fmt(tl, npc)
+			return _fmt(tl, npc, player.name if player else "")
 		lines = archetype(String(p(npc).archetype)).get("voice", {}).get(context, [])
 	if lines.is_empty():
 		return ""
-	return _fmt(String(lines[RandomManager.randi() % lines.size()]), npc)
+	return _fmt(String(lines[RandomManager.randi() % lines.size()]), npc, player.name if player else "")
 
 ## "Kara: "Line."" or "".
-func say(npc: Dictionary, context: String) -> String:
-	var l = line(npc, context)
+func say(npc: Dictionary, context: String, player: CharacterData = null) -> String:
+	var l = line(npc, context, player)
 	return "%s: \"%s\"" % [String(npc.name).get_slice(" ", 0), l] if l != "" else ""
 
 ## How they seem towards you: a mood word from their rapport (a Tsundere
@@ -226,7 +223,7 @@ func check_arc(npc: Dictionary, player: CharacterData = null) -> String:
 		if st.has("news"):
 			news = _fmt(String(st.news), npc, player.name if player else "")
 	if news != "":
-		var pl = player if player else CharacterManager.get_current_character()
+		var pl = player
 		if pl:
 			WorldClock.add_news(pl, news, "adventurer")
 			AdventurerManager._history(npc, WorldClock.day(pl), "Arc: %s." % stage_data(npc).get("name", ""))
@@ -251,8 +248,7 @@ func on_rank(player: CharacterData, npc: Dictionary, rank: String) -> void:
 	if rank == "S" and String(cfg().get("drives", {}).get(String(p(npc).drive), {}).get("fulfil", "")) == "rank_s":
 		_fulfil(npc, player)
 
-func _on_crowned(champ_name: String, _year: int, is_player: bool) -> void:
-	var pl = CharacterManager.get_current_character()
+func _on_crowned(pl: CharacterData, champ_name: String, _year: int, is_player: bool) -> void:
 	if is_player or pl == null:
 		return
 	for n in AdventurerManager.active(pl):

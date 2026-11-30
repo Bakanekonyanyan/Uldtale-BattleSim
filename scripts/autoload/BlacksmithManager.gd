@@ -51,25 +51,25 @@ func can_upgrade(item: Equipment) -> bool:
 func get_base_chance(target_level: int) -> float:
 	return float(cfg.get("success_chance", {}).get(str(target_level), 1.0))
 
-func get_success_chance(item: Equipment, steps: int = 0) -> float:
+func get_success_chance(item: Equipment, steps: int = 0, player: CharacterData = null) -> float:
 	var target = item.upgrade_level + 1
 	var chance = get_base_chance(target)
 	chance += steps * float(cfg.get("reinforce_step_bonus", 0.10))
 	chance += item.tempered * float(cfg.get("tempered_bonus", 0.05))
 	if chance < 1.0:   # commission standing
-		chance += CommissionManager.perk(CharacterManager.get_current_character(), "blacksmith", "success")
+		chance += CommissionManager.perk(player, "blacksmith", "success")
 	return min(1.0, chance)
 
 ## Fewest reinforcement steps that make the next attempt certain.
-func steps_to_guarantee(item: Equipment) -> int:
+func steps_to_guarantee(item: Equipment, player: CharacterData = null) -> int:
 	var steps := 0
-	while get_success_chance(item, steps) < 1.0 and steps < 20:
+	while get_success_chance(item, steps, player) < 1.0 and steps < 20:
 		steps += 1
 	return steps
 
 ## Cost of one attempt at the next level with `steps` reinforcement steps.
 ## Returns {"gold": int, "materials": {id: qty}}.
-func get_upgrade_cost(item: Equipment, steps: int = 0) -> Dictionary:
+func get_upgrade_cost(item: Equipment, steps: int = 0, player: CharacterData = null) -> Dictionary:
 	var target = item.upgrade_level + 1
 	var mult = 1.0 + steps * float(cfg.get("reinforce_step_cost", 0.25))
 	var base_gold = max(int(cfg.get("min_gold", 10)), int(round(item.value * float(cfg.get("gold_per_level", 0.25)) * target)))
@@ -82,9 +82,9 @@ func get_upgrade_cost(item: Equipment, steps: int = 0) -> Dictionary:
 		mats["monster_core"] = mats.get("monster_core", 0) + 1
 	for id in mats:
 		mats[id] = int(ceil(mats[id] * mult))
-	var standing = 1.0 - CommissionManager.perk(CharacterManager.get_current_character(), "blacksmith", "discount")
-	var bg = Backgrounds.craft_mult(CharacterManager.get_current_character(), "blacksmith")
-	return {"gold": int(ceil(base_gold * mult * WorldClock.current_modifier("upgrade_fee") * standing * bg)), "materials": mats}
+	var standing = 1.0 - CommissionManager.perk(player, "blacksmith", "discount")
+	var bg = Backgrounds.craft_mult(player, "blacksmith")
+	return {"gold": int(ceil(base_gold * mult * WorldClock.modifier(player, "upgrade_fee") * standing * bg)), "materials": mats}
 
 func can_afford(player: CharacterData, cost: Dictionary) -> bool:
 	if player.currency.copper < cost.gold:
@@ -98,11 +98,11 @@ func can_afford(player: CharacterData, cost: Dictionary) -> bool:
 func upgrade(player: CharacterData, item: Equipment, steps: int = 0) -> Dictionary:
 	if not can_upgrade(item):
 		return {"ok": false, "success": false, "reason": "%s is already at its maximum (+%d)." % [item.get_base_name(), get_max_level(item)], "level": item.upgrade_level}
-	var cost = get_upgrade_cost(item, steps)
+	var cost = get_upgrade_cost(item, steps, player)
 	if not can_afford(player, cost):
 		return {"ok": false, "success": false, "reason": "Not enough money or materials.", "level": item.upgrade_level}
 
-	var chance = get_success_chance(item, steps)
+	var chance = get_success_chance(item, steps, player)
 	player.currency.subtract(cost.gold)
 	for id in cost.materials:
 		player.take_owned(id, cost.materials[id])

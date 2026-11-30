@@ -26,8 +26,7 @@ func _state(player: CharacterData) -> Dictionary:
 		player.town_state["ledger"] = {"bosses": 0, "firsts": 0, "crowns": 0, "last_week": -1, "last": {}, "year": 0, "crownings": [], "champion": ""}
 	return player.town_state["ledger"]
 
-func _on_floor_cleared(_location: String, _floor_num: int) -> void:
-	var p = DungeonStateManager.active_player
+func _on_floor_cleared(p: CharacterData, _location: String, _floor_num: int) -> void:
 	if p:
 		_state(p).bosses = int(_state(p).bosses) + 1
 
@@ -234,5 +233,5 @@ func crown(player: CharacterData, year: int) -> Dictionary:
 			line = "%s takes your crown: Champion of Year %d." % [top.name, year]
 		var me = st.filter(func(x): return x.is_player)
 		WorldClock.add_news(player, line + ((" You finished #%d." % me[0].pos) if not me.is_empty() else ""), "rank")
-	GameEvents.champion_crowned.emit(String(top.name), year, bool(top.is_player))
+	GameEvents.champion_crowned.emit(player, String(top.name), year, bool(top.is_player))
 	return rec

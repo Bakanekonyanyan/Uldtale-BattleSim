@@ -172,14 +172,14 @@ func _update_details() -> void:
 		t += "[color=gray](This weapon already has an on-hit effect.)[/color]\n"
 	t += "[color=gray]Blacksmith upgrade cap: +%d -> +%d[/color]\n" % [BlacksmithManager.get_max_level(item), int(BlacksmithManager.cfg.get("max_level", {}).get(to, 3))]
 
-	var cost = EnchantManager.get_cost(item, id)
+	var cost = EnchantManager.get_cost(item, id, player_character)
 	t += "\n[b]Cost:[/b]\n"
 	t += "  [color=%s]%s[/color]\n" % ["lime" if player_character.currency.copper >= cost.gold else "salmon", Currency.format_copper(cost.gold)]
 	for mid in cost.materials:
 		var have = player_character.count_owned(mid)
 		var mat = ItemManager.get_item(mid)
 		t += "  [color=%s]%s  %d / %d[/color]\n" % ["lime" if have >= cost.materials[mid] else "salmon", mat.display_name if mat else mid, have, cost.materials[mid]]
-	var chance = EnchantManager.get_success_chance(item)
+	var chance = EnchantManager.get_success_chance(item, player_character)
 	t += "\n[b]Success chance:[/b] [color=%s]%d%%[/color]" % ["lime" if chance >= 0.8 else ("yellow" if chance >= 0.55 else "orange"), int(round(chance * 100))]
 	if item.enchant_fails > 0:
 		t += "   [color=cyan](Attuned x%d included)[/color]" % item.enchant_fails

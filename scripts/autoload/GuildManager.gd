@@ -220,8 +220,7 @@ func _on_enemy_killed(enemy: CharacterData, location_id: String, floor_num: int,
 		if counts:
 			_advance(player, b, int(b.progress) + 1)
 
-func _on_floor_cleared(location_id: String, floor_num: int) -> void:
-	var player = _player()
+func _on_floor_cleared(player: CharacterData, location_id: String, floor_num: int) -> void:
 	if player == null:
 		return
 	for b in state(player).active:

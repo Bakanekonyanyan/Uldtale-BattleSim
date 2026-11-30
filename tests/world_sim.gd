@@ -39,7 +39,7 @@ func _ready() -> void:
 			"years": years = int(kv[1])
 			"seed": RandomManager._init_rng(int(kv[1]))
 			"social": social = float(kv[1])
-	GameEvents.champion_crowned.connect(func(n, y, _you): crowns.append("%d:%s" % [y, n]))
+	GameEvents.champion_crowned.connect(func(_p, n, y, _you): crowns.append("%d:%s" % [y, n]))
 	var p = CharacterFactory.create_character("Hero", "Hume", "Paladin", true)
 	CharacterManager.current_character_resource.set_meta("current_character", p)
 	AdventurerManager.state(p)

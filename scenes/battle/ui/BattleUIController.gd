@@ -323,7 +323,7 @@ func update_enemies_info():
 			var bm = BattleRules.break_max(enemy, false)
 			var bn = int(enemy.get_meta("break_meter", 0))
 			t += "Break [color=#ffd166]%s[/color][color=#555555]%s[/color]\n" % ["◆".repeat(bn), "◇".repeat(max(0, bm - bn))]
-		var weak = Bestiary.shown_weaknesses(enemy)
+		var weak = Bestiary.shown_weaknesses(battle_context.player if battle_context else null, enemy)
 		t += "[color=#a99f90]Weak:[/color] %s\n" % (", ".join(weak) if not weak.is_empty() else "[color=#666666]none[/color]")
 		var intent = BattleRules.describe_intent(enemy, battle_context.intents if battle_context else {})
 		t += "[color=#a99f90]Next:[/color] %s" % (intent if intent != "" else "[color=#666666]?[/color]")
@@ -884,12 +884,12 @@ func _show_enemy_info(enemy_index: int):
 	if enemy.has_meta("elite_affix"):
 		info_text += "[color=#ffd166][b]Elite[/b] - %s[/color]\n\n" % EliteAffixes.describe(enemy)
 	if rules:
-		if Bestiary.tracks(battle_context) and Bestiary.party_can_study(heroes) and enemy.is_alive():
-			var learned = Bestiary.study(enemy)
+		if Bestiary.tracks(battle_context) and Bestiary.party_can_study(battle_context.player, heroes) and enemy.is_alive():
+			var learned = Bestiary.study(battle_context.player, enemy)
 			if not learned.is_empty():
 				add_combat_log("Your scholar studies %s: weak to %s." % [enemy.name, ", ".join(learned)], "purple")
 				update_enemies_info()
-		var shown = Bestiary.shown_weaknesses(enemy)
+		var shown = Bestiary.shown_weaknesses(battle_context.player if battle_context else null, enemy)
 		info_text += "[b]Weak to:[/b] %s   [b]Break:[/b] %d weakness hits\n" % [", ".join(shown) if not shown.is_empty() else "none", BattleRules.break_max(enemy)]
 		if shown.has("???"):
 			info_text += "[color=gray]Find weaknesses by hitting them, Breaking the enemy, or bringing a scholar (%s, or a Scholarly companion).[/color]\n" % ", ".join(Bestiary.cfg().get("scholar_classes", []))

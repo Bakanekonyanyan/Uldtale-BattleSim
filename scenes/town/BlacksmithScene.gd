@@ -174,7 +174,7 @@ func _upgrade_text(item: Equipment) -> String:
 		reinforce_spin.max_value = 0
 		return t + "\n[color=gold]Fully upgraded.[/color]"
 
-	var max_steps = BlacksmithManager.steps_to_guarantee(item)
+	var max_steps = BlacksmithManager.steps_to_guarantee(item, player_character)
 	reinforce_spin.max_value = max_steps
 	reinforce_spin.editable = max_steps > 0
 	var steps = int(reinforce_spin.value)
@@ -196,7 +196,7 @@ func _upgrade_text(item: Equipment) -> String:
 		if _fmt(now_b[stat]) != _fmt(next_b.get(stat, 0.0)):  # hide lines that don't visibly change
 			t += "[b]%s:[/b] +%s -> [color=lime]+%s[/color]\n" % [stat.capitalize(), _fmt(now_b[stat]), _fmt(next_b[stat])]
 
-	var cost = BlacksmithManager.get_upgrade_cost(item, steps)
+	var cost = BlacksmithManager.get_upgrade_cost(item, steps, player_character)
 	t += "\n[b]Cost for +%d%s:[/b]\n" % [next, "" if steps == 0 else " (reinforced x%d)" % steps]
 	var gold_ok = player_character.currency.copper >= cost.gold
 	t += "  [color=%s]%s[/color]\n" % ["lime" if gold_ok else "salmon", Currency.format_copper(cost.gold)]
@@ -205,7 +205,7 @@ func _upgrade_text(item: Equipment) -> String:
 		var mat = ItemManager.get_item(id)
 		t += "  [color=%s]%s  %d / %d[/color]\n" % ["lime" if have >= cost.materials[id] else "salmon", mat.display_name if mat else id, have, cost.materials[id]]
 
-	var chance = BlacksmithManager.get_success_chance(item, steps)
+	var chance = BlacksmithManager.get_success_chance(item, steps, player_character)
 	var color = "lime" if chance >= 1.0 else ("yellow" if chance >= 0.6 else "orange")
 	t += "\n[b]Success chance:[/b] [color=%s]%d%%[/color]" % [color, int(round(chance * 100))]
 	if item.tempered > 0:

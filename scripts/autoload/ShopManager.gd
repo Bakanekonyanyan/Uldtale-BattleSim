@@ -22,12 +22,13 @@ var last_floor: int = 0
 var shop_initialized: bool = false
 
 
-## What the shop pays for an item (data/shop.json sell_fraction): looted gear
-## sells low - it's for wearing, not a gold mine (see tests/economy_sim.tscn).
-func sell_price(item: Item) -> int:
+## What the shop pays `player` for an item (data/shop.json sell_fraction):
+## looted gear sells low - it's for wearing, not a gold mine (see
+## tests/economy_sim.tscn). No player = no background bonus.
+func sell_price(item: Item, player: CharacterData = null) -> int:
 	var f: Dictionary = DataRegistry.get_data("shop").get("sell_fraction", {})
 	var frac = float(f.get("equipment", 0.2)) if item is Equipment else float(f.get("other", 0.5))
-	return int(item.value * frac * Backgrounds.sell_mult(CharacterManager.get_current_character()))
+	return int(item.value * frac * Backgrounds.sell_mult(player))
 
 func _ready():
 	initialize_shop()
@@ -143,12 +144,13 @@ func get_consumable_item(item_id: String) -> Item:
 	"""Get consumable item (unlimited stock)"""
 	return ItemManager.get_item(item_id)
 
-func get_consumable_price(item_id: String) -> int:
-	"""Price for a consumable: base x weekly drift x event (WorldClock)"""
+## Price of a consumable for `player`: base x their world's weekly drift x
+## its current event (WorldClock). No player = the base price.
+func get_consumable_price(item_id: String, player: CharacterData = null) -> int:
 	var base = int(consumable_inventory.get(item_id, {}).get("price", 0))
 	if base <= 0:
 		return 0
-	return max(1, int(round(base * WorldClock.price_drift(item_id) * WorldClock.current_modifier("consumable_price"))))
+	return max(1, int(round(base * WorldClock.price_drift(item_id, player) * WorldClock.modifier(player, "consumable_price"))))
 
 ## Weekly restock (WorldClock): the common gear sold out earlier is back.
 func restock() -> void:

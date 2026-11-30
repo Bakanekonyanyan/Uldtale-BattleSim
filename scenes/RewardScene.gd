@@ -527,7 +527,7 @@ func _camp_text() -> String:
 	var members = PartyManager.members(c)
 	if camp_lines.is_empty():
 		for n in members:
-			var l = PersonalityManager.say(n, "breather")
+			var l = PersonalityManager.say(n, "breather", c)
 			if l != "":
 				camp_lines.append(l)
 		camp_lines.shuffle()

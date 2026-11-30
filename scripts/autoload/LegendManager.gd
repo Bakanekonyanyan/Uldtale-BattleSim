@@ -169,8 +169,7 @@ func maybe_heir(npc: Dictionary, player: CharacterData = null) -> void:
 	npc.history.append({"day": 1, "text": "Grew up on stories of %s." % anc.name})
 
 ## A relic of a past legend on a boss floor (once per legend per world).
-func _on_floor_cleared(_loc: String, fl: int) -> void:
-	var p = CharacterManager.get_current_character()
+func _on_floor_cleared(p: CharacterData, _loc: String, fl: int) -> void:
 	if p == null or all().is_empty() or RandomManager.randf() >= float(cfg().get("relic_chance", 0.04)):
 		return
 	var found: Array = p.town_state.get("relics_found", [])

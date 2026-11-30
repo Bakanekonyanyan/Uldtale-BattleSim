@@ -204,18 +204,8 @@ func modifier(player: CharacterData, key: String, location_id := "") -> float:
 		return 1.0
 	return float(ev.get("effects", {}).get(key, 1.0))
 
-## The current character (town screens and global managers like the shop).
-func _current() -> CharacterData:
-	var p = DungeonStateManager.active_player
-	return p if p != null else CharacterManager.get_current_character()
-
-func current_modifier(key: String, location_id := "") -> float:
-	var p = _current()
-	return modifier(p, key, location_id) if p != null else 1.0
-
-## Weekly consumable price drift (deterministic per item and week).
-func price_drift(item_id: String) -> float:
-	var p = _current()
+## Weekly consumable price drift in `p`'s world (deterministic per item and week).
+func price_drift(item_id: String, p: CharacterData) -> float:
 	if p == null:
 		return 1.0
 	var week = (day(p) - 1) / days_per_week()

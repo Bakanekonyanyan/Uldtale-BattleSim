@@ -588,7 +588,7 @@ func _lists() -> Dictionary:
 			["Journal", "Your story so far, open threads", func(): JournalScreen.open(self, c)],
 			["Chronicle", "The history of the Guild: people, places, the fallen, legends", func(): ChronicleScreen.open(self, c)],
 			["Compendium", "How things work", func(): CompendiumScreen.open(self)],
-			["Bestiary", "Enemy weaknesses you've found", func(): BestiaryGuide.open(self)],
+			["Bestiary", "Enemy weaknesses you've found", func(): BestiaryGuide.open(self, c)],
 			["Combos", "Set-ups and payoffs for your party", _open_combos],
 		]],
 		"menu": ["Menu", [

@@ -229,7 +229,7 @@ func decline_invitation(player: CharacterData) -> String:
 	if int(c.declines) >= int(_c("invitations").get("decline_limit", 3)):
 		c.declines = 0
 		for m in company_members(player, c):
-			AdventurerManager._set_rapport(m, int(_c("invitations").get("decline_rapport", -3)))
+			AdventurerManager._set_rapport(player, m, int(_c("invitations").get("decline_rapport", -3)))
 		return "%s have stopped asking for a while." % c.name
 	return "You turn %s down. No hard feelings." % c.name
 
@@ -244,7 +244,7 @@ func on_expedition_end(player: CharacterData, cleared: bool) -> void:
 		var c = company(player, int(m.guest))
 		MemoryManager.add(m, "shared_victory" if cleared else "shared_hardship", "you", day)
 		MemoryManager.add(player, "shared_victory" if cleared else "shared_hardship", MemoryManager.key_npc(m), day)
-		AdventurerManager._set_rapport(m, int(ic.get("victory_rapport" if cleared else "hardship_rapport", 1)))
+		AdventurerManager._set_rapport(player, m, int(ic.get("victory_rapport" if cleared else "hardship_rapport", 1)))
 		_release_guest(player, m, day, "Went back to %s after a job with %s." % [c.get("name", "their company"), player.name])
 
 func _release_guest(player: CharacterData, m: Dictionary, day: int, why: String) -> void:
@@ -319,7 +319,7 @@ func on_death(player: CharacterData, dead: Dictionary, day: int, killer: Diction
 		MemoryManager.add(m, "lost_companion", MemoryManager.key_npc(dead), day)
 		AdventurerManager._history(m, day, "Lost %s." % dead.name)
 		if not killer.is_empty() and m != killer:
-			MemoryManager.add(m, "killed_my_friend", MemoryManager.key_npc(killer), day)
+			MemoryManager.add(m, "killed_my_friend", MemoryManager.key_npc(killer), day, null, "", player)
 			RelationsManager.change(player, m, killer, int(_c("feuds").get("killer_affinity", -50)), day)
 		m["grief"] = {"about": int(dead.id), "until": day + _range(g.get("days", [14, 28])), "partner": int(m.get("partner", -1)) == int(dead.id)}
 		TemperamentManager.tag(player, m, "friend_died", day)
@@ -455,8 +455,7 @@ func on_npc_boss(player: CharacterData, npc: Dictionary, location: String, fl: i
 		WorldClock.add_news(player, "%s avenged %s: the boss of %s floor %d is dead." % [npc.name, dead.get("name", "a friend"), LocationManager.get_display_name(location), fl], "adventurer")
 
 ## You killed a boss: anyone whose vengeance that was owes you.
-func _on_player_floor_cleared(location_id: String, fl: int) -> void:
-	var player = CharacterManager.get_current_character()
+func _on_player_floor_cleared(player: CharacterData, location_id: String, fl: int) -> void:
 	if player == null:
 		return
 	var day = WorldClock.day(player)
@@ -466,7 +465,7 @@ func _on_player_floor_cleared(location_id: String, fl: int) -> void:
 			var dead = AdventurerManager.get_npc(player, int(v.get("for", -1)))
 			n.erase("vengeance")
 			MemoryManager.add(n, "avenged_me", "you", day)
-			AdventurerManager._set_rapport(n, int(_c("grief").get("avenged_rapport", 25)))
+			AdventurerManager._set_rapport(player, n, int(_c("grief").get("avenged_rapport", 25)))
 			AdventurerManager._history(n, day, "%s avenged %s for them." % [player.name, dead.get("name", "a friend")])
 			WorldClock.add_news(player, "You killed the boss that took %s. %s won't forget it." % [dead.get("name", "a friend"), n.name], "adventurer")
 
@@ -594,7 +593,7 @@ func jealousy_step(player: CharacterData, y: Dictionary, day: int) -> String:
 		AdventurerManager._history(target, day, "Jumped in an alley by someone they didn't see (%d days to recover)." % days)
 		WorldClock.add_news(player, "%s was found beaten in an alley behind the Guild." % target.name, "adventurer")
 		if RandomManager.randf() < float(jc.get("caught_chance", 0.5)):
-			MemoryManager.add(target, "ambushed_me", MemoryManager.key_npc(y), day)
+			MemoryManager.add(target, "ambushed_me", MemoryManager.key_npc(y), day, null, "", player)
 			RelationsManager.change(player, target, y, int(jc.get("caught_affinity", -30)), day)
 		did = "sabotage"
 	return did

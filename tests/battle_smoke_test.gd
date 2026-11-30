@@ -356,9 +356,9 @@ func _world_checks() -> void:
 	WorldClock.start_event(p, "monster_surge", "troll_caves")
 	check(WorldClock.modifier(p, "enemy_power", "troll_caves") > 1.0 and WorldClock.modifier(p, "enemy_power", "orc_plains") == 1.0
 		and WorldClock.modifier(p, "reward_mult", "troll_caves") > 1.0, "a Monster Surge strengthens one location and its rewards")
-	var before = ShopManager.get_consumable_price("health_potion")
+	var before = ShopManager.get_consumable_price("health_potion", p)
 	WorldClock.start_event(p, "harvest_festival")
-	check(ShopManager.get_consumable_price("health_potion") < before, "the Harvest Festival lowers potion prices (%d -> %d)" % [before, ShopManager.get_consumable_price("health_potion")])
+	check(ShopManager.get_consumable_price("health_potion", p) < before, "the Harvest Festival lowers potion prices (%d -> %d)" % [before, ShopManager.get_consumable_price("health_potion", p)])
 	WorldClock.advance(p, 5, "test")
 	check(WorldClock.current_event(p).is_empty(), "events end after their duration")
 	# weekly restock
@@ -732,7 +732,7 @@ func _combat_rules_checks() -> void:
 	var prev_cur = CharacterManager.get_current_character()
 	CharacterManager.current_character_resource.set_meta("current_character", hero)
 	hero.town_state.erase("bestiary")
-	check(Bestiary.shown_weaknesses(f1).has("???") and not Bestiary.shown_weaknesses(f1).has("Blunt"), "unknown weaknesses show as ??? (%s)" % str(Bestiary.shown_weaknesses(f1)))
+	check(Bestiary.shown_weaknesses(hero, f1).has("???") and not Bestiary.shown_weaknesses(hero, f1).has("Blunt"), "unknown weaknesses show as ??? (%s)" % str(Bestiary.shown_weaknesses(hero, f1)))
 	var run = func(a: BattleAction) -> Array:
 		var snap = rules.before_action(a)
 		eng.execute_action(a)
@@ -746,8 +746,8 @@ func _combat_rules_checks() -> void:
 		lines.append_array(run.call(BattleAction.attack(hero, f1)))
 	check(f1.get_meta("broken", false) and f1.is_stunned and lines.any(func(l): return l.contains("BREAK")), "%d weakness hits Break an enemy (it loses its next turn)" % need)
 	check(int(BattleFormulas.rhythm().get("attack_weak_break", 1)) == 2, "a basic attack on a weakness counts double on the Break meter")
-	check(lines.any(func(l): return l.contains("Weakness found")) and Bestiary.shown_weaknesses(f1).has("Blunt"), "a weakness hit reveals it")
-	check(Bestiary.entry("Fairy").get("studied", false) and not Bestiary.shown_weaknesses(f1).has("???") and int(Bestiary.entry("Fairy").breaks) == 1,
+	check(lines.any(func(l): return l.contains("Weakness found")) and Bestiary.shown_weaknesses(hero, f1).has("Blunt"), "a weakness hit reveals it")
+	check(Bestiary.entry(hero, "Fairy").get("studied", false) and not Bestiary.shown_weaknesses(hero, f1).has("???") and int(Bestiary.entry(hero, "Fairy").breaks) == 1,
 		"a Break studies the race: all of its weaknesses are known")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 	check(ctx.link_gauge >= int(BattleRules.cfg().link.get("gain_per_hit", 4)) + int(BattleRules.cfg().get("break", {}).get("link_gain", 25)), "hits and Breaks fill the Link gauge (%d)" % ctx.link_gauge)
@@ -1715,7 +1715,7 @@ func _ledger_checks() -> void:
 	var r0 = LedgerManager.profile_player(p).renown
 	var keep = DungeonStateManager.active_player
 	DungeonStateManager.active_player = p
-	GameEvents.floor_cleared.emit("goblin_forest", 3)
+	GameEvents.floor_cleared.emit(p, "goblin_forest", 3)
 	DungeonStateManager.active_player = keep
 	p.unlock_floor("goblin_forest", 4)
 	var pr = LedgerManager.profile_player(p)
@@ -1879,9 +1879,9 @@ func _relations_checks() -> void:
 	y.rapport = 0
 	z.rapport = 0
 	x.rapport = 0
-	AdventurerManager._set_rapport(x, 20)
+	AdventurerManager._set_rapport(p, x, 20)
 	check(int(y.rapport) > 0, "doing right by someone warms their friends to you (%+d)" % int(y.rapport))
-	AdventurerManager._set_rapport(y, 20)
+	AdventurerManager._set_rapport(p, y, 20)
 	check(int(z.rapport) < 0, "and cools their rivals (%+d)" % int(z.rapport))
 	var bonds_txt = RelationsManager.describe(p, y)
 	check(bonds_txt.contains("Sworn companion of") and (bonds_txt.contains("Feuding with") or bonds_txt.contains("Rival of")), "the Tavern shows their bonds")
@@ -1964,7 +1964,7 @@ func _drama_checks() -> void:
 	check(x.has("vengeance") and String(x.vengeance.location) == String(y.died_at.location), "vengeance: they swear to kill the boss where their partner fell")
 	check(DramaManager.describe(p, x).contains("sworn to slay"), "the Tavern shows it")
 	x.rapport = 0
-	DramaManager._on_player_floor_cleared(String(y.died_at.location), 3)
+	DramaManager._on_player_floor_cleared(p, String(y.died_at.location), 3)
 	check(not x.has("vengeance") and int(x.rapport) >= 25 and MemoryManager.about_of(x, "you").any(func(m): return m.kind == "avenged_me"), "you killing that boss is never forgotten")
 	DramaManager._apply_grief(p, x, "hardens", y, 440)
 	check(x.traits.any(func(t): return t in ["aloof", "cruel"]), "or grief hardens them")
@@ -2111,7 +2111,7 @@ func _temperament_checks() -> void:
 	check(soft.traits == ["aloof"], "growth respects exclusive traits (%s)" % ", ".join(soft.traits))
 	# being wronged counts toward growth
 	var w0 = int(nurse.get("experience", {}).get("wronged", 0))
-	MemoryManager.add(nurse, "robbed_me", MemoryManager.key_npc(x), day)
+	MemoryManager.add(nurse, "robbed_me", MemoryManager.key_npc(x), day, null, "", p)
 	check(int(nurse.get("experience", {}).get("wronged", 0)) == w0 + 1, "being wronged is counted")
 	# voice by trait
 	var talk = mk.call(["reckless"])
@@ -2342,9 +2342,9 @@ func _worldgen_checks() -> void:
 	mc.town_state["birthplace"] = "Sunvale"
 	var junk = ItemManager.create_equipment_for_floor("short_sword", 1)
 	CharacterManager.current_character_resource.set_meta("current_character", mc)
-	var plain_price = ShopManager.sell_price(junk)
+	var plain_price = ShopManager.sell_price(junk, mc)
 	Backgrounds.apply_creation(mc, "merchants_child")
-	check(mc.currency.copper == 1500 and ShopManager.sell_price(junk) > plain_price, "a merchant's child starts richer and sells better (%d -> %d)" % [plain_price, ShopManager.sell_price(junk)])
+	check(mc.currency.copper == 1500 and ShopManager.sell_price(junk, mc) > plain_price, "a merchant's child starts richer and sells better (%d -> %d)" % [plain_price, ShopManager.sell_price(junk, mc)])
 	check(String(LegendManager.write(mc).story[0]).contains("a merchant's child from Sunvale"), "your Legend remembers your youth")
 	var greedy_rap := 0
 	for i in range(40):
@@ -2356,9 +2356,9 @@ func _worldgen_checks() -> void:
 	var smith = make_player()
 	CharacterManager.current_character_resource.set_meta("current_character", smith)
 	var sword = ItemManager.create_equipment_for_floor("short_sword", 3)
-	var c0 = int(BlacksmithManager.get_upgrade_cost(sword).gold)
+	var c0 = int(BlacksmithManager.get_upgrade_cost(sword, 0, smith).gold)
 	Backgrounds.apply_creation(smith, "blacksmiths_child")
-	check(int(BlacksmithManager.get_upgrade_cost(sword).gold) < c0 and smith.strength > make_player().strength, "a smith's child: cheaper upgrades, stronger arms")
+	check(int(BlacksmithManager.get_upgrade_cost(sword, 0, smith).gold) < c0 and smith.strength > make_player().strength, "a smith's child: cheaper upgrades, stronger arms")
 	var sol = make_player()
 	Backgrounds.apply_creation(sol, "soldiers_child")
 	check(ArmorTraining.points(sol) == 1, "a soldier's child starts with armour training")
@@ -2393,7 +2393,7 @@ func _personality_checks() -> void:
 	check(PersonalityManager.mood(ts) == "friendly", "a Tsundere seems colder than they are (%s at rapport 50)" % PersonalityManager.mood(ts))
 	var l = PersonalityManager.line(ts, "greeting")
 	check(l != "" and not l.contains("{"), "voice lines fill in ({you} -> name): %s" % l)
-	AdventurerManager._set_rapport(ts, 25)
+	AdventurerManager._set_rapport(p, ts, 25)
 	check(String(PersonalityManager.stage_data(ts).id) == "honest" and PersonalityManager.mood(ts) == "devoted", "rapport moves them along their arc (Tsundere: honest at 70+)")
 	ts.chats = 0
 	ts.rapport = 0
@@ -2428,7 +2428,7 @@ func _town_life_checks() -> void:
 	var a = CommissionManager.active(p, "blacksmith")
 	check(not CommissionManager.deliver(p, "blacksmith").ok, "can't deliver without the materials")
 	var sword = _make_gear("rare")
-	var cost0 = BlacksmithManager.get_upgrade_cost(sword).gold
+	var cost0 = BlacksmithManager.get_upgrade_cost(sword, 0, p).gold
 	var gold0 = p.currency.copper
 	for i in range(2):
 		a = CommissionManager.active(p, "blacksmith")
@@ -2437,7 +2437,7 @@ func _town_life_checks() -> void:
 		if i == 0:
 			check(r.ok, "delivering pays (%s)" % r.reason)
 	check(p.currency.copper > gold0 and CommissionManager.done(p, "blacksmith") == 2 and CommissionManager.tier_name(p, "blacksmith") == "Known", "two deliveries: Known standing")
-	check(BlacksmithManager.get_upgrade_cost(sword).gold < cost0 or cost0 <= 10, "standing makes the Blacksmith cheaper (%d -> %d)" % [cost0, BlacksmithManager.get_upgrade_cost(sword).gold])
+	check(BlacksmithManager.get_upgrade_cost(sword, 0, p).gold < cost0 or cost0 <= 10, "standing makes the Blacksmith cheaper (%d -> %d)" % [cost0, BlacksmithManager.get_upgrade_cost(sword, 0, p).gold])
 	# --- rumours
 	p.town_state.erase("rumours")
 	RumorManager.refresh(p, true)
@@ -2458,7 +2458,7 @@ func _town_life_checks() -> void:
 	var keep_active = DungeonStateManager.active_player
 	DungeonStateManager.active_player = p
 	var before_bank = int(MomentumSystem.momentum_loot_accumulated.currency)
-	GameEvents.floor_cleared.emit(String(cache.location), int(cache.floor))
+	GameEvents.floor_cleared.emit(p, String(cache.location), int(cache.floor))
 	check(int(MomentumSystem.momentum_loot_accumulated.currency) > before_bank and not RumorManager.list(p).has(cache), "clearing a rumoured floor finds the cache")
 	DungeonStateManager.active_player = keep_active
 	MomentumSystem.clear_accumulated_loot()
@@ -2557,7 +2557,7 @@ func _run_state_checks() -> void:
 	var w0 = RewardsManager.roll_wave_rewards({"current_wave": 1, "current_floor": 1, "is_boss_fight": false, "enemies": [], "momentum_level": 0})
 	check(w.currency == int(round(w0.currency * 1.5)), "Omens boost wave gold (%d vs %d)" % [w.currency, w0.currency])
 	RunState.set_omens(["dim_sight"])
-	check(Bestiary.shown_weaknesses(foe) == ["???"], "Dim Sight hides every weakness")
+	check(Bestiary.shown_weaknesses(make_player(), foe) == ["???"], "Dim Sight hides every weakness")
 	RunState.clear()
 	# Boons: picked after bosses, also run-long
 	var offer = BoonPicker.offer()
@@ -2567,7 +2567,7 @@ func _run_state_checks() -> void:
 	check(not BoonPicker.offer(99).has("ruthless"), "boons you hold aren't offered again")
 	check(BattleRules.break_max(foe, false) == max(1, need - 1) and BattleRules.break_max(foe, true) == int(BattleRules.cfg().break.hero_hits) + 1, "Ruthless and Steadfast shift Break thresholds")
 	RunState.add_boon("keen_eye")
-	check(not Bestiary.shown_weaknesses(foe).has("???") or BattleRules.weaknesses(foe).is_empty(), "Keen Eye shows every weakness")
+	check(not Bestiary.shown_weaknesses(make_player(), foe).has("???") or BattleRules.weaknesses(foe).is_empty(), "Keen Eye shows every weakness")
 	RunState.add_boon("plunder")
 	var wp = RewardsManager.roll_wave_rewards({"current_wave": 1, "current_floor": 1, "is_boss_fight": false, "enemies": [], "momentum_level": 0})
 	check(wp.currency == int(round(w0.currency * 1.25)), "Plunder: +25% wave gold")
@@ -2598,7 +2598,7 @@ func _enchant_checks() -> void:
 	var helm = _make_gear("magic", false)
 	p.inventory.add_item(helm, 1)
 	var before = [helm.rarity, helm.armor_value, helm.stat_modifiers.duplicate()]
-	var base_chance = EnchantManager.get_success_chance(helm)
+	var base_chance = EnchantManager.get_success_chance(helm, p)
 	_give(p, "frostroot_chunk", 20)
 	helm.enchant_fails = -20   # forces a 0% chance
 	var frost_before = p.count_owned("frostroot_chunk")
@@ -2607,7 +2607,7 @@ func _enchant_checks() -> void:
 		"a failed enchant leaves the item unharmed")
 	check(p.count_owned("frostroot_chunk") < frost_before and helm.enchant_fails == -19, "a failed enchant loses the materials and adds Attuned")
 	helm.enchant_fails = 2
-	check(is_equal_approx(EnchantManager.get_success_chance(helm), min(1.0, base_chance + 0.2)), "each earlier failure adds +10%% (Attuned x2: %d%%)" % int(EnchantManager.get_success_chance(helm) * 100))
+	check(is_equal_approx(EnchantManager.get_success_chance(helm, p), min(1.0, base_chance + 0.2)), "each earlier failure adds +10%% (Attuned x2: %d%%)" % int(EnchantManager.get_success_chance(helm, p) * 100))
 	helm.enchant_fails = 99
 	EnchantManager.enchant(p, helm, "frost")
 	check(helm.rarity == "rare" and helm.enchants == ["Frost"], "magic -> rare with Frost")
@@ -2802,9 +2802,9 @@ func _guild_checks() -> void:
 	
 	var depth = _bounty(p, "depth_charge", "CLEAR_FLOOR", {"location": "orc_plains"}, 1)
 	depth.floor = 2
-	GameEvents.floor_cleared.emit("orc_plains", 1)
+	GameEvents.floor_cleared.emit(p, "orc_plains", 1)
 	check(int(depth.progress) == 0, "clearing a lower floor doesn't count")
-	GameEvents.floor_cleared.emit("orc_plains", 2)
+	GameEvents.floor_cleared.emit(p, "orc_plains", 2)
 	check(GuildManager.is_complete(p, depth), "CLEAR_FLOOR completes when that floor is cleared")
 	
 	# Win streak; a Breather (momentum -> 0) resets it

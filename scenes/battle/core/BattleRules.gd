@@ -111,11 +111,11 @@ func after_action(action: BattleAction, snap: Dictionary) -> Array[String]:
 			lines.append_array(_perfect_guard(t, actor, was_charged))
 			continue
 		if hero and tracking:
-			var fresh = Bestiary.reveal(t, _weak_names(action, t))
+			var fresh = Bestiary.reveal(ctx.player, t, _weak_names(action, t))
 			if not fresh.is_empty():
 				lines.append("[color=#c77dff]Weakness found: %s is weak to %s![/color]" % [t.name, ", ".join(fresh)])
 			if not t.is_alive():
-				Bestiary.add_kill(t)
+				Bestiary.add_kill(ctx.player, t)
 		if t.is_alive() and not t.get_meta("broken", false):
 			var pts := 0
 			if _weak_hit(action, t):
@@ -282,8 +282,8 @@ func break_unit(e: CharacterData) -> String:
 				h.heal(int(round(h.max_hp * heal)))
 			extra += " [color=#7bd389]Vigor: your party recovers %d%% HP.[/color]" % int(round(heal * 100))
 	if not is_hero and Bestiary.tracks(ctx):
-		Bestiary.add_break(e)
-		var learned = Bestiary.study(e)
+		Bestiary.add_break(ctx.player, e)
+		var learned = Bestiary.study(ctx.player, e)
 		if not learned.is_empty():
 			extra += " [color=#c77dff]Studied: weak to %s.[/color]" % ", ".join(learned)
 	if is_hero:

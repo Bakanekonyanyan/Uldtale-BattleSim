@@ -127,7 +127,7 @@ func _scene_pickpocket(player: CharacterData, a: Dictionary, s: Dictionary, day:
 		return false
 	var t: Dictionary = _pick(marks)
 	if RandomManager.randf() < float(s.get("caught_chance", 0.4)):
-		MemoryManager.add(t, "robbed_me", MemoryManager.key_npc(a), day)
+		MemoryManager.add(t, "robbed_me", MemoryManager.key_npc(a), day, null, "", player)
 		RelationsManager.change(player, t, a, int(s.get("affinity_caught", -25)), day)
 		AdventurerManager._history(t, day, "Caught %s picking their pocket." % a.name)
 		_news(player, s, String(s.get("news", "")).format({"actor": _first(a), "target": _first(t)}))

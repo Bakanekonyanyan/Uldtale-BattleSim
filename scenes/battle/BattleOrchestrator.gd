@@ -196,7 +196,7 @@ func _companions() -> Array:
 	return out
 
 func _bark(hero: CharacterData, npc: Dictionary, ctx_name: String) -> void:
-	var l = PersonalityManager.line(npc, ctx_name)
+	var l = PersonalityManager.line(npc, ctx_name, context.player if context else null)
 	if l != "":
 		ui_controller.add_combat_log("%s: \"%s\"" % [hero.name.get_slice(" ", 0), l], "#c9b8ff")
 

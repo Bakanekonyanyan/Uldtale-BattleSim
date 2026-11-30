@@ -560,11 +560,11 @@ func _gain(npc: Dictionary, base: float, key: String) -> int:
 		g *= trait_mult(npc, "friend_bonus")
 	return max(1, int(round(g)))
 
-func _set_rapport(npc: Dictionary, delta: int) -> void:
+func _set_rapport(player: CharacterData, npc: Dictionary, delta: int) -> void:
 	npc.rapport = clamp(int(npc.rapport) + delta, -100, 100)
 	if delta > 0:
-		PersonalityManager.check_arc(npc)
-	RelationsManager.ripple(CharacterManager.get_current_character(), npc, delta)
+		PersonalityManager.check_arc(npc, player)
+	RelationsManager.ripple(player, npc, delta)
 
 ## Reveal one unknown trait. Returns its name, or "".
 func _reveal(npc: Dictionary) -> String:
@@ -585,9 +585,9 @@ func chat(player: CharacterData, id: int) -> Dictionary:
 	npc.chat_day = day
 	npc.chats = int(npc.chats) + 1
 	var g = _gain(npc, _rangef(_s("social").get("chat_rapport", [1, 3])), "chat")
-	_set_rapport(npc, g)
+	_set_rapport(player, npc, g)
 	var r = "You trade stories with %s (+%d rapport)." % [npc.name, g]
-	var said = PersonalityManager.say(npc, "chat")
+	var said = PersonalityManager.say(npc, "chat", player)
 	if said != "":
 		r += "\n" + said
 	var lq = LegendManager.quote(npc, player)   # the old songs come up in conversation
@@ -614,7 +614,7 @@ func drink(player: CharacterData, id: int) -> Dictionary:
 	player.currency.subtract(cost)
 	npc.drank_day = day
 	var g = _gain(npc, _rangef(_s("social").get("drink_rapport", [3, 7])), "drink")
-	_set_rapport(npc, g)
+	_set_rapport(player, npc, g)
 	var r = "You buy %s a drink (%s, +%d rapport)." % [npc.name, Currency.format_copper(cost), g]
 	PersonalityManager.player_event(player, "drink")
 	if RandomManager.randf() < 0.3:
@@ -646,10 +646,10 @@ func gift(player: CharacterData, id: int, inventory_key: String) -> Dictionary:
 		return {"ok": false, "reason": "Unequip it first."}
 	player.inventory.remove_item(inventory_key, 1)
 	npc.gift_day = day
-	_set_rapport(npc, g)
+	_set_rapport(player, npc, g)
 	_history(npc, day, "Received %s from %s." % [item.display_name, player.name])
 	var react = "They love it!" if likes > 1.2 else ("They seem pleased." if likes >= 1.0 else "They accept it politely.")
 	PersonalityManager.player_event(player, "gift")
 	MemoryManager.add(npc, "gifted_me", "you", day)
-	var said = PersonalityManager.say(npc, "gift_liked" if likes >= 1.0 else "gift_meh")
+	var said = PersonalityManager.say(npc, "gift_liked" if likes >= 1.0 else "gift_meh", player)
 	return {"ok": true, "reason": "You give %s to %s. %s (+%d rapport)%s" % [item.display_name, npc.name, react, g, ("\n" + said) if said != "" else ""]}

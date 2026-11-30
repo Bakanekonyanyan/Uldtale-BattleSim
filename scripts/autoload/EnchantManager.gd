@@ -43,7 +43,7 @@ func can_enchant(item: Equipment) -> bool:
 	return item != null and next_rarity(item) != ""
 
 ## {"gold": int, "materials": {id: qty}} for enchanting `item` with `enchant_id`.
-func get_cost(item: Equipment, enchant_id: String) -> Dictionary:
+func get_cost(item: Equipment, enchant_id: String, player: CharacterData = null) -> Dictionary:
 	var target = next_rarity(item)
 	var tier: Dictionary = cfg().get("cost_by_target", {}).get(target, {})
 	var e: Dictionary = enchants().get(enchant_id, {})
@@ -54,13 +54,13 @@ func get_cost(item: Equipment, enchant_id: String) -> Dictionary:
 		mats["monster_core"] = mats.get("monster_core", 0) + int(tier.cores)
 	var tier_no = max(1, _order().find(target))   # uncommon 1 ... epic 4
 	var gold = max(int(cfg().get("min_gold", 50)) * tier_no, int(round(item.value * float(cfg().get("gold_per_value", 0.5)) * tier_no)))
-	gold = int(round(gold * (1.0 - CommissionManager.perk(CharacterManager.get_current_character(), "enchanter", "discount"))
-		* Backgrounds.craft_mult(CharacterManager.get_current_character(), "enchanter")))
+	gold = int(round(gold * (1.0 - CommissionManager.perk(player, "enchanter", "discount"))
+		* Backgrounds.craft_mult(player, "enchanter")))
 	return {"gold": gold, "materials": mats}
 
-func get_success_chance(item: Equipment) -> float:
+func get_success_chance(item: Equipment, player: CharacterData = null) -> float:
 	var tier: Dictionary = cfg().get("cost_by_target", {}).get(next_rarity(item), {})
-	var standing = CommissionManager.perk(CharacterManager.get_current_character(), "enchanter", "success")
+	var standing = CommissionManager.perk(player, "enchanter", "success")
 	return clamp(float(tier.get("chance", 0.5)) + item.enchant_fails * float(cfg().get("fail_bonus", 0.1)) + standing, 0.0, 1.0)
 
 ## Stat range the enchant's bonus is rolled in (same as dropped gear).
@@ -91,10 +91,10 @@ func enchant(player: CharacterData, item: Equipment, enchant_id: String) -> Dict
 	var e: Dictionary = enchants().get(enchant_id, {})
 	if e.is_empty():
 		return {"ok": false, "success": false, "reason": "Unknown enchantment."}
-	var cost = get_cost(item, enchant_id)
+	var cost = get_cost(item, enchant_id, player)
 	if not can_afford(player, cost):
 		return {"ok": false, "success": false, "reason": "Not enough money or materials."}
-	var chance = get_success_chance(item)
+	var chance = get_success_chance(item, player)
 	player.currency.subtract(cost.gold)
 	for id in cost.materials:
 		player.take_owned(id, cost.materials[id])
