@@ -98,9 +98,9 @@ def _draw_view(c: Canvas, v: View, opening_left=True, chest=True, skull=True, la
             d.ellipse([v.p(cx - w * 1.7, ty - h * 1.2), v.p(cx + w * 1.7, ty - h * 0.6)], fill=LEAF, outline=LINE)
     # props scaled by depth
     if chest:
-        _prop_chest(c, v, DEPTH_Y["mid"] + 40, 0.6)
+        _prop_chest(c, v, DEPTH_Y["mid"] + 40, 0.5)
     if skull:
-        _prop_skull(c, v, DEPTH_Y["far"] + 20, 0.35)
+        _prop_skull(c, v, DEPTH_Y["far"] + 20, 0.23)
     if labels:
         c.text(v.p(VPX, HORIZON)[0] + 8, v.p(VPX, HORIZON)[1] - 22, "vanishing point", 14, DIM)
 
@@ -225,7 +225,7 @@ def exploration_screen():
         c.text(x + 82, 1042, "HP", 13, DIM); c.text(x + 262, 1042, "MP / SP", 13, DIM)
     # notes
     c.note(60, 600, "The view = layered set pieces at 3 depths\n(see 12_exploration_set_pieces). Turning only\nchanges which tiles are looked up.", 20)
-    c.note(1020, 300, "Props scale by depth:\nchest (mid, 60%)\nskull (far, 35%) = Elite tile", 18)
+    c.note(1020, 300, "Props scale by depth:\nchest (mid, 50%)\nskull (far, ~23%) = Elite tile", 18)
     c.note(1180, 812, "Full-grid movement: step / back,\nturn left / right on any tile", 18)
     c.note(1520, 470, "Visited tiles revealed;\nneighbours dimmed", 16)
     c.note(420, 880, "Random fights come from a step counter (the rustle meter).\nSkull tiles are fixed fights.", 18)
@@ -272,15 +272,15 @@ def set_piece_sheet():
         c.w.rectangle([x + 95 - tw_ / 2, 570 - h, x + 95 + tw_ / 2, 570], fill=TRUNK)
         c.w.ellipse([x + 95 - h * 0.5, 570 - h * 1.25, x + 95 + h * 0.5, 570 - h * 0.55], fill=LEAF)
         c.text(x, 586, name + " (left; right = mirror)", 15, TEXT)
-    c.text(40, 668, "4  PROPS - drawn once at the near size (~256 px tall), scaled per band", 20, ACCENT, True)
+    c.text(40, 668, "4  PROPS - drawn once at the near size (~385 px per metre), scaled per band", 20, ACCENT, True)
     for i, (name, col) in enumerate([("chest", GOLD), ("skull (Elite)", SKULL), ("campfire", FIRE), ("stairs", CYAN), ("NPC / wounded", TEXT)]):
         x = 40 + i * 236
-        for j, sc in enumerate((1.0, 0.6, 0.35)):
+        for j, sc in enumerate((1.0, 0.5, 0.23)):
             sz = 90 * sc
             bx = x + j * 72
             c.w.rectangle([bx, 800 - sz, bx + sz * 0.8, 800], fill=ART, outline=col, width=2)
         c.text(x, 806, name, 16, TEXT)
-        c.text(x, 830, "100%  60%  35%", 14, DIM)
+        c.text(x, 830, "100%  50%  23%", 14, DIM)
     # 5. a floor, top-down
     c.text(1260, 668, "5  A FLOOR (top-down) + map icons", 20, ACCENT, True)
     draw_map(c, 1260, 700, 26, player=(1, 1), facing="E")
