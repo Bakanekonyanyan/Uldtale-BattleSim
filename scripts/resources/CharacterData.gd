@@ -353,8 +353,6 @@ func get_defense() -> float:
 func get_attack_power() -> float:
 	return attack_power
 
-func get_spell_power() -> float:
-	return spell_power
 
 func take_damage(amount: float, attacker: CharacterData = null):
 	if current_hp <= 0:
@@ -628,8 +626,6 @@ func apply_debuff(attr: Skill.AttributeTarget, value: int, duration: int):
 	if buff_manager:
 		buff_manager.apply_debuff(attr, value, duration)
 
-func get_attribute_with_buffs_and_debuffs(attr: Skill.AttributeTarget) -> int:
-	return buff_manager.get_effective_attribute(attr) if buff_manager else get(Skill.AttributeTarget.keys()[attr].to_lower())
 
 func get_effective_attribute(attr: Skill.AttributeTarget) -> int:
 	"""Get attribute value including base + equipment + buffs/debuffs"""
@@ -644,17 +640,6 @@ func get_effective_attribute(attr: Skill.AttributeTarget) -> int:
 	return base + equipment_bonus + buff_modifier
 
 # === DISPLAY HELPERS ===
-func get_attribute_display(attribute_name: String) -> String:
-	"""Returns formatted string: 'Mind: 21 (+7)' or 'Mind: 21' if no bonus"""
-	var base = get(attribute_name)
-	var bonus = equipment_bonuses.get(attribute_name, 0)
-	
-	if bonus > 0:
-		return "%s: %d (+%d)" % [attribute_name.capitalize(), base, bonus]
-	elif bonus < 0:
-		return "%s: %d (%d)" % [attribute_name.capitalize(), base, bonus]
-	else:
-		return "%s: %d" % [attribute_name.capitalize(), base]
 
 func get_attribute_display_compact(attribute_name: String) -> String:
 	"""Returns compact format: '21 (+7)' or just '21'"""
@@ -852,13 +837,6 @@ func unlock_floor(location_id: String, floor_num: int) -> void:
 	update_max_floor_unlocked(floor_num)
 
 # === PROFICIENCY ===
-func track_weapon_proficiency():
-	if equipment["main_hand"] and proficiency_manager:
-		var weapon = equipment["main_hand"]
-		if weapon is Equipment:
-			var key = EquipmentKeyHelper.get_equipment_key(weapon)
-			if key != "":
-				proficiency_manager.use_weapon(key)
 
 func track_armor_proficiency():
 	if not proficiency_manager:
@@ -886,17 +864,6 @@ func add_temp_elemental_resistance(element: ElementalDamage.Element, value: floa
 	if elemental_resistances:
 		elemental_resistances.add_temp_resistance(element, value)
 
-func add_temp_elemental_weakness(element: ElementalDamage.Element, value: float):
-	if elemental_resistances:
-		elemental_resistances.add_temp_weakness(element, value)
-
-func add_temp_elemental_damage_bonus(element: ElementalDamage.Element, value: float):
-	if elemental_resistances:
-		elemental_resistances.add_temp_damage_bonus(element, value)
-
-func clear_temp_elemental_modifiers():
-	if elemental_resistances:
-		elemental_resistances.clear_temp_modifiers()
 
 # === RESET ===
 func reset_for_new_battle():

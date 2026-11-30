@@ -603,3 +603,23 @@ func _worldgen_checks() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(lp))
 	LegendManager.use_path("user://legends.json")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
+
+## Setting out: the Gate lists locations, the Tower goes straight to floors,
+## and backing out frees the picker.
+func _expedition_picker_checks() -> void:
+	var p = make_player()
+	var host := Node.new()
+	add_child(host)
+	var gate = ExpeditionPicker.open(host, p)
+	var dlg = gate.get_children().filter(func(c): return c is ConfirmationDialog)
+	check(dlg.size() == 1 and String(dlg[0].title) == "Choose Expedition", "The Gate opens the location picker")
+	dlg[0].canceled.emit()
+	await get_tree().process_frame
+	check(not is_instance_valid(gate) or gate.is_queued_for_deletion(), "backing out of the Gate frees the picker")
+	var tower = ExpeditionPicker.open(host, p, "the_dungeon")
+	var d2 = tower.get_children().filter(func(c): return c is ConfirmationDialog)
+	check(d2.size() == 1 and String(d2[0].title).contains("Starting Floor") and p.last_location == "the_dungeon", "The Tower goes straight to its floors")
+	d2[0].canceled.emit()
+	await get_tree().process_frame
+	check(not is_instance_valid(tower) or tower.is_queued_for_deletion(), "backing out of the Tower's floors frees the picker")
+	host.queue_free()
