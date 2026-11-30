@@ -131,6 +131,9 @@ class Validator:
                         continue
                     self.check_value(tab, ref, f"{label}[{i + 1}].{c.name}", c, row[c.name])
         elif t == "list":
+            if f.spec.get("allow_single") and not isinstance(v, list):
+                self.check_value(tab, ref, label, f.item, v)
+                return
             if not isinstance(v, list):
                 add("error", f"should be a list, is {json.dumps(v)}")
                 return

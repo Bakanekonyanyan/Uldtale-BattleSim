@@ -440,6 +440,8 @@ class ValueListEditor(Editor):
     def __init__(self, master, field, choices, on_change):
         super().__init__(master, field, choices, on_change)
         self.cells: list = []
+        self.allow_single = bool(field.spec.get("allow_single"))   # a single value is fine too (kept as one)
+        self.was_single = False
         self.labels = list(field.spec.get("labels", []))       # e.g. ["min", "max"]: a fixed-size list
         self.fixed = bool(self.labels)
         self.cols = len(self.labels) if self.fixed else max(1, field.grid_columns)
@@ -512,7 +514,8 @@ class ValueListEditor(Editor):
 
     def set_value(self, value):
         self._loading = True
-        self.cells = list(value) if isinstance(value, list) else []
+        self.was_single = self.allow_single and value is not None and not isinstance(value, list)
+        self.cells = list(value) if isinstance(value, list) else ([value] if self.was_single else [])
         if self.fixed:
             while len(self.cells) < len(self.labels):
                 self.cells.append(self.field.item.default_value())
@@ -526,6 +529,8 @@ class ValueListEditor(Editor):
             if not ok:
                 return False, None
             out.append(v)
+        if self.allow_single and len(out) == 1 and (self.was_single or self.field.spec.get("prefer_single")):
+            return True, out[0]
         return True, out
 
 

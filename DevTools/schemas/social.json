@@ -394,35 +394,208 @@
      "help": "weekly_chance for sworn pairs, compatible_mult, aloof_trait (one aloof stops it; two may), pair_mult (partners go on jobs together more)."
     },
     {
-     "type": "map",
-     "key": {
-      "type": "str"
-     },
-     "value": {
-      "type": "json"
-     },
+     "type": "object",
+     "fields": [
+      {
+       "name": "days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "job_chance_mult",
+       "type": "float"
+      },
+      {
+       "name": "outcomes",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "base",
+          "type": "float",
+          "min": 0
+         },
+         {
+          "name": "traits",
+          "type": "map",
+          "key": {
+           "type": "enum",
+           "source": "traits"
+          },
+          "value": {
+           "type": "float"
+          }
+         }
+        ]
+       },
+       "help": "Outcome -> base weight, and trait -> weight multiplier."
+      },
+      {
+       "name": "harden_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "vengeance_job_chance",
+       "type": "float"
+      },
+      {
+       "name": "vengeance_days",
+       "type": "int"
+      },
+      {
+       "name": "vengeance_feud",
+       "type": "int"
+      },
+      {
+       "name": "avenged_rapport",
+       "type": "int"
+      },
+      {
+       "name": "min_affinity",
+       "type": "int"
+      }
+     ],
      "name": "grief",
      "help": "min_affinity (who grieves: relations at or above it); days [min,max]; job_chance_mult while grieving; outcomes {vengeance, withdraws, hardens, carries_on: {base, traits: {trait: mult}}}; harden_traits; vengeance_job_chance, vengeance_days, vengeance_feud, avenged_rapport."
     },
     {
-     "type": "map",
-     "key": {
-      "type": "str"
-     },
-     "value": {
-      "type": "json"
-     },
+     "type": "object",
+     "fields": [
+      {
+       "name": "weekly_chance",
+       "type": "float"
+      },
+      {
+       "name": "cruel_mult",
+       "type": "float"
+      },
+      {
+       "name": "gentle_mult",
+       "type": "float"
+      },
+      {
+       "name": "gentle_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "lethal_chance",
+       "type": "float"
+      },
+      {
+       "name": "lethal_level_gap",
+       "type": "int"
+      },
+      {
+       "name": "injury_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "killer_affinity",
+       "type": "int"
+      },
+      {
+       "name": "honourable_conduct",
+       "type": "bool"
+      },
+      {
+       "name": "killer_demerits",
+       "type": "int"
+      },
+      {
+       "name": "killer_rank_drop",
+       "type": "int"
+      }
+     ],
      "name": "feuds",
      "help": "weekly_chance, cruel_mult, gentle_mult + gentle_traits, lethal_chance (if cruel or level gap >= lethal_level_gap), injury_days, killer_affinity (mourners vs the killer), honourable_conduct, killer_demerits, killer_rank_drop."
     },
     {
-     "type": "map",
-     "key": {
-      "type": "str"
-     },
-     "value": {
-      "type": "json"
-     },
+     "type": "object",
+     "fields": [
+      {
+       "name": "archetype",
+       "type": "enum",
+       "source": "archetypes"
+      },
+      {
+       "name": "stage",
+       "type": "str"
+      },
+      {
+       "name": "margin",
+       "type": "int"
+      },
+      {
+       "name": "affinity",
+       "type": "int"
+      },
+      {
+       "name": "gossip_at",
+       "type": "int"
+      },
+      {
+       "name": "gossip_listeners",
+       "type": "int"
+      },
+      {
+       "name": "gossip_affinity",
+       "type": "int"
+      },
+      {
+       "name": "sabotage_at",
+       "type": "int"
+      },
+      {
+       "name": "sabotage_chance",
+       "type": "float"
+      },
+      {
+       "name": "caught_chance",
+       "type": "float"
+      },
+      {
+       "name": "caught_affinity",
+       "type": "int"
+      },
+      {
+       "name": "injury_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "break_below",
+       "type": "int"
+      },
+      {
+       "name": "break_rivalry",
+       "type": "int"
+      }
+     ],
      "name": "jealousy",
      "help": "archetype + stage that is jealous, margin, affinity per week, gossip_at / sabotage_at (opinion of the rival), gossip_listeners, gossip_affinity, sabotage_chance, caught_chance, caught_affinity, injury_days, break_below (rapport: they turn on you), break_rivalry."
     }

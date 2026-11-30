@@ -82,18 +82,21 @@ the top of `DevTools/cm/schema.py`. A new data file only needs a new schema file
 GDScript enum used for dropdowns is registered in `GD_ENUMS` in `DevTools/cm/enums.py`.
 
 ## Editors for nested data
-Nothing in the data files needs hand-written JSON any more (a handful of mixed-type
-values aside). Beyond the plain fields, a form can show:
+Nothing in the data files needs hand-written JSON any more. Beyond the plain fields,
+a form can show:
 - **Maps** (key -> value rows, e.g. a background's attribute bonuses) with **+ Add row**.
 - **Lists** (numbers, words or lines of text) with **+ Add**, reorder and remove;
   long number lists (floor curves) are laid out in a grid, and `[min, max]` pairs
-  show as two labelled boxes.
+  show as two labelled boxes. Some lists also take a single value (a weapon's
+  attribute bonus, a bounty's count): one item saves back as a plain number.
 - **Effect lists** (talents, thresholds): pick the effect type, and the form shows
   that type's fields; add, reorder, remove or switch an effect's type.
 - **Nested groups as their own sections**: things like personality archetypes,
   drives and flaws, duo techs, commission shops, rumour types, weapon families and
   memory kinds are listed in the entry list, so New / Duplicate / Rename / Delete
   work on them.
+- **Optional settings you tick on** (personality mods, omen and boon effects).
+  Multipliers start at 1.0 (no change) when ticked.
 - `_doc` / `_comment` notes in a file show as read-only **Notes in the file**.
 
 Field types are documented at the top of `DevTools/cm/schema.py`; the shared effect

@@ -107,13 +107,144 @@
     },
     {
      "name": "mods",
-     "type": "map",
-     "key": {
-      "type": "str"
-     },
-     "value": {
-      "type": "json"
-     }
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "job_chance",
+       "type": "float",
+       "optional": true,
+       "help": "+ chance to take a job each day."
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "optional": true,
+       "help": "+ job success chance."
+      },
+      {
+       "name": "floor_bias",
+       "type": "int",
+       "optional": true,
+       "help": "+ floors deeper (or shallower) than their level suggests."
+      },
+      {
+       "name": "death",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x death chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "retire",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x retire chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "compete",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to take your bounties.",
+       "default": 1.0
+      },
+      {
+       "name": "drink",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "chat",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "gift",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "friend_bonus",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x rapport gains once rapport >= 20.",
+       "default": 1.0
+      },
+      {
+       "name": "likes",
+       "type": "map",
+       "optional": true,
+       "key": {
+        "type": "enum",
+        "options": [
+         "equipment",
+         "consumable",
+         "material"
+        ]
+       },
+       "value": {
+        "type": "float",
+        "min": 0
+       }
+      },
+      {
+       "name": "honor",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "heart",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "share",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x gold share as a companion.",
+       "default": 1.0
+      },
+      {
+       "name": "leave",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to leave an unhappy party.",
+       "default": 1.0
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "level_bonus",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "start_rapport",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "help": "Same keys as adventurer traits; tick the ones this one changes."
     },
     {
      "name": "mood_offset",
@@ -207,13 +338,144 @@
     },
     {
      "name": "mods",
-     "type": "map",
-     "key": {
-      "type": "str"
-     },
-     "value": {
-      "type": "json"
-     }
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "job_chance",
+       "type": "float",
+       "optional": true,
+       "help": "+ chance to take a job each day."
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "optional": true,
+       "help": "+ job success chance."
+      },
+      {
+       "name": "floor_bias",
+       "type": "int",
+       "optional": true,
+       "help": "+ floors deeper (or shallower) than their level suggests."
+      },
+      {
+       "name": "death",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x death chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "retire",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x retire chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "compete",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to take your bounties.",
+       "default": 1.0
+      },
+      {
+       "name": "drink",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "chat",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "gift",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "friend_bonus",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x rapport gains once rapport >= 20.",
+       "default": 1.0
+      },
+      {
+       "name": "likes",
+       "type": "map",
+       "optional": true,
+       "key": {
+        "type": "enum",
+        "options": [
+         "equipment",
+         "consumable",
+         "material"
+        ]
+       },
+       "value": {
+        "type": "float",
+        "min": 0
+       }
+      },
+      {
+       "name": "honor",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "heart",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "share",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x gold share as a companion.",
+       "default": 1.0
+      },
+      {
+       "name": "leave",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to leave an unhappy party.",
+       "default": 1.0
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "level_bonus",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "start_rapport",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "help": "Same keys as adventurer traits; tick the ones this one changes."
     },
     {
      "name": "fulfil",
@@ -242,14 +504,144 @@
     },
     {
      "name": "mods",
-     "type": "map",
-     "key": {
-      "type": "str"
-     },
-     "value": {
-      "type": "float"
-     },
-     "optional": true
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "job_chance",
+       "type": "float",
+       "optional": true,
+       "help": "+ chance to take a job each day."
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "optional": true,
+       "help": "+ job success chance."
+      },
+      {
+       "name": "floor_bias",
+       "type": "int",
+       "optional": true,
+       "help": "+ floors deeper (or shallower) than their level suggests."
+      },
+      {
+       "name": "death",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x death chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "retire",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x retire chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "compete",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to take your bounties.",
+       "default": 1.0
+      },
+      {
+       "name": "drink",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "chat",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "gift",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "friend_bonus",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x rapport gains once rapport >= 20.",
+       "default": 1.0
+      },
+      {
+       "name": "likes",
+       "type": "map",
+       "optional": true,
+       "key": {
+        "type": "enum",
+        "options": [
+         "equipment",
+         "consumable",
+         "material"
+        ]
+       },
+       "value": {
+        "type": "float",
+        "min": 0
+       }
+      },
+      {
+       "name": "honor",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "heart",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "share",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x gold share as a companion.",
+       "default": 1.0
+      },
+      {
+       "name": "leave",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to leave an unhappy party.",
+       "default": 1.0
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "level_bonus",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "start_rapport",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "help": "Same keys as adventurer traits; tick the ones this one changes."
     },
     {
      "name": "avoid_place",

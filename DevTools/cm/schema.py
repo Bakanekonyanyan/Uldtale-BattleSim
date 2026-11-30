@@ -16,7 +16,9 @@ Each section lists its `fields`. Field types:
   map          dict: `key` spec -> `value` spec (e.g. ingredients: material -> count)
   table        list of dicts with `columns`, one row each (short rows)
   list         ordered list of single values: `item` is the value spec
-               (e.g. {"type": "float"}); `columns` > 1 lays long lists out in a grid
+               (e.g. {"type": "float"}); `columns` > 1 lays long lists out in a grid;
+               `labels` makes a fixed-size list (["min", "max"]); `allow_single`
+               also accepts one bare value and saves one item back as a bare value
   object       nested dict with its own `fields`
   object_list  list of dicts, each edited as a small form with `fields`. With
                `variant_key` + `variants` ({value: [fields]}) the fields depend on

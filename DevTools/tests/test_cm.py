@@ -212,10 +212,14 @@ class TestValidate(TempProject):
         d["Progression"]["enemy_floor_mult"][3] = 1.5
         d["Backgrounds"]["backgrounds"]["orphan"]["attributes"]["luck"] = 2
         self.assertCaught("'luck' is not in the attributes")
+        bounty = next(iter(d["Bounties"]["templates"].values()))
+        bounty["objective"]["count"] = 4                      # a single number is fine
+        bounty["objective"]["count"] = [3, "many"]
+        self.assertCaught("objective.count[2]")
 
     def test_every_nested_value_has_an_editor(self):
-        """No schema field is left as raw JSON except the few that really are free-form."""
-        allowed = {("Armors", "attribute_increase"), ("Weapons", "attribute_increase")}
+        """No schema field is left as raw JSON."""
+        allowed = set()
         raw = []
 
         def walk(tab, f):
@@ -230,7 +234,7 @@ class TestValidate(TempProject):
             for sec in s.sections:
                 for f in sec.fields:
                     walk(s.tab, f)
-        self.assertLessEqual(len(raw), 12, f"raw JSON fields: {raw}")
+        self.assertEqual(raw, [], f"raw JSON fields: {raw}")
 
     def test_cross_file_rules(self):
         d = self.p.data

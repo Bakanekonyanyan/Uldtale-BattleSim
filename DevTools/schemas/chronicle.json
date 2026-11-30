@@ -124,13 +124,93 @@
      "help": "trait -> one line for the Fallen; 'default' otherwise."
     },
     {
-     "type": "map",
-     "key": {
-      "type": "str"
-     },
-     "value": {
-      "type": "json"
-     },
+     "type": "object",
+     "fields": [
+      {
+       "name": "max_beats",
+       "type": "int"
+      },
+      {
+       "name": "origin",
+       "type": "text"
+      },
+      {
+       "name": "deed",
+       "type": "str"
+      },
+      {
+       "name": "bond",
+       "type": "text"
+      },
+      {
+       "name": "rival",
+       "type": "text"
+      },
+      {
+       "name": "crowns",
+       "type": "text"
+      },
+      {
+       "name": "end",
+       "type": "text"
+      },
+      {
+       "name": "bard_intro",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "heir_chance",
+       "type": "float"
+      },
+      {
+       "name": "heir_drive",
+       "type": "str"
+      },
+      {
+       "name": "relic_chance",
+       "type": "float"
+      },
+      {
+       "name": "relic_rarity",
+       "type": "int"
+      },
+      {
+       "name": "quote_chance",
+       "type": "float"
+      },
+      {
+       "name": "heir_quote_chance",
+       "type": "float"
+      },
+      {
+       "name": "quotes",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "same_class_quotes",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "heir_quotes",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "end_death",
+       "type": "text"
+      }
+     ],
      "name": "legend",
      "help": "Legend writing: max_beats, templates (origin, deed, bond, rival, crowns, end, bard_intro) with {name} {race} {class} {year} {season} {friend} {rival} {rank} {epithet} {count} {text}; heir_chance, heir_drive, relic_chance, relic_rarity."
     }

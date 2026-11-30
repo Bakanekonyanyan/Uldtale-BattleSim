@@ -76,7 +76,8 @@
        "name": "gold_mult",
        "type": "float",
        "optional": true,
-       "help": "Gold x this."
+       "help": "Gold x this.",
+       "default": 1.0
       },
       {
        "name": "guard_pips",
@@ -88,19 +89,22 @@
        "name": "enemy_damage_mult",
        "type": "float",
        "optional": true,
-       "help": "Enemy damage x this."
+       "help": "Enemy damage x this.",
+       "default": 1.0
       },
       {
        "name": "enemy_hp_mult",
        "type": "float",
        "optional": true,
-       "help": "Enemy HP x this."
+       "help": "Enemy HP x this.",
+       "default": 1.0
       },
       {
        "name": "enemy_agility_mult",
        "type": "float",
        "optional": true,
-       "help": "Enemy agility x this."
+       "help": "Enemy agility x this.",
+       "default": 1.0
       },
       {
        "name": "elite_chance_add",
@@ -118,13 +122,15 @@
        "name": "gear_drop_mult",
        "type": "float",
        "optional": true,
-       "help": "Gear drop chance x this."
+       "help": "Gear drop chance x this.",
+       "default": 1.0
       },
       {
        "name": "link_gain_mult",
        "type": "float",
        "optional": true,
-       "help": "Link gauge gain x this."
+       "help": "Link gauge gain x this.",
+       "default": 1.0
       },
       {
        "name": "hide_weaknesses",

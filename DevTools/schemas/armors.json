@@ -65,9 +65,13 @@
      "help": "Stat(s) raised while equipped (pairs with attribute_increase)."
     },
     {
-     "name": "attribute_increase",
-     "type": "json",
-     "help": "Number, or a list matching attribute_target, e.g. [3, 5]."
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "allow_single": true,
+     "help": "One number, or one per attribute target (e.g. 3 and 5). A single item saves as a plain number.",
+     "name": "attribute_increase"
     },
     {
      "name": "class_restriction",

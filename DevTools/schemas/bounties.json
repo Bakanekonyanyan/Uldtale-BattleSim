@@ -101,8 +101,13 @@
       },
       {
        "name": "count",
-       "type": "json",
-       "optional": true
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "allow_single": true,
+       "optional": true,
+       "help": "How many: one number, or two for a random range (min, max)."
       },
       {
        "name": "floor",
