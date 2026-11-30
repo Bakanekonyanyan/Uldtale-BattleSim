@@ -1,0 +1,558 @@
+# res://tests/smoke/social_checks.gd
+# People: memory, relations, drama, temperament, personalities, town life, bonds.
+# Part of the smoke test (tests/battle_smoke_test.gd): each part extends the one
+# before it, so every check can call the shared helpers directly.
+extends "res://tests/smoke/world_checks.gd"
+
+## Memory: what adventurers (and you) remember, fading, gossip, grudges, debts.
+func _memory_checks() -> void:
+	var p = make_player()
+	AdventurerManager.state(p)
+	var prev_cur = CharacterManager.get_current_character()
+	CharacterManager.current_character_resource.set_meta("current_character", p)
+	var a = AdventurerManager._add(p, AdventurerManager.generate(p))
+	a.status = "idle"
+	a.memories = []
+	MemoryManager.add(a, "abandoned_me", "you", 1)
+	check(MemoryManager.opinion(a, "you") == -30 and not MemoryManager.grudge(a).is_empty(), "leaving someone to die is remembered as a grudge")
+	a.rapport = 90
+	check(PartyManager.why_not_recruit(p, int(a.id)).contains("won't travel with you"), "a grudge blocks recruiting even at high rapport")
+	MemoryManager.add(a, "abandoned_me", "you", 2)
+	check(MemoryManager.about_of(a, "you").size() == 1 and int(MemoryManager.opinion(a, "you")) == -60, "the same memory adds up (to its cap) instead of duplicating")
+	# fading
+	var b = AdventurerManager._add(p, AdventurerManager.generate(p))
+	b.memories = []
+	b.status = "idle"
+	MemoryManager.add(b, "gifted_me", "you", 1)
+	MemoryManager.add(b, "killed_my_friend", "npc:9999", 1)
+	for i in range(40):
+		MemoryManager.daily(p, 2 + i)
+	var w_gift = MemoryManager.opinion(b, "you")
+	check(w_gift < 5.0 and MemoryManager.opinion(b, "npc:9999") == -60, "ordinary memories fade; core ones never do (%.1f left of a gift)" % w_gift)
+	# gossip spreads a strong memory to someone else in town
+	for n in AdventurerManager.active(p):
+		if n != a:
+			n.memories = []
+	var spread := 0
+	for i in range(40):
+		for g in MemoryManager.gossip(p, 50 + i):
+			if g.memory.about == "you" and g.teller == a:
+				spread += 1
+	var heard = AdventurerManager.active(p).filter(func(n): return n != a and MemoryManager.about_of(n, "you").any(func(m): return m.has("heard_from")))
+	check(spread > 0 and not heard.is_empty(), "gossip spreads your reputation (%d people heard)" % heard.size())
+	# visibility: hints, then full
+	b.rapport = 0
+	MemoryManager.add(b, "saved_me", "you", 60)
+	check(MemoryManager.tavern_text(b, p).contains("gratefully"), "strangers only show a hint")
+	b.rapport = 50
+	check(MemoryManager.tavern_text(b, p).contains("Remembers about you"), "friends show the full memory list")
+	# debts: carried home after a defeat
+	check(MemoryManager.owes_you(b), "saving someone puts them in your debt")
+	p.currency.copper = 1000
+	var summary = DefeatManager.apply_defeat(p, false)
+	check(String(summary.get("rescued_by", "")) == String(b.name) and p.currency.copper == 1000 and not MemoryManager.owes_you(b), "a debtor carries you home: no fee, no lost gear, debt repaid")
+	# your own memories
+	MemoryManager.add(p, "robbed_me", MemoryManager.key_npc(a), 70)
+	check(MemoryManager.text(MemoryManager.list(p)[-1], p, true).begins_with(String(a.name) + " robbed you"), "you remember who wronged you (%s)" % MemoryManager.text(MemoryManager.list(p)[-1], p, true))
+	check(JournalScreen.build_text(p).contains("People") and JournalScreen.build_text(p).contains("robbed you"), "the Journal lists your people")
+	# a nemesis who lost to you twice studies you
+	var nem = AdventurerManager._add(p, AdventurerManager.generate(p, [3, 3], true))
+	nem.memories = []
+	MemoryManager.add(nem, "beat_me", "you", 1)
+	MemoryManager.add(nem, "beat_me", "you", 2)
+	var sword = ItemManager.create_equipment_for_floor("short_sword", 1) if ItemManager.get_item("short_sword") else ItemManager.create_equipment_for_floor(ItemManager.get_random_weapon("sword"), 1)
+	p.equipment["main_hand"] = sword
+	var foe = EncounterManager.build_nemesis(p, nem)
+	check(MemoryManager.losses_to_you(nem) == 2 and foe.get_meta("studied_you", false) and DamageTypes.multiplier(foe, DamageTypes.attack_type(p)) < 1.0, "a nemesis who lost twice comes back armored against you")
+	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
+
+## NPC-to-NPC relationships: chemistry, shared jobs, rescues, ripples.
+func _relations_checks() -> void:
+	var p = make_player()
+	AdventurerManager.state(p)
+	var prev_cur = CharacterManager.get_current_character()
+	CharacterManager.current_character_resource.set_meta("current_character", p)
+	var x = AdventurerManager._add(p, AdventurerManager.generate(p))
+	var y = AdventurerManager._add(p, AdventurerManager.generate(p))
+	var z = AdventurerManager._add(p, AdventurerManager.generate(p))
+	x.traits = ["kind", "loyal"]
+	y.traits = ["kind", "honorable"]
+	z.traits = ["cruel"]
+	check(RelationsManager.chemistry(x, y) == 2 and RelationsManager.chemistry(y, z) == -2, "trait chemistry: kindred spirits click, the cruel grate (%d / %d)" % [RelationsManager.chemistry(x, y), RelationsManager.chemistry(y, z)])
+	check(RelationsManager.change(p, x, y, 45, 1) == "friends" and RelationsManager.status(p, y, x) == "friends", "affinity crosses into friendship (symmetric)")
+	RelationsManager.change(p, x, y, 30, 2)
+	check(RelationsManager.status(p, x, y) == "sworn" and x.history.any(func(h): return String(h.text).contains("Swore")), "sworn companions are written into their histories")
+	RelationsManager.change(p, y, z, -75, 2)
+	check(RelationsManager.status(p, y, z) == "feud", "a feud at -70")
+	# cap: weakest relations are forgotten
+	var others: Array = []
+	for i in range(12):
+		var o = AdventurerManager._add(p, AdventurerManager.generate(p))
+		others.append(o)
+		RelationsManager.change(p, x, o, 5 + i, 3)
+	check(RelationsManager.relations_of(p, x).size() <= int(RelationsManager.cfg().max_per_npc) and RelationsManager.status(p, x, y) == "sworn", "each adventurer keeps their strongest %d relations" % int(RelationsManager.cfg().max_per_npc))
+	# partners: a sworn companion comes along and the job binds them
+	for n in AdventurerManager.active(p):
+		if n.status == "job":
+			n.status = "idle"
+	x.status = "idle"
+	y.status = "idle"
+	var paired := 0
+	for i in range(20):
+		if RelationsManager.pick_partner(p, x) == y:
+			paired += 1
+	check(paired >= 14, "sworn companions go on jobs together (%d / 20)" % paired)
+	var solo = AdventurerManager.job_success_chance(x, 3)
+	var duo = AdventurerManager.group_success_chance([x, y], 3)
+	check(duo > min(solo, AdventurerManager.job_success_chance(y, 3)), "two together do better than the weaker alone (%.2f vs %.2f)" % [duo, solo])
+	var before = RelationsManager.affinity(p, x, y)
+	RelationsManager.after_group_job(p, [x, y], true, 4)
+	check(RelationsManager.affinity(p, x, y) > before and MemoryManager.about_of(x, MemoryManager.key_npc(y)).any(func(m): return m.kind == "fought_beside"), "a shared success brings them closer and is remembered")
+	# blame: the cruel blame partners for failures
+	var w = AdventurerManager._add(p, AdventurerManager.generate(p))
+	w.traits = ["boastful"]
+	RelationsManager.after_group_job(p, [w, z], false, 5)
+	check(RelationsManager.affinity(p, w, z) < 0, "a failure with a blamer sours things")
+	# a full job with a partner, resolved by the sim
+	x.status = "idle"
+	y.status = "idle"
+	AdventurerManager._start_job(x, 10, "job", "the_dungeon" if LocationManager.get_ids().has("the_dungeon") else LocationManager.get_ids()[0], 1)
+	x.job["partners"] = [int(y.id)]
+	y.status = "job"
+	y.job = x.job.duplicate()
+	y.job.erase("partners")
+	y.job["lead"] = int(x.id)
+	var jobs_before = int(y.record.jobs)
+	AdventurerManager.simulate_day(p, int(x.job.ends))
+	check(int(y.record.jobs) == jobs_before + 1 and y.status != "job", "the partner's job is resolved with the leader's (%d -> %d, %s, leader %s)" % [jobs_before, int(y.record.jobs), y.status, x.status])
+	# rescue
+	RelationsManager.on_rescue(p, x, y, 12)
+	check(MemoryManager.about_of(y, MemoryManager.key_npc(x)).any(func(m): return m.kind == "saved_me"), "being dragged out alive is remembered")
+	# ripple: your rapport spreads to friends, the other way to rivals
+	y.rapport = 0
+	z.rapport = 0
+	x.rapport = 0
+	AdventurerManager._set_rapport(p, x, 20)
+	check(int(y.rapport) > 0, "doing right by someone warms their friends to you (%+d)" % int(y.rapport))
+	AdventurerManager._set_rapport(p, y, 20)
+	check(int(z.rapport) < 0, "and cools their rivals (%+d)" % int(z.rapport))
+	var bonds_txt = RelationsManager.describe(p, y)
+	check(bonds_txt.contains("Sworn companion of") and (bonds_txt.contains("Feuding with") or bonds_txt.contains("Rival of")), "the Tavern shows their bonds")
+	# promotion resentment
+	var amb = AdventurerManager._add(p, AdventurerManager.generate(p))
+	amb.traits = ["ambitious"]
+	amb.rank = x.rank
+	AdventurerManager._promote(p, x, 20)
+	check(RelationsManager.affinity(p, amb, x) < 0, "the ambitious resent a peer's promotion")
+	# the dead are mourned by their friends
+	AdventurerManager._fate(p, y, 30, false, "test", 1)   # may or may not die; force it
+	y.status = "dead"
+	RelationsManager.prune(p)
+	check(RelationsManager.affinity(p, x, y) > 0, "relations to the dead are kept (for grief)")
+	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
+
+## Drama: companies, invitations, romance, grief, feuds, jealousy.
+func _drama_checks() -> void:
+	var p = make_player()
+	AdventurerManager.state(p)
+	var prev_cur = CharacterManager.get_current_character()
+	CharacterManager.current_character_resource.set_meta("current_character", p)
+	var mk = func(traits: Array) -> Dictionary:
+		var n = AdventurerManager._add(p, AdventurerManager.generate(p, [6, 6]))
+		n.traits = traits
+		n.status = "idle"
+		n.rapport = 0
+		return n
+	var a = mk.call(["loyal"])
+	var b = mk.call(["honorable"])
+	var c = mk.call(["kind"])
+	# companies
+	RelationsManager.change(p, a, b, 80, 1)
+	DramaManager._form_companies(p, 7)
+	var co = DramaManager.company_of(p, a)
+	check(not co.is_empty() and DramaManager.company_of(p, b) == co and String(co.name).begins_with("The "), "sworn companions found a company (%s)" % co.get("name", "?"))
+	RelationsManager.change(p, b, c, 80, 2)
+	RelationsManager.change(p, a, c, 45, 2)
+	DramaManager._form_companies(p, 14)
+	check(DramaManager.company_members(p, co).size() == 3, "a third sworn friend joins the company")
+	check(DramaManager.job_partners(p, a).size() == 2, "a company takes jobs together")
+	RelationsManager.change(p, a, c, -100, 15)
+	DramaManager._tidy_companies(p, 15)
+	check(DramaManager.company_members(p, co).size() == 2 and (DramaManager.company_of(p, a).is_empty() or DramaManager.company_of(p, c).is_empty()), "a falling-out inside splits the company")
+	# romance
+	var x = mk.call(["kind"])
+	var y = mk.call(["kind"])
+	var z = mk.call(["aloof"])
+	RelationsManager.change(p, x, y, 80, 3)
+	RelationsManager.change(p, x, z, 0, 3)
+	var w = mk.call(["kind"])
+	RelationsManager.change(p, w, z, 80, 3)
+	for i in range(40):
+		DramaManager._romance_week(p, 21 + i * 7)
+	check(int(x.get("partner", -1)) == int(y.id) and int(y.get("partner", -1)) == int(x.id), "sworn companions fall for each other in time")
+	check(not w.has("partner") and not z.has("partner"), "one Aloof heart stops it")
+	RelationsManager.change(p, x, y, -200, 400)
+	DramaManager._romance_week(p, 406)
+	check(not x.has("partner"), "partners who fall out split up")
+	# death and grief
+	RelationsManager.change(p, x, y, 200, 410)
+	DramaManager.pair_up(p, x, y, 410)
+	y.status = "dead"
+	y["died_at"] = {"location": LocationManager.get_ids()[0], "floor": 3}
+	DramaManager.on_death(p, y, 411)
+	check(DramaManager.is_grieving(x) and x.grief.partner and DramaManager.job_chance_mult(x) < 1.0 and not x.has("partner"), "a partner's death: grief (fewer jobs)")
+	check(MemoryManager.about_of(x, MemoryManager.key_npc(y)).any(func(m): return m.kind == "lost_companion" and m.core), "the loss is a core memory")
+	var counts := {}
+	var coward = AdventurerManager.generate(p)
+	coward.traits = ["cowardly", "cautious"]
+	var hothead = AdventurerManager.generate(p)
+	hothead.traits = ["reckless", "loyal"]
+	for i in range(300):
+		var oc = "c_" + DramaManager.grief_outcome(coward)
+		var oh = "h_" + DramaManager.grief_outcome(hothead)
+		counts[oc] = int(counts.get(oc, 0)) + 1
+		counts[oh] = int(counts.get(oh, 0)) + 1
+	check(int(counts.get("c_withdraws", 0)) > int(counts.get("h_withdraws", 0)) and int(counts.get("h_vengeance", 0)) > int(counts.get("c_vengeance", 0)), "grief paths follow traits (%s)" % counts)
+	DramaManager._apply_grief(p, x, "vengeance", y, 430)
+	check(x.has("vengeance") and String(x.vengeance.location) == String(y.died_at.location), "vengeance: they swear to kill the boss where their partner fell")
+	check(DramaManager.describe(p, x).contains("sworn to slay"), "the Tavern shows it")
+	x.rapport = 0
+	DramaManager._on_player_floor_cleared(p, String(y.died_at.location), 3)
+	check(not x.has("vengeance") and int(x.rapport) >= 25 and MemoryManager.about_of(x, "you").any(func(m): return m.kind == "avenged_me"), "you killing that boss is never forgotten")
+	DramaManager._apply_grief(p, x, "hardens", y, 440)
+	check(x.traits.any(func(t): return t in ["aloof", "cruel"]), "or grief hardens them")
+	# lethal feuds
+	var k = mk.call(["cruel"])
+	var v = mk.call(["kind"])
+	var vf = mk.call(["loyal"])
+	k.rank = RankManager.rank_ids()[2]
+	RelationsManager.change(p, v, vf, 60, 450)
+	RelationsManager.change(p, k, v, -90, 450)
+	var res = DramaManager.confront(p, k, v, 451, true)
+	var killer: Dictionary = res.winner
+	var victim: Dictionary = res.loser
+	check(String(victim.status) == "dead" and int(killer.get("demerits", 0)) >= 3, "a lethal feud: a death, and the Guild punishes the killer")
+	if victim == v:
+		check(RankManager.rank_index(String(killer.rank)) == 1 and MemoryManager.about_of(vf, MemoryManager.key_npc(killer)).any(func(m): return m.kind == "killed_my_friend"), "the killer drops a rank; the victim's friends remember who did it")
+	var res2 = DramaManager.confront(p, mk.call(["kind"]), mk.call(["kind"]), 452, false)
+	check(String(res2.loser.status) == "injured", "a non-lethal brawl leaves the loser injured")
+	# invitations
+	var i1 = mk.call(["kind"])
+	var i2 = mk.call(["cheerful"])
+	RelationsManager.change(p, i1, i2, 80, 460)
+	var ic = DramaManager._new_company(p, i1, i2, 460)
+	i1.rapport = 50
+	p.town_state["party"] = []
+	var day = WorldClock.day(p)
+	p.town_state["invitation"] = {"company": int(ic.id), "expires": day + 3}
+	check(JournalScreen.build_text(p).contains("invited you along"), "the Journal shows an invitation")
+	var acc = DramaManager.accept_invitation(p)
+	check(acc.ok and PartyManager.members(p).size() == 2 and DramaManager.is_guest(i1), "accepting brings the company along as guests")
+	DramaManager.on_expedition_end(p, true)
+	check(PartyManager.members(p).is_empty() and String(i1.status) == "idle" and MemoryManager.about_of(i2, "you").any(func(m): return m.kind == "shared_victory"), "after the expedition they go home remembering it")
+	for j in range(3):
+		p.town_state["invitation"] = {"company": int(ic.id), "expires": day + 3}
+		DramaManager.decline_invitation(p)
+	check(int(i1.rapport) < 55, "decline them three times and they cool a little")
+	# jealousy
+	var yan = mk.call(["loyal"])
+	yan.personality.archetype = "yandere"
+	yan.personality.stage = 1
+	yan.rapport = 70
+	var fav = mk.call(["kind"])
+	fav.rapport = 85
+	var did: Array = []
+	for j in range(12):
+		fav.status = "idle"
+		did.append(DramaManager.jealousy_step(p, yan, 470 + j * 7))
+	check("gossip" in did and MemoryManager.opinion(yan, MemoryManager.key_npc(fav)) <= -40, "a jealous Yandere resents your favourite, then spreads poison (%s)" % ", ".join(did.slice(0, 6)))
+	check(AdventurerManager.active(p).any(func(n): return MemoryManager.about_of(n, MemoryManager.key_npc(fav)).any(func(m): return m.kind == "slandered")), "others heard the gossip")
+	yan.rapport = 10
+	DramaManager._jealousy_week(p, 560)
+	check(yan.get("broken", false) and int(yan.rivalry) >= 5, "let their devotion sour and they break: a nemesis")
+	# careers end; clashing traits grate harder than a single point
+	var vet = mk.call(["kind"])
+	vet.joined_day = 1
+	var pm = mk.call(["kind"])
+	pm.joined_day = 1
+	pm.status = "party"
+	for j in range(200):
+		AdventurerManager._career_week(p, LedgerManager.days_per_year() * 8 + j * 7)
+	check(String(vet.status) == "retired" and String(pm.status) == "party", "veterans retire in time (never from your party)")
+	var hon = mk.call(["honorable"])
+	check(RelationsManager.meeting(hon, k) < RelationsManager.chemistry(hon, k), "clashes grate harder in town meetings (%d)" % RelationsManager.meeting(hon, k))
+	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
+
+## Temperament: trait scenes in town, growth, voice, battle temperament.
+func _temperament_checks() -> void:
+	var p = make_player()
+	AdventurerManager.state(p)
+	var prev_cur = CharacterManager.get_current_character()
+	CharacterManager.current_character_resource.set_meta("current_character", p)
+	for n in AdventurerManager.active(p):
+		n.status = "job"   # keep the regulars out of these scenes
+		n.job = {"kind": "job", "location": LocationManager.get_ids()[0], "floor": 1, "ends": 99999}
+	var mk = func(traits: Array, lvl := 6) -> Dictionary:
+		var n = AdventurerManager._add(p, AdventurerManager.generate(p, [lvl, lvl]))
+		n.traits = traits
+		n.known_traits = []
+		n.status = "idle"
+		n.memories = []
+		return n
+	var day = WorldClock.day(p)
+	# the kind tend the injured
+	var nurse = mk.call(["kind"])
+	var hurt = mk.call(["aloof"])
+	hurt.status = "injured"
+	hurt.injured_until = day + 6
+	check(TemperamentManager.play(p, "tend_wounded", nurse, day) and int(hurt.injured_until) < day + 6
+		and MemoryManager.about_of(hurt, MemoryManager.key_npc(nurse)).any(func(m): return m.kind == "helped_me"), "the Kind nurse the injured (heals sooner, remembered)")
+	hurt.status = "idle"
+	# the scholarly teach
+	var prof = mk.call(["scholarly"], 12)
+	var pupil = mk.call(["cheerful"], 3)
+	RelationsManager.change(p, prof, pupil, 10, day)
+	var xp0 = int(pupil.xp) + int(pupil.level) * 100000
+	TemperamentManager.play(p, "teach", prof, day)
+	check(int(pupil.xp) + int(pupil.level) * 100000 > xp0 and MemoryManager.about_of(pupil, MemoryManager.key_npc(prof)).any(func(m): return m.kind == "taught_me"), "the Scholarly teach (XP, remembered)")
+	# the cruel bully, and the decent stand up to them
+	var brute = mk.call(["cruel"], 14)
+	var stood := false
+	for i in range(20):
+		TemperamentManager.play(p, "bully", brute, day + i)
+		if MemoryManager.list(pupil).any(func(m): return m.kind == "stood_up_for_me"):
+			stood = true
+			break
+	check(RelationsManager.affinity(p, pupil, brute) < 0 and MemoryManager.about_of(pupil, MemoryManager.key_npc(brute)).any(func(m): return m.kind == "bullied_me"), "the Cruel pick on the weak")
+	check(stood, "and someone decent stands up for them")
+	# the honorable mediate
+	RelationsManager.change(p, pupil, brute, 200, day)   # leave only one feud to settle
+	var judge = mk.call(["honorable"])
+	var x = mk.call(["greedy"])
+	var y = mk.call(["ambitious"])
+	RelationsManager.change(p, x, y, -60, day)
+	var before = RelationsManager.affinity(p, x, y)
+	check(TemperamentManager.play(p, "mediate", judge, day) and RelationsManager.affinity(p, x, y) > before, "the Honorable make rivals talk it out (%d -> %d)" % [before, RelationsManager.affinity(p, x, y)])
+	# the devout hold vigils; mourners grieve less
+	var dead = mk.call(["kind"])
+	RelationsManager.change(p, dead, x, 50, day)
+	dead.status = "dead"
+	DramaManager.on_death(p, dead, day)
+	var g0 = int(x.grief.until) if x.has("grief") else 0
+	var priest = mk.call(["devout"])
+	check(TemperamentManager.play(p, "vigil", priest, day + 1) and x.has("grief") and int(x.grief.until) < g0, "the Devout hold a vigil; grief eases")
+	# the cheerful celebrate
+	TemperamentManager.note_celebration(p, y, day, "promotion")
+	var host = mk.call(["cheerful"])
+	check(TemperamentManager.play(p, "celebrate", host, day + 1) and RelationsManager.affinity(p, y, host) > 0, "the Cheerful throw a party for a promotion")
+	# a few weeks of town life run without trouble
+	var played := 0
+	for i in range(28):
+		played += TemperamentManager.daily(p, day + 10 + i).size()
+	check(played > 10, "town scenes play every day (%d in 4 weeks)" % played)
+	# growth: a coward who rescues a friend
+	var coward = mk.call(["cowardly", "kind"])
+	coward.known_traits = ["cowardly"]
+	for i in range(12):
+		TemperamentManager.tag(p, coward, "rescuer", day)
+		if not "cowardly" in coward.traits:
+			break
+	check(not "cowardly" in coward.traits and "cautious" in coward.traits and "cautious" in coward.known_traits, "a coward who saves a friend becomes Cautious (and you notice)")
+	# growth respects exclusives: kindness hardened into aloofness removes cheer
+	var soft = mk.call(["kind", "cheerful"])
+	TemperamentManager.grow(p, soft, {"id": "heart_hardened", "remove": "kind", "add": "aloof", "news": "{name} changed."}, day)
+	check(soft.traits == ["aloof"], "growth respects exclusive traits (%s)" % ", ".join(soft.traits))
+	# being wronged counts toward growth
+	var w0 = int(nurse.get("experience", {}).get("wronged", 0))
+	MemoryManager.add(nurse, "robbed_me", MemoryManager.key_npc(x), day, null, "", p)
+	check(int(nurse.get("experience", {}).get("wronged", 0)) == w0 + 1, "being wronged is counted")
+	# voice by trait
+	var talk = mk.call(["reckless"])
+	check(TemperamentManager.trait_line(talk, "greeting") != "", "traits have their own lines")
+	# battle temperament
+	var ctx = BattleContext.new()
+	var me = make_player()
+	var ally = AutoBattler.build_hero({"name": "C", "race": "Hume", "cls": "Paladin", "level": 10, "gear_floor": 3, "traits": ["cowardly"]})
+	var foe = make_player()
+	foe.is_player = false
+	ctx.player = me
+	ctx.allies = [ally] as Array[CharacterData]
+	ctx.enemies = [foe] as Array[CharacterData]
+	ally.current_hp = int(ally.max_hp * 0.1)
+	var froze := 0
+	for i in range(40):
+		var act = AutoBattler.hero_policy(ally, ctx)
+		if act and act.type == BattleAction.ActionType.DEFEND and ally.has_meta("temperament_bark"):
+			froze += 1
+			ally.remove_meta("temperament_bark")
+	check(froze > 4 and froze < 30, "a cowardly companion sometimes freezes at low HP (%d / 40)" % froze)
+	var reck = AutoBattler.build_hero({"name": "R", "race": "Hume", "cls": "Paladin", "level": 10, "gear_floor": 3, "traits": ["reckless"]})
+	check(reck.get_meta("traits", []) == ["reckless"], "adventurers carry their temperament into battle")
+	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
+
+## Personalities: archetypes, drives, flaws, quirks, voices, arcs, your voice.
+func _personality_checks() -> void:
+	var p = make_player()
+	AdventurerManager.state(p)
+	var roster = AdventurerManager.active(p)
+	check(roster.all(func(n): return n.has("personality") and PersonalityManager.archetypes().has(String(n.personality.archetype))), "every adventurer has an archetype")
+	var seen := {}
+	for i in range(60):
+		seen[String(AdventurerManager.generate(p).personality.archetype)] = true
+	check(seen.size() >= 8, "archetypes vary (%d kinds in 60)" % seen.size())
+	var lazy = AdventurerManager.generate(p)
+	lazy.traits = ["lazy"]
+	lazy.personality.archetype = "lazy_genius"
+	lazy.personality.drive = "family_name"
+	lazy.personality.flaw = "greed"
+	check(AdventurerManager.trait_sum(lazy, "success") >= 0.1 and AdventurerManager.trait_sum(lazy, "job_chance") < 0.0, "archetype mods feed the simulation (Lazy Genius: fewer jobs, better odds)")
+	var ts = AdventurerManager._add(p, AdventurerManager.generate(p))
+	ts.personality.archetype = "tsundere"
+	ts.personality.stage = 0
+	ts.rapport = 50
+	check(PersonalityManager.mood(ts) == "friendly", "a Tsundere seems colder than they are (%s at rapport 50)" % PersonalityManager.mood(ts))
+	var l = PersonalityManager.line(ts, "greeting")
+	check(l != "" and not l.contains("{"), "voice lines fill in ({you} -> name): %s" % l)
+	AdventurerManager._set_rapport(p, ts, 25)
+	check(String(PersonalityManager.stage_data(ts).id) == "honest" and PersonalityManager.mood(ts) == "devoted", "rapport moves them along their arc (Tsundere: honest at 70+)")
+	ts.chats = 0
+	ts.rapport = 0
+	check(not PersonalityManager.drive_known(ts) and not PersonalityManager.flaw_known(ts), "drives and flaws start hidden")
+	ts.chats = 5
+	ts.rapport = 55
+	check(PersonalityManager.drive_known(ts) and PersonalityManager.flaw_known(ts) and PersonalityManager.describe(ts).contains("Drive:"), "they reveal with chats and rapport")
+	var ph = AdventurerManager.generate(p)
+	ph.personality.flaw = "phobia"
+	check(PersonalityManager.avoids(ph, String(ph.personality.place)) and not PersonalityManager.avoids(ph, "nowhere"), "a phobia makes them avoid one place")
+	var av = AdventurerManager._add(p, AdventurerManager.generate(p))
+	av.personality.drive = "avenge"
+	av.personality.drive_done = false
+	PersonalityManager.on_boss(p, av, String(av.personality.place))
+	check(av.personality.drive_done, "an avenger's drive is fulfilled by a boss at that place")
+	# your voice drifts with your choices
+	p.town_state.erase("voice")
+	check(PersonalityManager.player_archetype(p) == "", "your reputation starts neutral")
+	for i in range(6):
+		PersonalityManager.player_event(p, "help_wounded")
+	check(PersonalityManager.player_archetype(p) == "big_sibling" and PersonalityManager.player_reputation(p).contains("Big Sibling"), "helping the wounded makes the Guild see you as a Big Sibling")
+
+## Commissions, rumours and nemesis rivals.
+func _town_life_checks() -> void:
+	var p = make_player()
+	var prev_cur = CharacterManager.get_current_character()
+	CharacterManager.current_character_resource.set_meta("current_character", p)
+	# --- commissions
+	CommissionManager.refresh(p)
+	for shop in ["blacksmith", "alchemist", "enchanter"]:
+		check(not CommissionManager.active(p, shop).is_empty(), "the %s posts a commission" % shop)
+	var a = CommissionManager.active(p, "blacksmith")
+	check(not CommissionManager.deliver(p, "blacksmith").ok, "can't deliver without the materials")
+	var sword = _make_gear("rare")
+	var cost0 = BlacksmithManager.get_upgrade_cost(sword, 0, p).gold
+	var gold0 = p.currency.copper
+	for i in range(2):
+		a = CommissionManager.active(p, "blacksmith")
+		_give(p, String(a.item), int(a.qty))
+		var r = CommissionManager.deliver(p, "blacksmith")
+		if i == 0:
+			check(r.ok, "delivering pays (%s)" % r.reason)
+	check(p.currency.copper > gold0 and CommissionManager.done(p, "blacksmith") == 2 and CommissionManager.tier_name(p, "blacksmith") == "Known", "two deliveries: Known standing")
+	check(BlacksmithManager.get_upgrade_cost(sword, 0, p).gold < cost0 or cost0 <= 10, "standing makes the Blacksmith cheaper (%d -> %d)" % [cost0, BlacksmithManager.get_upgrade_cost(sword, 0, p).gold])
+	# --- rumours
+	p.town_state.erase("rumours")
+	RumorManager.refresh(p, true)
+	var rl = RumorManager.list(p)
+	check(rl.size() == int(RumorManager.cfg().max_active), "the Tavern has %d rumours" % rl.size())
+	var rum = rl[0]
+	rum.type = "elite"
+	rum.affix = "swift"
+	for other in rl.slice(1):   # random rumours could share the floor
+		other.type = "cache"
+	var got = RumorManager.take_elite(p, String(rum.location), int(rum.floor))
+	check(not got.is_empty() and RumorManager.take_elite(p, String(rum.location), int(rum.floor)).is_empty(), "a rumoured elite appears once")
+	MomentumSystem.clear_accumulated_loot()
+	var line = RumorManager.claim(p, int(rum.id))
+	check(line.contains("rumour was true") and int(MomentumSystem.momentum_loot_accumulated.currency) > 0 and RumorManager.list(p).size() == rl.size(), "beating it banks the bonus and ends the rumour")
+	var cache = RumorManager.list(p)[0]
+	cache.type = "cache"
+	var keep_active = DungeonStateManager.active_player
+	DungeonStateManager.active_player = p
+	var before_bank = int(MomentumSystem.momentum_loot_accumulated.currency)
+	GameEvents.floor_cleared.emit(p, String(cache.location), int(cache.floor))
+	check(int(MomentumSystem.momentum_loot_accumulated.currency) > before_bank and not RumorManager.list(p).has(cache), "clearing a rumoured floor finds the cache")
+	DungeonStateManager.active_player = keep_active
+	MomentumSystem.clear_accumulated_loot()
+	# --- nemesis rivals
+	AdventurerManager.state(p)
+	var npc = AdventurerManager._add(p, AdventurerManager.generate(p, [2, 2], true))
+	npc.status = "idle"
+	npc.rivalry = 3
+	npc.traits = ["cruel"]
+	check(not EncounterManager.candidates(p, "nemesis").has(npc), "a fresh rival (rivalry 3) isn't a nemesis yet")
+	npc.rivalry = 5
+	check(EncounterManager.candidates(p, "nemesis").has(npc) and not EncounterManager.candidates(p, "saboteur").has(npc), "rivalry 5 makes a nemesis (not a mere saboteur)")
+	var foe = EncounterManager.build_nemesis(p, npc)
+	check(foe.level >= p.level + 2 and foe.name.contains("Nemesis") and not foe.is_player, "a nemesis returns stronger (level %d)" % foe.level)
+	var enc = {"type": "nemesis", "npc_id": int(npc.id), "location": "the_dungeon"}
+	var lines = EncounterManager.finish(enc, p, true, [foe])
+	var banked: Array = MomentumSystem.momentum_loot_accumulated.equipment_instances
+	check(not banked.is_empty() and banked[0].display_name.begins_with(String(npc.name).get_slice(" ", 0)) and int(npc.rivalry) == 0 and not npc.get("nemesis", false),
+		"beating a nemesis wins their signature item (%s)" % (banked[0].display_name if not banked.is_empty() else "none"))
+	MomentumSystem.clear_accumulated_loot()
+	# --- new recipes
+	for id in ["field_dressing", "healing_mist", "ironbark_tonic", "sages_draught", "prayer_incense", "hide_ward", "hunters_focus",
+			"firestorm_bomb", "shock_net", "tidal_flask", "marking_dye", "stagger_stone", "elixir_of_dawn", "grand_panacea"]:
+		check(AlchemyManager.get_recipe(id).has("output") and ItemManager.get_item(String(AlchemyManager.get_recipe(id).output)) != null, "recipe %s makes a real item" % id)
+	_give(p, "linen_cloth", 2)
+	_give(p, "glowcap_mushroom", 2)
+	var cr = AlchemyManager.craft(p, "field_dressing", 1)
+	check(cr.ok and p.count_owned("field_dressing") == 2, "Field Dressing: linen + glowcap make two (%s)" % cr.reason)
+	var tonic: Item = ItemManager.get_item("ironbark_tonic")
+	tonic.use(p, [p])
+	check(p.buff_manager.buffs.has(Skill.AttributeTarget.ENDURANCE), "Ironbark Tonic raises Endurance (new buff types)")
+	var foe2 = EnemyFactory.create_enemy(1, 1, 1)
+	ItemManager.get_item("marking_dye").use(p, [foe2])
+	check(foe2.status_manager.has_effect(Skill.StatusEffect.MARKED), "Marking Dye sets up a combo (Marked)")
+	check(ItemTips.effect_line(ItemManager.get_item("marking_dye")).begins_with("Inflicts Marked"), "status-only items read 'Inflicts ...'")
+	check(not AlchemyManager.is_known(p, "grand_panacea"), "the Grand Panacea needs Valued standing with the Alchemist")
+	var ast = CommissionManager._state(p)["alchemist"]
+	ast.done = 5
+	check(AlchemyManager.is_known(p, "elixir_of_dawn") and AlchemyManager.is_known(p, "grand_panacea"), "Alchemist standing teaches the special recipes")
+	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
+
+## Bonds (scenes per rapport tier, duo techs) and companion opinions.
+func _bond_checks() -> void:
+	var p = make_player()
+	AdventurerManager.state(p)
+	var npc = AdventurerManager._add(p, AdventurerManager.generate(p, [3, 3]))
+	npc.traits = ["reckless"]
+	npc.cls = "Samurai"
+	npc.status = "idle"
+	npc.rapport = 10
+	check(BondManager.pending(p).is_empty(), "no bond scene below the first tier")
+	npc.rapport = 80
+	check(BondManager.pending(p).size() == 1, "reaching a tier queues a bond scene")
+	var sc1 = BondManager.play_scene(p, npc)
+	check(sc1.title.contains("Acquainted") and sc1.text.contains(String(npc.name)) and not sc1.bonded, "the first scene uses the companion's trait lines (%s)" % sc1.title)
+	BondManager.play_scene(p, npc)
+	var sc3 = BondManager.play_scene(p, npc)
+	check(sc3.bonded and BondManager.is_bonded(npc) and sc3.text.contains("Twin Moon Cut"), "the last tier bonds you and unlocks their class's duo tech")
+	check(BondManager.play_scene(p, npc).is_empty() and BondManager.pending(p).is_empty(), "each scene plays once")
+	var duo = BondManager.duo_skill(npc)
+	check(duo != null and duo.category == "ULTIMATE" and duo.mp_cost == 0 and duo.power > 0, "a duo tech is a Link skill with no MP/SP cost")
+	# in battle: only with the bonded companion standing beside you
+	var partner = AutoBattler.build_hero(npc)
+	partner.set_meta("npc_id", int(npc.id))
+	check(BondManager.battle_duos(p, [p, partner]).size() == 1, "the duo tech is offered while your Bonded companion fights")
+	partner.current_hp = 0
+	check(BondManager.battle_duos(p, [p, partner]).is_empty(), "not while they're down")
+	# opinions: party members react by trait
+	PartyManager.party_ids(p).append(int(npc.id))
+	var r0 = int(npc.rapport)
+	var lines = BondManager.react(p, "press_on")
+	check(int(npc.rapport) == r0 + 2 and lines.size() == 1 and lines[0].contains("approves"), "a Reckless companion approves of pressing on (%s)" % str(lines))
+	BondManager.react(p, "omens", 2)
+	check(int(npc.rapport) == min(100, r0 + 2 + 4), "reactions scale with how many Omens you take")
+	BondManager.react(p, "breather")
+	check(int(npc.rapport) == min(100, r0 + 5), "and frowns at a Breather")
+	PartyManager.party_ids(p).clear()

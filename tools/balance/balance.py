@@ -141,6 +141,9 @@ def cmd_verify(args) -> int:
         if line.startswith(("LOAD FAILED", "CANNOT INSTANTIATE")):
             print("  ", line)
     ok &= bool(m and m.group(2) == "0")
+    if not ok:
+        print("VERIFY FAILED (fix the load errors first; the tests would not compile)")
+        return 1
     out = godot(g, dest, ["res://tests/battle_smoke_test.tscn"], timeout=1200)
     for line in out.splitlines():
         if line.startswith("FAIL") or "SMOKE RESULT" in line or "SCRIPT ERROR" in line:
