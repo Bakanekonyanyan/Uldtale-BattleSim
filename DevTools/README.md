@@ -102,6 +102,14 @@ a form can show:
 Field types are documented at the top of `DevTools/cm/schema.py`; the shared effect
 definitions are in `DevTools/schemas/shared/effects.json`.
 
+## Gear affixes
+**Items & Gear > Affixes** (`data/affixes.json`) holds what used to be hard-coded in
+`RarityGenerator.gd` and `EquipmentNamer.gd`: how many stat bonuses each rarity rolls
+and how big, the on-hit status pool, the name words, and the gods behind the
+"of ..." suffixes. Stat affixes must be one of the 10 attributes; status affixes any
+StatusEffect (weapons inflict it on hit). `res://tests/affix_check.tscn` prints a
+fixed, seeded set of generated gear - run it before and after a change to compare.
+
 ## Sidebar groups and guides
 The groups and guide text live in `DevTools/cm/catalog.py` (`CATEGORIES`, `GUIDES`). A
 new data file shows up under **Other** until you add it there. A schema can also set

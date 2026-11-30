@@ -217,6 +217,15 @@ class TestValidate(TempProject):
         bounty["objective"]["count"] = [3, "many"]
         self.assertCaught("objective.count[2]")
 
+    def test_affix_ids_must_be_real(self):
+        sec = self.p.by_tab["Affixes"].sections
+        stats = next(x for x in sec if x.label == "Stat affixes")
+        statuses = next(x for x in sec if x.label == "Status affixes")
+        self.assertIn("Must be one of", self.p.key_problem(stats, "LUCK"))
+        self.assertEqual(self.p.key_problem(statuses, "BLEED"), "")
+        self.p.data["Affixes"]["stats"]["LUCK"] = {"rolls": True, "prefixes": ["Lucky"], "second_prefixes": []}
+        self.assertCaught("'LUCK' can't be used here")
+
     def test_every_nested_value_has_an_editor(self):
         """No schema field is left as raw JSON."""
         allowed = set()

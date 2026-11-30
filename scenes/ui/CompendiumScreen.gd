@@ -341,23 +341,35 @@ static func _archetypes() -> String:
 static func _item_names() -> String:
 	var t := "Magic and better gear gets a generated name: [b][On-hit word] [Main stat word] [Second stat word] Item [of ...][/b]. "
 	t += "Example: a [i]Toxic Brilliant Rapid Staff of Growth[/i] poisons on hit, mostly raises Intelligence, also Agility, and was blessed by Elandria.\n\n"
+	var cfg = DataRegistry.get_data("affixes")
+	cfg = cfg if cfg is Dictionary else {}
+	var statuses: Dictionary = cfg.get("statuses", {})
+	var stats: Dictionary = cfg.get("stats", {})
 	t += "[b]1. On-hit word[/b] (weapons that can inflict a status)\n"
-	for st in EquipmentNamer.STATUS_DESCRIPTORS:
-		t += "• %s → [b]%s[/b] on hit\n" % [", ".join(EquipmentNamer.STATUS_DESCRIPTORS[st]), Skill.StatusEffect.keys()[st].capitalize()]
+	for st in statuses:
+		if not String(st).begins_with("_"):
+			t += "• %s → [b]%s[/b] on hit\n" % [", ".join(statuses[st].get("words", [])), String(st).capitalize()]
 	t += "\n[b]2. Main stat word[/b] - the item's biggest attribute bonus\n"
-	for a in EquipmentNamer.STAT_PREFIXES:
-		t += "• %s → [b]%s[/b]\n" % [", ".join(EquipmentNamer.STAT_PREFIXES[a]), Skill.AttributeTarget.keys()[a].capitalize()]
+	for a in stats:
+		if not String(a).begins_with("_"):
+			t += "• %s → [b]%s[/b]\n" % [", ".join(stats[a].get("prefixes", [])), String(a).capitalize()]
 	t += "\n[b]3. Second stat word[/b] (Epic and Legendary) - the second-biggest bonus\n"
-	for a in EquipmentNamer.SECONDARY_PREFIXES:
-		t += "• %s → [b]%s[/b]\n" % [", ".join(EquipmentNamer.SECONDARY_PREFIXES[a]), Skill.AttributeTarget.keys()[a].capitalize()]
+	for a in stats:
+		if not String(a).begins_with("_") and not stats[a].get("second_prefixes", []).is_empty():
+			t += "• %s → [b]%s[/b]\n" % [", ".join(stats[a].get("second_prefixes", [])), String(a).capitalize()]
 	t += "\n[b]4. \"of ...\"[/b] (Rare and up) - the god who blessed it. On an on-hit weapon it matches the status; otherwise it's flavour.\n"
 	var by_status := {}
-	for st in EquipmentNamer.STATUS_PANTHEON_MAP:
-		by_status[EquipmentNamer.STATUS_PANTHEON_MAP[st]] = Skill.StatusEffect.keys()[st].capitalize()
-	for g in EquipmentNamer.PANTHEON_NAMES:
-		var pd: Dictionary = EquipmentNamer.PANTHEON_NAMES[g]
-		t += "• of %s → [b]%s[/b], god of %s%s\n" % [" / ".join(pd.verbs), g, pd.domain, (" (%s weapons)" % by_status[g]) if by_status.has(g) else ""]
-	t += "\nCommon gear keeps its plain name. Enchanting doesn't rename an item - check its \"Enchanted:\" line, and note Bleed, Confuse and Blind on-hit effects (from enchanting) have no name word yet."
+	for st in statuses:
+		var god = String(statuses[st].get("god", "")) if statuses[st] is Dictionary else ""
+		if god != "":
+			by_status[god] = String(st).capitalize()
+	var gods: Dictionary = cfg.get("gods", {})
+	for g in gods:
+		if String(g).begins_with("_"):
+			continue
+		var pd: Dictionary = gods[g]
+		t += "• of %s → [b]%s[/b], god of %s%s\n" % [" / ".join(pd.get("verbs", [])), g, pd.get("domain", ""), (" (%s weapons)" % by_status[g]) if by_status.has(g) else ""]
+	t += "\nCommon gear keeps its plain name. Enchanting doesn't rename an item - check its \"Enchanted:\" line."
 	return t
 
 static func _damage_types() -> String:

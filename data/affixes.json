@@ -1,0 +1,376 @@
+{
+	"_doc": "Random affixes on weapons and armour (RarityGenerator.gd, EquipmentNamer.gd). Each rarity rolls stat bonuses (and maybe an on-hit status) scaled by item level; the strongest stats and the status pick the name words, a god picks the 'of ...' suffix and flavour text. Stat values: min = max(min_base, int(min_base + ilvl x min_per_ilvl)), max likewise. Status chance = status_base + ilvl x status_per_ilvl + a roll in the rarity's status_bonus range, capped.",
+	"stat_value": {
+		"min_base": 1,
+		"min_per_ilvl": 0.15,
+		"max_base": 3,
+		"max_per_ilvl": 0.25
+	},
+	"status_base": 0.1,
+	"status_per_ilvl": 0.005,
+	"bonus_damage": {
+		"base": 5,
+		"per_ilvl": 0.5,
+		"spread": 0.5
+	},
+	"rarities": {
+		"common": {
+			"stats": 0,
+			"unique": false,
+			"status_roll": 0.0
+		},
+		"uncommon": {
+			"stats": 1,
+			"unique": false,
+			"status_roll": 0.0
+		},
+		"magic": {
+			"stats": 2,
+			"unique": false,
+			"status_roll": 0.0
+		},
+		"rare": {
+			"stats": 3,
+			"unique": false,
+			"status_roll": 0.3,
+			"stats_with_status": 2,
+			"status_bonus": [
+				0.05,
+				0.15
+			],
+			"status_cap": 0.4,
+			"suffix": true
+		},
+		"epic": {
+			"stats": 3,
+			"unique": true,
+			"status_roll": 1.0,
+			"stats_with_status": 3,
+			"status_bonus": [
+				0.1,
+				0.25
+			],
+			"status_cap": 0.5,
+			"suffix": true,
+			"second_prefix": true
+		},
+		"legendary": {
+			"stats": 3,
+			"unique": true,
+			"status_roll": 1.0,
+			"stats_with_status": 3,
+			"status_bonus": [
+				0.2,
+				0.35
+			],
+			"status_cap": 0.6,
+			"suffix": true,
+			"second_prefix": true,
+			"bonus_damage": true
+		}
+	},
+	"stats": {
+		"VITALITY": {
+			"rolls": true,
+			"prefixes": [
+				"Stalwart",
+				"Enduring",
+				"Resilient",
+				"Vigorous",
+				"Hardy"
+			],
+			"second_prefixes": [
+				"Life-Giving",
+				"Vital",
+				"Living"
+			]
+		},
+		"STRENGTH": {
+			"rolls": true,
+			"prefixes": [
+				"Crushing",
+				"Mighty",
+				"Titanic",
+				"Brutal",
+				"Overwhelming"
+			],
+			"second_prefixes": [
+				"Powerful",
+				"Strong",
+				"Forceful"
+			]
+		},
+		"DEXTERITY": {
+			"rolls": true,
+			"prefixes": [
+				"Swift",
+				"Precise",
+				"Nimble",
+				"Keen",
+				"Masterful"
+			],
+			"second_prefixes": [
+				"Deft",
+				"Skilled",
+				"Artful"
+			]
+		},
+		"INTELLIGENCE": {
+			"rolls": true,
+			"prefixes": [
+				"Brilliant",
+				"Cunning",
+				"Sage's",
+				"Scholarly",
+				"Enlightened"
+			],
+			"second_prefixes": [
+				"Wise",
+				"Astute",
+				"Cerebral"
+			]
+		},
+		"FAITH": {
+			"rolls": true,
+			"prefixes": [
+				"Devout",
+				"Hallowed",
+				"Divine",
+				"Sacred",
+				"Blessed"
+			],
+			"second_prefixes": [
+				"Pious",
+				"Righteous",
+				"Holy"
+			]
+		},
+		"MIND": {
+			"rolls": true,
+			"prefixes": [
+				"Focused",
+				"Contemplative",
+				"Mindful",
+				"Serene",
+				"Transcendent"
+			],
+			"second_prefixes": [
+				"Clear",
+				"Sharp",
+				"Insightful"
+			]
+		},
+		"ENDURANCE": {
+			"rolls": true,
+			"prefixes": [
+				"Tireless",
+				"Steadfast",
+				"Unyielding",
+				"Indomitable",
+				"Relentless"
+			],
+			"second_prefixes": [
+				"Lasting",
+				"Persistent",
+				"Enduring"
+			]
+		},
+		"ARCANE": {
+			"rolls": true,
+			"prefixes": [
+				"Mystical",
+				"Arcane",
+				"Eldritch",
+				"Enigmatic",
+				"Occult"
+			],
+			"second_prefixes": [
+				"Magical",
+				"Enchanted",
+				"Bewitched"
+			]
+		},
+		"AGILITY": {
+			"rolls": true,
+			"prefixes": [
+				"Graceful",
+				"Flowing",
+				"Lithe",
+				"Acrobatic",
+				"Dancer's"
+			],
+			"second_prefixes": [
+				"Quick",
+				"Fleet",
+				"Rapid"
+			]
+		},
+		"FORTITUDE": {
+			"rolls": true,
+			"prefixes": [
+				"Ironclad",
+				"Fortified",
+				"Unbreakable",
+				"Adamant",
+				"Impervious"
+			],
+			"second_prefixes": [
+				"Sturdy",
+				"Tough",
+				"Solid"
+			]
+		}
+	},
+	"statuses": {
+		"BURN": {
+			"rolls": true,
+			"words": [
+				"Burning",
+				"Flaming",
+				"Blazing",
+				"Scorching",
+				"Infernal"
+			],
+			"god": "Solara"
+		},
+		"FREEZE": {
+			"rolls": true,
+			"words": [
+				"Frozen",
+				"Icy",
+				"Glacial",
+				"Frigid",
+				"Chilling"
+			],
+			"god": "Nimue"
+		},
+		"POISON": {
+			"rolls": true,
+			"words": [
+				"Venomous",
+				"Toxic",
+				"Poisoned",
+				"Virulent",
+				"Noxious"
+			],
+			"god": "Elandria"
+		},
+		"SHOCK": {
+			"rolls": true,
+			"words": [
+				"Shocking",
+				"Crackling",
+				"Lightning",
+				"Thunderous",
+				"Voltaic"
+			],
+			"god": "Aetherion"
+		}
+	},
+	"gods": {
+		"Aetherion": {
+			"domain": "Elements",
+			"adjectives": [
+				"Elemental",
+				"Harmonic",
+				"Balanced"
+			],
+			"verbs": [
+				"Unity",
+				"Balance",
+				"Harmony"
+			]
+		},
+		"Nimue": {
+			"domain": "Water/Spirits",
+			"adjectives": [
+				"Flowing",
+				"Spiritual",
+				"Serene"
+			],
+			"verbs": [
+				"the Weaver",
+				"the Tide",
+				"Spirits"
+			]
+		},
+		"Elandria": {
+			"domain": "Earth/Nature",
+			"adjectives": [
+				"Verdant",
+				"Earthen",
+				"Living"
+			],
+			"verbs": [
+				"the Grove",
+				"Nature",
+				"Growth"
+			]
+		},
+		"Fenrisulfr": {
+			"domain": "Wilderness/Beasts",
+			"adjectives": [
+				"Feral",
+				"Primal",
+				"Savage"
+			],
+			"verbs": [
+				"the Hunt",
+				"the Wild",
+				"Fury"
+			]
+		},
+		"Solara": {
+			"domain": "Light/Purity",
+			"adjectives": [
+				"Radiant",
+				"Blessed",
+				"Pure"
+			],
+			"verbs": [
+				"the Dawn",
+				"Purity",
+				"Light"
+			]
+		},
+		"Arathorn": {
+			"domain": "War/Honor",
+			"adjectives": [
+				"Mighty",
+				"Honorable",
+				"Warrior's"
+			],
+			"verbs": [
+				"War",
+				"Honor",
+				"Valor"
+			]
+		},
+		"Hel": {
+			"domain": "Death/Shadows",
+			"adjectives": [
+				"Shadow",
+				"Deathly",
+				"Grim"
+			],
+			"verbs": [
+				"Death",
+				"Shadows",
+				"the Grave"
+			]
+		},
+		"Tsukuyomi": {
+			"domain": "Moon/Secrets",
+			"adjectives": [
+				"Veiled",
+				"Moonlit",
+				"Secret"
+			],
+			"verbs": [
+				"the Moon",
+				"Secrets",
+				"Night"
+			]
+		}
+	}
+}

@@ -194,6 +194,8 @@ class Validator:
             for si, sec in enumerate(s.sections):
                 for ref in self.p.entries(s.tab, si):
                     entry = self.p.get(ref)
+                    if sec.key_source and ref.key is not None and self.p.key_problem(sec, str(ref.key)):
+                        self.r.add("error", s.tab, ref, "", f"'{ref.key}' can't be used here: {self.p.key_problem(sec, str(ref.key))}")
                     for f in sec.fields:
                         if f.name not in entry:
                             if f.required:

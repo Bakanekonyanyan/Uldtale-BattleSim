@@ -219,6 +219,10 @@ class Project:
             return "Use lower_case_with_underscores (like the other ids in this file)."
         if section.key_style == "upper" and not re.fullmatch(r"[A-Z0-9_]+", key):
             return "Use UPPER_CASE_WITH_UNDERSCORES (like the other ids in this file)."
+        if section.key_source:
+            allowed = [k for k in self.source(section.key_source) if k not in ("NONE", "")]
+            if key not in allowed:
+                return "Must be one of: " + ", ".join(map(str, allowed))
         return ""
 
     def add_entry(self, tab: str, section_index: int, groups: tuple, key: str, entry: dict | None = None) -> EntryRef:
@@ -308,6 +312,8 @@ class Project:
             return list(_entries(d.get("Locations", {}).get("locations", {})))
         if name == "status_effects":
             return list(_entries(d.get("Status Effects", {})))
+        if name == "rarities_lower":
+            return [str(k).lower() for k in _entries(d.get("Rarities", {}))]
         if name == "rarities":
             return list(_entries(d.get("Rarities", {})))
         if name == "recipes":
@@ -327,6 +333,8 @@ class Project:
             return list(_entries(d.get("Personalities", {}).get("archetypes", {})))
         if name == "regions":
             return list(_entries(d.get("Regions", {}).get("regions", {})))
+        if name == "gods":
+            return list(_entries(d.get("Affixes", {}).get("gods", {})))
         if name == "ranks":
             return list(_entries(d.get("Ranks", {}).get("ranks", {})))
         raise KeyError(f"unknown source '{name}'")
