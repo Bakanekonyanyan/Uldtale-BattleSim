@@ -92,6 +92,17 @@ GDScript enum used for dropdowns is registered in `GD_ENUMS` in `DevTools/cm/enu
 - **Save all** first lists every value that will change, per file (Save / Cancel).
   Untick "Review changes before every save" to skip it.
 
+## Table view
+Sections with a list of entries (Skills, Weapons, Armors, Materials, Consumables...)
+have **▦ Table view** at the top: one row per entry, one column per simple field.
+- Click a header to sort (again to reverse); numbers sort as numbers.
+- Double-click a cell to edit it: Enter saves, Esc cancels, Tab moves to the next
+  column. Dropdown columns only take known values; numbers keep their min/max.
+- True/false cells toggle on double-click; clearing an optional cell removes it.
+- Double-click an id to open that entry in the form; **☰ Form view** goes back.
+- Lists, maps and effects stay in the form view (the table says which).
+Every edit is undoable (Ctrl+Z) and shows in the review before saving.
+
 ## Previews
 Some sections show what their numbers mean in play, above the form (they follow your
 unsaved edits; **Hide preview** turns them off):

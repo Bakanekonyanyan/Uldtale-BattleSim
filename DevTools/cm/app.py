@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from . import catalog, diff, previews, usages, widgets
 from .history import History
+from .tableview import SIMPLE, TableView
 from .config import Config, is_project_root
 from .project import EntryRef, Project
 from .panels import ProblemsPanel
@@ -247,6 +248,10 @@ class TabView(ttk.Frame):
         pw.pack(fill="both", expand=True)
         left = ttk.Frame(pw, padding=(6, 6, 2, 6))
         right = ttk.Frame(pw, style="Panel.TFrame")
+        self.right = right
+        self.pw, self.left = pw, left
+        self.mode = "form"
+        self.tables: dict = {}            # section index -> TableView
         pw.add(left, weight=0)
         pw.add(right, weight=1)
         self._sash_set = False
@@ -271,7 +276,7 @@ class TabView(ttk.Frame):
         self.search = tk.StringVar()
         se = ttk.Entry(srow, textvariable=self.search)
         se.pack(side="left", fill="x", expand=True)
-        self.search.trace_add("write", lambda *_: self.refresh_tree())
+        self.search.trace_add("write", lambda *_: self._search_changed())
         self.search_entry = se
         tf = ttk.Frame(left)
         tf.pack(fill="both", expand=True)
@@ -296,6 +301,12 @@ class TabView(ttk.Frame):
         self.used_btn = ttk.Button(top, style="Flat.TButton", command=self.show_usages)
         self.used_btn.pack(side="right", padx=(0, 8))
         self.preview_btn = ttk.Button(top, style="Flat.TButton", command=app.toggle_previews)
+        self.table_sections = [i for i, sec in enumerate(self.schema.sections)
+                               if sec.kind == "collection" and sum(f.type in SIMPLE for f in sec.fields) >= 2]
+        self.mode_btn = ttk.Button(top, text="▦ Table view", style="Flat.TButton",
+                                   command=lambda: self.set_mode("form" if self.mode == "table" else "table"))
+        if self.table_sections:
+            self.mode_btn.pack(side="right", padx=(0, 8))
         self.previews: dict = {}          # section index -> Preview
         self._preview_job = None
         what, when = catalog.guide_of(self.schema)
@@ -452,9 +463,65 @@ class TabView(ttk.Frame):
             self.app.status(why)
         return bool(why)
 
+    def _search_changed(self):
+        self.refresh_tree()
+        if self.mode == "table":
+            for t in self.tables.values():
+                if t.winfo_ismapped():
+                    t.refresh()
+
+    def set_mode(self, mode: str, ref: EntryRef | None = None):
+        """Switch between the form (one entry) and the table (every entry of a section)."""
+        if mode == "table":
+            cur = ref or self.current
+            si = cur.section if cur is not None and cur.section in self.table_sections else (self.table_sections[0] if self.table_sections else None)
+            if si is None:
+                return
+            self.mode = "table"
+            if str(self.left) in self.pw.panes():
+                self.pw.forget(self.left)          # the table has every id: give it the room
+            self.scroll.pack_forget()
+            self.title_lbl.pack_forget()
+            self.sub_lbl.pack_forget()
+            for i, t in self.tables.items():
+                if i != si:
+                    t.pack_forget()
+            if si not in self.tables:
+                self.tables[si] = TableView(self, si)
+            t = self.tables[si]
+            if not t.winfo_ismapped():
+                t.pack(fill="both", expand=True, pady=(4, 0))
+            t.refresh()
+            if cur is not None and cur.section == si:
+                t.select_ref(cur)
+            self.mode_btn.configure(text="☰ Form view")
+            return
+        self.mode = "form"
+        if str(self.left) not in self.pw.panes():
+            self.pw.insert(0, self.left, weight=0)
+            self.after(20, lambda: self.pw.sashpos(0, 330))
+        for t in self.tables.values():
+            t.pack_forget()
+        self.title_lbl.pack(anchor="w", pady=(8, 0))
+        self.sub_lbl.pack(anchor="w")
+        self.scroll.pack(fill="both", expand=True)
+        self.mode_btn.configure(text="▦ Table view")
+        target = ref or self.current
+        if target is not None and self.p.get(target) is not None:
+            self.refresh_tree(select=target)
+            self.show(target)
+
     def show(self, ref: EntryRef, focus_field: str | None = None):
         self.current = ref
         sec = self.p.section(ref)
+        if self.mode == "table":
+            if ref.section in self.table_sections:
+                for b in self.entry_buttons:
+                    b.state(["disabled"] if sec.locked else ["!disabled"])
+                self._update_used(ref)
+                self.set_mode("table", ref)
+                return
+            self.set_mode("form")
         for b in self.entry_buttons:
             b.state(["disabled"] if sec.locked else ["!disabled"])
         self._update_used(ref)
@@ -840,7 +907,7 @@ class App(tk.Tk):
         self.bind_all("<Control-z>", lambda e: self._key_undo(e, self.undo))
         self.bind_all("<Control-y>", lambda e: self._key_undo(e, self.redo))
         self.bind_all("<Control-Z>", lambda e: self._key_undo(e, self.redo))
-        self.bind_all("<Control-f>", lambda e: self.current_view() and self.current_view().search_entry.focus_set())
+        self.bind_all("<Control-f>", lambda e: self._focus_search())
         if self.project.load_errors:
             messagebox.showwarning(APP_TITLE, "Some files could not be read:\n\n" + "\n".join(
                 f"{t}: {e}" for t, e in self.project.load_errors.items()), parent=self)
@@ -988,6 +1055,17 @@ class App(tk.Tk):
         self.cfg.save()
         for v in self.views.values():
             v.show_guide(on)
+
+    def _focus_search(self):
+        v = self.current_view()
+        if v is None:
+            return
+        if v.mode == "table":
+            t = next((t for t in v.tables.values() if t.winfo_ismapped()), None)
+            if t is not None:
+                t.search_entry.focus_set()
+                return
+        v.search_entry.focus_set()
 
     # ------------------------------------------------------------ undo / redo
 
