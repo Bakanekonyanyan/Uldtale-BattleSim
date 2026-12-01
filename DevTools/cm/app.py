@@ -8,7 +8,8 @@ import os
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import catalog, widgets
+from . import catalog, diff, usages, widgets
+from .history import History
 from .config import Config, is_project_root
 from .project import EntryRef, Project
 from .panels import ProblemsPanel
@@ -225,6 +226,7 @@ class NewEntryDialog(tk.Toplevel):
                     entry[fname] = g
         if "name" in self.section.field_map and self.name_var.get().strip():
             entry["name"] = self.name_var.get().strip()
+        self.app.record(f"create {key}", [self.tab])
         self.result = self.p.add_entry(self.tab, self.si, groups, key, entry)
         self.destroy()
 
@@ -291,6 +293,8 @@ class TabView(ttk.Frame):
                   style="Crumb.TLabel").pack(side="left", anchor="s", pady=(0, 3))
         self.guide_btn = ttk.Button(top, style="Flat.TButton", command=app.toggle_guides)
         self.guide_btn.pack(side="right")
+        self.used_btn = ttk.Button(top, style="Flat.TButton", command=self.show_usages)
+        self.used_btn.pack(side="right", padx=(0, 8))
         what, when = catalog.guide_of(self.schema)
         self.guide = ttk.Frame(head, style="Guide.TFrame", padding=(12, 8))
         for i, (h, t) in enumerate([("WHAT IT IS", what), ("EDIT THIS TO", when)]):
@@ -388,6 +392,19 @@ class TabView(ttk.Frame):
             self.forms[si] = (frame, form)
         return self.forms[si]
 
+    def _update_used(self, ref):
+        if not usages.owned_sources(self.p, ref) or ref.key is None:
+            self.used_btn.configure(text="")
+            self.used_btn.state(["disabled"])
+            return
+        n = len(usages.find(self.p, ref))
+        self.used_btn.state(["!disabled"])
+        self.used_btn.configure(text=f"Used in {n} place{'s' if n != 1 else ''}" if n else "Not used anywhere")
+
+    def show_usages(self):
+        if self.current is not None:
+            self.app.where_used.show_for(self.current)
+
     def _locked(self) -> str:
         """Why the current section's entries can't be added/renamed/deleted ("" if they can)."""
         if self.current is None:
@@ -405,6 +422,7 @@ class TabView(ttk.Frame):
         sec = self.p.section(ref)
         for b in self.entry_buttons:
             b.state(["disabled"] if sec.locked else ["!disabled"])
+        self._update_used(ref)
         data = self.p.get(ref)
         for si, (frame, _f) in self.forms.items():
             frame.pack_forget()
@@ -474,6 +492,7 @@ class TabView(ttk.Frame):
         if not ok:
             self.app.status(f"{name}: invalid value - not applied yet")
             return
+        self.app.record(f"edit {self.current.key or self.tab} › {name}", [self.tab], group=(self.tab, self.current, name))
         self.p.set_field(self.current, name, value, remove=not present)
         self.app.mark_changed(self.tab)
         if name == self.p.section(self.current).name_field:
@@ -482,6 +501,7 @@ class TabView(ttk.Frame):
     def _other_changed(self, name, editor):
         ok, v = editor.value()
         if ok and self.current is not None:
+            self.app.record(f"edit {self.current.key or self.tab} › {name}", [self.tab], group=(self.tab, self.current, name))
             self.p.set_field(self.current, name, v)
             self.app.mark_changed(self.tab)
 
@@ -541,16 +561,37 @@ class TabView(ttk.Frame):
         if problem:
             messagebox.showerror("Rename", problem, parent=self.app)
             return
+        found = usages.find(self.p, ref)
+        update = False
+        if found:
+            files = sorted({u.tab for u in found})
+            ans = messagebox.askyesnocancel(
+                "Rename", f"'{ref.key}' is used in {len(found)} place{'s' if len(found) != 1 else ''} ({', '.join(files)}).\n\n"
+                f"Update those to '{new}' too?\n\nYes = rename everywhere   No = rename only this entry", parent=self.app)
+            if ans is None:
+                return
+            update = bool(ans)
+        tabs = [self.tab] + ([u.tab for u in found] if update else [])
+        self.app.record(f"rename {ref.key} → {new}", tabs)
         try:
             ref2 = self.p.rename_entry(ref, new)
         except KeyError as e:
+            self.app.history.undo_stack.pop()
             messagebox.showerror("Rename", str(e), parent=self.app)
             return
+        if update:
+            usages.rename_everywhere(self.p, found, new)
         self.current = ref2
+        self.app.refresh_views(tabs)
         self.refresh_tree(select=ref2)
         self.show(ref2)
         self.app.mark_changed(self.tab)
-        self.app.status(f"Renamed to {new}. Other files that refer to '{ref.key}' are not changed - run Validate to find them.")
+        if update:
+            self.app.status(f"Renamed to {new}, and updated {len(found)} reference{'s' if len(found) != 1 else ''} - not saved yet (Ctrl+Z undoes).")
+        elif found:
+            self.app.status(f"Renamed to {new}. {len(found)} reference{'s' if len(found) != 1 else ''} still point at '{ref.key}' - Validate lists them.")
+        else:
+            self.app.status(f"Renamed to {new} - not saved yet.")
 
     def delete(self):
         if self._refuse_locked():
@@ -558,8 +599,15 @@ class TabView(ttk.Frame):
         ref = self.current
         if ref is None or ref.key is None:
             return
-        if not messagebox.askyesno("Delete", f"Delete '{ref.label()}'?\n\nYou can undo by closing without saving.", parent=self.app):
+        found = usages.find(self.p, ref)
+        warn = ""
+        if found:
+            lines = [f"  • {u.tab}: {u.label()} › {u.where}" for u in found[:8]]
+            more = f"\n  ... and {len(found) - 8} more" if len(found) > 8 else ""
+            warn = f"\n\nIt's still used in {len(found)} place{'s' if len(found) != 1 else ''}:\n" + "\n".join(lines) + more + "\n\nThose references will point at nothing (Validate lists them)."
+        if not messagebox.askyesno("Delete", f"Delete '{ref.label()}'?{warn}\n\nCtrl+Z undoes.", parent=self.app):
             return
+        self.app.record(f"delete {ref.key}", [self.tab])
         self.p.delete_entry(ref)
         self.current = None
         self.refresh_tree()
@@ -571,6 +619,120 @@ class TabView(ttk.Frame):
 def _ask_string(parent, title, prompt, initial=""):
     from tkinter import simpledialog
     return simpledialog.askstring(title, prompt, initialvalue=initial, parent=parent)
+
+
+class WhereUsedPanel(ttk.Frame):
+    """Dock page listing every reference to an entry (double-click to open it)."""
+
+    def __init__(self, master, app):
+        super().__init__(master, padding=4)
+        self.app = app
+        self.summary = ttk.Label(self, text="Select an entry and click 'Used in ...' at the top of its form.", style="Bar.TLabel")
+        self.summary.pack(fill="x")
+        tf = ttk.Frame(self)
+        tf.pack(fill="both", expand=True, pady=(4, 0))
+        cols = ("file", "entry", "field")
+        self.tree = ttk.Treeview(tf, columns=cols, show="headings", height=7)
+        for c, w, text in [("file", 140, "File"), ("entry", 320, "Entry"), ("field", 420, "Field")]:
+            self.tree.heading(c, text=text)
+            self.tree.column(c, width=w, stretch=(c == "field"))
+        sb = ttk.Scrollbar(tf, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.tree.bind("<Double-1>", self._open)
+        self.tree.bind("<Return>", self._open)
+        self._rows: dict = {}
+
+    def show_for(self, ref):
+        found = usages.find(self.app.project, ref)
+        self.tree.delete(*self.tree.get_children())
+        self._rows.clear()
+        for u in found:
+            iid = self.tree.insert("", "end", values=(u.tab, u.label(), u.where))
+            self._rows[iid] = u
+        files = sorted({u.tab for u in found})
+        self.summary.configure(text=(f"'{ref.key}' is used in {len(found)} place{'s' if len(found) != 1 else ''}"
+                                     f" ({', '.join(files)}). Double-click a row to open it.") if found
+                               else f"'{ref.key}' isn't used anywhere in the data (code may still use it).")
+        self.app.show_dock(self)
+
+    def _open(self, _e=None):
+        sel = self.tree.selection()
+        if sel and sel[0] in self._rows:
+            u = self._rows[sel[0]]
+            self.app.go_to(u.tab, u.ref, u.where.split("[")[0].split(".")[0] if not u.where.startswith("(") else None)
+
+
+class ReviewDialog(tk.Toplevel):
+    """Every value about to change on disk, per file; Save or Cancel."""
+
+    def __init__(self, app, tabs):
+        super().__init__(app)
+        self.app, self.ok = app, False
+        self.title("Review changes before saving")
+        self.configure(bg=COLORS["panel"])
+        self.transient(app)
+        self.geometry("980x560")
+        body = ttk.Frame(self, style="Form.TFrame", padding=14)
+        body.pack(fill="both", expand=True)
+        rows = []
+        p = app.project
+        for t in tabs:
+            old = json.loads(p._original.get(t, "null"))
+            for c in diff.changes(old, p.data.get(t)):
+                rows.append((t,) + diff.describe(c) + (c[1],))
+        files = sorted({r[0] for r in rows})
+        ttk.Label(body, text=f"{len(rows)} change{'s' if len(rows) != 1 else ''} in {len(files)} file{'s' if len(files) != 1 else ''}",
+                  style="Title.TLabel").pack(anchor="w")
+        ttk.Label(body, text="Only these values are written; everything else in the files stays exactly as it is.",
+                  style="Sub.TLabel").pack(anchor="w", pady=(0, 8))
+        tf = ttk.Frame(body, style="Form.TFrame")
+        tf.pack(fill="both", expand=True)
+        tree = ttk.Treeview(tf, columns=("where", "what"), show="tree headings")
+        tree.heading("#0", text="File")
+        tree.heading("where", text="Where")
+        tree.heading("what", text="Change")
+        tree.column("#0", width=150, stretch=False)
+        tree.column("where", width=380)
+        tree.column("what", width=400)
+        tree.tag_configure("added", foreground="#81b29a")
+        tree.tag_configure("removed", foreground="#e07a5f")
+        sb = ttk.Scrollbar(tf, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=sb.set)
+        tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        parents = {}
+        for t, where, what, kind in rows:
+            if t not in parents:
+                n = sum(1 for r in rows if r[0] == t)
+                parents[t] = tree.insert("", "end", text=f"{t}  ({n})", open=True)
+            tree.insert(parents[t], "end", text="", values=(where, what), tags=(kind,))
+        if not rows:
+            tree.insert("", "end", text="(only formatting)", values=("", "no value changes"))
+        bar = ttk.Frame(body, style="Form.TFrame")
+        bar.pack(fill="x", pady=(10, 0))
+        self.always = tk.BooleanVar(value=app.cfg.get("review_before_save", True))
+        ttk.Checkbutton(bar, text="Review changes before every save", variable=self.always).pack(side="left")
+        ttk.Button(bar, text="Cancel", command=self._close).pack(side="right")
+        ttk.Button(bar, text="Save", style="Accent.TButton", command=self._save).pack(side="right", padx=6)
+        self.bind("<Escape>", lambda e: self._close())
+        self.bind("<Return>", lambda e: self._save())
+        self.grab_set()
+
+    def _remember(self):
+        if bool(self.always.get()) != self.app.cfg.get("review_before_save", True):
+            self.app.cfg["review_before_save"] = bool(self.always.get())
+            self.app.cfg.save()
+
+    def _save(self):
+        self._remember()
+        self.ok = True
+        self.destroy()
+
+    def _close(self):
+        self._remember()
+        self.destroy()
 
 
 class HomeView(ttk.Frame):
@@ -633,10 +795,14 @@ class App(tk.Tk):
         self.geometry("1280x820")
         self.minsize(900, 600)
         self.project = Project(self.cfg.root)
+        self.history = History(self.project)
         self.views: dict = {}
         self._build()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.bind_all("<Control-s>", lambda e: self.save_all())
+        self.bind_all("<Control-z>", lambda e: self._key_undo(e, self.undo))
+        self.bind_all("<Control-y>", lambda e: self._key_undo(e, self.redo))
+        self.bind_all("<Control-Z>", lambda e: self._key_undo(e, self.redo))
         self.bind_all("<Control-f>", lambda e: self.current_view() and self.current_view().search_entry.focus_set())
         if self.project.load_errors:
             messagebox.showwarning(APP_TITLE, "Some files could not be read:\n\n" + "\n".join(
@@ -650,6 +816,10 @@ class App(tk.Tk):
         self.save_btn = ttk.Button(self.toolbar, text="Save all", style="Accent.TButton", command=self.save_all)
         self.save_btn.pack(side="left")
         ttk.Button(self.toolbar, text="Reload", command=self.reload).pack(side="left", padx=4)
+        self.undo_btn = ttk.Button(self.toolbar, text="Undo", command=self.undo, width=6)
+        self.undo_btn.pack(side="left", padx=(8, 0))
+        self.redo_btn = ttk.Button(self.toolbar, text="Redo", command=self.redo, width=6)
+        self.redo_btn.pack(side="left", padx=(4, 0))
         self.tools = ttk.Frame(self.toolbar)       # Validate / tests go here
         self.tools.pack(side="left", padx=12)
         self.dark_var = tk.BooleanVar(value=self.cfg.get("dark_mode", True))
@@ -673,10 +843,13 @@ class App(tk.Tk):
         self._shown = None
         self.home = HomeView(self)
         self.open_tab(None)
+        self.after(10, self._undo_buttons)
         self.dock = ttk.Notebook(self.vpane)       # Problems / Godot output / sim history
         self._dock_shown = False
         self.problems = ProblemsPanel(self.dock, self)
         self.dock.add(self.problems, text="Problems")
+        self.where_used = WhereUsedPanel(self.dock, self)
+        self.dock.add(self.where_used, text="Where used")
         ttk.Button(self.tools, text="Validate", command=self.run_validate).pack(side="left")
         self.tests = TestRunner(self)
 
@@ -772,6 +945,59 @@ class App(tk.Tk):
         for v in self.views.values():
             v.show_guide(on)
 
+    # ------------------------------------------------------------ undo / redo
+
+    def record(self, label: str, tabs, group=None):
+        """Call before changing `tabs` so the change can be undone."""
+        self.history.record(label, tabs, group)
+        self._undo_buttons()
+
+    def _undo_buttons(self):
+        u, r = self.history.next_undo(), self.history.next_redo()
+        self.undo_btn.state(["!disabled"] if u else ["disabled"])
+        self.redo_btn.state(["!disabled"] if r else ["disabled"])
+
+    def _key_undo(self, event, action):
+        # text boxes keep their own Ctrl+Z (undo typing inside the box)
+        if isinstance(event.widget, tk.Text):
+            return None
+        action()
+        return "break"
+
+    def undo(self):
+        done = self.history.undo()
+        if done:
+            self.refresh_views(done[1])
+            self.status(f"Undid: {done[0]}   (Ctrl+Y redoes)")
+        else:
+            self.status("Nothing to undo.")
+        self._undo_buttons()
+
+    def redo(self):
+        done = self.history.redo()
+        if done:
+            self.refresh_views(done[1])
+            self.status(f"Redid: {done[0]}")
+        else:
+            self.status("Nothing to redo.")
+        self._undo_buttons()
+
+    def refresh_views(self, tabs):
+        """Re-read entry lists and forms of these tabs after their data was replaced."""
+        for t in tabs:
+            v = self.views.get(t)
+            if v is None:
+                continue
+            cur = v.current
+            if cur is not None and self.project.get(cur) is None:
+                v.current = None
+            v.refresh_tree()
+            if v.current is not None:
+                v.show(v.current)
+            else:
+                v._selected()
+        self.mark_changed()
+
     def show_dock(self, page=None):
         if not self._dock_shown:
             self.vpane.add(self.dock, weight=2)
@@ -818,7 +1044,14 @@ class App(tk.Tk):
             self.show_dock(self.problems)
         return report
 
-    def save_all(self) -> list:
+    def save_all(self, confirm: bool = True) -> list:
+        dirty = self.project.dirty_tabs()
+        if confirm and dirty and self.cfg.get("review_before_save", True):
+            d = ReviewDialog(self, dirty)
+            self.wait_window(d)
+            if not d.ok:
+                self.status("Not saved.")
+                return []
         try:
             saved = self.project.save_all()
         except OSError as e:
@@ -837,6 +1070,8 @@ class App(tk.Tk):
                 "Reload", "Discard unsaved changes and reload all files from disk?", parent=self):
             return
         self.project.load()
+        self.history.clear()
+        self._undo_buttons()
         for v in self.views.values():
             v.current = None
             v.refresh_tree()
@@ -872,7 +1107,7 @@ class App(tk.Tk):
             if ans is None:
                 return
             if ans:
-                self.save_all()
+                self.save_all(confirm=False)
         self.destroy()
 
 

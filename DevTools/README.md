@@ -81,6 +81,17 @@ Each data file has a schema in `DevTools/schemas/<name>.json`; the format is doc
 the top of `DevTools/cm/schema.py`. A new data file only needs a new schema file. A new
 GDScript enum used for dropdowns is registered in `GD_ENUMS` in `DevTools/cm/enums.py`.
 
+## Where used, undo, review before saving
+- **Where used:** the top of an entry's form says how often it's used ("Used in 14
+  places"); click it for the list (Where used tab at the bottom), double-click a row
+  to open that entry. Covers every file the content manager knows (not GDScript).
+- **Rename** offers to update every reference too; **Delete** warns while an entry is
+  still used.
+- **Undo / Redo** (toolbar, Ctrl+Z / Ctrl+Y): every edit, create, rename and delete.
+  Typing in one field is a single step. Text boxes keep their own Ctrl+Z.
+- **Save all** first lists every value that will change, per file (Save / Cancel).
+  Untick "Review changes before every save" to skip it.
+
 ## Editors for nested data
 Nothing in the data files needs hand-written JSON any more. Beyond the plain fields,
 a form can show:

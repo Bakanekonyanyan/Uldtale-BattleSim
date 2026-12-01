@@ -21,6 +21,8 @@ from cm.enums import parse_gd_enums  # noqa: E402
 from cm.project import EntryRef, Project  # noqa: E402
 from cm.splice import splice  # noqa: E402
 from cm.validate import validate  # noqa: E402
+from cm import usages, diff  # noqa: E402
+from cm.history import History  # noqa: E402
 
 
 def changed_lines(a: str, b: str) -> int:
@@ -267,6 +269,48 @@ class TestValidate(TempProject):
         self.assertCaught("purchase unlock needs a price")
         d["Damage Types"]["races"]["Gobbo"] = {"SLASH": 0.1}
         self.assertCaught("'Gobbo' is not a race")
+
+
+class TestWhereUsedUndoDiff(TempProject):
+    def ref(self, tab, label, key):
+        si = [s.label for s in self.p.by_tab[tab].sections].index(label)
+        return next(r for r in self.p.entries(tab, si) if r.key == key)
+
+    def test_where_used_and_rename_everywhere(self):
+        ref = self.ref("Materials", "Materials", "glowcap_mushroom")
+        found = usages.find(self.p, ref)
+        self.assertGreaterEqual(len(found), 10)
+        self.assertIn("Recipes", {u.tab for u in found})
+        self.p.rename_entry(ref, "glowcap_cap")
+        usages.rename_everywhere(self.p, found, "glowcap_cap")
+        self.assertNotIn("glowcap_mushroom", json.dumps(self.p.data))
+        self.assertEqual(validate(self.p).count("error"), 0)
+
+    def test_status_rename_reaches_keyed_sections(self):
+        found = usages.find(self.p, self.ref("Status Effects", "Status effects", "BURN"))
+        self.assertTrue(any(u.tab == "Affixes" and u.where == "(its id)" for u in found))
+
+    def test_undo_redo(self):
+        h = History(self.p)
+        ref = self.ref("Skills", "Skills", "Iaido")
+        before = self.p.get(ref)["power"]
+        h.record("edit", ["Skills"], group="g")
+        self.p.set_field(ref, "power", 1)
+        h.record("edit", ["Skills"], group="g")        # same burst: no new step
+        self.p.set_field(self.ref("Skills", "Skills", "Iaido"), "power", 2)
+        self.assertEqual(len(h.undo_stack), 1)
+        h.undo()
+        self.assertEqual(self.p.get(ref)["power"], before)
+        h.redo()
+        self.assertEqual(self.p.get(ref)["power"], 2)
+
+    def test_diff_lists_changes(self):
+        old = json.loads(json.dumps(self.p.data["Skills"]))
+        self.p.data["Skills"]["skills"]["Iaido"]["power"] = 99
+        self.p.data["Skills"]["skills"]["New One"] = {"name": "New One"}
+        rows = [diff.describe(c) for c in diff.changes(old, self.p.data["Skills"])]
+        self.assertTrue(any("Iaido › power" in w and "99" in t for w, t in rows))
+        self.assertTrue(any("New One" in w and t.startswith("added") for w, t in rows))
 
 
 class TestGodotHelpers(unittest.TestCase):
