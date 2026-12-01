@@ -46,6 +46,14 @@ func generate_name(data: Dictionary) -> Dictionary:
 	if not descriptors.is_empty():
 		prefixes.append(descriptors[RandomManager.randi() % descriptors.size()])
 	
+	# Secondary affix word (crit chance, dodge...)
+	var extra_affixes: Dictionary = data.get("secondary_modifiers", {})
+	for stat in extra_affixes:
+		var sw: Array = _cfg().get("secondary", {}).get(String(stat), {}).get("words", [])
+		if not sw.is_empty():
+			prefixes.append(sw[RandomManager.randi() % sw.size()])
+		break
+	
 	# Primary stat prefix
 	if not stat_mods.is_empty():
 		var sorted = _sort_stats(stat_mods)

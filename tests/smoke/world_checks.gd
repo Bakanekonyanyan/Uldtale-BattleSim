@@ -176,7 +176,7 @@ func _party_checks() -> void:
 	DungeonStateManager.start_dungeon(p, 1, "the_dungeon")
 	check(PartyManager.allies.size() == 1 and int(hb.level) == lv_hb, "the hire comes along at their own level")
 	DungeonStateManager.end_dungeon(true)
-	check(not PartyManager.is_member(p, int(hb.id)) and not PartyManager.is_hired(hb) and hb.status != "party", "the hire goes back to work after the expedition")
+	check(not PartyManager.is_member(p, int(hb.id)) and not PartyManager.is_hired(hb) and hb.status != "party", "the hire goes back to work after the expedition (member %s, hired %s, status %s)" % [PartyManager.is_member(p, int(hb.id)), PartyManager.is_hired(hb), hb.status])
 	var big: Dictionary = pool[4]
 	big.status = "idle"
 	big.rank = "B"

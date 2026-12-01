@@ -349,6 +349,13 @@ static func _item_names() -> String:
 	for st in statuses:
 		if not String(st).begins_with("_"):
 			t += "• %s → [b]%s[/b] on hit\n" % [", ".join(statuses[st].get("words", [])), String(st).capitalize()]
+	var secondary: Dictionary = cfg.get("secondary", {})
+	var sec_lines := ""
+	for k in secondary:
+		if not String(k).begins_with("_") and secondary[k].get("rolls", true):
+			sec_lines += "• %s → [b]+%s[/b]\n" % [", ".join(secondary[k].get("words", [])), secondary[k].get("label", k)]
+	if sec_lines != "":
+		t += "\n[b]1b. Bonus word[/b] (some Magic and better gear) - a small crit chance or dodge bonus\n" + sec_lines
 	t += "\n[b]2. Main stat word[/b] - the item's biggest attribute bonus\n"
 	for a in stats:
 		if not String(a).begins_with("_"):

@@ -19,8 +19,13 @@ func _ready() -> void:
 				var mods := {}
 				for k in e.stat_modifiers:
 					mods[Skill.AttributeTarget.keys()[k]] = e.stat_modifiers[k]
-				print("AFFIX|%s|%s|%s|%s|%.4f|%d|%s" % [e.display_name, e.rarity, JSON.stringify(mods, "", true),
-					Skill.StatusEffect.keys()[e.status_effect_type], e.status_effect_chance, e.bonus_damage, e.flavor_text])
+				var sec := "" if e.secondary_modifiers.is_empty() else "|" + JSON.stringify(e.secondary_modifiers, "", true)
+				print("AFFIX|%s|%s|%s|%s|%.4f|%d|%s%s" % [e.display_name, e.rarity, JSON.stringify(mods, "", true),
+					Skill.StatusEffect.keys()[e.status_effect_type], e.status_effect_chance, e.bonus_damage, e.flavor_text, sec])
 				n += 1
+				if not e.secondary_modifiers.is_empty():
+					var back = SaveManager.equipment_from_save(SaveManager.equipment_to_save(e))
+					var ok = back != null and back.secondary_modifiers == e.secondary_modifiers and back.get_flat_bonuses().has(e.secondary_modifiers.keys()[0])
+					print("AFFIX SAVE %s %s" % ["OK" if ok else "FAILED", e.display_name])
 	print("AFFIX ITEMS %d" % n)
 	get_tree().quit()

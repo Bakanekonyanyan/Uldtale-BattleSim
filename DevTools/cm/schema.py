@@ -133,6 +133,7 @@ class Section:
         self.key_help: str = spec.get("key_help", "")
         self.key_style: str = spec.get("key_style", "snake")   # snake | title | upper | any
         self.key_source: str = spec.get("key_source", "")       # ids must be one of these (a data/gd: source)
+        self.locked: str = spec.get("locked", "")               # reason entries can't be added/renamed/deleted (edit only)
         self.name_field: str = spec.get("name_field", "")      # shown next to the key in lists
         self.summary: str = spec.get("summary", "")            # format string for the summary line
         self.fields = [Field(f, f"{tab}/{self.label}") for f in spec.get("fields", [])]

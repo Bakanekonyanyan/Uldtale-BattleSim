@@ -1,5 +1,5 @@
 {
-	"_doc": "Random affixes on weapons and armour (RarityGenerator.gd, EquipmentNamer.gd). Each rarity rolls stat bonuses (and maybe an on-hit status) scaled by item level; the strongest stats and the status pick the name words, a god picks the 'of ...' suffix and flavour text. Stat values: min = max(min_base, int(min_base + ilvl x min_per_ilvl)), max likewise. Status chance = status_base + ilvl x status_per_ilvl + a roll in the rarity's status_bonus range, capped.",
+	"_doc": "Random affixes on weapons and armour (RarityGenerator.gd, EquipmentNamer.gd). Each rarity rolls stat bonuses (and maybe an on-hit status) scaled by item level; the strongest stats and the status pick the name words, a god picks the 'of ...' suffix and flavour text. Stat values: min = max(min_base, int(min_base + ilvl x min_per_ilvl)), max likewise. Status chance = status_base + ilvl x status_per_ilvl + a roll in the rarity's status_bonus range, capped. Secondary affixes (crit chance, dodge...) are fractions: one may roll with the rarity's secondary_chance, size min..max growing with item level, up to cap.",
 	"stat_value": {
 		"min_base": 1,
 		"min_per_ilvl": 0.15,
@@ -17,17 +17,20 @@
 		"common": {
 			"stats": 0,
 			"unique": false,
-			"status_roll": 0.0
+			"status_roll": 0.0,
+			"secondary_chance": 0.0
 		},
 		"uncommon": {
 			"stats": 1,
 			"unique": false,
-			"status_roll": 0.0
+			"status_roll": 0.0,
+			"secondary_chance": 0.0
 		},
 		"magic": {
 			"stats": 2,
 			"unique": false,
-			"status_roll": 0.0
+			"status_roll": 0.0,
+			"secondary_chance": 0.1
 		},
 		"rare": {
 			"stats": 3,
@@ -39,7 +42,8 @@
 				0.15
 			],
 			"status_cap": 0.4,
-			"suffix": true
+			"suffix": true,
+			"secondary_chance": 0.2
 		},
 		"epic": {
 			"stats": 3,
@@ -52,7 +56,8 @@
 			],
 			"status_cap": 0.5,
 			"suffix": true,
-			"second_prefix": true
+			"second_prefix": true,
+			"secondary_chance": 0.35
 		},
 		"legendary": {
 			"stats": 3,
@@ -66,7 +71,8 @@
 			"status_cap": 0.6,
 			"suffix": true,
 			"second_prefix": true,
-			"bonus_damage": true
+			"bonus_damage": true,
+			"secondary_chance": 0.5
 		}
 	},
 	"stats": {
@@ -370,6 +376,44 @@
 				"the Moon",
 				"Secrets",
 				"Night"
+			]
+		}
+	},
+	"secondary": {
+		"critical_hit_rate": {
+			"rolls": true,
+			"label": "Crit chance",
+			"value": {
+				"min_base": 0.01,
+				"min_per_ilvl": 0.001,
+				"max_base": 0.03,
+				"max_per_ilvl": 0.001,
+				"cap": 0.06
+			},
+			"words": [
+				"Keen",
+				"Deadly",
+				"Piercing",
+				"Vicious",
+				"Lethal"
+			]
+		},
+		"dodge": {
+			"rolls": true,
+			"label": "Dodge",
+			"value": {
+				"min_base": 0.01,
+				"min_per_ilvl": 0.001,
+				"max_base": 0.03,
+				"max_per_ilvl": 0.001,
+				"cap": 0.06
+			},
+			"words": [
+				"Evasive",
+				"Elusive",
+				"Fleeting",
+				"Shadowed",
+				"Untouchable"
 			]
 		}
 	}

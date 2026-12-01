@@ -31,6 +31,9 @@ var offhand_exceptions: Array = []
 var rarity: String = "common"
 var rarity_applied: bool = false
 var stat_modifiers: Dictionary = {}
+## Secondary-stat affixes ({"critical_hit_rate": 0.02, "dodge": 0.015}); fractions,
+## added through get_flat_bonuses() like a talisman's dodge.
+var secondary_modifiers: Dictionary = {}
 var status_effect_chance: float = 0.0
 var status_effect_type: Skill.StatusEffect = Skill.StatusEffect.NONE
 var bonus_damage: int = 0
@@ -116,6 +119,7 @@ func generate_for_floor(floor: int, min_rarity_tier: int = 0):
 	# 3. Apply rarity modifiers (scaled by ilvl)
 	var mods = rarity_generator.generate_modifiers(rarity, item_level)
 	stat_modifiers = mods.stat_modifiers
+	secondary_modifiers = mods.get("secondary_modifiers", {})
 	status_effect_type = mods.status_effect
 	status_effect_chance = mods.status_chance
 	bonus_damage = mods.bonus_damage
@@ -130,6 +134,7 @@ func generate_for_floor(floor: int, min_rarity_tier: int = 0):
 		"base_name": display_name,
 		"rarity": rarity,
 		"stat_modifiers": stat_modifiers,
+		"secondary_modifiers": secondary_modifiers,
 		"status_effect": status_effect_type,
 		"type": type
 	}
@@ -201,6 +206,8 @@ func get_flat_bonuses() -> Dictionary:
 	var bonuses := {}
 	for stat in effects:
 		bonuses[stat] = bonuses.get(stat, 0.0) + float(effects[stat])
+	for stat in secondary_modifiers:
+		bonuses[String(stat)] = bonuses.get(String(stat), 0.0) + float(secondary_modifiers[stat])
 	var targets: Array = attribute_target if attribute_target is Array else ([attribute_target] if attribute_target is String and attribute_target != "" else [])
 	var amounts: Array = attribute_increase if attribute_increase is Array else ([attribute_increase] if attribute_increase is int or attribute_increase is float else [])
 	var upgrade_mult = 1.0 + UPGRADE_STEP * upgrade_level
@@ -363,6 +370,12 @@ func get_full_description() -> String:
 				Skill.AttributeTarget.keys()[mod["stat"]].capitalize()
 			]
 	
+	if not secondary_modifiers.is_empty():
+		if stat_modifiers.is_empty():
+			desc += "\n[color=green][b]Attribute Bonuses:[/b][/color]\n"
+		for stat in secondary_modifiers:
+			desc += "  [color=lime]+%.1f%% %s[/color]\n" % [float(secondary_modifiers[stat]) * 100.0, rarity_generator.secondary_label(String(stat))]
+	
 	if status_effect_type != Skill.StatusEffect.NONE:
 		var effect_color = equipment_namer.get_status_color(status_effect_type)
 		desc += "\n[color=%s][b]Special Effect:[/b][/color]\n" % effect_color
@@ -477,6 +490,7 @@ func _load_from_save(data: Dictionary):
 	status_effect_chance = data.get("status_effect_chance", 0.0)
 	status_effect_type = data.get("status_effect_type", Skill.StatusEffect.NONE)
 	bonus_damage = data.get("bonus_damage", 0)
+	secondary_modifiers = data.get("secondary_modifiers", {}).duplicate()
 	item_prefix = data.get("item_prefix", "")
 	item_suffix = data.get("item_suffix", "")
 	flavor_text = data.get("flavor_text", "")
@@ -499,6 +513,7 @@ func get_save_data() -> Dictionary:
 		"status_effect_chance": status_effect_chance,
 		"status_effect_type": status_effect_type,
 		"bonus_damage": bonus_damage,
+		"secondary_modifiers": secondary_modifiers,
 		"item_prefix": item_prefix,
 		"item_suffix": item_suffix,
 		"flavor_text": flavor_text

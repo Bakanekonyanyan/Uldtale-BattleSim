@@ -333,6 +333,8 @@ class Project:
             return list(_entries(d.get("Personalities", {}).get("archetypes", {})))
         if name == "regions":
             return list(_entries(d.get("Regions", {}).get("regions", {})))
+        if name == "secondary_stats":
+            return ["critical_hit_rate", "dodge", "accuracy", "spell_ward", "toughness", "armor_penetration"]
         if name == "gods":
             return list(_entries(d.get("Affixes", {}).get("gods", {})))
         if name == "ranks":

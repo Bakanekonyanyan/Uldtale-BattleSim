@@ -175,6 +175,8 @@ func dismiss(player: CharacterData, id: int, reason := "") -> Dictionary:
 	var n = AdventurerManager.get_npc(player, id)
 	n.erase("guest")
 	n.erase("guest_since")
+	n.erase("hired")        # a hire who leaves is no longer hired
+	n.erase("hired_since")
 	if not n.is_empty() and String(n.status) == "party":
 		n.status = "idle"
 	var day = WorldClock.day(player)
@@ -305,8 +307,8 @@ func _on_expedition_ended(location_id: String, cleared: bool) -> void:
 			AdventurerManager._history(n, day, "Hurt on an expedition with %s (%d days to recover)." % [player.name, days])
 		else:
 			AdventurerManager._history(n, day, "Came back from %s with %s." % [where, player.name])
-		# unhappy companions may leave
-		if int(n.rapport) < int(c.get("leave_below", 20)) and RandomManager.randf() < float(c.get("leave_chance", 0.35)) * AdventurerManager.trait_mult(n, "leave"):
+		# unhappy companions may leave (hired hands go home below anyway)
+		if not is_hired(n) and int(n.rapport) < int(c.get("leave_below", 20)) and RandomManager.randf() < float(c.get("leave_chance", 0.35)) * AdventurerManager.trait_mult(n, "leave"):
 			dismiss(player, int(n.id), "Left %s's party, unhappy." % player.name)
 			WorldClock.add_news(player, "%s has left your party." % n.name, "guild")
 	for n in members(player).filter(func(m): return is_hired(m)):   # hired hands go home

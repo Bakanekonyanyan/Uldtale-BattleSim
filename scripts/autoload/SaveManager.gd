@@ -96,6 +96,8 @@ func save_game(player: CharacterData):
 				equip_save_data["status_effect_type"] = item.status_effect_type
 			if "bonus_damage" in item:
 				equip_save_data["bonus_damage"] = item.bonus_damage
+			if "secondary_modifiers" in item and not item.secondary_modifiers.is_empty():
+				equip_save_data["secondary_modifiers"] = item.secondary_modifiers.duplicate()
 			if "item_prefix" in item:
 				equip_save_data["item_prefix"] = item.item_prefix
 			if "item_suffix" in item:
@@ -142,6 +144,8 @@ func save_game(player: CharacterData):
 				equip_save_data["status_effect_type"] = item.status_effect_type
 			if "bonus_damage" in item:
 				equip_save_data["bonus_damage"] = item.bonus_damage
+			if "secondary_modifiers" in item and not item.secondary_modifiers.is_empty():
+				equip_save_data["secondary_modifiers"] = item.secondary_modifiers.duplicate()
 			if "item_prefix" in item:
 				equip_save_data["item_prefix"] = item.item_prefix
 			if "item_suffix" in item:
@@ -186,6 +190,8 @@ func save_game(player: CharacterData):
 				equip_data["status_effect_type"] = equipped_item.status_effect_type
 			if "bonus_damage" in equipped_item:
 				equip_data["bonus_damage"] = equipped_item.bonus_damage
+			if "secondary_modifiers" in equipped_item and not equipped_item.secondary_modifiers.is_empty():
+				equip_data["secondary_modifiers"] = equipped_item.secondary_modifiers.duplicate()
 			if "item_prefix" in equipped_item:
 				equip_data["item_prefix"] = equipped_item.item_prefix
 			if "item_suffix" in equipped_item:
@@ -318,6 +324,7 @@ func load_game(character_name: String) -> CharacterData:
 						base_item.status_effect_type = item_data["status_effect_type"]
 					if "bonus_damage" in item_data:
 						base_item.bonus_damage = item_data["bonus_damage"]
+					base_item.secondary_modifiers = item_data.get("secondary_modifiers", {}).duplicate()
 					if "item_prefix" in item_data:
 						base_item.item_prefix = item_data["item_prefix"]
 					if "item_suffix" in item_data:
@@ -366,6 +373,7 @@ func load_game(character_name: String) -> CharacterData:
 						base_item.status_effect_type = item_data["status_effect_type"]
 					if "bonus_damage" in item_data:
 						base_item.bonus_damage = item_data["bonus_damage"]
+					base_item.secondary_modifiers = item_data.get("secondary_modifiers", {}).duplicate()
 					if "item_prefix" in item_data:
 						base_item.item_prefix = item_data["item_prefix"]
 					if "item_suffix" in item_data:
@@ -413,6 +421,7 @@ func load_game(character_name: String) -> CharacterData:
 						item.status_effect_type = equip_data["status_effect_type"]
 					if "bonus_damage" in equip_data:
 						item.bonus_damage = equip_data["bonus_damage"]
+					item.secondary_modifiers = equip_data.get("secondary_modifiers", {}).duplicate()
 					if "item_prefix" in equip_data:
 						item.item_prefix = equip_data["item_prefix"]
 					if "item_suffix" in equip_data:
@@ -513,6 +522,8 @@ func equipment_to_save(item: Equipment) -> Dictionary:
 	for stat_enum in item.stat_modifiers:
 		mods[Skill.AttributeTarget.keys()[stat_enum]] = item.stat_modifiers[stat_enum]
 	d["stat_modifiers"] = mods
+	if not item.secondary_modifiers.is_empty():
+		d["secondary_modifiers"] = item.secondary_modifiers.duplicate()
 	return d
 
 func equipment_from_save(d: Dictionary) -> Equipment:
@@ -528,6 +539,7 @@ func equipment_from_save(d: Dictionary) -> Equipment:
 	for stat_name in d.get("stat_modifiers", {}):
 		if Skill.AttributeTarget.has(stat_name):
 			item.stat_modifiers[Skill.AttributeTarget[stat_name]] = d["stat_modifiers"][stat_name]
+	item.secondary_modifiers = d.get("secondary_modifiers", {}).duplicate()
 	for k in ["status_effect_chance", "status_effect_type", "bonus_damage", "item_prefix", "item_suffix", "flavor_text"]:
 		if d.has(k):
 			item.set(k, d[k])

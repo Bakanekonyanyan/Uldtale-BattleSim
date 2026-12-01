@@ -226,6 +226,14 @@ class TestValidate(TempProject):
         self.p.data["Affixes"]["stats"]["LUCK"] = {"rolls": True, "prefixes": ["Lucky"], "second_prefixes": []}
         self.assertCaught("'LUCK' can't be used here")
 
+    def test_gods_are_locked_and_secondary_affixes_checked(self):
+        secs = {x.label: x for x in self.p.by_tab["Affixes"].sections}
+        self.assertTrue(secs["Gods"].locked)
+        self.assertEqual(self.p.key_problem(secs["Secondary affixes"], "dodge"), "")
+        self.assertIn("Must be one of", self.p.key_problem(secs["Secondary affixes"], "luck"))
+        self.p.data["Affixes"]["secondary"]["dodge"]["value"]["cap"] = 2
+        self.assertCaught("above the maximum")
+
     def test_every_nested_value_has_an_editor(self):
         """No schema field is left as raw JSON."""
         allowed = set()

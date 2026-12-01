@@ -127,6 +127,7 @@ func generate_modifiers(rarity: String, ilvl: int) -> Dictionary:
 	"""Generate all modifiers for a rarity tier"""
 	var result = {
 		"stat_modifiers": {},
+		"secondary_modifiers": {},
 		"status_effect": Skill.StatusEffect.NONE,
 		"status_chance": 0.0,
 		"bonus_damage": 0
@@ -148,7 +149,36 @@ func generate_modifiers(rarity: String, ilvl: int) -> Dictionary:
 	if r.get("bonus_damage", false):
 		var bd: Dictionary = cfg.get("bonus_damage", {})
 		result.bonus_damage = int((float(bd.get("base", 5)) + ilvl * float(bd.get("per_ilvl", 0.5))) * (1 + RandomManager.randf() * float(bd.get("spread", 0.5))))
+	result.secondary_modifiers = _roll_secondary(r, ilvl)
 	return result
+
+# === SECONDARY AFFIXES (crit chance, dodge...) ===
+
+## {stat: fraction} - at most one secondary affix, with the rarity's secondary_chance.
+## No roll is made when the chance is 0, so rarities without one stay unchanged.
+func _roll_secondary(r: Dictionary, ilvl: int) -> Dictionary:
+	var chance = float(r.get("secondary_chance", 0.0))
+	if chance <= 0.0 or (chance < 1.0 and RandomManager.randf() >= chance):
+		return {}
+	var entries: Dictionary = _cfg().get("secondary", {})
+	var pool: Array = []
+	for key in entries:
+		if not String(key).begins_with("_") and entries[key].get("rolls", true):
+			pool.append(String(key))
+	if pool.is_empty():
+		return {}
+	var stat: String = pool[RandomManager.randi() % pool.size()]
+	var v: Dictionary = entries[stat].get("value", {})
+	var lo = float(v.get("min_base", 0.01)) + ilvl * float(v.get("min_per_ilvl", 0.0))
+	var hi = max(lo, float(v.get("max_base", 0.03)) + ilvl * float(v.get("max_per_ilvl", 0.0)))
+	if v.has("cap"):
+		hi = min(hi, float(v.cap))
+		lo = min(lo, hi)
+	return {stat: snappedf(lo + RandomManager.randf() * (hi - lo), 0.001)}
+
+## Display label for a secondary stat ("Crit chance").
+func secondary_label(stat: String) -> String:
+	return String(_cfg().get("secondary", {}).get(stat, {}).get("label", stat.replace("_", " ").capitalize()))
 
 # === STAT MODIFIERS ===
 

@@ -257,8 +257,11 @@ class TabView(ttk.Frame):
 
         bar = ttk.Frame(left)
         bar.pack(fill="x")
+        self.entry_buttons = []
         for i, (text, cmd) in enumerate([("New", self.new), ("Duplicate", self.duplicate), ("Rename", self.rename), ("Delete", self.delete)]):
-            ttk.Button(bar, text=text, command=cmd, width=1, padding=(2, 3)).grid(row=0, column=i, sticky="ew", padx=(0, 3))
+            b = ttk.Button(bar, text=text, command=cmd, width=1, padding=(2, 3))
+            b.grid(row=0, column=i, sticky="ew", padx=(0, 3))
+            self.entry_buttons.append(b)
             bar.columnconfigure(i, weight=1, uniform="btn")
         srow = ttk.Frame(left)
         srow.pack(fill="x", pady=6)
@@ -385,9 +388,23 @@ class TabView(ttk.Frame):
             self.forms[si] = (frame, form)
         return self.forms[si]
 
+    def _locked(self) -> str:
+        """Why the current section's entries can't be added/renamed/deleted ("" if they can)."""
+        if self.current is None:
+            return ""
+        return self.p.section(self.current).locked
+
+    def _refuse_locked(self) -> bool:
+        why = self._locked()
+        if why:
+            self.app.status(why)
+        return bool(why)
+
     def show(self, ref: EntryRef, focus_field: str | None = None):
         self.current = ref
         sec = self.p.section(ref)
+        for b in self.entry_buttons:
+            b.state(["disabled"] if sec.locked else ["!disabled"])
         data = self.p.get(ref)
         for si, (frame, _f) in self.forms.items():
             frame.pack_forget()
@@ -482,6 +499,8 @@ class TabView(ttk.Frame):
         return cols[0] if len(cols) == 1 else (cols[0] if cols else None)
 
     def new(self):
+        if self._refuse_locked():
+            return
         si = self._collection_index()
         if si is None:
             return
@@ -490,6 +509,8 @@ class TabView(ttk.Frame):
         self._after_add(d.result)
 
     def duplicate(self):
+        if self._refuse_locked():
+            return
         if self.current is None or self.current.key is None:
             return
         d = NewEntryDialog(self.app, self.tab, self.current.section, copy_from=self.current)
@@ -507,6 +528,8 @@ class TabView(ttk.Frame):
         self.app.status(f"Created {ref.label()} - not saved yet")
 
     def rename(self):
+        if self._refuse_locked():
+            return
         ref = self.current
         if ref is None or ref.key is None:
             return
@@ -530,6 +553,8 @@ class TabView(ttk.Frame):
         self.app.status(f"Renamed to {new}. Other files that refer to '{ref.key}' are not changed - run Validate to find them.")
 
     def delete(self):
+        if self._refuse_locked():
+            return
         ref = self.current
         if ref is None or ref.key is None:
             return

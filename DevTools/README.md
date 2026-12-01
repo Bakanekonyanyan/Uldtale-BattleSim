@@ -107,7 +107,11 @@ definitions are in `DevTools/schemas/shared/effects.json`.
 `RarityGenerator.gd` and `EquipmentNamer.gd`: how many stat bonuses each rarity rolls
 and how big, the on-hit status pool, the name words, and the gods behind the
 "of ..." suffixes. Stat affixes must be one of the 10 attributes; status affixes any
-StatusEffect (weapons inflict it on hit). `res://tests/affix_check.tscn` prints a
+StatusEffect (weapons inflict it on hit). Secondary affixes (crit chance, dodge; also
+allowed: accuracy, spell_ward, toughness, armor_penetration) are small fractions; each
+rarity's secondary_chance decides how often one rolls. The gods are fixed by the lore:
+their section is edit-only (a section's "locked" setting turns off New / Duplicate /
+Rename / Delete). `res://tests/affix_check.tscn` prints a
 fixed, seeded set of generated gear - run it before and after a change to compare.
 
 ## Sidebar groups and guides

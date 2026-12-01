@@ -151,6 +151,15 @@
      "type": "bool",
      "optional": true,
      "help": "Weapons roll extra damage (Roll settings > Bonus damage)."
+    },
+    {
+     "name": "secondary_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "optional": true,
+     "default": 0.0,
+     "help": "Chance this rarity also rolls one secondary affix (crit chance, dodge...; see Secondary affixes). 0 = never, 1 = always."
     }
    ]
   },
@@ -188,6 +197,76 @@
      },
      "columns": 3,
      "help": "Name words when it's the second-biggest bonus (rarities with a second prefix)."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Secondary affixes",
+   "path": [
+    "secondary"
+   ],
+   "key_label": "Stat",
+   "key_style": "snake",
+   "key_source": "secondary_stats",
+   "name_field": "label",
+   "key_help": "A secondary stat gear can raise: critical_hit_rate, dodge, accuracy, spell_ward, toughness or armor_penetration.",
+   "fields": [
+    {
+     "name": "rolls",
+     "type": "bool",
+     "default": true,
+     "help": "Can roll on gear. Untick to take it out of the pool."
+    },
+    {
+     "name": "label",
+     "type": "str",
+     "help": "How the bonus reads on the item (\"+3.2% Crit chance\")."
+    },
+    {
+     "name": "value",
+     "type": "object",
+     "help": "Size of the bonus, a fraction (0.02 = 2%): random between min and max, both growing with item level, never above cap.",
+     "fields": [
+      {
+       "name": "min_base",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "min_per_ilvl",
+       "type": "float",
+       "min": 0
+      },
+      {
+       "name": "max_base",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "max_per_ilvl",
+       "type": "float",
+       "min": 0
+      },
+      {
+       "name": "cap",
+       "type": "float",
+       "min": 0,
+       "max": 1,
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "words",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 3,
+     "help": "Name words for gear with this affix (one is picked at random)."
     }
    ]
   },
@@ -236,7 +315,7 @@
    "key_label": "God",
    "key_style": "title",
    "name_field": "domain",
-   "key_help": "The god's name, as it appears in flavour text.",
+   "key_help": "The pantheon is fixed by the lore (edit only).",
    "fields": [
     {
      "name": "domain",
@@ -261,7 +340,8 @@
      "columns": 3,
      "help": "\"of ...\" suffixes: an item reads \"<name> of <one of these>\"."
     }
-   ]
+   ],
+   "locked": "The gods are fixed by the lore: edit their words and domain, but they can't be added, renamed or deleted."
   }
  ]
 }
