@@ -329,6 +329,31 @@ class TestPreviewMath(TempProject):
         self.assertLessEqual(hi, cfg["secondary"]["dodge"]["value"]["cap"])
 
 
+class TestBulkEdit(unittest.TestCase):
+    def test_operations(self):
+        from cm import bulk
+        from cm.schema import Field
+        power = Field({"name": "power", "type": "int", "min": 0, "max": 300})
+        mult = Field({"name": "m", "type": "float", "optional": True})
+        text = Field({"name": "description", "type": "text"})
+        target = Field({"name": "target", "type": "enum", "options": ["ENEMY", "ALL_ENEMIES"]})
+        self.assertEqual(bulk.apply_op(power, "scale", "10", "", 40, True)[:2], ("change", 44))
+        self.assertEqual(bulk.apply_op(power, "add", "-5", "", 40, True)[:2], ("change", 35))
+        self.assertEqual(bulk.apply_op(power, "set", "40", "", 40, True)[0], "same")
+        self.assertEqual(bulk.apply_op(power, "scale", "900", "", 40, True)[0], "skip")       # above max
+        self.assertEqual(bulk.apply_op(power, "set", "lots", "", 40, True)[0], "skip")
+        self.assertEqual(bulk.apply_op(mult, "add", "0.1", "", 1, True)[1], 1.1)
+        self.assertEqual(bulk.apply_op(mult, "scale", "0", "", 2, True)[0], "same")          # whole number kept as 2
+        self.assertEqual(bulk.apply_op(mult, "add", "1", "", None, False)[0], "skip")        # nothing to add to
+        self.assertEqual(bulk.apply_op(mult, "clear", "", "", 2, True)[:3], ("change", None, False))
+        self.assertEqual(bulk.apply_op(text, "replace", "enemy", "foe", "Hit the enemy.", True)[1], "Hit the foe.")
+        self.assertEqual(bulk.apply_op(target, "set", "ALL_ENEMIES", "", "ENEMY", True, ["ENEMY", "ALL_ENEMIES"])[1], "ALL_ENEMIES")
+        self.assertEqual(bulk.apply_op(target, "set", "NOPE", "", "ENEMY", True, ["ENEMY", "ALL_ENEMIES"])[0], "skip")
+        self.assertIn("scale", bulk.ops_for(power))
+        self.assertIn("replace", bulk.ops_for(text))
+        self.assertEqual(bulk.ops_for(target), ["set"])
+
+
 class TestGodotHelpers(unittest.TestCase):
     def test_parsers(self):
         from cm import godot

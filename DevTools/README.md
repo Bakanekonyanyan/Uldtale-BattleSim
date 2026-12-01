@@ -101,6 +101,12 @@ have **▦ Table view** at the top: one row per entry, one column per simple fie
 - True/false cells toggle on double-click; clearing an optional cell removes it.
 - Double-click an id to open that entry in the form; **☰ Form view** goes back.
 - Lists, maps and effects stay in the form view (the table says which).
+- **Bulk edit:** select rows (Ctrl/Shift-click, Ctrl+A for every row shown - use
+  Search to narrow first), then **Bulk edit N selected...**: pick a column and an
+  operation - numbers: set, add, scale by %; text: set, find & replace; dropdowns
+  and true/false: set; optional fields: clear. Every before -> after is listed
+  first; results that break a field's rules (above max, unknown value) are skipped
+  and say why. Applying is one undo step.
 Every edit is undoable (Ctrl+Z) and shows in the review before saving.
 
 ## Previews
