@@ -92,6 +92,18 @@ GDScript enum used for dropdowns is registered in `GD_ENUMS` in `DevTools/cm/enu
 - **Save all** first lists every value that will change, per file (Save / Cancel).
   Untick "Review changes before every save" to skip it.
 
+## Previews
+Some sections show what their numbers mean in play, above the form (they follow your
+unsaved edits; **Hide preview** turns them off):
+- **Skills:** strength vs a basic attack (and for AoE, against 3 enemies), status
+  chances, heal / buff sizes, how its power compares with similar skills, and its
+  MP/SP cost for a hero at levels 1-30 (Combat > rhythm).
+- **Affixes:** stat bonus, on-hit chance and crit/dodge ranges by item level, what
+  each rarity rolls, and sample item names.
+- **Progression:** the enemy and boss floor curves as a chart, and the XP table.
+
+The formulas live in `DevTools/cm/formulas.py` (each names the GDScript it mirrors).
+
 ## Editors for nested data
 Nothing in the data files needs hand-written JSON any more. Beyond the plain fields,
 a form can show:

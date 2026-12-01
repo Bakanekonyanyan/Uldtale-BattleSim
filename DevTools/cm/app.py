@@ -8,7 +8,7 @@ import os
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import catalog, diff, usages, widgets
+from . import catalog, diff, previews, usages, widgets
 from .history import History
 from .config import Config, is_project_root
 from .project import EntryRef, Project
@@ -295,6 +295,9 @@ class TabView(ttk.Frame):
         self.guide_btn.pack(side="right")
         self.used_btn = ttk.Button(top, style="Flat.TButton", command=self.show_usages)
         self.used_btn.pack(side="right", padx=(0, 8))
+        self.preview_btn = ttk.Button(top, style="Flat.TButton", command=app.toggle_previews)
+        self.previews: dict = {}          # section index -> Preview
+        self._preview_job = None
         what, when = catalog.guide_of(self.schema)
         self.guide = ttk.Frame(head, style="Guide.TFrame", padding=(12, 8))
         for i, (h, t) in enumerate([("WHAT IT IS", what), ("EDIT THIS TO", when)]):
@@ -392,6 +395,38 @@ class TabView(ttk.Frame):
             self.forms[si] = (frame, form)
         return self.forms[si]
 
+    def _show_preview(self, ref, before):
+        for pv in self.previews.values():
+            pv.frame.pack_forget()
+        cls = previews.build_for(self.tab, self.p.section(ref).label)
+        if cls is None:
+            self.preview_btn.pack_forget()
+            return
+        on = self.app.cfg.get("show_previews", True)
+        self.preview_btn.configure(text="Hide preview" if on else "Show preview")
+        if not self.preview_btn.winfo_ismapped():
+            self.preview_btn.pack(side="right", padx=(0, 8), before=self.used_btn)
+        if not on:
+            return
+        if ref.section not in self.previews:
+            self.previews[ref.section] = cls(self.scroll.inner)
+        pv = self.previews[ref.section]
+        try:
+            pv.update(self.p, ref)
+        except Exception as e:          # a half-typed value must never break the form
+            pv.clear()
+            pv.text(f"(preview unavailable: {e})", muted=True)
+        pv.frame.pack(fill="x", pady=(0, 10), before=before)
+
+    def _refresh_preview_soon(self):
+        if self._preview_job is not None:
+            self.after_cancel(self._preview_job)
+        def run():
+            self._preview_job = None
+            if self.current is not None and self.current.section in self.previews:
+                self._show_preview(self.current, self.forms[self.current.section][0])
+        self._preview_job = self.after(250, run)
+
     def _update_used(self, ref):
         if not usages.owned_sources(self.p, ref) or ref.key is None:
             self.used_btn.configure(text="")
@@ -436,6 +471,7 @@ class TabView(ttk.Frame):
         frame, form = self._form_for(ref.section)
         form.load(data)
         frame.pack(fill="x")
+        self._show_preview(ref, frame)
         title = ref.key if ref.key is not None else sec.label
         self.title_lbl.configure(text=str(title))
         sub = " / ".join(map(str, ref.groups))
@@ -495,6 +531,7 @@ class TabView(ttk.Frame):
         self.app.record(f"edit {self.current.key or self.tab} › {name}", [self.tab], group=(self.tab, self.current, name))
         self.p.set_field(self.current, name, value, remove=not present)
         self.app.mark_changed(self.tab)
+        self._refresh_preview_soon()
         if name == self.p.section(self.current).name_field:
             self._relabel()
 
@@ -937,6 +974,13 @@ class App(tk.Tk):
             self.nav.selection_set(self._nav_iids[tab])
             self.nav.see(self._nav_iids[tab])
             self._nav_quiet = False
+
+    def toggle_previews(self):
+        self.cfg["show_previews"] = not self.cfg.get("show_previews", True)
+        self.cfg.save()
+        for v in self.views.values():
+            if v.current is not None and v.current.section in v.forms:
+                v._show_preview(v.current, v.forms[v.current.section][0])
 
     def toggle_guides(self):
         on = not self.cfg.get("show_guides", True)

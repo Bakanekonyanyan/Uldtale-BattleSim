@@ -313,6 +313,22 @@ class TestWhereUsedUndoDiff(TempProject):
         self.assertTrue(any("New One" in w and t.startswith("added") for w, t in rows))
 
 
+class TestPreviewMath(TempProject):
+    def test_formulas_match_the_game(self):
+        from cm import formulas as previews
+        r = {"skill_cost_mult": 1.6, "cost_per_level": 0.1}
+        self.assertEqual(previews.hero_cost(38, 1, r), 61)          # ceil(38 x 1.6)
+        self.assertEqual(previews.hero_cost(38, 10, r), 116)        # ceil(38 x 1.6 x 1.9)
+        self.assertEqual(previews.hero_cost(0, 10, r), 0)
+        xp = {"base": 100, "per_level": 40, "per_level_sq": 30}
+        self.assertEqual([previews.xp_to_next(xp, L) for L in (1, 2, 3)], [100, 170, 300])
+        cfg = self.p.data["Affixes"]
+        self.assertEqual(previews.stat_range(cfg, 1), (1, 3))
+        self.assertEqual(previews.stat_range(cfg, 20), (4, 8))
+        lo, hi = previews.secondary_range(cfg["secondary"]["dodge"], 30)
+        self.assertLessEqual(hi, cfg["secondary"]["dodge"]["value"]["cap"])
+
+
 class TestGodotHelpers(unittest.TestCase):
     def test_parsers(self):
         from cm import godot

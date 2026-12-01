@@ -20,6 +20,7 @@ DEFAULTS = {
     "godot_path": "",          # "" = auto-detect (see cm/godot.py)
     "imported_once": False,    # headless --editor --quit import has been done
     "show_guides": True,
+    "show_previews": True,     # preview panels (skills, affixes, progression)
     "review_before_save": True,  # list every change before Save all writes it       # the "What it is / Edit this to" box on each section
     "sim": {"classes": [], "location": "the_dungeon", "set_up": True, "potions": 0, "runs": 150},
 }
