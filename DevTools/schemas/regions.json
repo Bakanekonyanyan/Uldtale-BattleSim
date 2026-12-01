@@ -1,0 +1,133 @@
+{
+ "tab": "Regions",
+ "file": "data/regions.json",
+ "order": 19,
+ "description": "Regions of Nyxarys (Regions.gd): the town (Nexus), regions with their god and towns (birthplaces), and race homelands.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Regions",
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "town",
+     "type": "str",
+     "help": "The Guild's town."
+    },
+    {
+     "name": "same_region_rapport",
+     "type": "int",
+     "help": "Starting rapport bonus with adventurers from your birth region."
+    },
+    {
+     "name": "homeland_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance an adventurer was born in their race's homeland (else anywhere)."
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "races"
+     },
+     "value": {
+      "type": "enum_list",
+      "source": "regions"
+     },
+     "name": "race_homelands",
+     "help": "race -> [region ids]."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "px_per_day",
+       "type": "int"
+      },
+      {
+       "name": "island_extra_days",
+       "type": "int"
+      },
+      {
+       "name": "island_regions",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "island_towns",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "coords",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ]
+       }
+      }
+     ],
+     "name": "map",
+     "help": "Town positions on the map concept, px_per_day, island_regions/island_towns and island_extra_days: travel from Nexus."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Region",
+   "path": [
+    "regions"
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "summary": "{god}",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "god",
+     "type": "str",
+     "help": "Who holds this land."
+    },
+    {
+     "name": "part",
+     "type": "str",
+     "help": "The part of Nyxara's body it was formed from."
+    },
+    {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "name": "towns",
+     "help": "Towns (birthplaces)."
+    },
+    {
+     "name": "description",
+     "type": "text"
+    }
+   ]
+  }
+ ]
+}

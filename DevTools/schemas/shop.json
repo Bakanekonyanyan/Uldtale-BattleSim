@@ -1,0 +1,46 @@
+{
+ "tab": "Shop",
+ "file": "data/shop.json",
+ "order": 41,
+ "description": "Consumables the shop sells and their base prices in copper (ShopManager). Weekly drift and world events change the final price.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Consumables",
+   "fields": [
+    {
+     "name": "consumables",
+     "type": "map",
+     "key": {
+      "type": "ref",
+      "source": "consumables"
+     },
+     "value": {
+      "type": "int",
+      "min": 0
+     },
+     "help": "item -> base price (copper)"
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "equipment",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "other",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      }
+     ],
+     "name": "sell_fraction",
+     "help": "{equipment, other}: share of an item's value the shop pays when you sell it"
+    }
+   ]
+  }
+ ]
+}
