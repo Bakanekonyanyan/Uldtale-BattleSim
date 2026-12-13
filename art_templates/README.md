@@ -60,6 +60,7 @@ metre grid, the anchor, the target size box, and a hidden 1.7 m person for scale
 
 | Template | For |
 |---|---|
+| `tree_full_2048x4096` | a whole tree, roots to crown (up to ~10.5 m); finished trees go in `art/exploration/goblin_forest/trees/` |
 | `tree_near_1024x1536` | big trees beside the path (drawn on the left; canopy can run off the top) |
 | `tree_small_1024x1024` | saplings and thin trees |
 | `bush_768x512` | bushes, ferns, bramble clumps |

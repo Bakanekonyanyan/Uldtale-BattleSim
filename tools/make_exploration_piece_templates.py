@@ -31,6 +31,8 @@ REF = (255, 170, 0, 200)
 STANDING = [
     ("tree_near_1024x1536", 1024, 1536, (0.8, None),
      "TREE (left of the path). Trunk ~0.8 m wide, roots flare at the base.\nCanopy may run off the top. The path is to the RIGHT -> lean/branch toward it."),
+    ("tree_full_2048x4096", 2048, 4096, (0.8, None),
+     "FULL TREE, roots to crown (left of the path). Trunk ~0.8 m wide; up to ~10.5 m tall.\nThe path is to the RIGHT -> lean/branch toward it. Near and mid tiles crop the top."),
     ("tree_small_1024x1024", 1024, 1024, (0.4, None),
      "SMALL TREE / SAPLING (left of the path). Trunk ~0.4 m."),
     ("bush_768x512", 768, 512, (1.5, 1.0),
