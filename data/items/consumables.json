@@ -537,6 +537,7 @@
 		"is_percentage_based": false,
 		"effect_power": 0,
 		"effect_percent": 0,
+		"effect_percent": 0,
 		"effect_duration": 3,
 		"craft_only": true,
 		"combat_usable": true,
@@ -553,6 +554,7 @@
 		"consumable_type": "DEBUFF",
 		"is_percentage_based": false,
 		"effect_power": 0,
+		"effect_percent": 0,
 		"effect_percent": 0,
 		"effect_duration": 2,
 		"craft_only": true,
@@ -591,5 +593,37 @@
 		"effect_duration": 0,
 		"craft_only": true,
 		"combat_usable": true
+	},
+	"homeward_thread": {
+		"name": "Homeward Thread",
+		"description": "A spool of guild-blessed thread. Pull it while exploring and it reels you back to town, with everything you carry.",
+		"item_type": "CONSUMABLE",
+		"target_type": "SELF",
+		"value": 60,
+		"stackable": true,
+		"max_stack": 10,
+		"consumable_type": "WARP",
+		"field_use": "warp_town",
+		"is_percentage_based": false,
+		"effect_power": 0,
+		"effect_percent": 0,
+		"effect_duration": 0,
+		"combat_usable": false
+	},
+	"waystone": {
+		"name": "Waystone",
+		"description": "A stone that remembers fire. While exploring, it takes you to any campfire on the floor that your map marks with the campfire icon.",
+		"item_type": "CONSUMABLE",
+		"target_type": "SELF",
+		"value": 120,
+		"stackable": true,
+		"max_stack": 10,
+		"consumable_type": "WARP",
+		"field_use": "warp_camp",
+		"is_percentage_based": false,
+		"effect_power": 0,
+		"effect_percent": 0,
+		"effect_duration": 0,
+		"combat_usable": false
 	}
 }

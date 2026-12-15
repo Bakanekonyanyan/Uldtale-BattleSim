@@ -133,6 +133,13 @@
      "type": "bool",
      "optional": true,
      "help": "Never drops as random loot; only made by the Alchemist."
+    },
+    {
+     "name": "field_use",
+     "type": "enum",
+     "options": ["warp_town", "warp_camp"],
+     "optional": true,
+     "help": "Field items (consumable_type WARP), used from the exploration screen: warp_town = back to town with what you carry; warp_camp = to a campfire your map marks. Never in battle or random battle loot; found in chests (exploration rewards.warp_item_chance) and sold in the shop."
     }
    ]
   }

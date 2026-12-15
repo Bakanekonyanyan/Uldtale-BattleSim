@@ -12,6 +12,8 @@
 		"elites_per_floors": 4,
 		"campfires": 1,
 		"doors": 3,
+		"one_ways": 1,
+		"one_ways_per_floors": 5,
 		"shortcuts": 1,
 		"shortcuts_per_floors": 8,
 		"secrets": 1,
@@ -44,6 +46,7 @@
 		"troll_caves": {
 			"theme": {"sky": "#1a2230", "ground": "#3a3f48", "wall": "#4c5868", "wall_edge": "#8fa3b8"},
 			"wall_name": "ice wall",
+			"ledge_name": "frozen slope",
 			"gather_name": "Ore vein",
 			"loop_chance": 0.08,
 			"clearings": 3
@@ -51,6 +54,7 @@
 		"orc_plains": {
 			"theme": {"sky": "#4a5a6a", "ground": "#5a5030", "wall": "#5d4a2c", "wall_edge": "#9a7b45"},
 			"wall_name": "rock ridge",
+			"ledge_name": "rocky drop",
 			"gather_name": "Scrap pile",
 			"loop_chance": 0.2,
 			"clearings": 4
@@ -76,6 +80,7 @@
 		"chest_equipment_chance": 0.35,
 		"chest_consumable_chance": 0.8,
 		"secret_chest_mult": 2.5,
+		"warp_item_chance": 0.15,
 		"gather_min": 1,
 		"gather_max": 3
 	},

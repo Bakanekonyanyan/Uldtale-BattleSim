@@ -14,7 +14,7 @@ const GRID := Color("#2a3c50")
 const PATH := Color("#d9c79a")
 const WALL := Color("#5a4630")
 const ICON_COLORS := {"exit": Color("#7fd18a"), "stairs": Color("#c8c8d4"), "campfire": Color("#ff9a3c"),
-	"chest": Color("#e5c34a"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "door": Color("#b08050"), "shortcut": Color("#d8c060"), "mark": Color("#f1e9dc")}
+	"chest": Color("#e5c34a"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "door": Color("#b08050"), "shortcut": Color("#d8c060"), "oneway": Color("#9fd3c7"), "mark": Color("#f1e9dc")}
 
 var player: CharacterData
 var location_id := ""
@@ -85,7 +85,10 @@ func _draw() -> void:
 	# icons you placed
 	for k in m.icons:
 		var cell := MapManager.parse_ck(String(k))
-		_icon(String(m.icons[k]), o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c)
+		var dir := 0
+		if String(m.icons[k]) == "oneway" and MapManager.is_seen(m, f, cell):
+			dir = max(0, int(f.get("one_ways", {}).get(cell, 0)))   # the arrow shows the real way down once you've seen it
+		_icon(String(m.icons[k]), o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c, dir)
 	# The floor boss and the Elites roaming where you have looked (a warning, like FOEs)
 	if show_player:
 		for cell in f.features:
@@ -115,7 +118,7 @@ func _diamond(ctr: Vector2, c: float, col: Color) -> void:
 	var rr = c * 0.32
 	draw_colored_polygon(PackedVector2Array([ctr + Vector2(0, -rr), ctr + Vector2(rr, 0), ctr + Vector2(0, rr), ctr + Vector2(-rr, 0)]), col)
 
-func _icon(icon: String, ctr: Vector2, c: float) -> void:
+func _icon(icon: String, ctr: Vector2, c: float, dir := 0) -> void:
 	var col: Color = ICON_COLORS.get(icon, Color.WHITE)
 	var r = c * 0.34
 	match icon:
@@ -144,6 +147,11 @@ func _icon(icon: String, ctr: Vector2, c: float) -> void:
 		"shortcut":
 			draw_line(ctr + Vector2(-r, -r), ctr + Vector2(r, r), col, 2.5)
 			draw_line(ctr + Vector2(-r, r), ctr + Vector2(r, -r), col, 2.5)
+		"oneway":
+			var v := Vector2(FloorGen.DIRS[dir])
+			var sd := Vector2(-v.y, v.x)
+			draw_colored_polygon(PackedVector2Array([ctr + v * r, ctr - v * r * 0.2 + sd * r * 0.8, ctr - v * r * 0.2 - sd * r * 0.8]), col)
+			draw_line(ctr - v * r, ctr - v * r * 0.1, col, max(2.0, r * 0.3))
 		"mark":
 			draw_circle(ctr, r, col)
 			draw_line(ctr + Vector2(0, -r * 0.6), ctr + Vector2(0, r * 0.15), FOG, 2.0)

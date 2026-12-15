@@ -53,6 +53,38 @@ func _ready() -> void:
 		await _wait(0.3)
 		await _shot("shortcut")
 		break
+	# a one-way ledge, from below (can't climb) and above (a drop)
+	for c in f.get("one_ways", {}):
+		var k := int(f.one_ways[c])
+		if _stand(f, c + FloorGen.DIRS[k], (k + 2) % 4, 1):
+			await _shot("ledge_below")
+		if _stand(f, c - FloorGen.DIRS[k], k, 1):
+			await _shot("ledge_above")
+		break
+	# props: a chest, the campfire, the stairs (with its guardian)
+	for want in ["chest", "campfire", "stairs"]:
+		for c in f.features:
+			if String(f.features[c].type) == want and not f.secret_cells.has(c):
+				var done := false
+				for i in range(4):
+					if _stand(f, c, i, 2):
+						await _shot(want)
+						done = true
+						break
+				if done:
+					break
+	# an Elite two tiles ahead
+	for c in f.features:
+		if String(f.features[c].type) != "elite":
+			continue
+		for i in range(4):
+			if _stand(f, c, i, 2):
+				MapManager.run["elites"] = {"shot": {"pos": c, "move": "still", "route": [c], "ri": 0, "rd": 1, "alert": false}}
+				scene._refresh()
+				scene._describe_tile()
+				await _shot("elite")
+				break
+		break
 	MapManager.run["pos"] = home
 	MapManager.run["facing"] = home_face
 	scene._refresh()
@@ -73,11 +105,33 @@ func _ready() -> void:
 			break
 	await _wait(0.3)
 	await _shot("walked")
+	# the Items button with warp items
+	player.inventory.add_item(ItemManager.get_item("homeward_thread"), 2)
+	player.inventory.add_item(ItemManager.get_item("waystone"), 1)
+	scene._open_items(scene.get_children().filter(func(n): return n is Button and n.text == "Items")[0])
+	await _wait(0.3)
+	await _shot("items")
+	for n in scene.get_children():
+		if n is PopupMenu:
+			n.hide()
 	scene._open_map()
 	await _wait(0.3)
 	await _shot("map")
 	print("SHOT DONE")
 	get_tree().quit()
+
+## Stand `dist` tiles before `cell`, facing it along direction `face` (the
+## tiles between must be open). False if that doesn't fit.
+func _stand(f: Dictionary, cell: Vector2i, face: int, dist: int) -> bool:
+	var at: Vector2i = cell - FloorGen.DIRS[face] * dist
+	for i in range(dist):
+		if not FloorGen.is_path(f, at + FloorGen.DIRS[face] * i) or f.secret_cells.has(at + FloorGen.DIRS[face] * i):
+			return false
+	MapManager.run["pos"] = at
+	MapManager.run["facing"] = face
+	scene._refresh()
+	scene._describe_tile()
+	return true
 
 ## Stand two tiles before `cell` facing it, and take a shot.
 func _face(f: Dictionary, cell: Vector2i, label: String) -> bool:

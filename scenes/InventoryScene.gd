@@ -268,6 +268,9 @@ func _on_use_pressed():
 		if item.item_type != Item.ItemType.CONSUMABLE:
 			Log.debug("inventory", "Can only use consumable items outside combat")
 			return
+		if item.field_use != "":
+			UiKit.info(self, item.display_name, "Use it while exploring: the [b]Items[/b] button on the exploration screen.")
+			return
 		
 		# Check quantity
 		if not player_character.inventory.items.has(item_id):

@@ -12,6 +12,8 @@
     "rotten_dung": 10,
     "smoke_bomb": 15,
     "berserker_brew": 30,
-    "holy_water": 50
+    "holy_water": 50,
+    "homeward_thread": 60,
+    "waystone": 120
   }
 }

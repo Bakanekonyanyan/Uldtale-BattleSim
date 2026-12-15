@@ -3,6 +3,8 @@
 # person, draw your own map as you go, and find what the floor hides.
 #   Move: W/S or Up/Down (step), A/D or Left/Right (turn), Q/E (strafe)
 #   M: the map (drawing tools, completion)   Space/Enter: act on this tile
+# One-way ledges let you slide down but not climb back. Items: warp items
+# (Homeward Thread, Waystone) work from here; the rest opens the inventory.
 # Fights: random encounters (the danger gauge), Elites that block corridors,
 # and the floor boss guarding the stairs down. What you find is carried until
 # you rest at a campfire or leave by the exit; you lose it if you fall.
@@ -166,9 +168,7 @@ func _build() -> void:
 	items_b.position = Vector2(1042, 634)
 	items_b.size = Vector2(142, 40)
 	items_b.focus_mode = Control.FOCUS_NONE
-	items_b.pressed.connect(func():
-		SaveManager.save_game(player)
-		SceneManager.change_to_inventory(player))
+	items_b.pressed.connect(func(): _open_items(items_b))
 	add_child(items_b)
 	var hint := HudStyle.label("W/S step  ·  A/D turn  ·  Q/E strafe  ·  M map  ·  Space act", 12, HudStyle.MUTED)
 	hint.position = Vector2(620, 684)
@@ -187,6 +187,7 @@ func _refresh() -> void:
 		"shortcut": func(c): return MapManager.is_shortcut(player, loc, fl, c) and not MapManager.looks_open(player, loc, fl, c),
 		"hidden": func(c): return MapManager.is_hidden(player, loc, fl, c),
 		"elite": func(c): return MapManager.elite_at(c) != "",
+		"oneway": func(c): return MapManager.one_way_dir(player, loc, fl, c),
 		"alert": func(c): return MapManager.elite_at(c) != "" and bool(MapManager.run.elites[MapManager.elite_at(c)].get("alert", false)),
 		"done": func(c): return MapManager.is_done(player, loc, fl, c)})
 	minimap.setup(player, loc, fl)
@@ -295,6 +296,13 @@ func _describe_tile() -> void:
 	if MapManager.is_door(player, loc, fl, ahead):
 		_say("A door.")
 		return
+	var ow := MapManager.one_way_dir(player, loc, fl, ahead)
+	if ow == face:
+		_say("The ground drops away ahead: a %s. [color=#a99f90]You can slide down, but not climb back.[/color]" % _ledge_name())
+		return
+	if ow == (face + 2) % 4:
+		_say("[color=#a99f90]A %s rises ahead, too steep to climb from this side.[/color]" % _ledge_name())
+		return
 	var ft = MapManager.feature_at(player, loc, fl, ahead)
 	if not ft.is_empty() and not MapManager.is_done(player, loc, fl, ahead):
 		match String(ft.type):
@@ -355,6 +363,12 @@ func _move(rel: int) -> void:
 		else:
 			_say("[color=#a99f90]A %s blocks the way.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
 		return
+	if not FloorGen.step_ok(f, pos, to):
+		view.bump()
+		Sound.play("ui_error", -8.0)
+		_say("[color=#a99f90]A %s, too steep to climb from here. Find another way round.[/color]" % _ledge_name())
+		return
+	var slid := MapManager.one_way_dir(player, loc, fl, to) >= 0
 	var elite_key := MapManager.elite_at(to)
 	if elite_key != "":
 		_fight("elite", MapManager.parse_ck(elite_key), "[color=#f0956f]An Elite bars the way![/color]")
@@ -389,9 +403,14 @@ func _move(rel: int) -> void:
 		return
 	_refresh()
 	_describe_tile()
+	if slid and not found_secret:
+		_say("You slide down the %s. [color=#a99f90]No climbing back up this way.[/color]" % _ledge_name())
 	if found_secret:
 		Sound.play("link")
 		_say("[color=#9fd3c7][b]The %s gives way: a hidden path![/b][/color] [color=#a99f90]Secrets never show on maps the Guild sells.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
+
+func _ledge_name() -> String:
+	return String(FloorGen.settings(loc).get("ledge_name", "steep bank"))
 
 func _fight(kind: String, tile: Vector2i, line: String) -> void:
 	busy = true
@@ -448,6 +467,112 @@ func _act() -> void:
 			_say("Gathered: %s [color=#a99f90](carried until you rest)[/color]" % (_loot_text(got) if not got.is_empty() else "nothing useful"))
 			SaveManager.save_game(player)
 			_refresh()
+
+# === ITEMS (warps) ===
+
+## The Items button: warp items you carry, then the inventory.
+func _open_items(anchor: Control) -> void:
+	if busy or player == null:
+		return
+	var items := MapManager.field_items(player)
+	if items.is_empty():
+		_open_inventory()
+		return
+	var pm := PopupMenu.new()
+	pm.add_theme_font_size_override("font_size", 14)
+	pm.add_theme_constant_override("icon_max_width", 32)
+	for i in range(items.size()):
+		var it: Dictionary = items[i]
+		var icon_path := "res://assets/Images/explore/items/%s.png" % String(it.id)
+		if ResourceLoader.exists(icon_path):
+			pm.add_icon_item(load(icon_path), "Use %s (x%d)" % [String(it.name), int(it.count)], i)
+		else:
+			pm.add_item("Use %s (x%d)" % [String(it.name), int(it.count)], i)
+		pm.set_item_tooltip(i, ItemTips.effect_line(ItemManager.get_item(String(it.id))))
+	pm.add_separator()
+	pm.add_item("Inventory...", 999)
+	pm.id_pressed.connect(func(id: int):
+		if id == 999:
+			_open_inventory()
+		elif id < items.size():
+			use_field_item(String(items[id].id)))
+	pm.popup_hide.connect(pm.queue_free)
+	add_child(pm)
+	pm.reset_size()
+	pm.popup(Rect2i(Vector2i(anchor.global_position) - Vector2i(0, pm.size.y + 4), Vector2i(int(anchor.size.x), 0)))
+
+func _open_inventory() -> void:
+	SaveManager.save_game(player)
+	SceneManager.change_to_inventory(player)
+
+## Use a warp item. Returns false (and keeps the item) if it can't work here,
+## or when it first needs you to pick a campfire.
+func use_field_item(item_id: String, camp_index := -1) -> bool:
+	if busy or player == null:
+		return false
+	var it = ItemManager.get_item(item_id)
+	if it == null or player.inventory.get_quantity(item_id) <= 0:
+		return false
+	match String(it.field_use):
+		"warp_town":
+			MapManager.spend_field_item(player, item_id)
+			busy = true
+			Sound.play("link")
+			_say("[color=#9fd3c7]You pull the %s. It reels you home.[/color]" % it.display_name)
+			SaveManager.save_game(player)
+			if _carrying():
+				SceneManager.explore_rest()
+			else:
+				SceneManager.change_to_town(player)
+			return true
+		"warp_camp":
+			var camps := MapManager.warp_camps(player, loc, fl)
+			if camps.is_empty():
+				_say("[color=#a99f90]The %s stays cold: your map marks no campfire on this floor. Mark one with the Campfire icon.[/color]" % it.display_name)
+				return false
+			if camp_index < 0 and camps.size() > 1:
+				_pick_camp(item_id, camps)
+				return false
+			var to: Vector2i = camps[clamp(camp_index, 0, camps.size() - 1)]
+			MapManager.spend_field_item(player, item_id)
+			MapManager.warp_to(player, to)
+			Sound.play("link")
+			flash.color = Color(0.6, 0.9, 1.0, 0.0)
+			var tw := create_tween()
+			tw.tween_property(flash, "color:a", 0.5, 0.1)
+			tw.tween_property(flash, "color:a", 0.0, 0.35)
+			tw.tween_callback(func(): flash.color = Color(0.9, 0.1, 0.1, 0.0))
+			_refresh()
+			_say("[color=#9fd3c7]The %s flares. You stand by the campfire.[/color]" % it.display_name)
+			SaveManager.save_game(player)
+			return true
+	return false
+
+## Several marked campfires: pick one (named by where it lies from you).
+func _pick_camp(item_id: String, camps: Array) -> void:
+	var pm := PopupMenu.new()
+	pm.add_theme_font_size_override("font_size", 14)
+	var here: Vector2i = MapManager.run.pos
+	for i in range(camps.size()):
+		var c: Vector2i = camps[i]
+		pm.add_item("Campfire to the %s (%d tiles)" % [_compass(c - here), abs(c.x - here.x) + abs(c.y - here.y)], i)
+	pm.id_pressed.connect(func(id: int): use_field_item(item_id, id))
+	pm.popup_hide.connect(pm.queue_free)
+	add_child(pm)
+	pm.reset_size()
+	pm.popup(Rect2i(Vector2i(892, 400), Vector2i(292, 0)))
+
+## "north-east", "south", ... for an offset on the map (north is up).
+static func _compass(v: Vector2i) -> String:
+	var ns := "north" if v.y < 0 else ("south" if v.y > 0 else "")
+	var ew := "west" if v.x < 0 else ("east" if v.x > 0 else "")
+	if abs(v.y) > abs(v.x) * 2:
+		ew = ""
+	elif abs(v.x) > abs(v.y) * 2:
+		ns = ""
+	if ns != "" and ew != "":
+		return ns + "-" + ew
+	return ns + ew if ns + ew != "" else "here"
 
 func _carrying() -> bool:
 	var bank: Dictionary = MomentumSystem.momentum_loot_accumulated
@@ -524,7 +649,7 @@ func _build_map() -> void:
 		b.pressed.connect(func(): _pick_tool(String(e[0])))
 		map_overlay.add_child(b)
 		tool_buttons.append(b)
-		y += 38
+		y += 36
 	_pick_tool("path")
 	y += 8
 	for opt in [["auto_path", "Auto-path: draw tiles you walk"], ["auto_walls", "Auto-walls: draw walls you see"]]:

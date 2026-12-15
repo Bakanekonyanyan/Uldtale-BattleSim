@@ -8,6 +8,7 @@ var armors = {}
 var consumables = {}
 var materials = {}
 var craft_only_consumables: Array = []  # consumables with "craft_only": true
+var field_consumables: Array = []  # consumables with a "field_use" (warp items): found in chests, sold in the shop
 var equipment_templates = {}  # Base templates (never modified)
 
 
@@ -30,6 +31,8 @@ func load_consumables():
 		consumables[item_id] = Item.create_from_dict(item_id, json[item_id])
 		if json[item_id].get("craft_only", false):
 			craft_only_consumables.append(item_id)
+		if String(json[item_id].get("field_use", "")) != "":
+			field_consumables.append(item_id)
 
 func load_materials():
 	var json = DataRegistry.get_data("items/materials")
@@ -102,7 +105,7 @@ func get_all_items() -> Dictionary:
 
 ## Random loot consumable. Craft-only items (Alchemist exclusives) never drop.
 func get_random_consumable() -> String:
-	var pool = consumables.keys().filter(func(id): return id not in craft_only_consumables)
+	var pool = consumables.keys().filter(func(id): return id not in craft_only_consumables and id not in field_consumables)
 	if pool.size() > 0:
 		return pool[RandomManager.randi() % pool.size()]
 	return ""

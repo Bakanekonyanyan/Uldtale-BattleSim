@@ -137,6 +137,8 @@ func _explore_checks() -> void:
 	MapManager.run = {}
 	_explore_secret_checks()
 	_explore_elite_checks()
+	_explore_ledge_checks()
+	_explore_warp_checks()
 
 ## Hidden passages, secret areas, shortcuts and doors.
 func _explore_secret_checks() -> void:
@@ -263,7 +265,7 @@ func _explore_elite_checks() -> void:
 		var c: Vector2i = queue.pop_front()
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
-			if FloorGen.is_path(f, nb) and not dist.has(nb) and not f.secret_cells.has(nb) and f.features.get(nb, {}).is_empty():
+			if FloorGen.is_path(f, nb) and FloorGen.step_ok(f, c, nb) and not dist.has(nb) and not f.secret_cells.has(nb) and f.features.get(nb, {}).is_empty():
 				dist[nb] = int(dist[c]) + 1
 				queue.append(nb)
 				if int(dist[nb]) == 3:
@@ -295,4 +297,121 @@ func _explore_elite_checks() -> void:
 			if f.secret_cells.has(at):
 				stepped_on_safe = true
 	check(not stepped_on_safe, "Elites never walk onto campfires, chests, exits or into secret areas")
+	MapManager.run = {}
+
+## One-way ledges: never trap you, block climbing back, and Elites obey them.
+func _explore_ledge_checks() -> void:
+	var total := 0
+	var all_ok := true
+	var sample := {}
+	for fl_i in range(1, 13):
+		var f = FloorGen.generate(4242, EX_LOC, fl_i)
+		var ow: Dictionary = f.get("one_ways", {})
+		total += ow.size()
+		var paths := 0
+		for i in range(f.grid.size()):
+			if f.grid[i] == FloorGen.PATH:
+				paths += 1
+		if not FloorGen._connected_both_ways(f.grid, int(f.w), int(f.h), f.start, ow, paths):
+			all_ok = false
+		for c in ow:
+			if f.features.has(c) or f.doors.has(c) or f.secret_cells.has(c):
+				all_ok = false
+			if sample.is_empty():
+				sample = {"floor": fl_i, "cell": c, "dir": int(ow[c])}
+	check(total >= 6, "floors get one-way ledges (%d on 12 floors)" % total)
+	check(all_ok, "with its ledges, every floor is still walkable both ways (from the entrance and back)")
+	if sample.is_empty():
+		return
+	var p = make_player()
+	p.name = "Slider"
+	var fl := int(sample.floor)
+	# find this world's ledge on the player's own floor
+	var f = MapManager.layout(p, EX_LOC, fl)
+	var ow: Dictionary = f.get("one_ways", {})
+	if ow.is_empty():
+		check(false, "the player's world has a ledge on floor %d" % fl)
+		return
+	var c: Vector2i = ow.keys()[0]
+	var k := int(ow[c])
+	var up: Vector2i = c - FloorGen.DIRS[k]
+	var down: Vector2i = c + FloorGen.DIRS[k]
+	check(MapManager.can_step(p, EX_LOC, fl, up, c) and MapManager.can_step(p, EX_LOC, fl, c, down), "you can go down a ledge")
+	check(not MapManager.can_step(p, EX_LOC, fl, down, c) and not MapManager.can_step(p, EX_LOC, fl, c, up), "you can't climb back up it")
+	check(MapManager.one_way_dir(p, EX_LOC, fl, c) == k and MapManager.one_way_dir(p, EX_LOC, fl, up) == -1, "one_way_dir names the way down")
+	check(not MapManager._elite_can_enter(f, down, c, "x"), "Elites can't climb a ledge either")
+	# in the scene: walking up it bumps, walking down slides
+	p.unlock_floor(EX_LOC, fl)
+	DungeonStateManager.start_dungeon(p, fl, EX_LOC)
+	MapManager.start_run(p, EX_LOC, fl)
+	MapManager.run["elites"] = {}
+	var scene = load("res://scenes/explore/ExploreScene.tscn").instantiate()
+	add_child(scene)
+	scene.set_player(p)
+	MapManager.run["pos"] = down
+	MapManager.run["facing"] = (k + 2) % 4
+	MapManager.run["threshold"] = 9999
+	scene._move(0)
+	check(MapManager.run.pos == down, "walking up a ledge doesn't move you")
+	MapManager.run["pos"] = up
+	MapManager.run["facing"] = k
+	scene._move(0)
+	check(MapManager.run.pos == c and String(scene.message.text).contains("slide"), "walking down it does (\"%s\")" % String(scene.message.text).left(40))
+	# icons: the One-way tool exists and survives a sale
+	check(MapManager.ICONS.has("oneway"), "the map has a One-way icon")
+	scene.queue_free()
+	_leave_explore()
+
+## Warp items: Homeward Thread and Waystone.
+func _explore_warp_checks() -> void:
+	var thread = ItemManager.get_item("homeward_thread")
+	var stone = ItemManager.get_item("waystone")
+	check(thread != null and stone != null, "warp items exist")
+	if thread == null or stone == null:
+		return
+	check(thread.consumable_type == Item.ConsumableType.WARP and thread.field_use == "warp_town" and stone.field_use == "warp_camp", "they are field items (warp_town, warp_camp)")
+	var drew_field := false
+	for i in range(300):
+		if ItemManager.get_random_consumable() in ItemManager.field_consumables:
+			drew_field = true
+	check(not drew_field, "warp items never drop as random battle loot")
+	check(DataRegistry.get_data("shop").consumables.has("waystone"), "the shop sells them")
+	check(String(thread.use(null, [])).contains("exploring"), "using one outside exploration does nothing")
+	var p = make_player()
+	p.name = "Wayfarer"
+	var fl := 1
+	p.unlock_floor(EX_LOC, fl)
+	var f = MapManager.layout(p, EX_LOC, fl)
+	DungeonStateManager.start_dungeon(p, fl, EX_LOC)
+	MapManager.start_run(p, EX_LOC, fl)
+	MapManager.run["elites"] = {}
+	p.inventory.add_item(stone, 2)
+	check(MapManager.field_items(p).size() == 1 and int(MapManager.field_items(p)[0].count) == 2, "the Items button lists warp items you carry")
+	var camp := Vector2i(-1, -1)
+	for c in f.features:
+		if String(f.features[c].type) == "campfire":
+			camp = c
+	var m = MapManager.state(p, EX_LOC, fl)
+	check(MapManager.warp_camps(p, EX_LOC, fl).is_empty(), "no marked campfire, nowhere to warp")
+	MapManager.set_icon(m, f.start, "campfire")
+	check(MapManager.warp_camps(p, EX_LOC, fl).is_empty(), "a campfire icon in the wrong place doesn't count")
+	var scene = load("res://scenes/explore/ExploreScene.tscn").instantiate()
+	add_child(scene)
+	scene.set_player(p)
+	check(not scene.use_field_item("waystone") and p.inventory.get_quantity("waystone") == 2, "the Waystone stays cold (and isn't used up) without a marked campfire")
+	if camp.x >= 0:
+		MapManager.set_icon(m, camp, "campfire")
+		check(MapManager.warp_camps(p, EX_LOC, fl) == [camp], "a correctly marked campfire is a warp point")
+		check(scene.use_field_item("waystone") and MapManager.run.pos == camp, "the Waystone takes you there")
+		check(p.inventory.get_quantity("waystone") == 1, "and is used up")
+		check(MapManager.is_seen(m, f, camp), "you can see where you landed")
+	scene.queue_free()
+	_leave_explore()
+
+## The scene checks start an expedition; later battle checks must not think
+## they are exploring (an explore battle skips the victory dialog).
+func _leave_explore() -> void:
+	DungeonStateManager.dungeon_active = false
+	DungeonStateManager.exploring = false
+	DungeonStateManager.current_floor = 1
 	MapManager.run = {}

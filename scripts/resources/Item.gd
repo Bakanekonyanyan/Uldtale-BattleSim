@@ -5,7 +5,7 @@ class_name Item
 extends Resource
 
 enum ItemType { CONSUMABLE, MATERIAL, TREASURE, INGREDIENT, WEAPON, ARMOR, KEY_ITEM }
-enum ConsumableType { DAMAGE, HEAL, BUFF, DEBUFF, RESTORE, CURE }
+enum ConsumableType { DAMAGE, HEAL, BUFF, DEBUFF, RESTORE, CURE, WARP }
 enum TargetType { SELF, ALLY, ENEMY, ALL_ALLIES, ALL_ENEMIES }
 
 @export var id: String
@@ -30,6 +30,9 @@ enum TargetType { SELF, ALLY, ENEMY, ALL_ALLIES, ALL_ENEMIES }
 ## RESTORE items: which pool they refill - "MP", "SP" or "BOTH".
 ## (Percentage restores used to refill both, so Mana and Stamina potions were identical.)
 @export var restore_resource: String = "BOTH"
+## Field items (WARP): what they do while exploring - "warp_town" or "warp_camp"
+## (MapManager / ExploreScene). They do nothing in battle or from the inventory.
+@export var field_use: String = ""
 
 static func create_from_dict(item_id: String, data: Dictionary) -> Item:
 	var item = Item.new()
@@ -67,6 +70,7 @@ static func create_from_dict(item_id: String, data: Dictionary) -> Item:
 		
 		item.buff_type = data.get("buff_type", "")
 		item.poison_chance = data.get("poison_chance", 1.0)
+		item.field_use = String(data.get("field_use", ""))
 	
 	return item
 
@@ -88,6 +92,8 @@ func use(user: CharacterData, targets: Array) -> String:
 			result = restore(user, targets)
 		ConsumableType.CURE:
 			result = cure_status(user, targets)
+		ConsumableType.WARP:
+			result = "%s only works while exploring." % display_name
 	
 	return result
 

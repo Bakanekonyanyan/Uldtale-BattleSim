@@ -27,6 +27,24 @@ so layers line up without manual placement.
 **Templates:** `art_templates/` has a layered Krita template (OpenRaster) for
 every asset type above, with guides and pre-named layers - see its README.
 
+## Generated inspiration art (placeholders)
+
+`tools/art/make_inspiration_art.py` writes vector placeholder pieces for the
+exploration props and field items. They use the sizes and anchors above (base
+on the bottom edge, centred). `node tools/art/render_svgs.js` turns them into
+PNGs:
+
+| Source (SVG) | Used by the game (PNG) |
+|---|---|
+| `art/inspiration/exploration/props/*.svg` | `assets/Images/explore/props/*.png`: chest (closed / open / secret), campfire (lit / out), door, tangle (shortcut), ledge (one-way), stairs, herbs (fresh / picked), elite (calm / alert), guardian, exit |
+| `art/inspiration/exploration/items/*.svg` | `assets/Images/explore/items/*.png`: Homeward Thread, Waystone |
+
+They are a starting point for mood and readability, not the final style. To
+replace one, drop a hand-drawn PNG with the **same name** into
+`assets/Images/explore/...`; the first-person view picks it up and keeps
+drawing the blockout shapes for anything that has no PNG. Run
+`render_svgs.js --sheet out.png` for a contact sheet of every piece.
+
 ## Characters: the layered ("paper doll") system
 
 Goal: player characters, shopkeepers and **every generated NPC adventurer**

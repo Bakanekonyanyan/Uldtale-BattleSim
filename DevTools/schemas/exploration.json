@@ -79,6 +79,18 @@
      "help": "Doors per floor (on straight corridors). You can't see past a closed door."
     },
     {
+     "name": "one_ways",
+     "type": "int",
+     "min": 0,
+     "help": "One-way ledges on floor 1 (you can slide down toward the entrance but not climb back). Only placed where the floor stays connected both ways."
+    },
+    {
+     "name": "one_ways_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "One more ledge every this many floors."
+    },
+    {
      "name": "shortcuts",
      "type": "int",
      "min": 0,
@@ -291,6 +303,20 @@
      "optional": true
     },
     {
+     "name": "one_ways",
+     "type": "int",
+     "min": 0,
+     "help": "One-way ledges on floor 1 (you can slide down toward the entrance but not climb back). Only placed where the floor stays connected both ways.",
+     "optional": true
+    },
+    {
+     "name": "one_ways_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "One more ledge every this many floors.",
+     "optional": true
+    },
+    {
      "name": "shortcuts",
      "type": "int",
      "min": 0,
@@ -432,6 +458,12 @@
      "type": "str",
      "optional": true,
      "help": "What the walls are, in messages ('thicket')."
+    },
+    {
+     "name": "ledge_name",
+     "type": "str",
+     "optional": true,
+     "help": "What a one-way ledge is, in messages ('steep bank')."
     },
     {
      "name": "gather_name",
@@ -600,6 +632,13 @@
      "type": "float",
      "min": 0,
      "help": "Gold in a hidden chest x this (it always holds gear)."
+    },
+    {
+     "name": "warp_item_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance a chest also holds a warp item (Homeward Thread, Waystone)."
     },
     {
      "name": "gather_min",

@@ -1,6 +1,8 @@
 # res://scenes/explore/FirstPersonView.gd
 # The first-person view, blocked out with shapes until the art exists
 # (docs/ART_PIPELINE.md: backdrop, ground, side scenery and props per depth).
+# Props use a PNG from res://assets/Images/explore/props/ when there is one
+# (generated placeholders for now: tools/art/), else the blockout shapes.
 # It looks up the tiles 0..view_depth ahead and draws, far to near: the wall
 # that ends the view, side walls or side openings, then props on the ground.
 # Turning only changes which tiles are looked up.
@@ -9,6 +11,27 @@ extends Control
 
 ## Size of the opening at each depth, as a fraction of the view.
 const SCALES := [1.0, 0.62, 0.38, 0.23, 0.14, 0.085]
+const PROP_DIR := "res://assets/Images/explore/props/"
+
+static var _tex_cache: Dictionary = {}
+
+## A prop texture by name, or null if that art doesn't exist yet.
+static func prop_tex(n: String) -> Texture2D:
+	if not _tex_cache.has(n):
+		var p := PROP_DIR + n + ".png"
+		_tex_cache[n] = load(p) if ResourceLoader.exists(p) else null
+	return _tex_cache[n]
+
+## Draw a prop texture standing on `base` (bottom centre), `frac` of the
+## corridor's width at that depth (`lane` px). False if there is no art for it.
+func _sprite(n: String, base: Vector2, frac: float, lane: float, d: int) -> bool:
+	var t := prop_tex(n)
+	if t == null:
+		return false
+	var wpx := frac * lane
+	var hpx := wpx * t.get_height() / float(t.get_width())
+	draw_texture_rect(t, Rect2(base.x - wpx * 0.5, base.y - hpx, wpx, hpx), false, _fog(Color.WHITE, d))
+	return true
 
 var floor_data: Dictionary = {}
 var pos := Vector2i.ZERO
@@ -18,7 +41,8 @@ var theme_colors: Dictionary = {}
 ## Questions about tiles, each (tile: Vector2i) -> bool:
 ##   open (looks open), door, shortcut (an uncleared one), hidden (an unfound
 ##   passage), elite (an Elite stands there), alert (that Elite is chasing),
-##   done (the feature there is used up)
+##   done (the feature there is used up); and oneway (tile) -> int: the
+##   direction a one-way ledge may be crossed in, or -1
 var q: Dictionary = {}
 var bump_t := 0.0
 
@@ -36,6 +60,10 @@ func _ask(what: String, c: Vector2i) -> bool:
 	if not fn.is_valid():
 		return what == "open" and FloorGen.is_path(floor_data, c)
 	return bool(fn.call(c))
+
+func _ask_i(what: String, c: Vector2i) -> int:
+	var fn: Callable = q.get(what, Callable())
+	return int(fn.call(c)) if fn.is_valid() else -1
 
 func bump() -> void:
 	bump_t = 1.0
@@ -89,7 +117,11 @@ func _draw() -> void:
 		else:
 			_wall_face(er, end)
 			if _ask("shortcut", ec):
-				_tangle(er, end)
+				var tt := prop_tex("tangle")
+				if tt:
+					draw_texture_rect(tt, er, false, _fog(Color.WHITE, end))
+				else:
+					_tangle(er, end)
 			elif _ask("hidden", ec) and end <= 2:
 				_draft(er, end)
 	else:
@@ -103,12 +135,17 @@ func _draw() -> void:
 		_side(c + right, c + right + fwd, near, far, d, false)
 		# ground tile edges (a faint grid helps judge distance)
 		draw_line(Vector2(near.position.x, near.end.y), Vector2(near.end.x, near.end.y), _fog(ground.lightened(0.15), d), 1.0)
+		var ow := _ask_i("oneway", c)
+		if ow >= 0 and d >= 1:
+			_ledge(near, far, d, (ow - facing + 4) % 4)
 		if d >= 1:
 			_prop(c, near, far, d)
 			if _ask("elite", c):
 				var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
 				var u := 120.0 * (near.size.y + far.size.y) * 0.5 / size.y
-				_figure(base, u * 1.1, Color("#e0603c") if _ask("alert", c) else Color("#a0302c"), d, false)
+				var alert := _ask("alert", c)
+				if not _sprite("elite_alert" if alert else "elite", base, 0.5, (near.size.x + far.size.x) * 0.5, d):
+					_figure(base, u * 1.1, Color("#e0603c") if alert else Color("#a0302c"), d, false)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(full, HudStyle.GOLD_DIM, false, 2.0)
 
@@ -156,6 +193,26 @@ func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:
 	var s := (near.size.y + far.size.y) * 0.5 / size.y     # scale for this depth
 	var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
 	var u := 120.0 * s                                    # one "unit" at this depth
+	var lane := (near.size.x + far.size.x) * 0.5          # corridor width at this depth
+	match String(ft.type):
+		"chest":
+			var cn := "chest_open" if done else ("chest_secret" if bool(ft.get("secret", false)) else "chest")
+			if _sprite(cn, base, 0.34, lane, d):
+				return
+		"gather":
+			if _sprite("herbs_picked" if done else "herbs", base, 0.42, lane, d):
+				return
+		"campfire":
+			if _sprite("campfire_out" if done else "campfire", base, 0.36, lane, d):
+				return
+		"exit":
+			if _sprite("exit", base, 0.55, lane, d):
+				return
+		"stairs":
+			if _sprite("stairs", base + Vector2(0, lane * 0.04), 0.75, lane, d):
+				if not done:
+					_sprite("guardian", base - Vector2(0, lane * 0.08), 0.5, lane, d)
+				return
 	match String(ft.type):
 		"chest":
 			var col := Color("#8a5a2b") if not done else Color("#4a3a2a")
@@ -187,9 +244,59 @@ func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:
 			if not done:
 				_figure(base + Vector2(0, -u * 0.7), u * 1.5, Color("#5a2a6a"), d, true)
 
+## A one-way ledge on the tile between `near` and `far`. rel: the way across
+## it, relative to where you look (0 away = a drop ahead, 2 toward you = a
+## bank you can't climb, 1/3 = it runs across your path).
+func _ledge(near: Rect2, far: Rect2, d: int, rel: int) -> void:
+	var earth := _fog(_col("ground", "#3d3326").lightened(0.12), d)
+	var dark := _fog(_col("ground", "#3d3326").darkened(0.45), d)
+	var mark := _fog(Color("#e8d8a0"), d)
+	mark.a = 0.8
+	var mid_y = (near.end.y + far.end.y) * 0.5
+	var lerp_x := func(t: float, left: bool) -> float:
+		return lerp(near.position.x if left else near.end.x, far.position.x if left else far.end.x, t)
+	match rel:
+		0:
+			# the ground ends in a lip, then drops away
+			var t := 0.55
+			var y = lerp(near.end.y, far.end.y, t)
+			draw_colored_polygon(PackedVector2Array([Vector2(lerp_x.call(t, true), y), Vector2(lerp_x.call(t, false), y),
+				Vector2(far.end.x, far.end.y), Vector2(far.position.x, far.end.y)]), dark)
+			draw_line(Vector2(lerp_x.call(t, true), y), Vector2(lerp_x.call(t, false), y), earth.lightened(0.2), max(2.0, near.size.y * 0.012))
+			_chevrons(Vector2(size.x * 0.5, (near.end.y + y) * 0.5), near.size.x * 0.06, Vector2(0, -1), mark)
+		2:
+			# a bank rising in front of the next tile
+			var h = far.size.y * 0.32
+			var face_r := Rect2(far.position.x, far.end.y - h, far.size.x, h)
+			var lt := prop_tex("ledge")
+			if lt:
+				draw_texture_rect(lt, face_r.grow_side(SIDE_TOP, h * 0.25), false, _fog(Color.WHITE, d))
+				return
+			draw_rect(face_r, earth.darkened(0.1))
+			for i in range(1, 4):
+				var yy = face_r.position.y + face_r.size.y * i / 4.0
+				draw_line(Vector2(face_r.position.x, yy), Vector2(face_r.end.x, yy), earth.darkened(0.3), 1.0)
+			draw_line(face_r.position, Vector2(face_r.end.x, face_r.position.y), earth.lightened(0.25), max(2.0, far.size.y * 0.02))
+		_:
+			# runs across the path: arrows on the ground
+			var dir := Vector2(1, 0) if rel == 1 else Vector2(-1, 0)
+			_chevrons(Vector2(size.x * 0.5, mid_y), near.size.x * 0.05, dir, mark)
+
+func _chevrons(ctr: Vector2, s: float, dir: Vector2, col: Color) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	for i in range(2):
+		var tip = ctr + dir * s * (i * 0.9 + 0.4)
+		draw_polyline(PackedVector2Array([tip - dir * s * 0.6 + side * s * 0.7, tip, tip - dir * s * 0.6 - side * s * 0.7]), col, max(2.0, s * 0.18))
+
 ## A closed door: planks in a frame.
 func _door_face(r: Rect2, d: int) -> void:
 	_wall_face(r, d)
+	var t := prop_tex("door")
+	if t:
+		var hh := r.size.y * 0.94
+		var ww := hh * t.get_width() / float(t.get_height())
+		draw_texture_rect(t, Rect2(r.position.x + (r.size.x - ww) * 0.5, r.end.y - hh, ww, hh), false, _fog(Color.WHITE, d))
+		return
 	var dw := r.size.x * 0.46
 	var dr := Rect2(r.position.x + (r.size.x - dw) * 0.5, r.position.y + r.size.y * 0.12, dw, r.size.y * 0.88)
 	draw_rect(dr, _fog(Color("#6b4a2b"), d))

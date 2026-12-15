@@ -88,6 +88,8 @@ func _populate_item_list():
 		var item_type = _get_item_type(item)
 		if item_type != Item.ItemType.CONSUMABLE:
 			continue
+		if item is Item and item.field_use != "":
+			continue   # warp items work while exploring, not in battle
 		
 		var item_name = _get_item_name(item)
 		var display_text = str(item_name) + " x" + str(quantity)

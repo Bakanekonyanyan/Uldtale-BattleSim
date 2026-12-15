@@ -505,7 +505,15 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - Secret areas are hidden side passages that look like plain wall and never appear on the map until you walk through them (sometimes you feel a draft nearby). Each holds a richer chest. Secrets count toward completion, and maps sold to the Guild never include them.
 - Tuning in `data/exploration.json`: `doors`, `shortcuts`, `secrets`, `elite_moves`, `patrol_length`, `chase_range`, `rewards.secret_chest_mult`.
 
-**Not yet:** art for the view (`docs/ART_PIPELINE.md`), one-way paths, map notes text, handmade boss floors, warp items, and NPC adventurers drawing maps tile by tile in the world sim.
+**v1.2: one-way ledges, warp items, inspiration art**
+- One-way ledges (a "steep bank", "frozen slope" or "rocky drop" per location) sit on corridors that are part of a loop. You can slide down toward the entrance but not climb back, and Elites can't climb them either. The generator only keeps a ledge if every tile can still reach the entrance and be reached from it. Mark them on your map with the One-way icon; once you've seen the ledge, the arrow points the real way down.
+- Warp items work from the exploration screen's **Items** button:
+  - **Homeward Thread** (60c) takes you back to town with what you carry.
+  - **Waystone** (120c) takes you to a campfire on this floor, but only one your map marks correctly with the Campfire icon, so careful mapping pays off. If you have marked several, you pick one; with none marked, it isn't used up.
+  - Both are sold in the shop and turn up in chests (`rewards.warp_item_chance`). They never drop from battles and can't be used in a fight.
+- Generated placeholder art for props and the warp item icons (`tools/art/`, see `docs/ART_PIPELINE.md`). The view uses a PNG when one exists and the blockout shapes otherwise.
+
+**Not yet:** hand-drawn art, walls and ground as art layers, map notes text, handmade boss floors, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 

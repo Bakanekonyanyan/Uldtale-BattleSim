@@ -2,8 +2,9 @@
 # Builds one exploration floor from a seed: a grid maze with loops and
 # clearings, an exit back to town, the boss guarding the stairs down, chests,
 # gathering spots, campfires, Elite foes (each with its own way of moving),
-# doors, shortcuts (cleared from the deep side) and secret areas behind
-# hidden passages. The same seed always gives the
+# doors, shortcuts (cleared from the deep side), one-way ledges (slide down,
+# can't climb back) and secret areas behind hidden passages. The same seed
+# always gives the
 # same floor, so a world (one seed) keeps its layouts and every character in
 # it walks the same ones.
 #
@@ -266,7 +267,43 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 		if straight and not near_door:
 			doors[c] = true
 
-	# 8. Elites on corridors, not too close to the entrance. Each one moves its
+	# 8. One-way ledges: a corridor tile you can only cross one way (toward the
+	# entrance - a quick way back). Only where the floor stays fully connected
+	# both ways, so a ledge never traps you.
+	var one_ways := {}
+	var want_ledges := int(s.get("one_ways", 1)) + int((floor_num - 1) / max(1, int(s.get("one_ways_per_floors", 5))))
+	if want_ledges > 0:
+		var total_paths := 0
+		for i in range(grid.size()):
+			if grid[i] == PATH:
+				total_paths += 1
+		for c in shuffled:
+			if one_ways.size() >= want_ledges:
+				break
+			if features.has(c) or doors.has(c) or int(dist[c]) < 3 or _near_feature(features, c):
+				continue
+			var axis := -1
+			if _is_path(grid, w, h, c + DIRS[0]) and _is_path(grid, w, h, c + DIRS[2]):
+				axis = 0
+			elif _is_path(grid, w, h, c + DIRS[1]) and _is_path(grid, w, h, c + DIRS[3]):
+				axis = 1
+			if axis < 0:
+				continue
+			var near_other := false
+			for d in DIRS:
+				if one_ways.has(c + d) or doors.has(c + d) or shortcuts.has(c + d):
+					near_other = true
+			if near_other:
+				continue
+			# point toward the side nearer the entrance
+			var a_side: Vector2i = c + DIRS[axis]
+			var b_side: Vector2i = c + DIRS[axis + 2]
+			var dir_i: int = axis if int(dist[a_side]) < int(dist[b_side]) else axis + 2
+			one_ways[c] = dir_i
+			if not _connected_both_ways(grid, w, h, start, one_ways, total_paths):
+				one_ways.erase(c)
+
+	# 9. Elites on corridors, not too close to the entrance. Each one moves its
 	# own way: stands guard, patrols, wanders, or chases you on sight.
 	var elites := int(s.get("elites", 1)) + int((floor_num - 1) / max(1, int(s.get("elites_per_floors", 4))))
 	var moves: Dictionary = s.get("elite_moves", {"still": 1, "patrol": 2, "wander": 1, "chase": 1})
@@ -275,7 +312,7 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 		if placed_elites >= elites:
 			break
 		var fr := float(dist[c]) / max_d
-		if fr <= 0.3 or features.has(c) or doors.has(c) or _near_feature(features, c):
+		if fr <= 0.3 or features.has(c) or doors.has(c) or one_ways.has(c) or _near_feature(features, c):
 			continue
 		var mv := _pick_weighted(moves, rng)
 		var route: Array = [c]
@@ -290,7 +327,7 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 						order.append(k)
 				for k in order:
 					var nb: Vector2i = cur + DIRS[k]
-					if _is_path(grid, w, h, nb) and not route.has(nb) and not features.has(nb) and not secret_cells.has(nb):
+					if _is_path(grid, w, h, nb) and not route.has(nb) and not features.has(nb) and not secret_cells.has(nb) and not one_ways.has(nb):
 						step = nb
 						dir = k
 						break
@@ -312,7 +349,45 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 			break
 	return {"w": w, "h": h, "grid": grid, "start": start, "facing": facing, "features": features,
 		"walkable": walkable, "location": location_id, "floor": floor_num,
-		"doors": doors, "shortcuts": shortcuts, "secret_doors": secret_doors, "secret_cells": secret_cells}
+		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells}
+
+## Can you step from `a` to the next tile `b`? Not up a one-way ledge.
+## (one_ways: {cell: direction index you may cross it in})
+static func _step_ok(one_ways: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	if one_ways.is_empty():
+		return true
+	var k := DIRS.find(b - a)
+	if k < 0:
+		return true
+	var against := (k + 2) % 4
+	if one_ways.has(b) and int(one_ways[b]) == against:
+		return false
+	if one_ways.has(a) and int(one_ways[a]) == against:
+		return false
+	return true
+
+static func step_ok(f: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	return _step_ok(f.get("one_ways", {}), a, b)
+
+## Every path tile reachable from the entrance, and the entrance reachable from
+## every path tile, with the one-way rules applied.
+static func _connected_both_ways(grid: PackedByteArray, w: int, h: int, start: Vector2i, one_ways: Dictionary, total: int) -> bool:
+	for backward in [false, true]:
+		var seen := {start: true}
+		var queue: Array[Vector2i] = [start]
+		while not queue.is_empty():
+			var c: Vector2i = queue.pop_back()
+			for d in DIRS:
+				var nb: Vector2i = c + d
+				if seen.has(nb) or not _is_path(grid, w, h, nb):
+					continue
+				var ok := _step_ok(one_ways, nb, c) if backward else _step_ok(one_ways, c, nb)
+				if ok:
+					seen[nb] = true
+					queue.append(nb)
+		if seen.size() != total:
+			return false
+	return true
 
 static func _pick_weighted(weights: Dictionary, rng: RandomNumberGenerator) -> String:
 	var total := 0.0

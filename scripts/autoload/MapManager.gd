@@ -17,9 +17,9 @@
 extends Node
 
 const PAINT_BLANK := "."
-const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "mark"]
+const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "oneway", "mark"]
 const ICON_NAMES := {"exit": "Exit", "stairs": "Stairs down", "campfire": "Campfire", "chest": "Chest",
-	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "mark": "Note"}
+	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Note"}
 const CATEGORIES := ["routes", "landmarks", "chests", "gather", "elites", "secrets"]
 
 var _floor_cache: Dictionary = {}
@@ -138,6 +138,15 @@ func can_walk(player: CharacterData, location_id: String, floor_num: int, c: Vec
 	if f.get("shortcuts", {}).has(c):
 		return state(player, location_id, floor_num).cuts.has(ck(c))
 	return FloorGen.is_path(f, c)
+
+## Can you step from `from` to the next tile `to`? (Walls, uncleared shortcuts
+## and going up a one-way ledge say no.)
+func can_step(player: CharacterData, location_id: String, floor_num: int, from: Vector2i, to: Vector2i) -> bool:
+	return can_walk(player, location_id, floor_num, to) and FloorGen.step_ok(layout(player, location_id, floor_num), from, to)
+
+## The direction you may cross this tile in, or -1 if it isn't a one-way ledge.
+func one_way_dir(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> int:
+	return int(layout(player, location_id, floor_num).get("one_ways", {}).get(c, -1))
 
 func is_door(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
 	return layout(player, location_id, floor_num).get("doors", {}).has(c)
@@ -303,6 +312,9 @@ func open_chest(player: CharacterData, location_id: String, floor_num: int, c: V
 	var loot := {"currency": int(round(float(r.get("chest_gold", 90)) * mult * RewardsManager.floor_scale(floor_num) * RandomManager.randf_range(0.8, 1.25))),
 		"equipment_instances": []}
 	RewardsManager.add_random_item_to_rewards(loot, "consumable", float(r.get("chest_consumable_chance", 0.8)), floor_num)
+	if not ItemManager.field_consumables.is_empty() and RandomManager.randf() < float(r.get("warp_item_chance", 0.15)):
+		var wid := String(ItemManager.field_consumables[RandomManager.randi() % ItemManager.field_consumables.size()])
+		loot[wid] = int(loot.get(wid, 0)) + 1
 	RewardsManager.add_random_item_to_rewards(loot, "equipment", 1.0 if secret else float(r.get("chest_equipment_chance", 0.35)), floor_num, player.character_class)
 	MomentumSystem.bank_rewards(loot)
 	return loot
@@ -358,8 +370,8 @@ func elite_at(c: Vector2i) -> String:
 			return String(k)
 	return ""
 
-func _elite_can_enter(f: Dictionary, c: Vector2i, me: String) -> bool:
-	if not FloorGen.is_path(f, c) or f.get("secret_cells", {}).has(c):
+func _elite_can_enter(f: Dictionary, from: Vector2i, c: Vector2i, me: String) -> bool:
+	if not FloorGen.is_path(f, c) or f.get("secret_cells", {}).has(c) or not FloorGen.step_ok(f, from, c):
 		return false
 	var ft: Dictionary = f.features.get(c, {})
 	if not ft.is_empty() and String(ft.type) != "elite":
@@ -388,7 +400,7 @@ func move_elites(player: CharacterData, player_pos: Vector2i) -> String:
 					if ni < 0 or ni >= route.size():
 						e["rd"] = -int(e.rd)
 						ni = int(e.ri) + int(e.rd)
-					if _elite_can_enter(f, route[ni], String(k)):
+					if _elite_can_enter(f, here, route[ni], String(k)):
 						to = route[ni]
 						e["ri"] = ni
 			"wander":
@@ -409,7 +421,7 @@ func move_elites(player: CharacterData, player_pos: Vector2i) -> String:
 func _random_step(f: Dictionary, from: Vector2i, me: String) -> Vector2i:
 	var opts: Array = []
 	for d in FloorGen.DIRS:
-		if _elite_can_enter(f, from + d, me):
+		if _elite_can_enter(f, from, from + d, me):
 			opts.append(from + d)
 	return opts[RandomManager.randi() % opts.size()] if not opts.is_empty() else from
 
@@ -428,7 +440,7 @@ func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String) -
 			continue
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
-			if not prev.has(nb) and (nb == target or _elite_can_enter(f, nb, me)):
+			if not prev.has(nb) and ((nb == target and FloorGen.step_ok(f, c, nb)) or _elite_can_enter(f, c, nb, me)):
 				prev[nb] = c
 				queue.append(nb)
 	return from
@@ -441,6 +453,43 @@ func elites_near(pos: Vector2i, r: int) -> int:
 		if abs(p.x - pos.x) + abs(p.y - pos.y) <= r:
 			n += 1
 	return n
+
+# === WARPS (field items) ===
+# Items with "field_use" in items/consumables.json work while exploring:
+#   "warp_town" - back to town with everything you carry (like the exit)
+#   "warp_camp" - to a campfire on this floor that YOUR map marks correctly
+
+## Field items you carry: [{id, name, use, count}]
+func field_items(player: CharacterData) -> Array:
+	var out: Array = []
+	for id in player.inventory.items:
+		var it = player.inventory.items[id].item
+		if it is Item and String(it.field_use) != "":
+			out.append({"id": String(id), "name": it.display_name, "use": String(it.field_use), "count": int(player.inventory.items[id].quantity)})
+	out.sort_custom(func(a, b): return String(a.id) < String(b.id))
+	return out
+
+## Campfires on this floor your map marks with the campfire icon (where you can
+## warp with a Waystone): [Vector2i], in reading order.
+func warp_camps(player: CharacterData, location_id: String, floor_num: int) -> Array:
+	var f = layout(player, location_id, floor_num)
+	var m = state(player, location_id, floor_num)
+	var out: Array = []
+	for c in f.features:
+		if String(f.features[c].type) == "campfire" and String(m.icons.get(ck(c), "")) == "campfire":
+			out.append(c)
+	out.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
+	return out
+
+## Spend one field item. False if you don't have it.
+func spend_field_item(player: CharacterData, item_id: String) -> bool:
+	return player.inventory.remove_item(item_id, 1)
+
+## Move to a tile (a warp): no danger, the Elites don't get a step.
+func warp_to(player: CharacterData, c: Vector2i) -> void:
+	run["pos"] = c
+	run["danger"] = 0
+	reveal(player, String(run.location), int(run.floor), c, int(run.facing), auto_path(player), auto_walls(player))
 
 func mark_boss_beaten(player: CharacterData, location_id: String, floor_num: int) -> void:
 	state(player, location_id, floor_num)["boss"] = true
@@ -537,7 +586,7 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 			own += ch if ch in ["f", "w"] else PAINT_BLANK
 		var icons := {}
 		for ik in m.icons:
-			if String(m.icons[ik]) in FloorGen.LANDMARKS + ["door", "shortcut"] and not hidden.has(parse_ck(String(ik))):
+			if String(m.icons[ik]) in FloorGen.LANDMARKS + ["door", "shortcut", "oneway"] and not hidden.has(parse_ck(String(ik))):
 				icons[ik] = m.icons[ik]
 		market[k] = {"by": player.name, "paint": own, "icons": icons, "routes": float(c.routes),
 			"total": float(c.total), "day": WorldClock.day(player)}
