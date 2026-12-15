@@ -3,6 +3,9 @@
 # (docs/ART_PIPELINE.md: backdrop, ground, side scenery and props per depth).
 # Props use a PNG from res://assets/Images/explore/props/ when there is one
 # (generated placeholders for now: tools/art/), else the blockout shapes.
+# Walls, floor and sky use the location's wall.png / ground.png / backdrop.png
+# from res://assets/Images/explore/<location>/, mapped in perspective as thin
+# strips; without them the view falls back to the theme's flat colours.
 # It looks up the tiles 0..view_depth ahead and draws, far to near: the wall
 # that ends the view, side walls or side openings, then props on the ground.
 # Turning only changes which tiles are looked up.
@@ -17,10 +20,65 @@ static var _tex_cache: Dictionary = {}
 
 ## A prop texture by name, or null if that art doesn't exist yet.
 static func prop_tex(n: String) -> Texture2D:
-	if not _tex_cache.has(n):
-		var p := PROP_DIR + n + ".png"
-		_tex_cache[n] = load(p) if ResourceLoader.exists(p) else null
-	return _tex_cache[n]
+	return _load_tex(PROP_DIR + n + ".png")
+
+static func _load_tex(p: String) -> Texture2D:
+	if not _tex_cache.has(p):
+		_tex_cache[p] = load(p) if ResourceLoader.exists(p) else null
+	return _tex_cache[p]
+
+## The location's wall / ground / backdrop art, or null.
+func _loc_tex(n: String) -> Texture2D:
+	var loc := String(floor_data.get("location", ""))
+	return _load_tex("res://assets/Images/explore/%s/%s.png" % [loc, n]) if loc != "" else null
+
+## Strips per tile when mapping art in perspective (more = less warping).
+const STRIPS := 6
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+## Size of the opening at a fractional depth (geometric between SCALES).
+func _scale_at(z: float) -> float:
+	var i: int = clamp(int(floor(z)), 0, SCALES.size() - 2)
+	var t := z - i
+	return SCALES[i] * pow(SCALES[i + 1] / SCALES[i], t)
+
+## Screen half-extents of the opening at depth z.
+func _half(z: float) -> Vector2:
+	var sc := _scale_at(z)
+	return Vector2(size.x * sc * 0.5, size.y * sc * 0.5)
+
+## The floor of tile d (from depth d to d+1), textured. lane: 0 your
+## corridor, -1 / 1 the side passage to the left / right.
+func _floor_art(t: Texture2D, d: int, lane := 0) -> void:
+	var cx := size.x * 0.5
+	var hz := size.y * 0.5
+	for i in range(STRIPS):
+		var z0 := d + float(i) / STRIPS
+		var z1 := d + float(i + 1) / STRIPS
+		var a := _half(z0)
+		var b := _half(z1)
+		var pts := PackedVector2Array([Vector2(cx + a.x * (2 * lane - 1), hz + a.y), Vector2(cx + a.x * (2 * lane + 1), hz + a.y), Vector2(cx + b.x * (2 * lane + 1), hz + b.y), Vector2(cx + b.x * (2 * lane - 1), hz + b.y)])
+		var v0 := 1.0 - float(i) / STRIPS
+		var v1 := 1.0 - float(i + 1) / STRIPS
+		draw_polygon(pts, PackedColorArray([_fog(Color.WHITE, (z0 + z1) * 0.5)]), PackedVector2Array([Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1)]), t)
+
+## A side wall along tile d, textured (the art repeats tile to tile).
+func _side_art(t: Texture2D, d: int, is_left: bool) -> void:
+	var cx := size.x * 0.5
+	var hz := size.y * 0.5
+	var sgn := -1.0 if is_left else 1.0
+	for i in range(STRIPS):
+		var z0 := d + float(i) / STRIPS
+		var z1 := d + float(i + 1) / STRIPS
+		var a := _half(z0)
+		var b := _half(z1)
+		var pts := PackedVector2Array([Vector2(cx + sgn * a.x, hz - a.y), Vector2(cx + sgn * b.x, hz - b.y), Vector2(cx + sgn * b.x, hz + b.y), Vector2(cx + sgn * a.x, hz + a.y)])
+		var u0 := float(i) / STRIPS
+		var u1 := float(i + 1) / STRIPS
+		var col := _fog(Color.WHITE, (z0 + z1) * 0.5).darkened(0.18)
+		draw_polygon(pts, PackedColorArray([col]), PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), t)
 
 ## Draw a prop texture standing on `base` (bottom centre), `frac` of the
 ## corridor's width at that depth (`lane` px). False if there is no art for it.
@@ -94,10 +152,13 @@ func _draw() -> void:
 	var ground := _col("ground", "#3d3326")
 	# backdrop: sky and ground bands, darker toward the horizon
 	var bands := 8
+	var back := _loc_tex("backdrop")
 	for i in range(bands):
 		var t = float(i) / bands
 		draw_rect(Rect2(0, size.y * 0.5 * t, size.x, size.y * 0.5 / bands + 1), sky.lerp(_col("fog", "#0c0d12"), t * 0.6))
 		draw_rect(Rect2(0, size.y * 0.5 + size.y * 0.5 * t, size.x, size.y * 0.5 / bands + 1), ground.lerp(_col("fog", "#0c0d12"), (1.0 - t) * 0.6))
+	if back:
+		draw_texture_rect(back, Rect2(0, 0, size.x, size.y * 0.5 + 2), false)
 	var fwd: Vector2i = FloorGen.DIRS[facing]
 	var left: Vector2i = FloorGen.DIRS[(facing + 3) % 4]
 	var right: Vector2i = FloorGen.DIRS[(facing + 1) % 4]
@@ -125,16 +186,25 @@ func _draw() -> void:
 			elif _ask("hidden", ec) and end <= 2:
 				_draft(er, end)
 	else:
-		draw_rect(er, _col("fog", "#0c0d12"))
+		# beyond sight: the scenery fades into the dark
+		var wt := _loc_tex("wall")
+		if wt:
+			draw_texture_rect(wt, er, false, _fog(Color.WHITE, depth + 1).darkened(0.4))
+		else:
+			draw_rect(er, _col("fog", "#0c0d12"))
 	# tiles, far to near
 	for d in range(min(end - 1, depth), -1, -1):
 		var c: Vector2i = pos + fwd * d
 		var near := _rect(d)
 		var far := _rect(d + 1)
+		var gt := _loc_tex("ground")
+		if gt:
+			_floor_art(gt, d)
 		_side(c + left, c + left + fwd, near, far, d, true)
 		_side(c + right, c + right + fwd, near, far, d, false)
 		# ground tile edges (a faint grid helps judge distance)
-		draw_line(Vector2(near.position.x, near.end.y), Vector2(near.end.x, near.end.y), _fog(ground.lightened(0.15), d), 1.0)
+		if gt == null:
+			draw_line(Vector2(near.position.x, near.end.y), Vector2(near.end.x, near.end.y), _fog(ground.lightened(0.15), d), 1.0)
 		var ow := _ask_i("oneway", c)
 		if ow >= 0 and d >= 1:
 			_ledge(near, far, d, (ow - facing + 4) % 4)
@@ -150,6 +220,10 @@ func _draw() -> void:
 	draw_rect(full, HudStyle.GOLD_DIM, false, 2.0)
 
 func _wall_face(r: Rect2, d: int) -> void:
+	var wt := _loc_tex("wall")
+	if wt:
+		draw_texture_rect(wt, r, false, _fog(Color.WHITE, d))
+		return
 	var wall := _fog(_col("wall", "#24402a"), d)
 	draw_rect(r, wall)
 	var edge := _fog(_col("wall_edge", "#3c6b45"), d)
@@ -165,6 +239,11 @@ func _side(side: Vector2i, beyond: Vector2i, near: Rect2, far: Rect2, d: int, is
 	var edge := _fog(_col("wall_edge", "#3c6b45"), d + 0.5)
 	var nx = near.position.x if is_left else near.end.x
 	var fx = far.position.x if is_left else far.end.x
+	var wt := _loc_tex("wall")
+	var gt := _loc_tex("ground")
+	if not _ask("open", side) and wt:
+		_side_art(wt, d, is_left)
+		return
 	if not _ask("open", side):
 		var pts := PackedVector2Array([Vector2(nx, near.position.y), Vector2(fx, far.position.y), Vector2(fx, far.end.y), Vector2(nx, near.end.y)])
 		draw_colored_polygon(pts, wall.darkened(0.12))
@@ -180,9 +259,17 @@ func _side(side: Vector2i, beyond: Vector2i, near: Rect2, far: Rect2, d: int, is
 		# an opening: show the wall across the side passage (if there is one)
 		var face := Rect2(min(nx, fx), far.position.y, abs(nx - fx), far.size.y)
 		if not _ask("open", beyond):
-			draw_rect(face, _fog(_col("wall", "#24402a"), d + 1).darkened(0.05))
-			draw_rect(face, edge, false, 1.5)
+			if wt:
+				# the whole wall across the side passage, one corridor wide
+				var full := Rect2(far.position.x - far.size.x if is_left else far.end.x, far.position.y, far.size.x, far.size.y)
+				draw_texture_rect(wt, full, false, _fog(Color.WHITE, d + 1).darkened(0.08))
+			else:
+				draw_rect(face, _fog(_col("wall", "#24402a"), d + 1).darkened(0.05))
+				draw_rect(face, edge, false, 1.5)
 		# ground continues into the opening
+		if gt:
+			_floor_art(gt, d, -1 if is_left else 1)
+			return
 		draw_colored_polygon(PackedVector2Array([Vector2(nx, near.end.y), Vector2(fx, far.end.y), Vector2(fx, near.end.y)]), _fog(_col("ground", "#3d3326"), d).lightened(0.05))
 
 func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:

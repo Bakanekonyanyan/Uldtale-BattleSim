@@ -513,7 +513,10 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
   - Both are sold in the shop and turn up in chests (`rewards.warp_item_chance`). They never drop from battles and can't be used in a fight.
 - Generated placeholder art for props and the warp item icons (`tools/art/`, see `docs/ART_PIPELINE.md`). The view uses a PNG when one exists and the blockout shapes otherwise.
 
-**Not yet:** hand-drawn art, walls and ground as art layers, map notes text, handmade boss floors, and NPC adventurers drawing maps tile by tile in the world sim.
+**v1.3: wall, ground and backdrop art**
+- Each location has generated wall, ground and backdrop art (forest trunks and canopy, ice cave, layered plains rock under open sky, mushroom ring). The first-person view maps them in perspective: side walls, the floor of each tile and side passage, and a fogged wall at the end of sight. Hand-drawn PNGs with the same names replace them (see `docs/ART_PIPELINE.md`).
+
+**Not yet:** hand-drawn art, map notes text, handmade boss floors, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 

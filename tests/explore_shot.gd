@@ -6,16 +6,21 @@
 extends Node
 
 var scene: Node
+## Location to shoot: pass `-- loc=troll_caves` (default goblin_forest).
+var LOC := "goblin_forest"
 
 func _ready() -> void:
 	await get_tree().process_frame
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("loc="):
+			LOC = String(a).substr(4)
 	RandomManager.seed = 5
 	OS.low_processor_usage_mode = false   # a still screen must still draw frames for the shots
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://explore_shots"))
 	var player = CharacterFactory.create_character("Mira", "Hume", "Paladin", true)
 	player.current_hp = player.max_hp
-	DungeonStateManager.start_dungeon(player, 1, "goblin_forest")
-	MapManager.start_run(player, "goblin_forest", 1)
+	DungeonStateManager.start_dungeon(player, 1, LOC)
+	MapManager.start_run(player, LOC, 1)
 	MapManager.set_setting(player, "auto_walls", true)
 	scene = load("res://scenes/explore/ExploreScene.tscn").instantiate()
 	get_tree().root.add_child(scene)
@@ -23,7 +28,7 @@ func _ready() -> void:
 	scene.set_player(player)
 	await _wait(0.4)
 	await _shot("start")
-	var f = MapManager.layout(player, "goblin_forest", 1)
+	var f = MapManager.layout(player, LOC, 1)
 	var home: Vector2i = MapManager.run.pos
 	var home_face := int(MapManager.run.facing)
 	# face a door, a hidden passage and a shortcut
@@ -150,7 +155,7 @@ func _face(f: Dictionary, cell: Vector2i, label: String) -> bool:
 
 ## Walkable and not a fight (the walker avoids Elites and the boss).
 func _open(f: Dictionary, player: CharacterData, c: Vector2i) -> bool:
-	return FloorGen.is_path(f, c) and not (String(MapManager.feature_at(player, "goblin_forest", 1, c).get("type", "")) in ["elite", "stairs"])
+	return FloorGen.is_path(f, c) and not (String(MapManager.feature_at(player, LOC, 1, c).get("type", "")) in ["elite", "stairs"])
 
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
@@ -161,6 +166,6 @@ func _shot(n: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	var img = get_viewport().get_texture().get_image()
-	var p = "user://explore_shots/%s.png" % n
+	var p = "user://explore_shots/%s%s.png" % ["" if LOC == "goblin_forest" else LOC + "_", n]
 	img.save_png(p)
 	print("SHOT|", ProjectSettings.globalize_path(p))

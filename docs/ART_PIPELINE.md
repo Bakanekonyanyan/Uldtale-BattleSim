@@ -45,6 +45,23 @@ replace one, drop a hand-drawn PNG with the **same name** into
 drawing the blockout shapes for anything that has no PNG. Run
 `render_svgs.js --sheet out.png` for a contact sheet of every piece.
 
+### Location art: walls, ground and backdrop
+
+`tools/art/make_location_art.py` writes three pieces per exploration location
+(goblin_forest, troll_caves, orc_plains, fairy_circles) into
+`art/inspiration/exploration/<location>/`; `render_svgs.js` renders them to
+`assets/Images/explore/<location>/`:
+
+| File | Size | Notes |
+|---|---|---|
+| `wall.png` | 1024x600 | One wall face, seen straight on. Must tile left to right; the view stretches it onto side walls in perspective. |
+| `ground.png` | 512x512 | One floor tile seen from above. The bottom edge is the side nearest the player; must tile top to bottom. |
+| `backdrop.png` | 1640x470 | Sky or ceiling over the corridor, drawn over the top half of the view. |
+
+The view draws each with mipmaps (`mipmaps/generate=true` in the `.import`
+file; keep it on for hand-drawn replacements). A location with no PNG falls
+back to the flat blockout colours.
+
 ## Characters: the layered ("paper doll") system
 
 Goal: player characters, shopkeepers and **every generated NPC adventurer**
