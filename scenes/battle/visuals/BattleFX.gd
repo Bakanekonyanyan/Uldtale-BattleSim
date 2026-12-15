@@ -249,7 +249,7 @@ func _shake_hero(c: CharacterData) -> void:
 
 ## Freeze the action for a moment on big hits (real time, ignores time scale).
 func hit_stop(seconds: float) -> void:
-	if not enabled or _stopping or DisplayServer.get_name() == "headless":
+	if not enabled or _stopping or DisplayServer.get_name() == "headless" or not Sound.setting("hit_pause", true):
 		return
 	_stopping = true
 	Engine.time_scale = 0.05

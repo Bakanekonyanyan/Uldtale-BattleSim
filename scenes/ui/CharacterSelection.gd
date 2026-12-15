@@ -68,11 +68,13 @@ func _build_ui() -> void:
 	panel.add_child(detail)
 	create_button = _footer("New Character", Vector2(32, 640), func(): SceneManager.change_to_character_creation())
 	quit_button = _footer("Quit", Vector2(208, 640), func(): get_tree().quit())
+	var settings_button = _footer("Settings", Vector2(368, 640), func(): SettingsDialog.open(self))
+	settings_button.size.x = 144
 	delete_button = _footer("Delete...", Vector2(528, 640), _ask_delete)
 	new_world_button = _footer("New world...", Vector2(688, 640), _ask_new_world)
 	continue_button = _footer("Continue", Vector2(1008, 640), _continue)
 	continue_button.size.x = 160
-	for b in [create_button, quit_button, delete_button, new_world_button, continue_button]:
+	for b in [create_button, quit_button, settings_button, delete_button, new_world_button, continue_button]:
 		ui.add_child(b)
 
 func _footer(text: String, pos: Vector2, cb: Callable) -> Button:

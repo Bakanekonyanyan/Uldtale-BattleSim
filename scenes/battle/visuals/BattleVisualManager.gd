@@ -312,6 +312,8 @@ func play_death_animation(character: CharacterData):
 
 func add_trauma(amount: float):
 	"""Add screen shake trauma (0.0 to 1.0)"""
+	if not Sound.setting("screen_shake", true):
+		return
 	shake_trauma = min(shake_trauma + amount, max_trauma)
 
 func shake_on_hit(damage: int, is_critical: bool = false):

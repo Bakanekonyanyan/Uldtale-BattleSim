@@ -403,6 +403,7 @@ func _lists() -> Dictionary:
 			["Combos", "Set-ups and payoffs for your party", _open_combos],
 		]],
 		"menu": ["Menu", [
+			["Settings", "Volume, mute, screen shake", func(): SettingsDialog.open(self)],
 			["Character Selection", "Save and switch characters", _on_charselect_pressed],
 			["Save and Quit", "Save and close the game", _on_quit_pressed],
 		]],

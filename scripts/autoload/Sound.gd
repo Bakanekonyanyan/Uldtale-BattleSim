@@ -22,6 +22,9 @@ var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
 var _music_name := ""
 var volumes := {"master": 1.0, "sfx": 0.8, "music": 0.6}
+var muted := false
+## Other player settings kept in the same file (screen_shake, hit_pause...).
+var settings := {}
 var _last_played: Dictionary = {}   # cue -> msec, to avoid the same cue stacking in one frame
 
 func _ready() -> void:
@@ -120,10 +123,29 @@ func music(track: String, fade: float = 1.2) -> void:
 func set_volume(bus: String, value: float) -> void:
 	volumes[bus] = clampf(value, 0.0, 1.0)
 	_apply_volumes()
+	_save()
+
+func set_muted(on: bool) -> void:
+	muted = on
+	_apply_volumes()
+	_save()
+
+## A saved player setting (defaults to `default` if never set).
+func setting(key: String, default = null):
+	return settings.get(key, default)
+
+func set_setting(key: String, value) -> void:
+	settings[key] = value
+	_save()
+
+func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
 	for k in volumes:
 		cfg.set_value("audio", k, volumes[k])
+	cfg.set_value("audio", "muted", muted)
+	for k in settings:
+		cfg.set_value("game", k, settings[k])
 	cfg.save(SETTINGS)
 
 func _load_settings() -> void:
@@ -131,6 +153,10 @@ func _load_settings() -> void:
 	if cfg.load(SETTINGS) == OK:
 		for k in volumes:
 			volumes[k] = float(cfg.get_value("audio", k, volumes[k]))
+		muted = bool(cfg.get_value("audio", "muted", false))
+		if cfg.has_section("game"):
+			for k in cfg.get_section_keys("game"):
+				settings[k] = cfg.get_value("game", k)
 	_apply_volumes()
 
 func _apply_volumes() -> void:
@@ -139,7 +165,7 @@ func _apply_volumes() -> void:
 		if i != -1:
 			var v: float = volumes[pair[1]]
 			AudioServer.set_bus_volume_db(i, linear_to_db(max(v, 0.0001)))
-			AudioServer.set_bus_mute(i, v <= 0.001)
+			AudioServer.set_bus_mute(i, v <= 0.001 or (muted and pair[0] == "Master"))
 
 # ------------------------------------------------------------------ ui clicks
 

@@ -49,6 +49,19 @@ func _bounty(p: CharacterData, tid: String, type: String, target: Dictionary, co
 func _uikit_checks() -> void:
 	var host := Node.new()
 	add_child(host)
+	# settings: dialog opens; volumes and toggles are saved and read back
+	var sd = SettingsDialog.open(host)
+	check(sd != null and sd.visible, "Settings dialog opens")
+	var old_sfx: float = Sound.volumes.sfx
+	var old_shake = Sound.setting("screen_shake", true)
+	Sound.set_volume("sfx", 0.35)
+	Sound.set_setting("screen_shake", false)
+	var cfg := ConfigFile.new()
+	cfg.load(Sound.SETTINGS)
+	check(is_equal_approx(float(cfg.get_value("audio", "sfx", 0)), 0.35) and cfg.get_value("game", "screen_shake", true) == false, "settings are saved to settings.cfg")
+	Sound.set_volume("sfx", old_sfx)
+	Sound.set_setting("screen_shake", old_shake)
+	sd.queue_free()
 	var closed := [false]
 	var d = UiKit.info(host, "Test", "[b]Hello[/b]", 300, 0, func(): closed[0] = true)
 	d.confirmed.emit()
