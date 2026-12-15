@@ -158,6 +158,8 @@ func anchor(c: CharacterData) -> Vector2:
 func _hero_control(c: CharacterData) -> Control:
 	if ui == null:
 		return null
+	if ui.get("hud") and ui.hud and ui.hud.card_control(c):
+		return ui.hud.card_control(c)
 	var strip = ui.get("party_strip")
 	if strip and is_instance_valid(strip):
 		for row in strip.get_children():
@@ -312,7 +314,7 @@ func bubble(c: CharacterData, line: String) -> void:
 	var at: Vector2
 	if ctrl:
 		var r := ctrl.get_global_rect()
-		at = Vector2(392, r.position.y + r.size.y * 0.5 - panel.size.y * 0.5)
+		at = Vector2(r.position.x + 12, r.position.y - panel.size.y - 8)
 	else:
 		at = anchor(c) + Vector2(-panel.size.x * 0.5, -panel.size.y - 30)
 	panel.position = at

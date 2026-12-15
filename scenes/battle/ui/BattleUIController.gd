@@ -73,6 +73,8 @@ func setup_player_actions(item_used: bool, main_action_taken: bool):
 	combos.tooltip_text = "Combo guide (free - doesn't use your turn)"
 	combos.pressed.connect(func(): ComboGuide.open(self, heroes if not heroes.is_empty() else [player], enemies))
 	action_buttons.add_child(combos)
+	if hud:
+		hud.style_commands(action_buttons)
 
 ## Orders for the companions on Auto (free action, once per turn).
 signal order_chosen(order: String)
@@ -495,6 +497,7 @@ func hide_battle_ui():
 	if player_info: player_info.hide()
 	if enemy_scroll_container: enemy_scroll_container.hide()
 	if log_panel: log_panel.hide()
+	if hud: hud.hide()
 	if combat_log: combat_log.hide()
 	if combat_log_label: combat_log_label.hide()
 	if combat_log_window: combat_log_window.hide()

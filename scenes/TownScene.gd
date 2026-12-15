@@ -66,11 +66,17 @@ func _ready():
 	news_panel.position = Vector2(704, 72)
 	news_panel.size = Vector2(464, 552)
 	$UI.add_child(news_panel)
+	_build_barks(news_panel)
 	news_text = RichTextLabel.new()
 	news_text.bbcode_enabled = true
-	news_text.position = Vector2(14, 10)
-	news_text.size = Vector2(436, 532)
+	news_text.position = Vector2(14, 104)
+	news_text.size = Vector2(436, 438)
 	news_panel.add_child(news_text)
+	# headlines scrolling along the bottom of the screen
+	ticker = NewsTicker.new()
+	ticker.position = Vector2(0, 694)
+	ticker.size = Vector2(1200, 26)
+	$UI.add_child(ticker)
 	inn_dialog = ConfirmationDialog.new()
 	inn_dialog.title = "The Wayfarer's Rest"
 	inn_dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -95,6 +101,72 @@ func set_player(character: CharacterData):
 	Log.debug("town", "TownScene: Inventory items - ", character.inventory.items)
 	update_ui()
 
+# === AROUND TOWN (barks) and the ticker ===
+
+var ticker: NewsTicker
+var bark_label: RichTextLabel
+var bark_timer: Timer
+var _bark_queue: Array = []
+
+## "Around town": every few seconds someone in town says something, in their own voice.
+func _build_barks(parent: Control) -> void:
+	var card := Button.new()
+	card.flat = true
+	card.position = Vector2(8, 8)
+	card.size = Vector2(448, 88)
+	card.tooltip_text = "Adventurers around town. Click to go to the Tavern."
+	card.set_meta("still", true)
+	card.pressed.connect(func(): if current_character: SceneManager.change_to_tavern(current_character))
+	parent.add_child(card)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.12, 0.9)
+	sb.border_color = Color("#e5c34a")
+	sb.border_width_left = 4
+	sb.set_corner_radius_all(4)
+	card.add_theme_stylebox_override("normal", sb)
+	card.add_theme_stylebox_override("hover", sb)
+	card.add_theme_stylebox_override("pressed", sb)
+	bark_label = RichTextLabel.new()
+	bark_label.bbcode_enabled = true
+	bark_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bark_label.position = Vector2(14, 8)
+	bark_label.size = Vector2(426, 76)
+	card.add_child(bark_label)
+	bark_timer = Timer.new()
+	bark_timer.wait_time = 6.0
+	bark_timer.timeout.connect(_next_bark)
+	add_child(bark_timer)
+
+func _refresh_barks() -> void:
+	if bark_label == null or current_character == null:
+		return
+	var c = current_character
+	var present: Array = AdventurerManager.state(c).list.filter(func(n): return AdventurerManager.is_active(n) and AdventurerManager.in_town(n))
+	present.shuffle()
+	_bark_queue = present.slice(0, 8)
+	_next_bark()
+	if not _bark_queue.is_empty():
+		bark_timer.start()
+	if ticker:
+		var items: Array = []
+		for n in WorldClock.get_news(c, 8):
+			items.append(String(n.text))
+		ticker.set_items(items)
+
+func _next_bark() -> void:
+	if _bark_queue.is_empty():
+		bark_label.text = "[color=#a99f90][i]The streets of Nexus are quiet today.[/i][/color]"
+		return
+	var n: Dictionary = _bark_queue.pop_front()
+	_bark_queue.append(n)
+	var line := PersonalityManager.line(n, "chat" if randf() < 0.6 else "greeting", current_character)
+	if line == "":
+		line = "..."
+	var who := "%s  [color=#a99f90][font_size=13]%s %s · %s[/font_size][/color]" % [String(n.name), String(n.get("race", "")), String(n.get("cls", "")), String(n.get("rank", "?")) + "-Rank"]
+	bark_label.text = "[color=#e5c34a][font_size=12]AROUND TOWN[/font_size][/color]\n[b]%s[/b]\n[i]“%s”[/i]" % [who, line]
+	bark_label.modulate.a = 0.0
+	create_tween().tween_property(bark_label, "modulate:a", 1.0, 0.35)
+
 ## Date, current world event and recent news (WorldClock).
 func _refresh_news() -> void:
 	if news_text == null or current_character == null:
@@ -116,6 +188,7 @@ func _refresh_news() -> void:
 		var col = {"event": "#e9c46a", "guild": "#e07a5f", "rank": "#90e0ef", "rival": "#f4a261", "death": "#c77dff", "adventurer": "#b8c0ff"}.get(String(n.get("kind", "")), "#d8d0c0")
 		t += "[color=gray]Day %d[/color]  [color=%s]%s[/color]\n" % [int(n.day), col, n.text]
 	news_text.text = t
+	_refresh_barks()
 
 func _on_inn_pressed() -> void:
 	var c = current_character

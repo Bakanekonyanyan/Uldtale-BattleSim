@@ -52,6 +52,8 @@ var challenge_label: RichTextLabel
 var enemy_panels: Array[Panel] = []
 ## The combat log (replaces the old CombatLog label; see CombatLogPanel).
 var log_panel: CombatLogPanel
+## The new HUD (party cards, enemy plates, commands; see BattleHUD).
+var hud: BattleHUD
 var ui_locked: bool = false
 
 # === INITIALIZATION ===
@@ -62,17 +64,30 @@ func initialize_multi(p_player: CharacterData, p_enemies: Array[CharacterData], 
 	heroes.append(p_player)
 	heroes.append_array(p_allies)
 	enemies = p_enemies
+	_create_hud()
 	_create_log_panel()
 	_create_enemy_panels()
 	_create_party_strip()
 	_create_rules_hud()
 	update_all_character_info()
 
+func _create_hud() -> void:
+	if hud == null:
+		hud = BattleHUD.new()
+		add_child(hud)
+		hud.setup(self)
+		# the HUD replaces these
+		for n in [player_info, xp_label, turn_label, wave_label, floor_label, dungeon_description_label, enemy_scroll_container]:
+			if n:
+				n.hide()
+		if skill_menu_panel:
+			skill_menu_panel.position = Vector2(470, 96)
+
 func _create_log_panel() -> void:
 	if log_panel == null:
 		log_panel = CombatLogPanel.new()
-		log_panel.position = Vector2(376, 352)
-		log_panel.size = Vector2(484, 360)
+		log_panel.position = Vector2(BattleHUD.RIGHT_X, 44)
+		log_panel.size = Vector2(286, 340)
 		add_child(log_panel)
 		for n in [combat_log, combat_log_label, combat_log_window]:
 			if n:
@@ -87,6 +102,8 @@ func _create_rules_hud() -> void:
 	timeline_label = null
 	link_label = null
 	challenge_label = null
+	if hud:          # the HUD draws turn order, Link and the challenge
+		return
 	if rules == null:
 		return
 	timeline_label = RichTextLabel.new()
@@ -165,6 +182,9 @@ func _create_party_strip() -> void:
 	if party_strip:
 		party_strip.queue_free()
 		party_strip = null
+	if hud:          # party cards replace the strip
+		hud.rebuild_cards()
+		return
 	if heroes.size() <= 1:
 		return
 	party_strip = VBoxContainer.new()
@@ -208,6 +228,8 @@ func set_active_hero(h: CharacterData) -> void:
 	update_all_character_info()
 
 func _create_enemy_panels():
+	if hud:
+		hud.rebuild_plates()
 	enemy_panels.clear()
 	if not enemy_info_container:
 		return
@@ -246,6 +268,8 @@ func _create_enemy_panels():
 # === DISPLAY UPDATES ===
 
 func update_all_character_info():
+	if hud:
+		hud.refresh()
 	update_player_info()
 	update_enemies_info()
 	_update_party_strip()
@@ -373,6 +397,8 @@ func update_debug_display():
 		debug_log.append_text("Crit Rate: %.2f\n\n" % enemy.critical_hit_rate)
 
 func update_dungeon_info(wave: int, floor: int, description: String):
+	if hud:
+		hud.set_location("%s  ·  Floor %d  ·  Wave %d" % [description, floor, wave])
 	if wave_label:
 		wave_label.text = "Wave: %d" % wave
 	if floor_label:
@@ -390,6 +416,9 @@ func hide_dungeon_info():
 func add_combat_log(message: String, color: String = "white"):
 	if log_panel:
 		log_panel.add(message, color)
+	# the message box shows actions, results and Breaks (not the small print)
+	if hud and color in ["red", "orange", "gold", "yellow", "lime", "green"] and not message.ends_with("'s turn"):
+		hud.message(BattleHUD._plain(message.get_slice("\n", 0)))
 	elif combat_log:
 		combat_log.append_text("[color=%s]%s[/color]\n" % [color, message])
 
