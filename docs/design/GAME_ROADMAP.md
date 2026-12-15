@@ -498,7 +498,14 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
   - **Buying:** buy what other characters in your world sold (`map_guild` is a world key), or the Guild's own surveys (55–85% of routes, for floors the NPC adventurers have worked; floors 1–2 always).
   - **Bought maps** fill your blanks, drawn darker. They don't count toward your completion, so they can't be resold.
 
-**Not yet:** art for the view (`docs/ART_PIPELINE.md`), moving Elites (FOE-style), doors/shortcuts/one-way paths, map notes text, handmade boss floors, warp items, and NPC adventurers drawing maps tile by tile in the world sim.
+**v1.1: moving Elites, doors, shortcuts, secrets**
+- Elites move each time you step: *still*, *patrol* (back and forth on a short route), *wander*, or *chase* (comes for you within `chase_range` tiles). Walking into one, or one walking into you, starts the fight. They show on the map once seen, orange when hunting you, and you hear "heavy footsteps" when one is close. They never enter safe tiles (campfires, chests, gather spots, stairs) or secret areas.
+- Doors sit on straight corridors and block your line of sight until you step through.
+- Shortcuts are tangled walls between a deep part of the floor and a part near the entrance. You can only clear one from the deep side; after that it stays open for good.
+- Secret areas are hidden side passages that look like plain wall and never appear on the map until you walk through them (sometimes you feel a draft nearby). Each holds a richer chest. Secrets count toward completion, and maps sold to the Guild never include them.
+- Tuning in `data/exploration.json`: `doors`, `shortcuts`, `secrets`, `elite_moves`, `patrol_length`, `chase_range`, `rewards.secret_chest_mult`.
+
+**Not yet:** art for the view (`docs/ART_PIPELINE.md`), one-way paths, map notes text, handmade boss floors, warp items, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 

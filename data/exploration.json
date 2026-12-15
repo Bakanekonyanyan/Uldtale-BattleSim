@@ -11,6 +11,14 @@
 		"elites": 1,
 		"elites_per_floors": 4,
 		"campfires": 1,
+		"doors": 3,
+		"shortcuts": 1,
+		"shortcuts_per_floors": 8,
+		"secrets": 1,
+		"secrets_per_floors": 6,
+		"elite_moves": {"still": 1, "patrol": 2, "wander": 1, "chase": 1},
+		"patrol_length": 5,
+		"chase_range": 4,
 		"encounter_min": 8,
 		"encounter_max": 16,
 		"danger_per_step_min": 1,
@@ -60,12 +68,14 @@
 		"landmarks": {"weight": 10, "label": "Landmarks", "tip": "Stairs, exits and campfires marked on your map with the right icon."},
 		"chests": {"weight": 15, "label": "Treasure", "tip": "Chests opened."},
 		"gather": {"weight": 15, "label": "Gathering", "tip": "Gathering spots harvested at least once."},
-		"elites": {"weight": 10, "label": "Floor foes", "tip": "Elite foes on the floor defeated."}
+		"elites": {"weight": 10, "label": "Floor foes", "tip": "Elite foes on the floor defeated."},
+		"secrets": {"weight": 10, "label": "Secrets", "tip": "Hidden passages found. They look like walls, never show on bought maps, and lead to richer treasure."}
 	},
 	"rewards": {
 		"chest_gold": 90,
 		"chest_equipment_chance": 0.35,
 		"chest_consumable_chance": 0.8,
+		"secret_chest_mult": 2.5,
 		"gather_min": 1,
 		"gather_max": 3
 	},

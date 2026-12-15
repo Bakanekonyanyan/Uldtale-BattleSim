@@ -15,18 +15,27 @@ var pos := Vector2i.ZERO
 var facing := 0
 var depth := 3
 var theme_colors: Dictionary = {}
-## (tile: Vector2i) -> bool: is the feature there used up?
-var is_done: Callable
+## Questions about tiles, each (tile: Vector2i) -> bool:
+##   open (looks open), door, shortcut (an uncleared one), hidden (an unfound
+##   passage), elite (an Elite stands there), alert (that Elite is chasing),
+##   done (the feature there is used up)
+var q: Dictionary = {}
 var bump_t := 0.0
 
-func show_tile(f: Dictionary, p: Vector2i, face: int, view_depth: int, colors: Dictionary, done_check: Callable) -> void:
+func show_tile(f: Dictionary, p: Vector2i, face: int, view_depth: int, colors: Dictionary, questions: Dictionary) -> void:
 	floor_data = f
 	pos = p
 	facing = face
 	depth = clamp(view_depth, 1, SCALES.size() - 2)
 	theme_colors = colors
-	is_done = done_check
+	q = questions
 	queue_redraw()
+
+func _ask(what: String, c: Vector2i) -> bool:
+	var fn: Callable = q.get(what, Callable())
+	if not fn.is_valid():
+		return what == "open" and FloorGen.is_path(floor_data, c)
+	return bool(fn.call(c))
 
 func bump() -> void:
 	bump_t = 1.0
@@ -67,13 +76,22 @@ func _draw() -> void:
 	# how far until a wall
 	var end := depth + 1
 	for d in range(1, depth + 2):
-		if not FloorGen.is_path(floor_data, pos + fwd * d):
+		var c: Vector2i = pos + fwd * d
+		if not _ask("open", c) or _ask("door", c):
 			end = d
 			break
-	# the wall (or darkness) that ends the view
+	# the wall, door (or darkness) that ends the view
 	var er := _rect(end)
+	var ec: Vector2i = pos + fwd * end
 	if end <= depth:
-		_wall_face(er, end)
+		if _ask("door", ec):
+			_door_face(er, end)
+		else:
+			_wall_face(er, end)
+			if _ask("shortcut", ec):
+				_tangle(er, end)
+			elif _ask("hidden", ec) and end <= 2:
+				_draft(er, end)
 	else:
 		draw_rect(er, _col("fog", "#0c0d12"))
 	# tiles, far to near
@@ -87,6 +105,10 @@ func _draw() -> void:
 		draw_line(Vector2(near.position.x, near.end.y), Vector2(near.end.x, near.end.y), _fog(ground.lightened(0.15), d), 1.0)
 		if d >= 1:
 			_prop(c, near, far, d)
+			if _ask("elite", c):
+				var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
+				var u := 120.0 * (near.size.y + far.size.y) * 0.5 / size.y
+				_figure(base, u * 1.1, Color("#e0603c") if _ask("alert", c) else Color("#a0302c"), d, false)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(full, HudStyle.GOLD_DIM, false, 2.0)
 
@@ -106,7 +128,7 @@ func _side(side: Vector2i, beyond: Vector2i, near: Rect2, far: Rect2, d: int, is
 	var edge := _fog(_col("wall_edge", "#3c6b45"), d + 0.5)
 	var nx = near.position.x if is_left else near.end.x
 	var fx = far.position.x if is_left else far.end.x
-	if not FloorGen.is_path(floor_data, side):
+	if not _ask("open", side):
 		var pts := PackedVector2Array([Vector2(nx, near.position.y), Vector2(fx, far.position.y), Vector2(fx, far.end.y), Vector2(nx, near.end.y)])
 		draw_colored_polygon(pts, wall.darkened(0.12))
 		# a few stripes along the side wall
@@ -120,7 +142,7 @@ func _side(side: Vector2i, beyond: Vector2i, near: Rect2, far: Rect2, d: int, is
 	else:
 		# an opening: show the wall across the side passage (if there is one)
 		var face := Rect2(min(nx, fx), far.position.y, abs(nx - fx), far.size.y)
-		if not FloorGen.is_path(floor_data, beyond):
+		if not _ask("open", beyond):
 			draw_rect(face, _fog(_col("wall", "#24402a"), d + 1).darkened(0.05))
 			draw_rect(face, edge, false, 1.5)
 		# ground continues into the opening
@@ -130,7 +152,7 @@ func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:
 	var ft: Dictionary = floor_data.features.get(c, {})
 	if ft.is_empty():
 		return
-	var done: bool = is_done.is_valid() and is_done.call(c)
+	var done: bool = _ask("done", c)
 	var s := (near.size.y + far.size.y) * 0.5 / size.y     # scale for this depth
 	var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
 	var u := 120.0 * s                                    # one "unit" at this depth
@@ -164,9 +186,36 @@ func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:
 				draw_rect(Rect2(base.x - w * 0.5, base.y - u * 0.18 * (i + 1), w, u * 0.18), _fog(Color("#7d7d86").darkened(i * 0.12), d))
 			if not done:
 				_figure(base + Vector2(0, -u * 0.7), u * 1.5, Color("#5a2a6a"), d, true)
-		"elite":
-			if not done:
-				_figure(base, u * 1.1, Color("#a0302c"), d, false)
+
+## A closed door: planks in a frame.
+func _door_face(r: Rect2, d: int) -> void:
+	_wall_face(r, d)
+	var dw := r.size.x * 0.46
+	var dr := Rect2(r.position.x + (r.size.x - dw) * 0.5, r.position.y + r.size.y * 0.12, dw, r.size.y * 0.88)
+	draw_rect(dr, _fog(Color("#6b4a2b"), d))
+	for i in range(1, 4):
+		var x = dr.position.x + dr.size.x * i / 4.0
+		draw_line(Vector2(x, dr.position.y), Vector2(x, dr.end.y), _fog(Color("#4a321c"), d), 2.0)
+	draw_rect(dr, _fog(HudStyle.GOLD_DIM, d), false, 2.0)
+	draw_circle(Vector2(dr.end.x - dr.size.x * 0.15, dr.position.y + dr.size.y * 0.55), max(2.0, dr.size.x * 0.03), _fog(HudStyle.GOLD, d))
+
+## An uncleared shortcut: a tangle you could cut through from the other side.
+func _tangle(r: Rect2, d: int) -> void:
+	var col := _fog(Color("#8a7a4a"), d)
+	for i in range(7):
+		var y0 = r.position.y + r.size.y * (0.15 + 0.1 * i)
+		draw_line(Vector2(r.position.x + r.size.x * 0.1, y0), Vector2(r.end.x - r.size.x * 0.1, y0 + r.size.y * 0.12), col, 2.0)
+		draw_line(Vector2(r.position.x + r.size.x * 0.1, y0 + r.size.y * 0.12), Vector2(r.end.x - r.size.x * 0.1, y0), col, 2.0)
+
+## A hidden passage: almost a wall. A faint draft gives it away to sharp eyes.
+func _draft(r: Rect2, d: int) -> void:
+	var col := _fog(_col("wall_edge", "#3c6b45"), d)
+	col.a = 0.5
+	var x = r.position.x + r.size.x * 0.5
+	draw_line(Vector2(x, r.position.y + r.size.y * 0.3), Vector2(x, r.end.y - r.size.y * 0.05), col, max(1.0, r.size.x * 0.006))
+	for i in range(3):
+		var y = r.position.y + r.size.y * (0.4 + 0.15 * i)
+		draw_line(Vector2(x - r.size.x * 0.05, y), Vector2(x + r.size.x * 0.05, y - r.size.y * 0.02), col, 1.0)
 
 ## A blocked-out silhouette for an Elite or the floor boss.
 func _figure(feet: Vector2, h: float, col: Color, d: int, horns: bool) -> void:

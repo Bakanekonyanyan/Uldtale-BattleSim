@@ -25,7 +25,7 @@ func _explore_checks() -> void:
 			if FloorGen.is_path(a, nb) and not seen.has(nb):
 				seen[nb] = true
 				queue.append(nb)
-	check(seen.size() == int(a.walkable), "every path tile can be reached from the entrance")
+	check(seen.size() == int(a.walkable) + a.secret_cells.size(), "every path tile can be reached from the entrance")
 	var on_path := true
 	for cell in a.features:
 		on_path = on_path and FloorGen.is_path(a, cell)
@@ -59,7 +59,7 @@ func _explore_checks() -> void:
 			MapManager.set_icon(m, cell, String(f.features[cell].type))
 	var comp = MapManager.completion(p, EX_LOC, 1)
 	check(is_equal_approx(float(comp.routes), 1.0) and is_equal_approx(float(comp.landmarks), 1.0), "all routes drawn and landmarks marked: 100% on both")
-	check(float(comp.total) > 0.55 and float(comp.total) < 0.65, "routes + landmarks alone are 60% of the map (weights)")
+	check(float(comp.total) > 0.5 and float(comp.total) < 0.6, "routes + landmarks alone are 60/110 of the map (weights)")
 
 	# --- chests and gathering: carried until you rest
 	MomentumSystem.clear_accumulated_loot()
@@ -134,4 +134,165 @@ func _explore_checks() -> void:
 	check(not DungeonStateManager.exploring, "the Tower stays a wave gauntlet")
 	DungeonStateManager.end_dungeon(true)
 	MomentumSystem.clear_accumulated_loot()
+	MapManager.run = {}
+	_explore_secret_checks()
+	_explore_elite_checks()
+
+## Hidden passages, secret areas, shortcuts and doors.
+func _explore_secret_checks() -> void:
+	var p = make_player()
+	p.name = "Secret Seeker"
+	p.town_state["world_id"] = "smoke_secret_world"
+	var f = MapManager.layout(p, EX_LOC, 1)
+	check(f.secret_doors.size() >= 1, "a floor hides at least one secret passage")
+	var door: Vector2i = f.secret_doors.keys()[0]
+	var hidden_chest := false
+	for c in f.features:
+		if bool(f.features[c].get("secret", false)) and f.secret_cells.has(c):
+			hidden_chest = true
+	check(hidden_chest, "a secret area holds a hidden chest")
+	MapManager.start_run(p, EX_LOC, 1)
+	check(not MapManager.looks_open(p, EX_LOC, 1, door) and MapManager.can_walk(p, EX_LOC, 1, door), "a hidden passage looks like a wall but can be walked into")
+	# looking at it from outside doesn't lift the fog behind it
+	var outside := Vector2i(-1, -1)
+	var face := 0
+	for i in range(4):
+		var nb: Vector2i = door + FloorGen.DIRS[i]
+		if FloorGen.is_path(f, nb) and not f.secret_cells.has(nb):
+			outside = nb
+			face = (i + 2) % 4
+	MapManager.reveal(p, EX_LOC, 1, outside, face, true, true)
+	var m = MapManager.state(p, EX_LOC, 1)
+	var behind_seen := false
+	for c in f.secret_cells:
+		if c != door and MapManager.is_seen(m, f, c):
+			behind_seen = true
+	check(not behind_seen and MapManager.paint_at(m, f, door) == "w", "what's behind a hidden passage stays fogged; auto-walls draws it as a wall")
+	check(float(MapManager.completion(p, EX_LOC, 1).secrets) == 0.0, "secrets start at 0%")
+	for d in f.secret_doors:
+		MapManager.find_secret(p, EX_LOC, 1, d)
+	check(MapManager.looks_open(p, EX_LOC, 1, door) and is_equal_approx(float(MapManager.completion(p, EX_LOC, 1).secrets), 1.0), "finding every hidden passage: secrets 100%")
+	# the Guild's copies never show secrets
+	for y in range(int(f.h)):
+		for x in range(int(f.w)):
+			if FloorGen.is_path(f, Vector2i(x, y)):
+				MapManager.set_paint(m, f, Vector2i(x, y), "f")
+	MapManager.sell(p, EX_LOC, 1)
+	var sold: String = p.town_state.map_guild[MapManager.key(EX_LOC, 1)].paint
+	var leaked := false
+	for c in f.secret_cells:
+		if sold[MapManager.idx(f, c)] == "f":
+			leaked = true
+	check(not leaked, "a sold map never shows secret areas")
+	var survey = MapManager._npc_survey(p, EX_LOC, 1)
+	check(String(survey.paint)[MapManager.idx(f, door)] != "f", "Guild surveys draw hidden passages as walls")
+	# shortcuts: find a world floor that has one
+	var cut_floor := {}
+	for fl in range(1, 12):
+		var g = FloorGen.generate(4242 + fl, EX_LOC, fl)
+		if not g.shortcuts.is_empty():
+			cut_floor = g
+			break
+	check(not cut_floor.is_empty(), "floors have shortcuts")
+	if not cut_floor.is_empty():
+		var cell: Vector2i = cut_floor.shortcuts.keys()[0]
+		var cut: Dictionary = cut_floor.shortcuts[cell]
+		check(not FloorGen.is_path(cut_floor, cell) and FloorGen.is_path(cut_floor, cut.from) and FloorGen.is_path(cut_floor, cut.to), "a shortcut is a wall between two paths")
+	# shortcut on this player's floor, through MapManager
+	var any_cut := false
+	for fl in range(1, 10):
+		var g2 = MapManager.layout(p, EX_LOC, fl)
+		if g2.shortcuts.is_empty():
+			continue
+		any_cut = true
+		var cell2: Vector2i = g2.shortcuts.keys()[0]
+		var c2: Dictionary = g2.shortcuts[cell2]
+		var dir_from := FloorGen.DIRS.find(cell2 - c2.from)
+		var dir_to := FloorGen.DIRS.find(cell2 - c2.to)
+		check(not MapManager.can_walk(p, EX_LOC, fl, cell2), "a shortcut starts closed")
+		check(MapManager.shortcut_ahead(p, EX_LOC, fl, c2.to, dir_to) == Vector2i(-2, -2), "a shortcut can't be cleared from the near side")
+		check(MapManager.shortcut_ahead(p, EX_LOC, fl, c2.from, dir_from) == cell2, "a shortcut can be cleared from the deep side")
+		MapManager.open_shortcut(p, EX_LOC, fl, cell2)
+		check(MapManager.can_walk(p, EX_LOC, fl, cell2) and MapManager.looks_open(p, EX_LOC, fl, cell2), "a cleared shortcut stays open")
+		break
+	check(any_cut, "some floor in this world has a shortcut")
+	# doors hide what's beyond
+	check(f.doors.size() >= 1, "a floor has doors")
+	var p2 = make_player()
+	p2.name = "Door Watcher"
+	p2.town_state["world_id"] = "smoke_secret_world"
+	MapManager.start_run(p2, EX_LOC, 1)
+	var checked := false
+	for dcell in f.doors:
+		for i in range(4):
+			var before: Vector2i = dcell - FloorGen.DIRS[i]
+			var after: Vector2i = dcell + FloorGen.DIRS[i]
+			if FloorGen.is_path(f, before) and FloorGen.is_path(f, after) and not checked:
+				var m2 = MapManager.state(p2, EX_LOC, 1)
+				m2["seen"] = "0".repeat(String(m2.seen).length())
+				MapManager.reveal(p2, EX_LOC, 1, before, i, false, false)
+				check(MapManager.is_seen(m2, f, dcell) and not MapManager.is_seen(m2, f, after), "you can't see past a closed door")
+				checked = true
+	check(checked, "found a door to look at")
+	MapManager.run = {}
+
+## Elites that move (FOE-style).
+func _explore_elite_checks() -> void:
+	var p = make_player()
+	p.name = "Hunted"
+	p.town_state["world_id"] = "smoke_elite_world"
+	p.unlock_floor(EX_LOC, 9)
+	var fl := 9   # deeper floors have more Elites
+	var f = MapManager.layout(p, EX_LOC, fl)
+	MapManager.start_run(p, EX_LOC, fl)
+	check(MapManager.run.elites.size() == FloorGen.count(f, "elite"), "every unbeaten Elite is on the floor at the start")
+	var moves := {}
+	for c in f.features:
+		if String(f.features[c].type) == "elite":
+			moves[String(f.features[c].move)] = true
+	check(moves.size() >= 1, "Elites have ways of moving (%s)" % ", ".join(moves.keys()))
+	# make one chase, stand 3 steps away: it reaches you
+	var k: String = MapManager.run.elites.keys()[0]
+	var e: Dictionary = MapManager.run.elites[k]
+	e["move"] = "chase"
+	var start: Vector2i = e.pos
+	var dist := {start: 0}
+	var queue: Array[Vector2i] = [start]
+	var target := Vector2i(-1, -1)
+	while not queue.is_empty() and target.x < 0:
+		var c: Vector2i = queue.pop_front()
+		for d in FloorGen.DIRS:
+			var nb: Vector2i = c + d
+			if FloorGen.is_path(f, nb) and not dist.has(nb) and not f.secret_cells.has(nb) and f.features.get(nb, {}).is_empty():
+				dist[nb] = int(dist[c]) + 1
+				queue.append(nb)
+				if int(dist[nb]) == 3:
+					target = nb
+	for other in MapManager.run.elites.keys():
+		if other != k:
+			MapManager.run.elites.erase(other)
+	var caught := ""
+	for i in range(5):
+		caught = MapManager.move_elites(p, target)
+		if caught != "":
+			break
+	check(caught == k, "a chasing Elite catches you if you stand still")
+	check(MapManager.elite_at(target) == k, "it stands on your tile")
+	MapManager.mark_elite_beaten(p, EX_LOC, fl, MapManager.parse_ck(k))
+	check(MapManager.elite_at(target) == "" and MapManager.is_done(p, EX_LOC, fl, MapManager.parse_ck(k)), "a beaten Elite leaves the floor and counts as done")
+	# roaming Elites never step onto safe tiles
+	MapManager.start_run(p, EX_LOC, fl)
+	for kk in MapManager.run.elites:
+		MapManager.run.elites[kk]["move"] = "wander"
+	var stepped_on_safe := false
+	for i in range(80):
+		MapManager.move_elites(p, Vector2i(-9, -9))
+		for kk in MapManager.run.elites:
+			var at: Vector2i = MapManager.run.elites[kk].pos
+			var ft: Dictionary = f.features.get(at, {})
+			if not ft.is_empty() and String(ft.type) != "elite":
+				stepped_on_safe = true
+			if f.secret_cells.has(at):
+				stepped_on_safe = true
+	check(not stepped_on_safe, "Elites never walk onto campfires, chests, exits or into secret areas")
 	MapManager.run = {}

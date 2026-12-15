@@ -14,7 +14,7 @@ const GRID := Color("#2a3c50")
 const PATH := Color("#d9c79a")
 const WALL := Color("#5a4630")
 const ICON_COLORS := {"exit": Color("#7fd18a"), "stairs": Color("#c8c8d4"), "campfire": Color("#ff9a3c"),
-	"chest": Color("#e5c34a"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "mark": Color("#f1e9dc")}
+	"chest": Color("#e5c34a"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "door": Color("#b08050"), "shortcut": Color("#d8c060"), "mark": Color("#f1e9dc")}
 
 var player: CharacterData
 var location_id := ""
@@ -86,14 +86,17 @@ func _draw() -> void:
 	for k in m.icons:
 		var cell := MapManager.parse_ck(String(k))
 		_icon(String(m.icons[k]), o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c)
-	# Elites and the floor boss you have laid eyes on (a warning, like FOEs)
-	for cell in f.features:
-		var t = String(f.features[cell].type)
-		if (t == "elite" or t == "stairs") and MapManager.is_seen(m, f, cell) and not MapManager.is_done(player, location_id, floor_num, cell):
-			var ctr = o + (Vector2(cell) + Vector2(0.5, 0.5)) * c
-			var col = Color("#e0503c") if t == "elite" else Color("#b061d0")
-			var rr = c * 0.32
-			draw_colored_polygon(PackedVector2Array([ctr + Vector2(0, -rr), ctr + Vector2(rr, 0), ctr + Vector2(0, rr), ctr + Vector2(-rr, 0)]), col)
+	# The floor boss and the Elites roaming where you have looked (a warning, like FOEs)
+	if show_player:
+		for cell in f.features:
+			if String(f.features[cell].type) == "stairs" and MapManager.is_seen(m, f, cell) and not MapManager.is_done(player, location_id, floor_num, cell):
+				_diamond(o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c, Color("#b061d0"))
+		if String(MapManager.run.get("location", "")) == location_id and int(MapManager.run.get("floor", 0)) == floor_num:
+			for k in MapManager.run.get("elites", {}):
+				var e: Dictionary = MapManager.run.elites[k]
+				var at: Vector2i = e.pos
+				if MapManager.is_seen(m, f, at):
+					_diamond(o + (Vector2(at) + Vector2(0.5, 0.5)) * c, c, Color("#ff8a3c") if bool(e.get("alert", false)) else Color("#e0503c"))
 	# you
 	if not show_player:
 		draw_rect(Rect2(Vector2.ZERO, size), HudStyle.GOLD_DIM, false, 2.0)
@@ -107,6 +110,10 @@ func _draw() -> void:
 	if editable and MapManager.in_bounds(f, hover):
 		draw_rect(Rect2(o + Vector2(hover) * c, Vector2(c, c)), HudStyle.GOLD, false, 2.0)
 	draw_rect(Rect2(Vector2.ZERO, size), HudStyle.GOLD_DIM, false, 2.0)
+
+func _diamond(ctr: Vector2, c: float, col: Color) -> void:
+	var rr = c * 0.32
+	draw_colored_polygon(PackedVector2Array([ctr + Vector2(0, -rr), ctr + Vector2(rr, 0), ctr + Vector2(0, rr), ctr + Vector2(-rr, 0)]), col)
 
 func _icon(icon: String, ctr: Vector2, c: float) -> void:
 	var col: Color = ICON_COLORS.get(icon, Color.WHITE)
@@ -131,6 +138,12 @@ func _icon(icon: String, ctr: Vector2, c: float) -> void:
 			draw_line(ctr + Vector2(0, r * 0.6), ctr + Vector2(0, -r * 0.6), FOG, 1.5)
 		"elite":
 			draw_polyline(PackedVector2Array([ctr + Vector2(0, -r), ctr + Vector2(r, 0), ctr + Vector2(0, r), ctr + Vector2(-r, 0), ctr + Vector2(0, -r)]), col, 2.0)
+		"door":
+			draw_rect(Rect2(ctr - Vector2(r * 0.6, r), Vector2(r * 1.2, r * 2)), col)
+			draw_circle(ctr + Vector2(r * 0.3, 0), max(1.0, r * 0.15), FOG)
+		"shortcut":
+			draw_line(ctr + Vector2(-r, -r), ctr + Vector2(r, r), col, 2.5)
+			draw_line(ctr + Vector2(-r, r), ctr + Vector2(r, -r), col, 2.5)
 		"mark":
 			draw_circle(ctr, r, col)
 			draw_line(ctr + Vector2(0, -r * 0.6), ctr + Vector2(0, r * 0.15), FOG, 2.0)

@@ -73,6 +73,66 @@
      "help": "Campfires per floor (rest once per visit)."
     },
     {
+     "name": "doors",
+     "type": "int",
+     "min": 0,
+     "help": "Doors per floor (on straight corridors). You can't see past a closed door."
+    },
+    {
+     "name": "shortcuts",
+     "type": "int",
+     "min": 0,
+     "help": "Shortcuts on floor 1: walls between far-apart paths, cleared from the deep side only."
+    },
+    {
+     "name": "shortcuts_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 shortcut every this many floors."
+    },
+    {
+     "name": "secrets",
+     "type": "int",
+     "min": 0,
+     "help": "Secret areas on floor 1: a dead end walled off by a hidden passage, with a richer chest."
+    },
+    {
+     "name": "secrets_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 secret area every this many floors."
+    },
+    {
+     "name": "elite_moves",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "still",
+       "patrol",
+       "wander",
+       "chase"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0
+     },
+     "help": "How Elites move, by weight: still (guards), patrol (walks its beat), wander, chase (comes for you when close)."
+    },
+    {
+     "name": "patrol_length",
+     "type": "int",
+     "min": 2,
+     "help": "Tiles in a patrolling Elite's beat."
+    },
+    {
+     "name": "chase_range",
+     "type": "int",
+     "min": 1,
+     "help": "Steps away at which a chasing Elite notices you."
+    },
+    {
      "name": "encounter_min",
      "type": "int",
      "min": 1,
@@ -221,6 +281,74 @@
      "type": "int",
      "min": 0,
      "help": "Campfires per floor (rest once per visit).",
+     "optional": true
+    },
+    {
+     "name": "doors",
+     "type": "int",
+     "min": 0,
+     "help": "Doors per floor (on straight corridors). You can't see past a closed door.",
+     "optional": true
+    },
+    {
+     "name": "shortcuts",
+     "type": "int",
+     "min": 0,
+     "help": "Shortcuts on floor 1: walls between far-apart paths, cleared from the deep side only.",
+     "optional": true
+    },
+    {
+     "name": "shortcuts_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 shortcut every this many floors.",
+     "optional": true
+    },
+    {
+     "name": "secrets",
+     "type": "int",
+     "min": 0,
+     "help": "Secret areas on floor 1: a dead end walled off by a hidden passage, with a richer chest.",
+     "optional": true
+    },
+    {
+     "name": "secrets_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 secret area every this many floors.",
+     "optional": true
+    },
+    {
+     "name": "elite_moves",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "still",
+       "patrol",
+       "wander",
+       "chase"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0
+     },
+     "help": "How Elites move, by weight: still (guards), patrol (walks its beat), wander, chase (comes for you when close).",
+     "optional": true
+    },
+    {
+     "name": "patrol_length",
+     "type": "int",
+     "min": 2,
+     "help": "Tiles in a patrolling Elite's beat.",
+     "optional": true
+    },
+    {
+     "name": "chase_range",
+     "type": "int",
+     "min": 1,
+     "help": "Steps away at which a chasing Elite notices you.",
      "optional": true
     },
     {
@@ -419,6 +547,26 @@
        "type": "text"
       }
      ]
+    },
+    {
+     "name": "secrets",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
     }
    ]
   },
@@ -446,6 +594,12 @@
      "type": "float",
      "min": 0,
      "max": 1
+    },
+    {
+     "name": "secret_chest_mult",
+     "type": "float",
+     "min": 0,
+     "help": "Gold in a hidden chest x this (it always holds gear)."
     },
     {
      "name": "gather_min",

@@ -181,7 +181,14 @@ func _refresh() -> void:
 	var face := int(MapManager.run.facing)
 	header.text = "%s  ·  Floor %d" % [LocationManager.get_display_name(loc), fl]
 	var s = FloorGen.settings(loc)
-	view.show_tile(f, pos, face, int(s.get("view_depth", 3)), s.get("theme", {}), func(c): return MapManager.is_done(player, loc, fl, c))
+	view.show_tile(f, pos, face, int(s.get("view_depth", 3)), s.get("theme", {}), {
+		"open": func(c): return MapManager.looks_open(player, loc, fl, c),
+		"door": func(c): return MapManager.is_door(player, loc, fl, c),
+		"shortcut": func(c): return MapManager.is_shortcut(player, loc, fl, c) and not MapManager.looks_open(player, loc, fl, c),
+		"hidden": func(c): return MapManager.is_hidden(player, loc, fl, c),
+		"elite": func(c): return MapManager.elite_at(c) != "",
+		"alert": func(c): return MapManager.elite_at(c) != "" and bool(MapManager.run.elites[MapManager.elite_at(c)].get("alert", false)),
+		"done": func(c): return MapManager.is_done(player, loc, fl, c)})
 	minimap.setup(player, loc, fl)
 	minimap.set_player_pos(pos, face)
 	stats.text = _stats_text()
@@ -201,9 +208,9 @@ func _stats_text() -> String:
 	var weights: Dictionary = MapManager.cfg().get("completion", {})
 	var t = "[b][color=#e5c34a]Map %d%%[/color][/b]\n" % int(round(float(c.total) * 100))
 	var parts: Array = []
-	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+	for cat in MapManager.CATEGORIES:
 		parts.append("%s [b]%d%%[/b]" % [String(weights.get(cat, {}).get("label", cat)), int(round(float(c[cat]) * 100))])
-	t += "  ".join(parts.slice(0, 2)) + "\n" + "  ".join(parts.slice(2))
+	t += "  ".join(parts.slice(0, 3)) + "\n" + "  ".join(parts.slice(3))
 	return t
 
 func _refresh_party() -> void:
@@ -239,6 +246,8 @@ func _refresh_action() -> void:
 func _action_here() -> Dictionary:
 	var pos: Vector2i = MapManager.run.pos
 	var ft = MapManager.feature_at(player, loc, fl, pos)
+	if MapManager.shortcut_ahead(player, loc, fl, pos, int(MapManager.run.facing)).x >= 0:
+		return {"id": "shortcut", "text": "Clear the Shortcut"}
 	if ft.is_empty():
 		return {}
 	var done = MapManager.is_done(player, loc, fl, pos)
@@ -266,21 +275,38 @@ func _describe_tile() -> void:
 			"exit": _say("The way back to town. [color=#a99f90]Leaving pays out what you carry.[/color]")
 			"stairs": _say("Stairs lead down. The guardian is gone." if done else "")
 			"campfire": _say("A campfire. [color=#a99f90]Rest to heal and bank what you carry.[/color]" if not done else "The fire has burned low.")
-			"chest": _say("A chest." if not done else "An empty chest.")
+			"chest": _say(("[color=#9fd3c7]A hidden chest![/color]" if bool(here.get("secret", false)) else "A chest.") if not done else "An empty chest.")
 			"gather": _say("%s.%s" % [String(s.get("gather_name", "A gathering spot")), "" if not done else " [color=#a99f90]Picked clean for today.[/color]"])
 		return
 	var ahead: Vector2i = pos + FloorGen.DIRS[face]
+	if MapManager.elite_at(ahead) != "":
+		_say("[color=#f0956f]Something big blocks the path ahead.[/color] Step forward to fight it.")
+		return
+	var cut = MapManager.shortcut_ahead(player, loc, fl, pos, face)
+	if cut.x >= 0:
+		_say("Tangled branches, loose enough to clear from this side. [color=#a99f90]A shortcut?[/color]")
+		return
+	if cut.x == -2:
+		_say("[color=#a99f90]Tangled branches. They look loose from the other side.[/color]")
+		return
+	if MapManager.is_hidden(player, loc, fl, ahead) and RandomManager.randf() < 0.35:
+		_say("[color=#9fd3c7]You feel a faint draft through the %s ahead.[/color]" % String(s.get("wall_name", "wall")))
+		return
+	if MapManager.is_door(player, loc, fl, ahead):
+		_say("A door.")
+		return
 	var ft = MapManager.feature_at(player, loc, fl, ahead)
 	if not ft.is_empty() and not MapManager.is_done(player, loc, fl, ahead):
 		match String(ft.type):
-			"elite": _say("[color=#f0956f]Something big blocks the path ahead.[/color] Step forward to fight it.")
 			"stairs": _say("[color=#c77dff]The floor's guardian waits by the stairs down.[/color]")
 			"chest": _say("A chest lies ahead.")
 			"campfire": _say("Firelight ahead.")
 			_: _say("")
 		return
-	if not FloorGen.is_path(f, ahead):
+	if not MapManager.looks_open(player, loc, fl, ahead):
 		_say("[color=#a99f90]A %s blocks the way.[/color]" % String(s.get("wall_name", "wall")))
+	elif MapManager.elites_near(pos, 3) > 0:
+		_say("[color=#f0956f]Heavy footsteps, close by...[/color]")
 	else:
 		_say("")
 
@@ -321,16 +347,24 @@ func _move(rel: int) -> void:
 	var pos: Vector2i = MapManager.run.pos
 	var face := int(MapManager.run.facing)
 	var to: Vector2i = pos + FloorGen.DIRS[(face + rel) % 4]
-	if not FloorGen.is_path(f, to):
+	if not MapManager.can_walk(player, loc, fl, to):
 		view.bump()
 		Sound.play("ui_error", -8.0)
-		_say("[color=#a99f90]A %s blocks the way.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
+		if MapManager.is_shortcut(player, loc, fl, to):
+			_say("[color=#a99f90]Tangled branches. Face them and look for a way to clear them.[/color]")
+		else:
+			_say("[color=#a99f90]A %s blocks the way.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
 		return
+	var elite_key := MapManager.elite_at(to)
+	if elite_key != "":
+		_fight("elite", MapManager.parse_ck(elite_key), "[color=#f0956f]An Elite bars the way![/color]")
+		return
+	var found_secret := false
+	if MapManager.is_hidden(player, loc, fl, to):
+		MapManager.find_secret(player, loc, fl, to)
+		found_secret = true
 	var ft = MapManager.feature_at(player, loc, fl, to)
 	if not ft.is_empty() and not MapManager.is_done(player, loc, fl, to):
-		if String(ft.type) == "elite":
-			_fight("elite", to, "[color=#f0956f]An Elite bars the way![/color]")
-			return
 		if String(ft.type) == "stairs":
 			UiKit.confirm(self, "Floor Guardian", "The floor's guardian stands before the stairs down.\nBeat it to open the way to floor %d." % (fl + 1), "Fight", func(): _fight("boss", to, "[color=#c77dff]The guardian attacks![/color]"))
 			return
@@ -341,13 +375,23 @@ func _move(rel: int) -> void:
 	if _steps_since_save >= 15:
 		_steps_since_save = 0
 		SaveManager.save_game(player)
-	var safe = not MapManager.feature_at(player, loc, fl, to).is_empty()
+	# the Elites move when you do
+	var caught := MapManager.move_elites(player, to)
+	if caught != "":
+		_refresh()
+		_fight("elite", MapManager.parse_ck(caught), "[color=#f0956f]An Elite catches up with you![/color]")
+		return
+	var here_ft: Dictionary = MapManager.feature_at(player, loc, fl, to)
+	var safe = not here_ft.is_empty() and String(here_ft.type) != "elite"
 	if not safe and MapManager.step_danger(loc):
 		_refresh()
 		_fight("random", Vector2i(-1, -1), "[color=#e0503c][b]Enemies![/b][/color]")
 		return
 	_refresh()
 	_describe_tile()
+	if found_secret:
+		Sound.play("link")
+		_say("[color=#9fd3c7][b]The %s gives way: a hidden path![/b][/color] [color=#a99f90]Secrets never show on maps the Guild sells.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
 
 func _fight(kind: String, tile: Vector2i, line: String) -> void:
 	busy = true
@@ -384,6 +428,14 @@ func _act() -> void:
 			MapManager.run.camps[MapManager.ck(pos)] = true
 			SaveManager.save_game(player)
 			SceneManager.explore_rest()
+		"shortcut":
+			var cut := MapManager.shortcut_ahead(player, loc, fl, pos, int(MapManager.run.facing))
+			MapManager.open_shortcut(player, loc, fl, cut)
+			MapManager.reveal(player, loc, fl, pos, int(MapManager.run.facing), MapManager.auto_path(player), MapManager.auto_walls(player))
+			Sound.play("hit_heavy")
+			_say("[color=#d8c060]You hack through the tangle. A shortcut, and it stays open.[/color]")
+			SaveManager.save_game(player)
+			_refresh()
 		"chest":
 			var loot = MapManager.open_chest(player, loc, fl, pos)
 			Sound.play("loot")
@@ -517,7 +569,7 @@ func _map_stats_text() -> String:
 	var c = MapManager.completion(player, loc, fl)
 	var weights: Dictionary = MapManager.cfg().get("completion", {})
 	var t = "[b][color=#e5c34a][font_size=22]%d%%[/font_size][/color][/b]\n[color=#a99f90]map completion[/color]\n\n" % int(round(float(c.total) * 100))
-	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+	for cat in MapManager.CATEGORIES:
 		var w: Dictionary = weights.get(cat, {})
 		t += "[b]%s  %d%%[/b]\n[color=#a99f90]%s[/color]\n\n" % [String(w.get("label", cat)), int(round(float(c[cat]) * 100)), String(w.get("tip", ""))]
 	var q = MapManager.sell_quote(player, loc, fl)

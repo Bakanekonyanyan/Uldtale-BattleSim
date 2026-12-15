@@ -1,7 +1,9 @@
 # res://scripts/exploration/FloorGen.gd
 # Builds one exploration floor from a seed: a grid maze with loops and
 # clearings, an exit back to town, the boss guarding the stairs down, chests,
-# gathering spots, campfires and Elite foes. The same seed always gives the
+# gathering spots, campfires, Elite foes (each with its own way of moving),
+# doors, shortcuts (cleared from the deep side) and secret areas behind
+# hidden passages. The same seed always gives the
 # same floor, so a world (one seed) keeps its layouts and every character in
 # it walks the same ones.
 #
@@ -116,34 +118,87 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 	features[start] = {"type": "exit"}
 	features[far] = {"type": "stairs"}   # the floor boss guards it
 
-	# Dead ends, farthest first, for treasure
-	var dead_ends: Array[Vector2i] = []
-	var corridors: Array[Vector2i] = []
-	for c in dist:
-		if features.has(c):
-			continue
-		var nbs := 0
+	var nbcount := func(c: Vector2i) -> int:
+		var cnt := 0
 		for d in DIRS:
 			if _is_path(grid, w, h, c + d):
-				nbs += 1
-		if nbs == 1:
-			dead_ends.append(c)
-		elif nbs == 2:
-			corridors.append(c)
-	dead_ends.sort_custom(func(a, b): return dist[a] > dist[b] or (dist[a] == dist[b] and (a.y * w + a.x) < (b.y * w + b.x)))
-	corridors.sort_custom(func(a, b): return (a.y * w + a.x) < (b.y * w + b.x))
+				cnt += 1
+		return cnt
+	var key_order := func(a: Vector2i, b: Vector2i) -> bool: return (a.y * w + a.x) < (b.y * w + b.x)
 
+	# Dead ends, farthest first
+	var dead_ends: Array[Vector2i] = []
+	for c in dist:
+		if not features.has(c) and nbcount.call(c) == 1:
+			dead_ends.append(c)
+	dead_ends.sort_custom(func(a, b): return dist[a] > dist[b] or (dist[a] == dist[b] and (a.y * w + a.x) < (b.y * w + b.x)))
+
+	# 5. Secret areas: a dead-end branch walled off by a hidden passage. The
+	# passage looks like a wall; the branch holds a richer chest.
+	var secret_cells := {}
+	var secret_doors := {}
+	var want_secrets := int(s.get("secrets", 1)) + int((floor_num - 1) / max(1, int(s.get("secrets_per_floors", 6))))
+	var candidates := dead_ends.duplicate()
+	_shuffle(candidates, rng)
+	for de in candidates:
+		if secret_doors.size() >= want_secrets:
+			break
+		var branch: Array[Vector2i] = [de]
+		var prev: Vector2i = de
+		var cur: Vector2i = de
+		var junction := Vector2i(-1, -1)
+		while true:
+			var nxt := Vector2i(-1, -1)
+			for d in DIRS:
+				var nb: Vector2i = cur + d
+				if nb != prev and _is_path(grid, w, h, nb):
+					nxt = nb
+					break
+			if nxt.x < 0:
+				break
+			if nbcount.call(nxt) >= 3:
+				junction = nxt
+				break
+			prev = cur
+			cur = nxt
+			branch.append(cur)
+			if branch.size() > 8:
+				break
+		if junction.x < 0 or branch.size() < 2 or branch.size() > 8:
+			continue
+		var clash := false
+		for c in branch:
+			if features.has(c) or secret_cells.has(c) or secret_cells.has(junction):
+				clash = true
+		if clash:
+			continue
+		for c in branch:
+			secret_cells[c] = true
+		secret_doors[branch.back()] = true
+		features[de] = {"type": "chest", "secret": true}
+
+	# Normal chests in the remaining dead ends
+	var open_dead: Array[Vector2i] = []
+	for c in dead_ends:
+		if not secret_cells.has(c):
+			open_dead.append(c)
 	var chests := int(s.get("chests", 3))
-	for i in range(min(chests, dead_ends.size())):
-		features[dead_ends[i]] = {"type": "chest"}
+	for i in range(min(chests, open_dead.size())):
+		features[open_dead[i]] = {"type": "chest"}
 	var spare: Array[Vector2i] = []
-	for i in range(chests, dead_ends.size()):
-		spare.append(dead_ends[i])
+	for i in range(chests, open_dead.size()):
+		spare.append(open_dead[i])
+
+	var corridors: Array[Vector2i] = []
+	for c in dist:
+		if not features.has(c) and not secret_cells.has(c) and nbcount.call(c) == 2:
+			corridors.append(c)
+	corridors.sort_custom(key_order)
+	var shuffled := corridors.duplicate()
+	_shuffle(shuffled, rng)
 
 	# Gathering spots: leftover dead ends, then corridors
 	var gather_pool: Array[Vector2i] = spare.duplicate()
-	var shuffled := corridors.duplicate()
-	_shuffle(shuffled, rng)
 	gather_pool.append_array(shuffled)
 	var placed := 0
 	for c in gather_pool:
@@ -158,27 +213,97 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 	var camps := int(s.get("campfires", 1))
 	var mid_tiles: Array[Vector2i] = []
 	for c in dist:
-		var f := float(dist[c]) / max_d
-		if f > 0.4 and f < 0.65 and not features.has(c):
+		var fr := float(dist[c]) / max_d
+		if fr > 0.4 and fr < 0.65 and not features.has(c) and not secret_cells.has(c):
 			mid_tiles.append(c)
-	mid_tiles.sort_custom(func(a, b): return (a.y * w + a.x) < (b.y * w + b.x))
+	mid_tiles.sort_custom(key_order)
 	_shuffle(mid_tiles, rng)
 	for i in range(min(camps, mid_tiles.size())):
 		features[mid_tiles[i]] = {"type": "campfire"}
 
-	# Elites on corridors, not too close to the entrance
-	var elites := int(s.get("elites", 1)) + int((floor_num - 1) / max(1, int(s.get("elites_per_floors", 4))))
-	var elite_spots: Array[Vector2i] = []
+	# 6. Shortcuts: a wall between two paths that are far apart by foot. It can
+	# only be cleared from the deeper side, and then it stays open.
+	var shortcuts := {}
+	var want_cuts := int(s.get("shortcuts", 1)) + int((floor_num - 1) / max(1, int(s.get("shortcuts_per_floors", 8))))
+	var cut_options: Array = []
+	for y in range(1, h - 1):
+		for x in range(1, w - 1):
+			var c := Vector2i(x, y)
+			if grid[y * w + x] != WALL:
+				continue
+			for pair in [[Vector2i(-1, 0), Vector2i(1, 0)], [Vector2i(0, -1), Vector2i(0, 1)]]:
+				var a1: Vector2i = c + pair[0]
+				var b1: Vector2i = c + pair[1]
+				if dist.has(a1) and dist.has(b1) and not secret_cells.has(a1) and not secret_cells.has(b1):
+					var gap = abs(int(dist[a1]) - int(dist[b1]))
+					if gap >= max(10, int(max_d * 0.4)):
+						var deep: Vector2i = a1 if int(dist[a1]) > int(dist[b1]) else b1
+						var near: Vector2i = b1 if deep == a1 else a1
+						cut_options.append({"cell": c, "gap": gap, "from": deep, "to": near})
+	cut_options.sort_custom(func(p, q): return p.gap > q.gap or (p.gap == q.gap and (p.cell.y * w + p.cell.x) < (q.cell.y * w + q.cell.x)))
+	for o in cut_options:
+		if shortcuts.size() >= want_cuts:
+			break
+		var too_close := false
+		for k in shortcuts:
+			if (k - o.cell).length() < 4:
+				too_close = true
+		if not too_close and not features.has(o.from) and not features.has(o.to):
+			shortcuts[o.cell] = {"from": o.from, "to": o.to}
+
+	# 7. Doors on straight corridors: they hide what lies beyond
+	var doors := {}
 	for c in shuffled:
-		var f := float(dist[c]) / max_d
-		if f > 0.3 and not features.has(c) and not _near_feature(features, c):
-			elite_spots.append(c)
-	for i in range(min(elites, elite_spots.size())):
-		features[elite_spots[i]] = {"type": "elite"}
+		if doors.size() >= int(s.get("doors", 3)):
+			break
+		if features.has(c) or int(dist[c]) < 3 or _near_feature(features, c):
+			continue
+		var straight = (_is_path(grid, w, h, c + DIRS[0]) and _is_path(grid, w, h, c + DIRS[2])) or (_is_path(grid, w, h, c + DIRS[1]) and _is_path(grid, w, h, c + DIRS[3]))
+		var near_door := false
+		for d in DIRS:
+			if doors.has(c + d) or shortcuts.has(c + d):
+				near_door = true
+		if straight and not near_door:
+			doors[c] = true
+
+	# 8. Elites on corridors, not too close to the entrance. Each one moves its
+	# own way: stands guard, patrols, wanders, or chases you on sight.
+	var elites := int(s.get("elites", 1)) + int((floor_num - 1) / max(1, int(s.get("elites_per_floors", 4))))
+	var moves: Dictionary = s.get("elite_moves", {"still": 1, "patrol": 2, "wander": 1, "chase": 1})
+	var placed_elites := 0
+	for c in shuffled:
+		if placed_elites >= elites:
+			break
+		var fr := float(dist[c]) / max_d
+		if fr <= 0.3 or features.has(c) or doors.has(c) or _near_feature(features, c):
+			continue
+		var mv := _pick_weighted(moves, rng)
+		var route: Array = [c]
+		if mv == "patrol":
+			var cur: Vector2i = c
+			var dir := -1
+			for i in range(int(s.get("patrol_length", 5)) - 1):
+				var step := Vector2i(-1, -1)
+				var order: Array = [dir] if dir >= 0 else []
+				for k in range(4):
+					if k != dir:
+						order.append(k)
+				for k in order:
+					var nb: Vector2i = cur + DIRS[k]
+					if _is_path(grid, w, h, nb) and not route.has(nb) and not features.has(nb) and not secret_cells.has(nb):
+						step = nb
+						dir = k
+						break
+				if step.x < 0:
+					break
+				route.append(step)
+				cur = step
+		features[c] = {"type": "elite", "move": mv, "route": route}
+		placed_elites += 1
 
 	var walkable := 0
-	for v in grid:
-		if v == PATH:
+	for i in range(grid.size()):
+		if grid[i] == PATH and not secret_cells.has(Vector2i(i % w, i / w)):
 			walkable += 1
 	var facing := 0
 	for i in range(4):
@@ -186,7 +311,21 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 			facing = i
 			break
 	return {"w": w, "h": h, "grid": grid, "start": start, "facing": facing, "features": features,
-		"walkable": walkable, "location": location_id, "floor": floor_num}
+		"walkable": walkable, "location": location_id, "floor": floor_num,
+		"doors": doors, "shortcuts": shortcuts, "secret_doors": secret_doors, "secret_cells": secret_cells}
+
+static func _pick_weighted(weights: Dictionary, rng: RandomNumberGenerator) -> String:
+	var total := 0.0
+	var keys: Array = weights.keys()
+	keys.sort()
+	for k in keys:
+		total += float(weights[k])
+	var r := rng.randf() * total
+	for k in keys:
+		r -= float(weights[k])
+		if r <= 0.0:
+			return String(k)
+	return String(keys[0]) if not keys.is_empty() else "still"
 
 static func _is_path(grid: PackedByteArray, w: int, h: int, c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h and grid[c.y * w + c.x] == PATH

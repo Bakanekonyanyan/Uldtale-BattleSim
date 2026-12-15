@@ -6,6 +6,7 @@
 #   paint    - YOUR drawing: '.' blank, 'f' path, 'w' wall; 'F'/'W' copied from a bought map
 #   icons    - icons you placed: {"x,y": "chest"}
 #   opened / gathered / elites / boss - what you have done there
+#   secrets  - hidden passages you found; cuts - shortcuts you cleared
 #   sold     - what the Guild has paid you for this map so far
 # Completion % has categories (data/exploration.json "completion"): routes you
 # drew, landmarks you marked, chests opened, spots gathered, Elites defeated.
@@ -16,9 +17,10 @@
 extends Node
 
 const PAINT_BLANK := "."
-const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "mark"]
+const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "mark"]
 const ICON_NAMES := {"exit": "Exit", "stairs": "Stairs down", "campfire": "Campfire", "chest": "Chest",
-	"gather": "Gathering spot", "elite": "Elite foe", "mark": "Note"}
+	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "mark": "Note"}
+const CATEGORIES := ["routes", "landmarks", "chests", "gather", "elites", "secrets"]
 
 var _floor_cache: Dictionary = {}
 
@@ -76,7 +78,7 @@ func state(player: CharacterData, location_id: String, floor_num: int) -> Dictio
 	var n = int(f.w) * int(f.h)
 	if not maps.has(k):
 		maps[k] = {"paint": PAINT_BLANK.repeat(n), "seen": "0".repeat(n), "icons": {}, "opened": [],
-			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": ""}
+			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": "", "secrets": [], "cuts": []}
 	var m: Dictionary = maps[k]
 	# a layout change (new data) must not break an old save
 	if String(m.get("paint", "")).length() != n:
@@ -85,7 +87,7 @@ func state(player: CharacterData, location_id: String, floor_num: int) -> Dictio
 	for fld in ["icons", "gathered"]:
 		if not m.has(fld):
 			m[fld] = {}
-	for fld in ["opened", "elites"]:
+	for fld in ["opened", "elites", "secrets", "cuts"]:
 		if not m.has(fld):
 			m[fld] = []
 	return m
@@ -115,6 +117,57 @@ func set_icon(m: Dictionary, c: Vector2i, icon: String) -> void:
 	else:
 		m.icons[ck(c)] = icon
 
+# === WHAT'S OPEN ===
+
+## Does this tile look open (for the view and line of sight)? Hidden passages
+## look like walls until found; shortcuts are walls until cleared.
+func looks_open(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
+	var f = layout(player, location_id, floor_num)
+	if f.get("shortcuts", {}).has(c):
+		return state(player, location_id, floor_num).cuts.has(ck(c))
+	if not FloorGen.is_path(f, c):
+		return false
+	if f.get("secret_doors", {}).has(c):
+		return state(player, location_id, floor_num).secrets.has(ck(c))
+	return true
+
+## Can you step onto this tile? (A hidden passage can be walked into - that's
+## how you find it.)
+func can_walk(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
+	var f = layout(player, location_id, floor_num)
+	if f.get("shortcuts", {}).has(c):
+		return state(player, location_id, floor_num).cuts.has(ck(c))
+	return FloorGen.is_path(f, c)
+
+func is_door(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
+	return layout(player, location_id, floor_num).get("doors", {}).has(c)
+
+func is_shortcut(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
+	return layout(player, location_id, floor_num).get("shortcuts", {}).has(c)
+
+## A hidden passage you haven't found yet.
+func is_hidden(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
+	return layout(player, location_id, floor_num).get("secret_doors", {}).has(c) and not state(player, location_id, floor_num).secrets.has(ck(c))
+
+func find_secret(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> void:
+	var m = state(player, location_id, floor_num)
+	if not m.secrets.has(ck(c)):
+		m.secrets.append(ck(c))
+
+## The shortcut you are facing, if you can clear it from here: the cell, or (-1,-1).
+func shortcut_ahead(player: CharacterData, location_id: String, floor_num: int, pos: Vector2i, facing: int) -> Vector2i:
+	var f = layout(player, location_id, floor_num)
+	var c: Vector2i = pos + FloorGen.DIRS[facing]
+	var cut: Dictionary = f.get("shortcuts", {}).get(c, {})
+	if cut.is_empty() or state(player, location_id, floor_num).cuts.has(ck(c)):
+		return Vector2i(-1, -1)
+	return c if cut.from == pos else Vector2i(-2, -2)
+
+func open_shortcut(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> void:
+	var m = state(player, location_id, floor_num)
+	if not m.cuts.has(ck(c)):
+		m.cuts.append(ck(c))
+
 ## Clear the fog around `pos` looking `facing`: the tile, its sides, and the
 ## line ahead until a wall (view_depth tiles).
 func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vector2i, facing: int, auto_path := true, auto_walls := false) -> void:
@@ -130,8 +183,8 @@ func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vec
 	for i in range(depth):
 		c += fwd
 		cells.append(c)
-		if not FloorGen.is_path(f, c):
-			break
+		if not looks_open(player, location_id, floor_num, c) or f.get("doors", {}).has(c):
+			break   # walls and closed doors end the view
 		cells.append(c + FloorGen.DIRS[(facing + 1) % 4])
 		cells.append(c + FloorGen.DIRS[(facing + 3) % 4])
 	for cell in cells:
@@ -145,7 +198,7 @@ func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vec
 			set_paint(m, f, pos, "f")
 	if auto_walls:
 		for cell in cells:
-			if in_bounds(f, cell) and not FloorGen.is_path(f, cell) and paint_at(m, f, cell) in [PAINT_BLANK, "W"]:
+			if in_bounds(f, cell) and not looks_open(player, location_id, floor_num, cell) and paint_at(m, f, cell) in [PAINT_BLANK, "W"]:
 				set_paint(m, f, cell, "w")
 
 # === COMPLETION ===
@@ -154,12 +207,13 @@ func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vec
 func completion(player: CharacterData, location_id: String, floor_num: int) -> Dictionary:
 	var f = layout(player, location_id, floor_num)
 	if not has_map(player, location_id, floor_num):
-		return {"routes": 0.0, "landmarks": 0.0, "chests": 0.0, "gather": 0.0, "elites": 0.0, "total": 0.0}
+		return {"routes": 0.0, "landmarks": 0.0, "chests": 0.0, "gather": 0.0, "elites": 0.0, "secrets": 0.0, "total": 0.0}
 	var m = state(player, location_id, floor_num)
 	var p: String = m.paint
 	var drawn := 0
+	var hidden: Dictionary = f.get("secret_cells", {})
 	for i in range(p.length()):
-		if p[i] == "f" and f.grid[i] == FloorGen.PATH:
+		if p[i] == "f" and f.grid[i] == FloorGen.PATH and not hidden.has(Vector2i(i % int(f.w), i / int(f.w))):
 			drawn += 1
 	var out := {"routes": float(drawn) / max(1, int(f.walkable))}
 	var marks := [0, 0]
@@ -184,10 +238,12 @@ func completion(player: CharacterData, location_id: String, floor_num: int) -> D
 	out["chests"] = float(counts.chest[0]) / counts.chest[1] if counts.chest[1] > 0 else 1.0
 	out["gather"] = float(counts.gather[0]) / counts.gather[1] if counts.gather[1] > 0 else 1.0
 	out["elites"] = float(counts.elite[0]) / counts.elite[1] if counts.elite[1] > 0 else 1.0
+	var secret_total: int = f.get("secret_doors", {}).size()
+	out["secrets"] = float(m.secrets.size()) / secret_total if secret_total > 0 else 1.0
 	var weights: Dictionary = cfg().get("completion", {})
 	var tot := 0.0
 	var wsum := 0.0
-	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+	for cat in CATEGORIES:
 		var wt = float(weights.get(cat, {}).get("weight", 20))
 		tot += wt * float(out[cat])
 		wsum += wt
@@ -199,7 +255,7 @@ func completion_text(player: CharacterData, location_id: String, floor_num: int,
 	var c = completion(player, location_id, floor_num)
 	var weights: Dictionary = cfg().get("completion", {})
 	var parts: Array = []
-	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+	for cat in CATEGORIES:
 		parts.append("%s %d%%" % [String(weights.get(cat, {}).get("label", cat.capitalize())), int(round(float(c[cat]) * 100))])
 	var head = "Map %d%%" % int(round(float(c.total) * 100))
 	return ("[b]%s[/b]   " % head if bb else head + "   ") + "   ".join(parts)
@@ -242,10 +298,12 @@ func open_chest(player: CharacterData, location_id: String, floor_num: int, c: V
 		return {}
 	m.opened.append(k)
 	var r: Dictionary = cfg().get("rewards", {})
-	var loot := {"currency": int(round(float(r.get("chest_gold", 90)) * RewardsManager.floor_scale(floor_num) * RandomManager.randf_range(0.8, 1.25))),
+	var secret := bool(feature_at(player, location_id, floor_num, c).get("secret", false))
+	var mult := float(r.get("secret_chest_mult", 2.5)) if secret else 1.0
+	var loot := {"currency": int(round(float(r.get("chest_gold", 90)) * mult * RewardsManager.floor_scale(floor_num) * RandomManager.randf_range(0.8, 1.25))),
 		"equipment_instances": []}
 	RewardsManager.add_random_item_to_rewards(loot, "consumable", float(r.get("chest_consumable_chance", 0.8)), floor_num)
-	RewardsManager.add_random_item_to_rewards(loot, "equipment", float(r.get("chest_equipment_chance", 0.35)), floor_num, player.character_class)
+	RewardsManager.add_random_item_to_rewards(loot, "equipment", 1.0 if secret else float(r.get("chest_equipment_chance", 0.35)), floor_num, player.character_class)
 	MomentumSystem.bank_rewards(loot)
 	return loot
 
@@ -284,6 +342,105 @@ func mark_elite_beaten(player: CharacterData, location_id: String, floor_num: in
 	var m = state(player, location_id, floor_num)
 	if not m.elites.has(ck(c)):
 		m.elites.append(ck(c))
+	if run.has("elites"):
+		run.elites.erase(ck(c))
+
+# === MOVING ELITES (FOE-style) ===
+# Each takes one step whenever you do: "still" stands guard, "patrol" walks its
+# beat back and forth, "wander" roams, "chase" comes for you once you're close.
+# They never enter campfires, exits, stairs, chests or gathering spots, so
+# those tiles are safe. Run into one, or let one reach you, and you fight it.
+
+## The Elite on this tile (its spawn key), or "".
+func elite_at(c: Vector2i) -> String:
+	for k in run.get("elites", {}):
+		if run.elites[k].pos == c:
+			return String(k)
+	return ""
+
+func _elite_can_enter(f: Dictionary, c: Vector2i, me: String) -> bool:
+	if not FloorGen.is_path(f, c) or f.get("secret_cells", {}).has(c):
+		return false
+	var ft: Dictionary = f.features.get(c, {})
+	if not ft.is_empty() and String(ft.type) != "elite":
+		return false
+	var other = elite_at(c)
+	return other == "" or other == me
+
+## Move every Elite one step. Returns the spawn key of one that reached you, or "".
+func move_elites(player: CharacterData, player_pos: Vector2i) -> String:
+	var loc := String(run.get("location", ""))
+	var fl := int(run.get("floor", 1))
+	if loc == "":
+		return ""
+	var f = layout(player, loc, fl)
+	var s = FloorGen.settings(loc)
+	var caught := ""
+	for k in run.get("elites", {}).keys():
+		var e: Dictionary = run.elites[k]
+		var here: Vector2i = e.pos
+		var to := here
+		match String(e.move):
+			"patrol":
+				var route: Array = e.route
+				if route.size() >= 2:
+					var ni := int(e.ri) + int(e.rd)
+					if ni < 0 or ni >= route.size():
+						e["rd"] = -int(e.rd)
+						ni = int(e.ri) + int(e.rd)
+					if _elite_can_enter(f, route[ni], String(k)):
+						to = route[ni]
+						e["ri"] = ni
+			"wander":
+				if RandomManager.randf() < 0.5:
+					to = _random_step(f, here, String(k))
+			"chase":
+				var near = abs(here.x - player_pos.x) + abs(here.y - player_pos.y) <= int(s.get("chase_range", 4))
+				e["alert"] = near
+				if near:
+					to = _step_toward(f, here, player_pos, String(k))
+				elif RandomManager.randf() < 0.35:
+					to = _random_step(f, here, String(k))
+		e["pos"] = to
+		if to == player_pos and caught == "":
+			caught = String(k)
+	return caught
+
+func _random_step(f: Dictionary, from: Vector2i, me: String) -> Vector2i:
+	var opts: Array = []
+	for d in FloorGen.DIRS:
+		if _elite_can_enter(f, from + d, me):
+			opts.append(from + d)
+	return opts[RandomManager.randi() % opts.size()] if not opts.is_empty() else from
+
+## First step on the shortest path to `target` (within 12 steps), or stay put.
+func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String) -> Vector2i:
+	var prev := {from: from}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		if c == target:
+			var step := c
+			while prev[step] != from:
+				step = prev[step]
+			return step
+		if abs(c.x - from.x) + abs(c.y - from.y) > 12:
+			continue
+		for d in FloorGen.DIRS:
+			var nb: Vector2i = c + d
+			if not prev.has(nb) and (nb == target or _elite_can_enter(f, nb, me)):
+				prev[nb] = c
+				queue.append(nb)
+	return from
+
+## Elites within `r` steps you can't see (for "footsteps nearby").
+func elites_near(pos: Vector2i, r: int) -> int:
+	var n := 0
+	for k in run.get("elites", {}):
+		var p: Vector2i = run.elites[k].pos
+		if abs(p.x - pos.x) + abs(p.y - pos.y) <= r:
+			n += 1
+	return n
 
 func mark_boss_beaten(player: CharacterData, location_id: String, floor_num: int) -> void:
 	state(player, location_id, floor_num)["boss"] = true
@@ -293,7 +450,12 @@ func mark_boss_beaten(player: CharacterData, location_id: String, floor_num: int
 func start_run(player: CharacterData, location_id: String, floor_num: int) -> void:
 	var f = layout(player, location_id, floor_num)
 	run = {"location": location_id, "floor": floor_num, "pos": f.start, "facing": int(f.facing),
-		"danger": 0, "threshold": _roll_threshold(location_id), "camps": {}, "pending": {}}
+		"danger": 0, "threshold": _roll_threshold(location_id), "camps": {}, "pending": {}, "elites": {}}
+	var m = state(player, location_id, floor_num)
+	for c in f.features:
+		var ft: Dictionary = f.features[c]
+		if String(ft.type) == "elite" and not m.elites.has(ck(c)):
+			run.elites[ck(c)] = {"pos": c, "move": String(ft.get("move", "still")), "route": ft.get("route", [c]), "ri": 0, "rd": 1, "alert": false}
 	reveal(player, location_id, floor_num, f.start, int(f.facing), auto_path(player), auto_walls(player))
 
 func _roll_threshold(location_id: String) -> int:
@@ -363,12 +525,19 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 	var market = _market(player)
 	var have: Dictionary = market.get(k, {})
 	if have.is_empty() or float(c.routes) >= float(have.get("routes", 0.0)):
+		# secrets stay secret: the Guild's copy never shows hidden passages or what's behind them
+		var hidden: Dictionary = layout(player, location_id, floor_num).get("secret_cells", {})
+		var fw := int(layout(player, location_id, floor_num).w)
 		var own := ""
-		for ch in String(m.paint):
+		var paint: String = m.paint
+		for i in range(paint.length()):
+			var ch := paint[i]
+			if hidden.has(Vector2i(i % fw, i / fw)):
+				ch = "w" if layout(player, location_id, floor_num).get("secret_doors", {}).has(Vector2i(i % fw, i / fw)) else PAINT_BLANK
 			own += ch if ch in ["f", "w"] else PAINT_BLANK
 		var icons := {}
 		for ik in m.icons:
-			if String(m.icons[ik]) in FloorGen.LANDMARKS:
+			if String(m.icons[ik]) in FloorGen.LANDMARKS + ["door", "shortcut"] and not hidden.has(parse_ck(String(ik))):
 				icons[ik] = m.icons[ik]
 		market[k] = {"by": player.name, "paint": own, "icons": icons, "routes": float(c.routes),
 			"total": float(c.total), "day": WorldClock.day(player)}
@@ -466,9 +635,9 @@ func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> 
 			var nb: Vector2i = c + d
 			if not in_bounds(f, nb):
 				continue
-			if not FloorGen.is_path(f, nb):
+			if not FloorGen.is_path(f, nb) or f.get("secret_doors", {}).has(nb):
 				paint[idx(f, nb)] = "w"
 			elif not seen.has(nb):
 				seen[nb] = true
 				queue.append(nb)
-	return {"by": "Guild survey", "paint": "".join(paint), "icons": icons, "routes": float(got) / max(1, int(f.walkable)), "day": 0}
+	return {"by": "Guild survey", "paint": "".join(paint), "icons": icons, "routes": float(min(got, int(f.walkable))) / max(1, int(f.walkable)), "day": 0}

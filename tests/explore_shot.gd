@@ -23,8 +23,40 @@ func _ready() -> void:
 	scene.set_player(player)
 	await _wait(0.4)
 	await _shot("start")
-	# walk: keep left-hand rule for a while, no fights
 	var f = MapManager.layout(player, "goblin_forest", 1)
+	var home: Vector2i = MapManager.run.pos
+	var home_face := int(MapManager.run.facing)
+	# face a door, a hidden passage and a shortcut
+	for d in f.doors:
+		if await _face(f, d, "door"):
+			break
+	for d in f.secret_doors:
+		var spots: Array = []
+		for i in range(4):
+			var nb: Vector2i = d + FloorGen.DIRS[i]
+			if FloorGen.is_path(f, nb) and not f.secret_cells.has(nb):
+				spots.append([nb, (i + 2) % 4])
+		if not spots.is_empty():
+			MapManager.run["pos"] = spots[0][0]
+			MapManager.run["facing"] = spots[0][1]
+			scene._refresh()
+			scene._describe_tile()
+			await _wait(0.3)
+			await _shot("hidden_passage")
+			break
+	for cut_cell in f.shortcuts:
+		var cut: Dictionary = f.shortcuts[cut_cell]
+		MapManager.run["pos"] = cut.from
+		MapManager.run["facing"] = FloorGen.DIRS.find(cut_cell - cut.from)
+		scene._refresh()
+		scene._describe_tile()
+		await _wait(0.3)
+		await _shot("shortcut")
+		break
+	MapManager.run["pos"] = home
+	MapManager.run["facing"] = home_face
+	scene._refresh()
+	# walk: keep left-hand rule for a while, no fights
 	for i in range(40):
 		MapManager.run["danger"] = 0
 		var face := int(MapManager.run.facing)
@@ -46,6 +78,21 @@ func _ready() -> void:
 	await _shot("map")
 	print("SHOT DONE")
 	get_tree().quit()
+
+## Stand two tiles before `cell` facing it, and take a shot.
+func _face(f: Dictionary, cell: Vector2i, label: String) -> bool:
+	for i in range(4):
+		var a: Vector2i = cell - FloorGen.DIRS[i]
+		var b: Vector2i = cell - FloorGen.DIRS[i] * 2
+		if FloorGen.is_path(f, a) and FloorGen.is_path(f, b):
+			MapManager.run["pos"] = b
+			MapManager.run["facing"] = i
+			scene._refresh()
+			scene._describe_tile()
+			await _wait(0.3)
+			await _shot(label)
+			return true
+	return false
 
 ## Walkable and not a fight (the walker avoids Elites and the boss).
 func _open(f: Dictionary, player: CharacterData, c: Vector2i) -> bool:
