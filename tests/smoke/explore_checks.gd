@@ -92,6 +92,18 @@ func _explore_checks() -> void:
 	low.town_state["world_id"] = "smoke_map_world"
 	MapManager.start_run(low, EX_LOC, 1)
 	check(not MapManager.sell_quote(low, EX_LOC, 1).ok, "the Guild won't buy a near-blank map")
+	# notes: yours travel with a sold map, except on secret tiles
+	var pm = MapManager.state(p, EX_LOC, 1)
+	MapManager.set_note(pm, f.start, "  Start [here]  ")
+	check(MapManager.note_at(pm, f.start) == "Start [here]", "a note is trimmed and stored")
+	MapManager.set_note(pm, f.start + Vector2i(1, 0), "x".repeat(200))
+	check(MapManager.note_at(pm, f.start + Vector2i(1, 0)).length() == MapManager.NOTE_MAX, "notes are capped at %d characters" % MapManager.NOTE_MAX)
+	MapManager.set_note(pm, f.start + Vector2i(1, 0), "")
+	check(MapManager.note_at(pm, f.start + Vector2i(1, 0)) == "", "an empty note removes it")
+	var secret_cells: Dictionary = f.get("secret_cells", {})
+	var sc: Vector2i = secret_cells.keys()[0] if not secret_cells.is_empty() else Vector2i(-1, -1)
+	if sc.x >= 0:
+		MapManager.set_note(pm, sc, "Hidden loot")
 	var pay = MapManager.sell(p, EX_LOC, 1)
 	check(pay > 0, "selling a good map pays (%d)" % pay)
 	check(MapManager.sell(p, EX_LOC, 1) == 0, "selling the same map twice pays nothing")
@@ -105,6 +117,10 @@ func _explore_checks() -> void:
 	var own_before = float(MapManager.completion(low, EX_LOC, 1).routes)
 	check(MapManager.buy(low, EX_LOC, 1), "buying a map works")
 	var lm = MapManager.state(low, EX_LOC, 1)
+	check(MapManager.note_at(lm, f.start) == "Start [here]", "a bought map brings the seller's notes")
+	check(sc.x < 0 or MapManager.note_at(lm, sc) == "", "but never notes on secret tiles")
+	var sv = MapManager._npc_survey(low, EX_LOC, 1)
+	check(String(MapManager._mcfg().get("survey_note_campfire", "")) == "" or not Dictionary(sv.get("notes", {})).is_empty() or not sv.icons.values().has("campfire"), "Guild surveys write notes on campfires they chart")
 	check(String(lm.paint).count("F") > 10, "a bought map fills in your blanks")
 	check(is_equal_approx(float(MapManager.completion(low, EX_LOC, 1).routes), own_before), "only what you chart yourself counts toward completion")
 	check(MapManager.offers(low, EX_LOC).filter(func(o): return int(o.floor) == 1 and not o.survey).is_empty(), "you can't buy the same map twice")
@@ -359,6 +375,26 @@ func _explore_ledge_checks() -> void:
 	check(MapManager.run.pos == c and String(scene.message.text).contains("slide"), "walking down it does (\"%s\")" % String(scene.message.text).left(40))
 	# icons: the One-way tool exists and survives a sale
 	check(MapManager.ICONS.has("oneway"), "the map has a One-way icon")
+	# notes in the scene: the Note tool opens the editor, Enter saves, walking onto it shows it
+	scene._open_map()
+	scene._pick_tool("note")
+	scene.big_map._apply(up, false, true)
+	check(scene.note_panel != null and scene.note_panel.visible and scene.note_cell == up, "the Note tool opens the note editor")
+	scene.note_edit.text = "Slide down [b]here[/b]"
+	scene._save_note()
+	check(not scene.note_panel.visible and MapManager.note_at(MapManager.state(p, EX_LOC, fl), up) == "Slide down [b]here[/b]", "saving writes the note")
+	scene.big_map._apply(up, true, true)
+	check(MapManager.note_at(MapManager.state(p, EX_LOC, fl), up) == "", "right-click with the Note tool removes it")
+	MapManager.set_note(MapManager.state(p, EX_LOC, fl), up, "Slide down [b]here[/b]")
+	scene._close_map()
+	MapManager.run["pos"] = up
+	scene._describe_tile()
+	check(String(scene.message.text).contains("Your note:") and scene.message.get_parsed_text().contains("[b]here[/b]"), "standing on a noted tile shows the note, as plain text")
+	# chest text names consumables, materials and gear (display_name, not .name)
+	var gear = ItemManager.create_equipment_for_floor(String(ItemManager.equipment_templates.keys()[0]), 1)
+	var mat := String(ItemManager.materials.keys()[0]) if not ItemManager.materials.is_empty() else "homeward_thread"
+	var txt := String(scene._loot_text({"currency": 5, "homeward_thread": 1, mat: 2, "equipment_instances": [gear]}))
+	check(txt.contains("Homeward Thread") and txt.contains(String(gear.display_name)), "chest loot text names items and gear (\"%s\")" % txt.left(60))
 	scene.queue_free()
 	_leave_explore()
 

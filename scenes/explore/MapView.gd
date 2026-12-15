@@ -7,6 +7,11 @@ class_name MapView
 extends Control
 
 signal changed
+## The Note tool was clicked on a tile (the scene opens the note editor).
+signal note_requested(cell: Vector2i)
+## The hovered tile changed (for showing its note).
+signal hovered(cell: Vector2i)
+const NOTE := Color("#e5c34a")
 
 const FOG := Color("#0b0c10")
 const BLANK := Color("#1b2838")
@@ -89,6 +94,12 @@ func _draw() -> void:
 		if String(m.icons[k]) == "oneway" and MapManager.is_seen(m, f, cell):
 			dir = max(0, int(f.get("one_ways", {}).get(cell, 0)))   # the arrow shows the real way down once you've seen it
 		_icon(String(m.icons[k]), o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c, dir)
+	# your notes: a folded corner in the tile's top-right
+	for k in m.get("notes", {}):
+		var nc := MapManager.parse_ck(String(k))
+		var tr: Vector2 = o + (Vector2(nc) + Vector2(1, 0)) * c
+		var ns: float = maxf(3.0, c * 0.38)
+		draw_colored_polygon(PackedVector2Array([tr, tr + Vector2(0, ns), tr - Vector2(ns, 0)]), NOTE)
 	# The floor boss and the Elites roaming where you have looked (a warning, like FOEs)
 	if show_player:
 		for cell in f.features:
@@ -157,13 +168,24 @@ func _icon(icon: String, ctr: Vector2, c: float, dir := 0) -> void:
 			draw_line(ctr + Vector2(0, -r * 0.6), ctr + Vector2(0, r * 0.15), FOG, 2.0)
 			draw_circle(ctr + Vector2(0, r * 0.5), max(1.0, r * 0.12), FOG)
 
+## Hovering a noted tile shows the note.
+func _get_tooltip(at_position: Vector2) -> String:
+	if player:
+		var n := MapManager.note_at(MapManager.state(player, location_id, floor_num), cell_at(at_position))
+		if n != "":
+			return "Note: " + n
+	return tooltip_text
+
 # === DRAWING ===
 
 func _gui_input(event: InputEvent) -> void:
 	if not editable:
 		return
 	if event is InputEventMouseMotion:
+		var was := hover
 		hover = cell_at(event.position)
+		if hover != was:
+			hovered.emit(hover)
 		if _painting != 0:
 			_apply(hover, _painting == 2, false)
 		queue_redraw()
@@ -181,6 +203,16 @@ func _apply(cell: Vector2i, erase: bool, click: bool) -> void:
 	if not MapManager.in_bounds(f, cell):
 		return
 	var m = MapManager.state(player, location_id, floor_num)
+	if tool == "note":
+		if not click:
+			return
+		if erase:
+			MapManager.set_note(m, cell, "")
+			changed.emit()
+			queue_redraw()
+		else:
+			note_requested.emit(cell)
+		return
 	var t := "erase" if erase else tool
 	match t:
 		"path": MapManager.set_paint(m, f, cell, "f")

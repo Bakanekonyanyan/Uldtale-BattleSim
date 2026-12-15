@@ -119,9 +119,18 @@ func _ready() -> void:
 	for n in scene.get_children():
 		if n is PopupMenu:
 			n.hide()
+	var fm = MapManager.state(player, LOC, 1)
+	var here: Vector2i = MapManager.run.pos
+	MapManager.set_note(fm, here, "Elite patrols this hall. Wait for it to pass.")
+	MapManager.set_note(fm, MapManager.layout(player, LOC, 1).start, "Way home.")
 	scene._open_map()
 	await _wait(0.3)
+	scene._show_hover_note(here)
 	await _shot("map")
+	scene._pick_tool("note")
+	scene._edit_note(here)
+	await _wait(0.2)
+	await _shot("map_note_edit")
 	print("SHOT DONE")
 	get_tree().quit()
 

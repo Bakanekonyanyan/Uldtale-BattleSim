@@ -48,6 +48,10 @@ func _ready() -> void:
 	await battle.give_order("protect")
 	await _wait(0.5)
 	await _shot("orders")
+	battle.ui_controller._show_skill_menu()   # the skill menu must sit above the enemy plates
+	await _wait(0.3)
+	await _shot("skills")
+	battle.ui_controller.skill_menu_panel.hide()
 	var frames := 0
 	var acted := 0
 	while not done[0] and frames < 20000 and shots < 5:

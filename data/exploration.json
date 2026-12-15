@@ -90,6 +90,8 @@
 		"min_routes_to_sell": 0.5,
 		"buy_markup": 1.4,
 		"npc_route_min": 0.55,
-		"npc_route_max": 0.85
+		"npc_route_max": 0.85,
+		"survey_note_campfire": "Safe to rest here. Mind the fire.",
+		"survey_note_stairs": "The guardian. Rest before you face it."
 	}
 }

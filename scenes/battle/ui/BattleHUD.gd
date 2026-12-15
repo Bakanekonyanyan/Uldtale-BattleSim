@@ -118,6 +118,12 @@ func _refresh_turns() -> void:
 
 # ------------------------------------------------------------------ enemy plates
 
+## How far above an enemy's origin its plate's bottom edge sits (fallback when
+## the sprite has no Sprite2D body), and the gap between a sprite's head and
+## its plate.
+const PLATE_LIFT := 84.0
+const PLATE_GAP := 34.0
+
 func rebuild_plates() -> void:
 	for p in plates.values():
 		p.root.queue_free()
@@ -218,8 +224,14 @@ func _process(_delta: float) -> void:
 			continue
 		var spr = visual.enemy_sprites.get(e) if visual else null
 		if spr and is_instance_valid(spr):
-			var at: Vector2 = spr.get_global_transform_with_canvas().origin
-			p.root.position = at + Vector2(-p.root.size.x * 0.5, -58 - p.root.size.y)
+			var xf: Transform2D = spr.get_global_transform_with_canvas()
+			var lift := PLATE_LIFT
+			var body = spr.get_node_or_null("Sprite2D")
+			if body is Sprite2D:
+				# the sprite's top edge at rest (ignores the idle bob), then a gap
+				var top: float = body.position.y + body.get_rect().position.y
+				lift = -top * xf.get_scale().y + PLATE_GAP
+			p.root.position = xf.origin + Vector2(-p.root.size.x * 0.5, -lift - p.root.size.y)
 
 # ------------------------------------------------------------------ party
 

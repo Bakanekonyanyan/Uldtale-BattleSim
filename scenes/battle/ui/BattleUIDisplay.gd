@@ -75,6 +75,7 @@ func _create_hud() -> void:
 	if hud == null:
 		hud = BattleHUD.new()
 		add_child(hud)
+		move_child(hud, 0)   # under the skill/item menus and dialogs
 		hud.setup(self)
 		# the HUD replaces these
 		for n in [player_info, xp_label, turn_label, wave_label, floor_label, dungeon_description_label, enemy_scroll_container]:

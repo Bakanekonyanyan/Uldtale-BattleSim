@@ -693,6 +693,18 @@
      "min": 0,
      "max": 1,
      "help": "High end."
+    },
+    {
+     "name": "survey_note_campfire",
+     "type": "str",
+     "optional": true,
+     "help": "Note a Guild survey writes on each campfire it charts (empty for none)."
+    },
+    {
+     "name": "survey_note_stairs",
+     "type": "str",
+     "optional": true,
+     "help": "Note a Guild survey writes on the stairs, if it reached them."
     }
    ]
   }

@@ -34,6 +34,10 @@ var map_overlay: Control
 var big_map: MapView
 var map_stats: RichTextLabel
 var tool_buttons: Array[Button] = []
+var note_panel: PanelContainer
+var note_edit: LineEdit
+var note_cell := Vector2i(-1, -1)
+var hover_note: RichTextLabel
 
 func _ready() -> void:
 	Sound.music("explore")
@@ -264,8 +268,19 @@ func _action_here() -> Dictionary:
 func _say(t: String) -> void:
 	message.text = t
 
-## A line about this tile, or what lies just ahead.
+## A line about this tile, or what lies just ahead, plus your note here if any.
 func _describe_tile() -> void:
+	_describe_ground()
+	var n := MapManager.note_at(MapManager.state(player, loc, fl), MapManager.run.pos)
+	if n != "":
+		var line := "[color=#e5c34a]Your note:[/color] [i]%s[/i]" % _bb_safe(n)
+		message.text = line if message.text.strip_edges() == "" else message.text + "   " + line
+
+## Player text shown in a RichTextLabel: no BBCode tags.
+static func _bb_safe(t: String) -> String:
+	return t.replace("[", "[lb]")
+
+func _describe_ground() -> void:
 	var pos: Vector2i = MapManager.run.pos
 	var face := int(MapManager.run.facing)
 	var here = MapManager.feature_at(player, loc, fl, pos)
@@ -324,6 +339,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo and event.keycode in [KEY_M, KEY_SPACE, KEY_ENTER]:
 		return
 	if map_overlay and map_overlay.visible:
+		if note_panel and note_panel.visible:
+			if event.keycode == KEY_ESCAPE:
+				_close_note()
+				get_viewport().set_input_as_handled()
+			return
 		if event.keycode in [KEY_M, KEY_ESCAPE]:
 			_close_map()
 			get_viewport().set_input_as_handled()
@@ -586,9 +606,9 @@ func _loot_text(loot: Dictionary) -> String:
 		if k in ["currency", "equipment_instances", "xp"]:
 			continue
 		var it = ItemManager.get_item(String(k))
-		parts.append("%s x%d" % [it.name if it else String(k).capitalize(), int(loot[k])])
+		parts.append("%s x%d" % [it.display_name if it else String(k).capitalize(), int(loot[k])])
 	for e in loot.get("equipment_instances", []):
-		parts.append(String(e.name) if e else "gear")
+		parts.append(String(e.display_name) if e else "gear")
 	return ", ".join(parts) if not parts.is_empty() else "nothing"
 
 # === THE MAP ===
@@ -605,6 +625,7 @@ func _open_map() -> void:
 	Sound.play("ui_open")
 
 func _close_map() -> void:
+	_close_note()
 	map_overlay.visible = false
 	SaveManager.save_game(player)
 	Sound.play("ui_close")
@@ -628,12 +649,23 @@ func _build_map() -> void:
 	big_map.position = Vector2(300, 44)
 	big_map.size = Vector2(640, 640)
 	big_map.changed.connect(func(): map_stats.text = _map_stats_text())
+	big_map.note_requested.connect(_edit_note)
+	big_map.hovered.connect(_show_hover_note)
 	map_overlay.add_child(big_map)
+	hover_note = RichTextLabel.new()
+	hover_note.bbcode_enabled = true
+	hover_note.fit_content = true
+	hover_note.scroll_active = false
+	hover_note.position = Vector2(300, 690)
+	hover_note.size = Vector2(640, 26)
+	hover_note.add_theme_font_size_override("normal_font_size", 13)
+	hover_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_overlay.add_child(hover_note)
 
 	var tools := HudStyle.label("Tools", 15, HudStyle.GOLD)
 	tools.position = Vector2(24, 44)
 	map_overlay.add_child(tools)
-	var entries := [["path", "Path"], ["wall", "Wall"], ["erase", "Erase"]]
+	var entries := [["path", "Path"], ["wall", "Wall"], ["erase", "Erase"], ["note", "Note (write text)"]]
 	for icon in MapManager.ICONS:
 		entries.append([icon, MapManager.ICON_NAMES[icon]])
 	var y := 72
@@ -643,13 +675,13 @@ func _build_map() -> void:
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.position = Vector2(24, y)
-		b.size = Vector2(250, 34)
+		b.size = Vector2(250, 31)
 		b.add_theme_font_size_override("font_size", 13)
 		b.set_meta("tool", e[0])
 		b.pressed.connect(func(): _pick_tool(String(e[0])))
 		map_overlay.add_child(b)
 		tool_buttons.append(b)
-		y += 36
+		y += 33
 	_pick_tool("path")
 	y += 8
 	for opt in [["auto_path", "Auto-path: draw tiles you walk"], ["auto_walls", "Auto-walls: draw walls you see"]]:
@@ -662,7 +694,7 @@ func _build_map() -> void:
 		cb.toggled.connect(func(on): MapManager.set_setting(player, String(opt[0]), on))
 		map_overlay.add_child(cb)
 		y += 30
-	var tip := HudStyle.label("Left-drag paints. Right-drag erases.\nIcons: click a tile.", 12, HudStyle.MUTED)
+	var tip := HudStyle.label("Left-drag paints. Right-drag erases.\nIcons and notes: click a tile; right-click\na note to remove it.", 12, HudStyle.MUTED)
 	tip.position = Vector2(24, y + 6)
 	map_overlay.add_child(tip)
 
@@ -684,6 +716,69 @@ func _build_map() -> void:
 	close.size = Vector2(228, 44)
 	close.pressed.connect(_close_map)
 	map_overlay.add_child(close)
+
+# === NOTES ===
+
+## The Note tool clicked a tile: write or edit the note there.
+func _edit_note(cell: Vector2i) -> void:
+	if note_panel == null:
+		_build_note_panel()
+	note_cell = cell
+	note_edit.text = MapManager.note_at(MapManager.state(player, loc, fl), cell)
+	note_panel.visible = true
+	note_edit.grab_focus()
+	note_edit.caret_column = note_edit.text.length()
+
+func _build_note_panel() -> void:
+	note_panel = PanelContainer.new()
+	note_panel.add_theme_stylebox_override("panel", HudStyle.frame(HudStyle.PANEL, HudStyle.GOLD, 2, 0.0, 10))
+	note_panel.position = Vector2(330, 300)
+	note_panel.custom_minimum_size = Vector2(580, 0)
+	map_overlay.add_child(note_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	note_panel.add_child(v)
+	v.add_child(HudStyle.label("Note on this tile", 15, HudStyle.GOLD))
+	note_edit = LineEdit.new()
+	note_edit.max_length = MapManager.NOTE_MAX
+	note_edit.placeholder_text = "e.g. Elite patrols here. Door opens from the east."
+	note_edit.add_theme_font_size_override("font_size", 14)
+	note_edit.text_submitted.connect(func(_t): _save_note())
+	v.add_child(note_edit)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(row)
+	for spec in [["Delete", _delete_note], ["Cancel", _close_note], ["Save (Enter)", _save_note]]:
+		var b := Button.new()
+		b.text = String(spec[0])
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(110, 32)
+		b.pressed.connect(spec[1])
+		row.add_child(b)
+	note_panel.visible = false
+
+func _save_note() -> void:
+	if note_cell.x < 0:
+		return
+	MapManager.set_note(MapManager.state(player, loc, fl), note_cell, note_edit.text)
+	big_map.queue_redraw()
+	_show_hover_note(note_cell)
+	_close_note()
+
+func _delete_note() -> void:
+	note_edit.text = ""
+	_save_note()
+
+func _close_note() -> void:
+	if note_panel:
+		note_panel.visible = false
+		note_edit.release_focus()
+	note_cell = Vector2i(-1, -1)
+
+func _show_hover_note(cell: Vector2i) -> void:
+	var n := MapManager.note_at(MapManager.state(player, loc, fl), cell)
+	hover_note.text = ("[color=#e5c34a]Note:[/color] " + _bb_safe(n)) if n != "" else ""
 
 func _pick_tool(t: String) -> void:
 	big_map.tool = t

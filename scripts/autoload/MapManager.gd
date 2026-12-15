@@ -19,7 +19,9 @@ extends Node
 const PAINT_BLANK := "."
 const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "oneway", "mark"]
 const ICON_NAMES := {"exit": "Exit", "stairs": "Stairs down", "campfire": "Campfire", "chest": "Chest",
-	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Note"}
+	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Mark (!)"}
+## Longest note you can write on a map tile.
+const NOTE_MAX := 80
 const CATEGORIES := ["routes", "landmarks", "chests", "gather", "elites", "secrets"]
 
 var _floor_cache: Dictionary = {}
@@ -78,13 +80,13 @@ func state(player: CharacterData, location_id: String, floor_num: int) -> Dictio
 	var n = int(f.w) * int(f.h)
 	if not maps.has(k):
 		maps[k] = {"paint": PAINT_BLANK.repeat(n), "seen": "0".repeat(n), "icons": {}, "opened": [],
-			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": "", "secrets": [], "cuts": []}
+			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": "", "secrets": [], "cuts": [], "notes": {}}
 	var m: Dictionary = maps[k]
 	# a layout change (new data) must not break an old save
 	if String(m.get("paint", "")).length() != n:
 		m["paint"] = PAINT_BLANK.repeat(n)
 		m["seen"] = "0".repeat(n)
-	for fld in ["icons", "gathered"]:
+	for fld in ["icons", "gathered", "notes"]:
 		if not m.has(fld):
 			m[fld] = {}
 	for fld in ["opened", "elites", "secrets", "cuts"]:
@@ -110,6 +112,20 @@ func set_paint(m: Dictionary, f: Dictionary, c: Vector2i, ch: String) -> void:
 
 func is_seen(m: Dictionary, f: Dictionary, c: Vector2i) -> bool:
 	return in_bounds(f, c) and String(m.seen)[idx(f, c)] == "1"
+
+## Your note on a tile ("" if none).
+func note_at(m: Dictionary, c: Vector2i) -> String:
+	return String(m.get("notes", {}).get(ck(c), ""))
+
+## Write (or, with "", remove) a note on a tile. Trimmed to NOTE_MAX characters.
+func set_note(m: Dictionary, c: Vector2i, text: String) -> void:
+	if not m.has("notes"):
+		m["notes"] = {}
+	var t := text.strip_edges().replace("\n", " ").left(NOTE_MAX)
+	if t == "":
+		m.notes.erase(ck(c))
+	else:
+		m.notes[ck(c)] = t
 
 func set_icon(m: Dictionary, c: Vector2i, icon: String) -> void:
 	if icon == "":
@@ -588,7 +604,11 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 		for ik in m.icons:
 			if String(m.icons[ik]) in FloorGen.LANDMARKS + ["door", "shortcut", "oneway"] and not hidden.has(parse_ck(String(ik))):
 				icons[ik] = m.icons[ik]
-		market[k] = {"by": player.name, "paint": own, "icons": icons, "routes": float(c.routes),
+		var notes := {}
+		for nk in m.get("notes", {}):
+			if not hidden.has(parse_ck(String(nk))):
+				notes[nk] = m.notes[nk]
+		market[k] = {"by": player.name, "paint": own, "icons": icons, "notes": notes, "routes": float(c.routes),
 			"total": float(c.total), "day": WorldClock.day(player)}
 	return int(q.pay)
 
@@ -639,6 +659,9 @@ func buy(player: CharacterData, location_id: String, floor_num: int) -> bool:
 	for ik in sale.get("icons", {}):
 		if not m.icons.has(ik):
 			m.icons[ik] = sale.icons[ik]
+	for nk in sale.get("notes", {}):
+		if not m.notes.has(nk):
+			m.notes[nk] = String(sale.notes[nk])
 	# a bought map lifts the fog where it shows the way
 	var s: String = m.seen
 	var seen := ""
@@ -673,6 +696,7 @@ func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> 
 	var queue: Array[Vector2i] = [f.start]
 	var got := 0
 	var icons := {ck(f.start): "exit"}
+	var notes := {}
 	while not queue.is_empty() and got < want:
 		var c: Vector2i = queue.pop_front()
 		paint[idx(f, c)] = "f"
@@ -680,6 +704,9 @@ func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> 
 		var ft: Dictionary = f.features.get(c, {})
 		if String(ft.get("type", "")) in ["stairs", "campfire"]:
 			icons[ck(c)] = String(ft.type)
+			var line := String(_mcfg().get("survey_note_" + String(ft.type), ""))
+			if line != "":
+				notes[ck(c)] = line
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
 			if not in_bounds(f, nb):
@@ -689,4 +716,4 @@ func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> 
 			elif not seen.has(nb):
 				seen[nb] = true
 				queue.append(nb)
-	return {"by": "Guild survey", "paint": "".join(paint), "icons": icons, "routes": float(min(got, int(f.walkable))) / max(1, int(f.walkable)), "day": 0}
+	return {"by": "Guild survey", "paint": "".join(paint), "icons": icons, "notes": notes, "routes": float(min(got, int(f.walkable))) / max(1, int(f.walkable)), "day": 0}

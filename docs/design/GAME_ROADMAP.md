@@ -516,7 +516,11 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 **v1.3: wall, ground and backdrop art**
 - Each location has generated wall, ground and backdrop art (forest trunks and canopy, ice cave, layered plains rock under open sky, mushroom ring). The first-person view maps them in perspective: side walls, the floor of each tile and side passage, and a fogged wall at the end of sight. Hand-drawn PNGs with the same names replace them (see `docs/ART_PIPELINE.md`).
 
-**Not yet:** hand-drawn art, map notes text, handmade boss floors, and NPC adventurers drawing maps tile by tile in the world sim.
+**v1.4: map notes, fixes**
+- **Map notes:** the map's **Note** tool writes up to 80 characters on a tile; right-click removes it. Notes show as a gold corner on the map and minimap, hovering shows the text, and stepping onto a noted tile shows it in the message box. Notes don't count toward completion. Sold maps carry your notes, except on secret tiles; a bought map adds notes where you have none. Guild surveys write a note on each campfire and on the stairs (`maps.survey_note_campfire` / `survey_note_stairs`, drafts to edit). The old "Note" icon is now "Mark (!)".
+- Fixes: opening a chest raised a script error (item names); the battle skill and item menus now draw above the enemy plates; plates sit a gap above each enemy's head.
+
+**Not yet:** hand-drawn art, handmade boss floors, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 
