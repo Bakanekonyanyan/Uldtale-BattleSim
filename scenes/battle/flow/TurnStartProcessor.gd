@@ -55,7 +55,11 @@ func run(character: CharacterData) -> Result:
 # === STATUS EFFECTS ===
 
 func _process_status_effects(character: CharacterData) -> void:
+	var fx: BattleFX = visual_manager.fx if visual_manager else null
+	var fx_snap: Dictionary = fx.snapshot() if fx else {}
 	var status_result = combat_engine.process_status_effects(character)
+	if fx and status_result:
+		fx.report(fx_snap)
 	if not status_result:
 		return
 

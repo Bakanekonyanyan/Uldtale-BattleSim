@@ -150,6 +150,7 @@ func _deferred_start_battle() -> void:
 # =============================================================
 
 func start_battle() -> void:
+	Sound.music("boss" if context and context.is_boss_battle else "battle")
 	if not context or context.battle_started:
 		return
 	if not _validate_setup():
@@ -294,6 +295,12 @@ func _build_components() -> void:
 		rules = BattleRules.new(context, turn_queue)
 		enemy_planner = EnemyTurnPlanner.new()
 		enemy_planner.initialize(context)
+
+	if visual_manager and visual_manager.fx == null:
+		visual_manager.fx = BattleFX.new()
+		add_child(visual_manager.fx)
+	if visual_manager:
+		visual_manager.fx.setup(context, visual_manager, ui_controller)
 
 	turn_start = TurnStartProcessor.new()
 	turn_start.initialize(combat_engine, visual_manager, ui_controller, context, network_sync)

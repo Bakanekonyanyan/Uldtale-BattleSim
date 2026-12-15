@@ -38,6 +38,8 @@ func execute(action: BattleAction, announce: bool = false) -> Outcome:
 		ui_controller.add_combat_log("%s uses %s!" % [action.actor.name, _get_action_name(action)], "red")
 
 	var is_item = action.type == BattleAction.ActionType.ITEM
+	var fx: BattleFX = visual_manager.fx if visual_manager else null
+	var fx_snap: Dictionary = fx.snapshot() if fx else {}
 
 	await _play_animation(action)
 
@@ -52,14 +54,18 @@ func execute(action: BattleAction, announce: bool = false) -> Outcome:
 
 	ui_controller.display_result(outcome.result, action)
 	# Break, Link, turn order, elite affixes (BattleRules)
+	var rule_lines: Array = rules.after_action(action, snap) if rules else []
+	if fx:
+		fx.report(fx_snap, action, outcome.result, rule_lines)
 	if rules:
-		for line in rules.after_action(action, snap):
+		for line in rule_lines:
 			ui_controller.add_combat_log(line, "gold")
 			if line.contains("BREAK") and visual_manager:
 				visual_manager.shake_and_flash_screen(0.25)
 		ui_controller.update_all_character_info()
 	if outcome.result.has_level_up():
 		ui_controller.add_combat_log(outcome.result.level_up_message, "cyan")
+		Sound.play("level_up")
 
 	await _wait(0.5 if is_item else 1.5)
 

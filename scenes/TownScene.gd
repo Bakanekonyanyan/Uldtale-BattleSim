@@ -26,6 +26,7 @@ var inn_dialog: ConfirmationDialog
 var inn_message := ""
 
 func _ready():
+	Sound.music("town")
 	# Town keeps its art undimmed; the header carries name and money.
 	chrome = ScreenChrome.attach(self, Regions.town_name(), Callable(), "", false)
 	if name_label:

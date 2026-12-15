@@ -78,6 +78,7 @@ func check_battle_end() -> bool:
 	return true
 
 func _handle_victory() -> void:
+	Sound.play("victory")
 	Log.debug("battle", "BattleOutcomeHandler: Player victory!")
 
 	if context.is_pvp_mode:
@@ -104,6 +105,8 @@ func _handle_victory() -> void:
 	_show_battle_complete_dialog(total_xp)
 
 func _handle_defeat() -> void:
+	Sound.play("defeat")
+	Sound.music("")
 	Log.debug("battle", "BattleOutcomeHandler: Player defeated!")
 
 	if context.is_pvp_mode:

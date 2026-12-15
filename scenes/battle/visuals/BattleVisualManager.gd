@@ -24,6 +24,9 @@ var player_sprite: Node2D
 var enemy_sprites: Dictionary = {}  # CharacterData -> Node2D
 var tracked_enemies: Array[CharacterData] = []  # Track which characters are enemies
 
+## Floating numbers, particles, hit-stop, sound (set by the orchestrator).
+var fx: BattleFX
+
 # Camera shake
 var shake_trauma: float = 0.0
 var max_trauma: float = 1.0
@@ -68,6 +71,7 @@ func setup_enemy_sprites(enemies: Array[CharacterData]):
 			sprite.scale = Vector2(2.0, 2.0)  # Scale up 16x16 sprites
 			enemy_sprites[enemy] = sprite
 			tracked_enemies.append(enemy)  # Track this as an enemy
+			_start_idle(sprite, i)
 			Log.debug("battle", "BattleVisualManager: Created sprite for %s at %v" % [enemy.name, positions[i]])
 
 func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
@@ -91,7 +95,7 @@ func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
 func _calculate_enemy_positions(count: int) -> Array:
 	"""Calculate sprite positions based on enemy count"""
 	var positions = []
-	var base_x = 800.0  # Moved left from 850 by 20px
+	var base_x = 700.0  # clear of the enemy info panels (x >= 868)
 	var base_y = 200.0  # Vertical center
 	
 	match count:
@@ -235,6 +239,29 @@ func play_dodge_animation(character: CharacterData):
 	tween.tween_property(sprite, "position", original_pos, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	
 	await tween.finished
+
+## Gentle breathing so enemies don't stand frozen between turns.
+func _start_idle(sprite: Node2D, index: int) -> void:
+	var body = sprite.get_node_or_null("Sprite2D")
+	if body == null:
+		return
+	var tw = create_tween().set_loops()
+	tw.tween_interval(0.25 * index)
+	tw.tween_property(body, "scale", Vector2(1.0, 1.045), 0.9 + 0.1 * index).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(body, "scale", Vector2.ONE, 0.9 + 0.1 * index).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sprite.tree_exiting.connect(tw.kill)
+
+## Knock a sprite back a little when it takes a hit.
+func recoil(character: CharacterData, distance: float = 8.0) -> void:
+	var sprite = enemy_sprites.get(character)
+	if not sprite or not is_instance_valid(sprite):
+		return
+	var home: Vector2 = sprite.get_meta("home", sprite.position)
+	sprite.set_meta("home", home)
+	var away = Vector2(distance, 0) if character in tracked_enemies else Vector2(-distance, 0)
+	var tw = create_tween()
+	tw.tween_property(sprite, "position", home + away, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "position", home, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 # === HIT EFFECTS ===
 

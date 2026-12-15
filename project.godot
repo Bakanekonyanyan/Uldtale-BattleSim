@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 
 Log="*res://scripts/autoload/Log.gd"
 DataRegistry="*res://scripts/autoload/DataRegistry.gd"
+Sound="*res://scripts/autoload/Sound.gd"
 GameEvents="*res://scripts/autoload/GameEvents.gd"
 LocationManager="*res://scripts/autoload/LocationManager.gd"
 AlchemyManager="*res://scripts/autoload/AlchemyManager.gd"
