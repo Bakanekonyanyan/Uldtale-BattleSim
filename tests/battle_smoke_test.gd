@@ -3,9 +3,9 @@
 # auto-played battles through Battle.tscn.
 # Run:  godot --headless res://tests/battle_smoke_test.tscn   (exit code 0 = pass)
 # The checks live in tests/smoke/ by area, chained: smoke_base -> combat ->
-# battle_runs -> economy -> world -> social -> this runner (each part extends
+# battle_runs -> economy -> world -> social -> explore -> this runner (each part extends
 # the one before, so checks call the shared helpers directly).
-extends "res://tests/smoke/social_checks.gd"
+extends "res://tests/smoke/explore_checks.gd"
 
 func _ready():
 	Engine.time_scale = 25.0
@@ -15,6 +15,7 @@ func _ready():
 	seed(20261127)
 	_unit_checks()
 	_phase0_checks()
+	_explore_checks()
 	GameEvents.enemy_killed.connect(func(_e, _loc, _f, _b): kills_seen += 1)
 	await _battle_run("single enemy", 1, false, -1)
 	await _battle_run("three enemies", 3, false, -1)

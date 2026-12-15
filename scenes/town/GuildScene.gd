@@ -75,6 +75,7 @@ func _build_ui() -> void:
 	_button(ui, "Ledger", Vector2(496, 580), func(): LedgerBoard.open(self, player_character), Vector2(148, 36))
 	_button(ui, "Training", Vector2(652, 580), _on_training, Vector2(148, 36))
 	_button(ui, "Retire...", Vector2(808, 580), _on_retire, Vector2(148, 36))
+	_button(ui, "Maps", Vector2(964, 580), func(): MapTradeBoard.open(self, player_character), Vector2(148, 36))
 	primary_button = _button(ui, "Accept", Vector2(496, 526), _on_primary_pressed)
 	reroll_button = _button(ui, "Reroll Board", Vector2(660, 526), _on_reroll_pressed, Vector2(220, 40))
 

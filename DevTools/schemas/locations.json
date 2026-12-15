@@ -38,11 +38,12 @@
      "name": "mode",
      "type": "enum",
      "options": [
-      "waves"
+      "waves",
+      "explore"
      ],
      "allow_custom": true,
      "default": "waves",
-     "help": "waves now; exploration later."
+     "help": "waves: the wave gauntlet. explore: a map you walk and draw (data/exploration.json)."
     },
     {
      "name": "reward_mult",

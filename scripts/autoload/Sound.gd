@@ -106,8 +106,8 @@ func music(track: String, fade: float = 1.2) -> void:
 			break
 	var old := _music_a if _music_a.playing else _music_b
 	var new := _music_b if old == _music_a else _music_a
-	var tw := create_tween().set_parallel(true)
 	if old.playing:
+		var tw := create_tween().set_parallel(true)
 		tw.tween_property(old, "volume_db", -80.0, fade)
 		tw.chain().tween_callback(old.stop)
 	if stream:

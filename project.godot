@@ -63,6 +63,7 @@ CommissionManager="*res://scripts/autoload/CommissionManager.gd"
 RumorManager="*res://scripts/autoload/RumorManager.gd"
 LedgerManager="*res://scripts/autoload/LedgerManager.gd"
 EncounterManager="*res://scripts/autoload/EncounterManager.gd"
+MapManager="*res://scripts/autoload/MapManager.gd"
 
 [display]
 

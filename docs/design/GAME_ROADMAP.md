@@ -420,7 +420,7 @@ Data: `data/world.json` (Content Manager tab **World**), plus `travel_days` per 
 4. ~~**NPC adventurers:** generator, roster, rapport, simulated quests on the clock.~~ Done.
 5. ~~**Party of 3 in battle** (B2), then **recruitment** from the roster.~~ Done.
 6. ~~**Expedition encounters:** helpers, rivals, saboteurs between waves.~~ Done.
-7. **Exploration mode** for the themed locations (decided earlier: waves now, exploration later).
+7. ~~**Exploration mode** for the themed locations.~~ First version built (section 8), with blocked-out art.
 8. **Battle HUD with art** (B4) whenever the art is ready; forms, stealth and summons (B5); advanced combos (B6).
 
 Deep alignment, branching dialogue and story quests can wait: for a later milestone, or the next game.
@@ -434,9 +434,9 @@ Deep alignment, branching dialogue and story quests can wait: for a later milest
 | Roster | Start with **12–20 named adventurers**. Later, adventurers are **generated dynamically**, so every fresh playthrough has a different guild |
 | Time pressure | **Rivals out-rank you** if you idle too long, or if they avoid injury and get lucky |
 | Recruits | **Level with you** while in your party; when off on their own, their progress comes from the **world simulation** |
-| Exploration | **Etrian Odyssey style:** first-person dungeon crawling with floor mapping. Design in section 8 (build starts Wednesday) |
+| Exploration | **Etrian Odyssey style:** first-person dungeon crawling with floor mapping. Built (section 8) |
 
-## 8. Exploration mode (design agreed, not built yet)
+## 8. Exploration mode (first version built, blocked-out art)
 
 Concept sketch: a first-person illustrated view of the path ahead, with a minimap in the top-right corner that fills in as you explore (start, chests, skulls).
 
@@ -463,6 +463,42 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - Campfires replace Press On / Breather: Momentum builds until you rest.
 - Encounters (helpers, wounded, thieves, nemeses), rumours (marked tiles) and commission materials (gathering spots) happen on the map. Omens, boons, challenges and the Bestiary carry over unchanged.
 
+
+**What's built (v1)**
+
+- **Where:** Goblin Forest, Troll Caves, Orc Plains and Fairy Circles now use `mode: "explore"` (`data/locations.json`). The Tower stays a wave gauntlet.
+- **Floors from the world's seed** (`FloorGen`): a grid maze with loops and clearings. Each floor has:
+  - an exit back to town;
+  - the floor boss guarding the stairs down (the farthest tile);
+  - chests in dead ends, gathering spots, campfires and Elite foes.
+  
+  Every world has its own layouts, and every character in a world walks the same ones. Floors grow from 15×15 (floor 1) to 31×31. Rules are in `data/exploration.json` (Content Manager → Exploration), with per-location overrides and colours.
+- **The view** (`scenes/explore/FirstPersonView.gd`): first person, 3 tiles deep, drawn with shapes until the art exists. Shown: walls, side openings, chests, herbs, campfires, the exit, the stairs with their guardian, and Elite silhouettes.
+- **Your map** (`MapManager`, kept per character in `town_state.maps`):
+  - Fog lifts on what you have seen.
+  - You draw the rest: paths, walls and icons (exit, stairs, campfire, chest, gathering spot, Elite, note).
+  - **Auto-path** (on by default) draws the tiles you walk. **Auto-walls** (off by default) draws the walls you see.
+  - Elites and the boss you've seen show as red/purple diamonds.
+  - The minimap is top-right; **M** opens the full map with the drawing tools.
+- **Map completion %** by category, weighted (`exploration.json` completion):
+  - Routes 50: path tiles you drew correctly;
+  - Landmarks 10: exit, stairs and campfires marked with the right icon;
+  - Treasure 15: chests opened;
+  - Gathering 15: spots harvested once;
+  - Floor foes 10: Elites beaten.
+- **Fights:**
+  - **Random encounters:** a danger gauge fills as you walk (blue → red).
+  - **Elites** block corridors until beaten.
+  - **The guardian** asks before the boss fight.
+  
+  Fights use the normal battle screen. There's no Press On / Breather choice: you win, gain Momentum and go back to the map.
+- **Loot is carried, not safe:** chests, gathering and battle rewards are banked. They're paid out when you rest at a campfire (once per visit; also heals) or leave by the exit. You lose them if you fall.
+- **Guild → Maps** (`MapTradeBoard`):
+  - **Selling:** sell a map once at least 50% of its routes are drawn. Value = 220 × floor scale × completion². Improve it later and you're paid the difference.
+  - **Buying:** buy what other characters in your world sold (`map_guild` is a world key), or the Guild's own surveys (55–85% of routes, for floors the NPC adventurers have worked; floors 1–2 always).
+  - **Bought maps** fill your blanks, drawn darker. They don't count toward your completion, so they can't be resold.
+
+**Not yet:** art for the view (`docs/ART_PIPELINE.md`), moving Elites (FOE-style), doors/shortcuts/one-way paths, map notes text, handmade boss floors, warp items, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 

@@ -1,0 +1,527 @@
+# res://scenes/explore/ExploreScene.gd
+# Exploration mode (Etrian Odyssey style): walk a floor tile by tile in first
+# person, draw your own map as you go, and find what the floor hides.
+#   Move: W/S or Up/Down (step), A/D or Left/Right (turn), Q/E (strafe)
+#   M: the map (drawing tools, completion)   Space/Enter: act on this tile
+# Fights: random encounters (the danger gauge), Elites that block corridors,
+# and the floor boss guarding the stairs down. What you find is carried until
+# you rest at a campfire or leave by the exit; you lose it if you fall.
+extends Control
+
+const VIEW_RECT := Rect2(16, 56, 820, 470)
+const MINIMAP_RECT := Rect2(852, 56, 332, 332)
+
+var player: CharacterData
+var loc := ""
+var fl := 1
+var f: Dictionary = {}
+var busy := false
+var _steps_since_save := 0
+
+var view: FirstPersonView
+var minimap: MapView
+var message: RichTextLabel
+var header: Label
+var stats: RichTextLabel
+var danger_bar: ProgressBar
+var carry_label: Label
+var action_button: Button
+var party_box: HBoxContainer
+var flash: ColorRect
+var map_overlay: Control
+var big_map: MapView
+var map_stats: RichTextLabel
+var tool_buttons: Array[Button] = []
+
+func _ready() -> void:
+	Sound.music("explore")
+
+func set_player(c: CharacterData) -> void:
+	player = c
+	loc = DungeonStateManager.current_location
+	fl = DungeonStateManager.current_floor
+	if MapManager.run.is_empty() or String(MapManager.run.get("location", "")) != loc or int(MapManager.run.get("floor", 0)) != fl:
+		MapManager.start_run(player, loc, fl)
+	f = MapManager.layout(player, loc, fl)
+	if view == null:
+		_build()
+	_refresh()
+	var m = MapManager.state(player, loc, fl)
+	if m.icons.is_empty() and String(m.paint).count("f") <= 1:
+		_say("A blank map. Draw it as you go: press [b]M[/b] for the map and its tools. Walked tiles are drawn for you.")
+	else:
+		_describe_tile()
+
+# === BUILD ===
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = HudStyle.INK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var plate := Panel.new()
+	plate.add_theme_stylebox_override("panel", HudStyle.slant(HudStyle.ACCENT))
+	plate.position = Vector2(16, 10)
+	plate.size = Vector2(520, 38)
+	add_child(plate)
+	header = HudStyle.label("", 20, Color.WHITE, 3)
+	header.position = Vector2(34, 14)
+	add_child(header)
+
+	view = FirstPersonView.new()
+	view.position = VIEW_RECT.position
+	view.size = VIEW_RECT.size
+	add_child(view)
+
+	flash = ColorRect.new()
+	flash.color = Color(0.9, 0.1, 0.1, 0.0)
+	flash.position = VIEW_RECT.position
+	flash.size = VIEW_RECT.size
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+
+	var msg_panel := Panel.new()
+	msg_panel.add_theme_stylebox_override("panel", HudStyle.frame())
+	msg_panel.position = Vector2(16, 532)
+	msg_panel.size = Vector2(820, 44)
+	add_child(msg_panel)
+	message = RichTextLabel.new()
+	message.bbcode_enabled = true
+	message.scroll_active = false
+	message.position = Vector2(28, 535)
+	message.size = Vector2(800, 36)
+	add_child(message)
+
+	minimap = MapView.new()
+	minimap.position = MINIMAP_RECT.position
+	minimap.size = MINIMAP_RECT.size
+	minimap.mouse_filter = Control.MOUSE_FILTER_STOP
+	minimap.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_open_map())
+	minimap.tooltip_text = "Click (or press M) to open the map and draw on it."
+	add_child(minimap)
+
+	var stat_panel := Panel.new()
+	stat_panel.add_theme_stylebox_override("panel", HudStyle.frame())
+	stat_panel.position = Vector2(852, 396)
+	stat_panel.size = Vector2(332, 112)
+	add_child(stat_panel)
+	stats = RichTextLabel.new()
+	stats.bbcode_enabled = true
+	stats.scroll_active = false
+	stats.position = Vector2(864, 402)
+	stats.size = Vector2(312, 104)
+	stats.add_theme_font_size_override("normal_font_size", 13)
+	stats.add_theme_font_size_override("bold_font_size", 14)
+	add_child(stats)
+
+	var dl := HudStyle.label("Danger", 13, HudStyle.MUTED)
+	dl.position = Vector2(852, 514)
+	add_child(dl)
+	danger_bar = HudStyle.bar(268, 12, HudStyle.HP)
+	danger_bar.position = Vector2(916, 518)
+	danger_bar.tooltip_text = "Fills as you walk. When it peaks, monsters find you."
+	add_child(danger_bar)
+	carry_label = HudStyle.label("", 13, HudStyle.TEXT)
+	carry_label.position = Vector2(852, 536)
+	carry_label.size = Vector2(332, 40)
+	carry_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	add_child(carry_label)
+
+	party_box = HBoxContainer.new()
+	party_box.position = Vector2(16, 588)
+	party_box.add_theme_constant_override("separation", 10)
+	add_child(party_box)
+
+	# movement pad (mouse) and commands
+	var pad := [["Turn L", Vector2(620, 588), func(): _turn(-1)], ["Step", Vector2(708, 588), func(): _move(0)],
+		["Turn R", Vector2(796, 588), func(): _turn(1)], ["Strafe L", Vector2(620, 634), func(): _move(3)],
+		["Back", Vector2(708, 634), func(): _move(2)], ["Strafe R", Vector2(796, 634), func(): _move(1)]]
+	for p in pad:
+		var b := Button.new()
+		b.text = String(p[0])
+		b.position = p[1]
+		b.size = Vector2(84, 40)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 13)
+		b.pressed.connect(p[2])
+		add_child(b)
+	action_button = Button.new()
+	action_button.position = Vector2(892, 588)
+	action_button.size = Vector2(292, 40)
+	action_button.focus_mode = Control.FOCUS_NONE
+	action_button.pressed.connect(_act)
+	add_child(action_button)
+	var map_b := Button.new()
+	map_b.text = "Map (M)"
+	map_b.position = Vector2(892, 634)
+	map_b.size = Vector2(142, 40)
+	map_b.focus_mode = Control.FOCUS_NONE
+	map_b.pressed.connect(_open_map)
+	add_child(map_b)
+	var items_b := Button.new()
+	items_b.text = "Items"
+	items_b.position = Vector2(1042, 634)
+	items_b.size = Vector2(142, 40)
+	items_b.focus_mode = Control.FOCUS_NONE
+	items_b.pressed.connect(func():
+		SaveManager.save_game(player)
+		SceneManager.change_to_inventory(player))
+	add_child(items_b)
+	var hint := HudStyle.label("W/S step  ·  A/D turn  ·  Q/E strafe  ·  M map  ·  Space act", 12, HudStyle.MUTED)
+	hint.position = Vector2(620, 684)
+	add_child(hint)
+
+# === REFRESH ===
+
+func _refresh() -> void:
+	var pos: Vector2i = MapManager.run.pos
+	var face := int(MapManager.run.facing)
+	header.text = "%s  ·  Floor %d" % [LocationManager.get_display_name(loc), fl]
+	var s = FloorGen.settings(loc)
+	view.show_tile(f, pos, face, int(s.get("view_depth", 3)), s.get("theme", {}), func(c): return MapManager.is_done(player, loc, fl, c))
+	minimap.setup(player, loc, fl)
+	minimap.set_player_pos(pos, face)
+	stats.text = _stats_text()
+	var r = MapManager.danger_ratio()
+	HudStyle.set_bar(danger_bar, r, 1.0, Color("#4f8df0").lerp(Color("#e0503c"), r) if r < 0.6 else Color("#e8b84a").lerp(Color("#e0503c"), (r - 0.6) / 0.4))
+	var bank: Dictionary = MomentumSystem.momentum_loot_accumulated
+	var n_items := 0
+	for k in bank.get("items", {}):
+		n_items += int(bank.items[k])
+	n_items += bank.get("equipment_instances", []).size()
+	carry_label.text = "Carrying %s, %d item%s  ·  Momentum %d" % [Currency.format_copper(int(bank.get("currency", 0))), n_items, "" if n_items == 1 else "s", MomentumSystem.get_momentum()]
+	_refresh_party()
+	_refresh_action()
+
+func _stats_text() -> String:
+	var c = MapManager.completion(player, loc, fl)
+	var weights: Dictionary = MapManager.cfg().get("completion", {})
+	var t = "[b][color=#e5c34a]Map %d%%[/color][/b]\n" % int(round(float(c.total) * 100))
+	var parts: Array = []
+	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+		parts.append("%s [b]%d%%[/b]" % [String(weights.get(cat, {}).get("label", cat)), int(round(float(c[cat]) * 100))])
+	t += "  ".join(parts.slice(0, 2)) + "\n" + "  ".join(parts.slice(2))
+	return t
+
+func _refresh_party() -> void:
+	for ch in party_box.get_children():
+		ch.queue_free()
+	var crew: Array = [player]
+	crew.append_array(PartyManager.battle_allies())
+	for c in crew:
+		var card := Panel.new()
+		card.custom_minimum_size = Vector2(188, 104)
+		card.add_theme_stylebox_override("panel", HudStyle.frame(HudStyle.PANEL, HudStyle.GOLD if c == player else HudStyle.GOLD_DIM))
+		var nm := HudStyle.label(String(c.name), 15, Color.WHITE, 2)
+		nm.position = Vector2(10, 6)
+		card.add_child(nm)
+		var rows := [["HP", c.current_hp, c.max_hp, HudStyle.HP], ["MP", c.current_mp, c.max_mp, HudStyle.MP], ["SP", c.current_sp, c.max_sp, HudStyle.SP]]
+		for i in range(rows.size()):
+			var r: Array = rows[i]
+			var l := HudStyle.label("%s %d/%d" % [r[0], int(r[1]), int(r[2])], 11, HudStyle.MUTED)
+			l.position = Vector2(10, 30 + i * 23)
+			card.add_child(l)
+			var bar := HudStyle.bar(80, 8, r[3])
+			bar.position = Vector2(98, 36 + i * 23)
+			HudStyle.set_bar(bar, float(r[1]), float(max(1, int(r[2]))), HudStyle.HP_LOW if r[0] == "HP" and float(r[1]) < float(r[2]) * 0.3 else r[3])
+			card.add_child(bar)
+		party_box.add_child(card)
+
+func _refresh_action() -> void:
+	var a = _action_here()
+	action_button.text = String(a.get("text", "Nothing here"))
+	action_button.disabled = String(a.get("id", "")) == ""
+
+## What you can do on this tile: {id, text}
+func _action_here() -> Dictionary:
+	var pos: Vector2i = MapManager.run.pos
+	var ft = MapManager.feature_at(player, loc, fl, pos)
+	if ft.is_empty():
+		return {}
+	var done = MapManager.is_done(player, loc, fl, pos)
+	var s = FloorGen.settings(loc)
+	match String(ft.type):
+		"exit": return {"id": "exit", "text": "Return to Town"}
+		"stairs": return {"id": "descend", "text": "Descend to Floor %d" % (fl + 1)} if done else {}
+		"campfire": return {} if done else {"id": "rest", "text": "Rest at the Campfire"}
+		"chest": return {} if done else {"id": "chest", "text": "Open the Chest"}
+		"gather": return {"text": "Picked clean today"} if done else {"id": "gather", "text": "Gather (%s)" % String(s.get("gather_name", "Gathering spot"))}
+	return {}
+
+func _say(t: String) -> void:
+	message.text = t
+
+## A line about this tile, or what lies just ahead.
+func _describe_tile() -> void:
+	var pos: Vector2i = MapManager.run.pos
+	var face := int(MapManager.run.facing)
+	var here = MapManager.feature_at(player, loc, fl, pos)
+	var s = FloorGen.settings(loc)
+	if not here.is_empty():
+		var done = MapManager.is_done(player, loc, fl, pos)
+		match String(here.type):
+			"exit": _say("The way back to town. [color=#a99f90]Leaving pays out what you carry.[/color]")
+			"stairs": _say("Stairs lead down. The guardian is gone." if done else "")
+			"campfire": _say("A campfire. [color=#a99f90]Rest to heal and bank what you carry.[/color]" if not done else "The fire has burned low.")
+			"chest": _say("A chest." if not done else "An empty chest.")
+			"gather": _say("%s.%s" % [String(s.get("gather_name", "A gathering spot")), "" if not done else " [color=#a99f90]Picked clean for today.[/color]"])
+		return
+	var ahead: Vector2i = pos + FloorGen.DIRS[face]
+	var ft = MapManager.feature_at(player, loc, fl, ahead)
+	if not ft.is_empty() and not MapManager.is_done(player, loc, fl, ahead):
+		match String(ft.type):
+			"elite": _say("[color=#f0956f]Something big blocks the path ahead.[/color] Step forward to fight it.")
+			"stairs": _say("[color=#c77dff]The floor's guardian waits by the stairs down.[/color]")
+			"chest": _say("A chest lies ahead.")
+			"campfire": _say("Firelight ahead.")
+			_: _say("")
+		return
+	if not FloorGen.is_path(f, ahead):
+		_say("[color=#a99f90]A %s blocks the way.[/color]" % String(s.get("wall_name", "wall")))
+	else:
+		_say("")
+
+# === MOVING ===
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo and event.keycode in [KEY_M, KEY_SPACE, KEY_ENTER]:
+		return
+	if map_overlay and map_overlay.visible:
+		if event.keycode in [KEY_M, KEY_ESCAPE]:
+			_close_map()
+			get_viewport().set_input_as_handled()
+		return
+	match event.keycode:
+		KEY_W, KEY_UP: _move(0)
+		KEY_S, KEY_DOWN: _move(2)
+		KEY_A, KEY_LEFT: _turn(-1)
+		KEY_D, KEY_RIGHT: _turn(1)
+		KEY_Q: _move(3)
+		KEY_E: _move(1)
+		KEY_M: _open_map()
+		KEY_SPACE, KEY_ENTER: _act()
+		_: return
+	get_viewport().set_input_as_handled()
+
+func _turn(dir: int) -> void:
+	if busy or player == null:
+		return
+	MapManager.run["facing"] = (int(MapManager.run.facing) + dir + 4) % 4
+	MapManager.reveal(player, loc, fl, MapManager.run.pos, int(MapManager.run.facing), MapManager.auto_path(player), MapManager.auto_walls(player))
+	_refresh()
+	_describe_tile()
+
+## Step relative to facing: 0 forward, 1 right, 2 back, 3 left.
+func _move(rel: int) -> void:
+	if busy or player == null:
+		return
+	var pos: Vector2i = MapManager.run.pos
+	var face := int(MapManager.run.facing)
+	var to: Vector2i = pos + FloorGen.DIRS[(face + rel) % 4]
+	if not FloorGen.is_path(f, to):
+		view.bump()
+		Sound.play("ui_error", -8.0)
+		_say("[color=#a99f90]A %s blocks the way.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
+		return
+	var ft = MapManager.feature_at(player, loc, fl, to)
+	if not ft.is_empty() and not MapManager.is_done(player, loc, fl, to):
+		if String(ft.type) == "elite":
+			_fight("elite", to, "[color=#f0956f]An Elite bars the way![/color]")
+			return
+		if String(ft.type) == "stairs":
+			UiKit.confirm(self, "Floor Guardian", "The floor's guardian stands before the stairs down.\nBeat it to open the way to floor %d." % (fl + 1), "Fight", func(): _fight("boss", to, "[color=#c77dff]The guardian attacks![/color]"))
+			return
+	MapManager.run["pos"] = to
+	MapManager.reveal(player, loc, fl, to, face, MapManager.auto_path(player), MapManager.auto_walls(player))
+	Sound.play("ui_hover", -14.0, 0.8 + RandomManager.randf() * 0.2)
+	_steps_since_save += 1
+	if _steps_since_save >= 15:
+		_steps_since_save = 0
+		SaveManager.save_game(player)
+	var safe = not MapManager.feature_at(player, loc, fl, to).is_empty()
+	if not safe and MapManager.step_danger(loc):
+		_refresh()
+		_fight("random", Vector2i(-1, -1), "[color=#e0503c][b]Enemies![/b][/color]")
+		return
+	_refresh()
+	_describe_tile()
+
+func _fight(kind: String, tile: Vector2i, line: String) -> void:
+	busy = true
+	_say(line)
+	Sound.play("turn")
+	flash.color.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(flash, "color:a", 0.45, 0.12)
+	tw.tween_property(flash, "color:a", 0.0, 0.3)
+	await get_tree().create_timer(0.55).timeout
+	SaveManager.save_game(player)
+	SceneManager.start_explore_battle(kind, tile)
+
+# === ACTIONS ===
+
+func _act() -> void:
+	if busy or player == null:
+		return
+	var a = _action_here()
+	var pos: Vector2i = MapManager.run.pos
+	match String(a.get("id", "")):
+		"exit":
+			busy = true
+			SaveManager.save_game(player)
+			if _carrying():
+				SceneManager.explore_rest()
+			else:
+				SceneManager.change_to_town(player)
+		"descend":
+			if not SceneManager.explore_descend(player):
+				_say("[color=#a99f90]You can't go deeper yet (your Adventurer rank, or the last floor).[/color]")
+		"rest":
+			busy = true
+			MapManager.run.camps[MapManager.ck(pos)] = true
+			SaveManager.save_game(player)
+			SceneManager.explore_rest()
+		"chest":
+			var loot = MapManager.open_chest(player, loc, fl, pos)
+			Sound.play("loot")
+			_say("Inside: %s [color=#a99f90](carried until you rest)[/color]" % _loot_text(loot))
+			SaveManager.save_game(player)
+			_refresh()
+		"gather":
+			var got = MapManager.gather(player, loc, fl, pos)
+			Sound.play("coin")
+			_say("Gathered: %s [color=#a99f90](carried until you rest)[/color]" % (_loot_text(got) if not got.is_empty() else "nothing useful"))
+			SaveManager.save_game(player)
+			_refresh()
+
+func _carrying() -> bool:
+	var bank: Dictionary = MomentumSystem.momentum_loot_accumulated
+	return int(bank.get("currency", 0)) > 0 or not bank.get("items", {}).is_empty() or not bank.get("equipment_instances", []).is_empty()
+
+func _loot_text(loot: Dictionary) -> String:
+	var parts: Array = []
+	if int(loot.get("currency", 0)) > 0:
+		parts.append(Currency.format_copper(int(loot.currency)))
+	for k in loot:
+		if k in ["currency", "equipment_instances", "xp"]:
+			continue
+		var it = ItemManager.get_item(String(k))
+		parts.append("%s x%d" % [it.name if it else String(k).capitalize(), int(loot[k])])
+	for e in loot.get("equipment_instances", []):
+		parts.append(String(e.name) if e else "gear")
+	return ", ".join(parts) if not parts.is_empty() else "nothing"
+
+# === THE MAP ===
+
+func _open_map() -> void:
+	if busy or player == null:
+		return
+	if map_overlay == null:
+		_build_map()
+	big_map.setup(player, loc, fl)
+	big_map.set_player_pos(MapManager.run.pos, int(MapManager.run.facing))
+	map_stats.text = _map_stats_text()
+	map_overlay.visible = true
+	Sound.play("ui_open")
+
+func _close_map() -> void:
+	map_overlay.visible = false
+	SaveManager.save_game(player)
+	Sound.play("ui_close")
+	_refresh()
+
+func _build_map() -> void:
+	map_overlay = Control.new()
+	map_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(map_overlay)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.86)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_overlay.add_child(dim)
+	var title := HudStyle.label("%s  ·  Floor %d  ·  Your Map" % [LocationManager.get_display_name(loc), fl], 20, Color.WHITE, 3)
+	title.position = Vector2(300, 8)
+	map_overlay.add_child(title)
+
+	big_map = MapView.new()
+	big_map.editable = true
+	big_map.position = Vector2(300, 44)
+	big_map.size = Vector2(640, 640)
+	big_map.changed.connect(func(): map_stats.text = _map_stats_text())
+	map_overlay.add_child(big_map)
+
+	var tools := HudStyle.label("Tools", 15, HudStyle.GOLD)
+	tools.position = Vector2(24, 44)
+	map_overlay.add_child(tools)
+	var entries := [["path", "Path"], ["wall", "Wall"], ["erase", "Erase"]]
+	for icon in MapManager.ICONS:
+		entries.append([icon, MapManager.ICON_NAMES[icon]])
+	var y := 72
+	for e in entries:
+		var b := Button.new()
+		b.text = String(e[1])
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.position = Vector2(24, y)
+		b.size = Vector2(250, 34)
+		b.add_theme_font_size_override("font_size", 13)
+		b.set_meta("tool", e[0])
+		b.pressed.connect(func(): _pick_tool(String(e[0])))
+		map_overlay.add_child(b)
+		tool_buttons.append(b)
+		y += 38
+	_pick_tool("path")
+	y += 8
+	for opt in [["auto_path", "Auto-path: draw tiles you walk"], ["auto_walls", "Auto-walls: draw walls you see"]]:
+		var cb := CheckBox.new()
+		cb.text = String(opt[1])
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.button_pressed = MapManager.auto_path(player) if opt[0] == "auto_path" else MapManager.auto_walls(player)
+		cb.position = Vector2(24, y)
+		cb.add_theme_font_size_override("font_size", 13)
+		cb.toggled.connect(func(on): MapManager.set_setting(player, String(opt[0]), on))
+		map_overlay.add_child(cb)
+		y += 30
+	var tip := HudStyle.label("Left-drag paints. Right-drag erases.\nIcons: click a tile.", 12, HudStyle.MUTED)
+	tip.position = Vector2(24, y + 6)
+	map_overlay.add_child(tip)
+
+	var sp := Panel.new()
+	sp.add_theme_stylebox_override("panel", HudStyle.frame())
+	sp.position = Vector2(956, 44)
+	sp.size = Vector2(228, 560)
+	map_overlay.add_child(sp)
+	map_stats = RichTextLabel.new()
+	map_stats.bbcode_enabled = true
+	map_stats.position = Vector2(968, 52)
+	map_stats.size = Vector2(208, 544)
+	map_stats.add_theme_font_size_override("normal_font_size", 13)
+	map_overlay.add_child(map_stats)
+	var close := Button.new()
+	close.text = "Close (M)"
+	close.focus_mode = Control.FOCUS_NONE
+	close.position = Vector2(956, 640)
+	close.size = Vector2(228, 44)
+	close.pressed.connect(_close_map)
+	map_overlay.add_child(close)
+
+func _pick_tool(t: String) -> void:
+	big_map.tool = t
+	for b in tool_buttons:
+		b.button_pressed = String(b.get_meta("tool")) == t
+
+func _map_stats_text() -> String:
+	var c = MapManager.completion(player, loc, fl)
+	var weights: Dictionary = MapManager.cfg().get("completion", {})
+	var t = "[b][color=#e5c34a][font_size=22]%d%%[/font_size][/color][/b]\n[color=#a99f90]map completion[/color]\n\n" % int(round(float(c.total) * 100))
+	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+		var w: Dictionary = weights.get(cat, {})
+		t += "[b]%s  %d%%[/b]\n[color=#a99f90]%s[/color]\n\n" % [String(w.get("label", cat)), int(round(float(c[cat]) * 100)), String(w.get("tip", ""))]
+	var q = MapManager.sell_quote(player, loc, fl)
+	t += "[color=#e5c34a]Guild pays: %s[/color]" % (Currency.format_copper(int(q.pay)) if q.ok else "-")
+	if not q.ok:
+		t += "\n[color=#a99f90]%s[/color]" % String(q.reason)
+	return t

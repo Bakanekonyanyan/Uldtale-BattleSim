@@ -77,7 +77,8 @@ var last_party_share: int = 0
 ## and item quantities boosted by the momentum reached (+10%/level, max +50%).
 ## battle_data["momentum_level"] must be read BEFORE momentum is reset.
 func calculate_battle_rewards(battle_data: Dictionary) -> Dictionary:
-	var rewards = roll_wave_rewards(battle_data)
+	# a campfire rest (exploration) pays out only what you carried
+	var rewards = {"currency": 0, "equipment_instances": []} if battle_data.get("camp", false) else roll_wave_rewards(battle_data)
 	rewards["xp"] = battle_data.get("xp_gained", 0)
 	
 	var banked = MomentumSystem.take_banked_rewards()

@@ -248,6 +248,14 @@ func display_rewards():
 		dispose_all_button.disabled = _all_items_collected()
 
 func update_button_visibility():
+	if DungeonStateManager.exploring:
+		chrome.set_title("Campfire")
+		if continue_button:
+			continue_button.visible = true
+			continue_button.text = "Back to the Map"
+		if next_floor_button:
+			next_floor_button.visible = false
+		return
 	if continue_button:
 		continue_button.visible = not is_boss_fight
 	if next_floor_button:
@@ -476,6 +484,10 @@ func _cleanup_and_continue():
 	player_character.current_sp = player_character.max_sp
 	player_character.status_manager.clear_all_effects()
 	
+	if DungeonStateManager.exploring:
+		SceneManager.return_to_explore(player_character)
+		return
+	
 	if DungeonStateManager.is_boss_fight:
 		if not DungeonStateManager.advance_floor():
 			SceneManager.change_to_town(player_character)
@@ -535,6 +547,9 @@ func _camp_text() -> String:
 			t += "[i]%s[/i]\n" % l
 	elif members.is_empty():
 		t += "\n[i][color=#a99f90]The fire crackles. It's quiet, alone.[/color][/i]\n"
+	if DungeonStateManager.exploring:
+		t += "\n[color=#a99f90]%s[/color]" % MapManager.completion_text(c, DungeonStateManager.current_location, DungeonStateManager.current_floor, false)
+		return t
 	var next = "floor %d" % (current_floor + 1) if is_boss_fight else ("the floor's boss" if current_wave >= DungeonStateManager.waves_per_floor else "wave %d" % (current_wave + 1))
 	t += "\n[color=#a99f90]Next: %s.[/color]" % next
 	return t

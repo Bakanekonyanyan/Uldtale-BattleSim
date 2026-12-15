@@ -25,6 +25,12 @@ var enemy_group: EnemyGroup
 var dungeon_active: bool = false
 ## Floors entered this expedition (the world clock charges days for them)
 var floors_entered: int = 0
+## Exploration mode (MapManager): fights come from the map, not a wave list.
+var exploring: bool = false
+## What started the current fight on the map: "random", "elite" or "boss"
+var explore_kind: String = ""
+## The map tile of an Elite / the boss being fought
+var explore_tile: Vector2i = Vector2i(-1, -1)
 
 func start_dungeon(player: CharacterData, start_floor: int = 1, location_id: String = "the_dungeon"):
 	"""Initialize a new expedition at a location"""
@@ -36,6 +42,8 @@ func start_dungeon(player: CharacterData, start_floor: int = 1, location_id: Str
 	current_wave = 0  # Start at 0, first advance_wave() makes it 1
 	is_boss_fight = false
 	dungeon_active = true
+	exploring = MapManager.is_explore(current_location)
+	explore_kind = ""
 	
 	# Sync player's floor
 	player.current_floor = start_floor
@@ -68,6 +76,28 @@ func advance_wave() -> Dictionary:
 	
 	Log.debug("dungeon_state", "DungeonState: Generated %d enemies for battle" % active_enemies.size())
 	
+	return get_battle_data()
+
+## A fight found on the map. kind: "random" (a normal pack), "elite" (a
+## floor foe with an Elite affix) or "boss" (the floor boss at the stairs).
+func explore_battle(kind: String, tile: Vector2i = Vector2i(-1, -1)) -> Dictionary:
+	explore_kind = kind
+	explore_tile = tile
+	is_boss_fight = kind == "boss"
+	if is_boss_fight:
+		current_wave = waves_per_floor + 1
+		boss_spawned.emit()
+	elif kind == "elite":
+		current_wave = waves_per_floor
+	else:
+		current_wave = RandomManager.randi_range(1, max(1, waves_per_floor - 1))
+	enemy_group = EnemyGroup.new()
+	enemy_group.initialize(current_floor, current_wave, is_boss_fight)
+	active_enemies = enemy_group.enemies.duplicate()
+	if kind == "elite" and not active_enemies.is_empty() and not active_enemies[0].has_meta("elite_affix"):
+		var affix = EliteAffixes.roll_affix()
+		if affix != "":
+			EliteAffixes.apply(active_enemies[0], affix)
 	return get_battle_data()
 
 func advance_floor() -> bool:
@@ -107,6 +137,8 @@ func get_battle_data() -> Dictionary:
 		"max_floor": max_floor,
 		"waves_per_floor": waves_per_floor,
 		"momentum_level": MomentumSystem.get_momentum(),
+		"exploring": exploring,
+		"explore_kind": explore_kind,
 		"description": get_dungeon_description()
 	}
 
@@ -137,6 +169,8 @@ func end_dungeon(cleared: bool = false):
 	if dungeon_active:
 		GameEvents.expedition_ended.emit(current_location, cleared)
 	dungeon_active = false
+	exploring = false
+	explore_kind = ""
 	current_wave = 0
 	current_floor = 1
 	is_boss_fight = false

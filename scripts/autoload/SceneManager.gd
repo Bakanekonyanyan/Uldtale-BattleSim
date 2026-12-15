@@ -30,7 +30,8 @@ enum ScenePath {
 	TALENTS,
 	DEFEAT,
 	TAVERN,
-	CHARACTER_CREATION
+	CHARACTER_CREATION,
+	EXPLORE
 }
 
 # Scene path lookup
@@ -54,7 +55,8 @@ const SCENE_PATHS = {
 	ScenePath.TALENTS: "res://scenes/town/TalentScene.tscn",
 	ScenePath.DEFEAT: "res://scenes/town/DefeatScene.tscn",
 	ScenePath.TAVERN: "res://scenes/town/TavernScene.tscn",
-	ScenePath.CHARACTER_CREATION: "res://scenes/ui/CharacterCreation.tscn"
+	ScenePath.CHARACTER_CREATION: "res://scenes/ui/CharacterCreation.tscn",
+	ScenePath.EXPLORE: "res://scenes/explore/ExploreScene.tscn"
 }
 
 # ===== STATE =====
@@ -268,6 +270,12 @@ func start_dungeon_from_floor(player: CharacterData, floor: int, location_id: St
 	# Initialize dungeon
 	DungeonStateManager.start_dungeon(player, floor, location_id)
 	
+	# Exploration locations: walk the floor's map instead of a wave list
+	if DungeonStateManager.exploring:
+		MapManager.start_run(player, DungeonStateManager.current_location, floor)
+		navigate(ScenePath.EXPLORE, TransitionType.REPLACE, player)
+		return
+	
 	# Navigate
 	navigate(ScenePath.DUNGEON, TransitionType.REPLACE, player)
 	
@@ -373,6 +381,23 @@ func _on_battle_completed(player_won: bool, xp_gained: int) -> void:
 			player.unlock_floor(location_id, cleared_floor + 1)
 			SaveManager.save_game(player)
 	
+	# Exploration: back to the map (rewards are carried until you rest)
+	if DungeonStateManager.exploring:
+		var hero = DungeonStateManager.active_player
+		var loc = DungeonStateManager.current_location
+		var fl = DungeonStateManager.current_floor
+		match DungeonStateManager.explore_kind:
+			"elite": MapManager.mark_elite_beaten(hero, loc, fl, DungeonStateManager.explore_tile)
+			"boss":
+				MapManager.mark_boss_beaten(hero, loc, fl)
+				BondManager.react_to_news(hero, "boss_win")
+		RewardsManager.bank_wave_rewards(DungeonStateManager.get_battle_data())
+		MomentumSystem.apply_momentum_effects(hero)
+		DungeonStateManager.explore_kind = ""
+		SaveManager.save_game(hero)
+		return_to_explore(hero)
+		return
+	
 	# Companions react to how you play (BondManager opinions)
 	var you = DungeonStateManager.active_player
 	if DungeonStateManager.is_boss_fight:
@@ -407,10 +432,34 @@ func _continue_with_momentum() -> void:
 		var battle_data = DungeonStateManager.advance_wave()
 		start_battle(battle_data)
 
-func _show_rewards(xp_gained: int) -> void:
+# ===== EXPLORATION =====
+
+func return_to_explore(player: CharacterData) -> void:
+	navigate(ScenePath.EXPLORE, TransitionType.REPLACE, player)
+
+## A fight found on the map (ExploreScene).
+func start_explore_battle(kind: String, tile: Vector2i = Vector2i(-1, -1)) -> void:
+	start_battle(DungeonStateManager.explore_battle(kind, tile))
+
+## Rest at a campfire (or on the way out): pay out what you carried, then the
+## reward screen's Continue goes back to the map, Return to Town goes home.
+func explore_rest() -> void:
+	_show_rewards(0, true)
+
+## Take the stairs down (the floor boss is beaten).
+func explore_descend(player: CharacterData) -> bool:
+	if not DungeonStateManager.advance_floor():
+		return false
+	MapManager.start_run(player, DungeonStateManager.current_location, DungeonStateManager.current_floor)
+	SaveManager.save_game(player)
+	return_to_explore(player)
+	return true
+
+func _show_rewards(xp_gained: int, camp := false) -> void:
 	"""Show reward scene"""
 	var battle_data = DungeonStateManager.get_battle_data()
 	battle_data["xp_gained"] = xp_gained
+	battle_data["camp"] = camp
 	
 	# Momentum is still the streak's value here; the payout bonus needs it,
 	# so only reset AFTER rewards are calculated (it used to be reset first,

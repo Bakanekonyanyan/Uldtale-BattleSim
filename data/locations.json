@@ -20,7 +20,7 @@
 				"Goblin"
 			],
 			"mixed": false,
-			"mode": "waves",
+			"mode": "explore",
 			"reward_mult": 1.0,
 			"background": "",
 			"order": 1,
@@ -35,7 +35,7 @@
 				"Troll"
 			],
 			"mixed": false,
-			"mode": "waves",
+			"mode": "explore",
 			"reward_mult": 1.0,
 			"background": "",
 			"order": 2,
@@ -50,7 +50,7 @@
 				"Orc"
 			],
 			"mixed": false,
-			"mode": "waves",
+			"mode": "explore",
 			"reward_mult": 1.0,
 			"background": "",
 			"order": 3,
@@ -65,7 +65,7 @@
 				"Fairy"
 			],
 			"mixed": false,
-			"mode": "waves",
+			"mode": "explore",
 			"reward_mult": 1.0,
 			"background": "",
 			"order": 4,

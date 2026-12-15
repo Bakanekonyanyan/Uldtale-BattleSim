@@ -1,0 +1,474 @@
+# res://scripts/autoload/MapManager.gd
+# Exploration maps (Etrian Odyssey style). Every floor of an exploration
+# location is generated from the world's seed (FloorGen). What you know about
+# it is yours, kept per character in town_state["maps"]:
+#   seen     - fog: tiles you have laid eyes on
+#   paint    - YOUR drawing: '.' blank, 'f' path, 'w' wall; 'F'/'W' copied from a bought map
+#   icons    - icons you placed: {"x,y": "chest"}
+#   opened / gathered / elites / boss - what you have done there
+#   sold     - what the Guild has paid you for this map so far
+# Completion % has categories (data/exploration.json "completion"): routes you
+# drew, landmarks you marked, chests opened, spots gathered, Elites defeated.
+#
+# The Guild buys finished maps and sells copies (town_state["map_guild"], a
+# world key, so every character in the world can buy what another sold).
+# The Guild's own surveyors chart the floors NPC adventurers have reached.
+extends Node
+
+const PAINT_BLANK := "."
+const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "mark"]
+const ICON_NAMES := {"exit": "Exit", "stairs": "Stairs down", "campfire": "Campfire", "chest": "Chest",
+	"gather": "Gathering spot", "elite": "Elite foe", "mark": "Note"}
+
+var _floor_cache: Dictionary = {}
+
+## The expedition in progress: position, facing, danger meter, campfires used.
+var run: Dictionary = {}
+
+func cfg() -> Dictionary:
+	var d = DataRegistry.get_data("exploration")
+	return d if d is Dictionary else {}
+
+func is_explore(location_id: String) -> bool:
+	return String(LocationManager.get_location(location_id).get("mode", "waves")) == "explore"
+
+# === LAYOUT ===
+
+func world_seed(player: CharacterData) -> int:
+	var id = WorldShare.world_id(player)
+	return hash(id if id != "" else ("solo:" + (player.name if player else "")))
+
+func key(location_id: String, floor_num: int) -> String:
+	return "%s|%d" % [location_id, floor_num]
+
+static func ck(c: Vector2i) -> String:
+	return "%d,%d" % [c.x, c.y]
+
+static func parse_ck(s: String) -> Vector2i:
+	var p = s.split(",")
+	return Vector2i(int(p[0]), int(p[1])) if p.size() == 2 else Vector2i(-1, -1)
+
+## The generated floor for this player's world.
+func layout(player: CharacterData, location_id: String, floor_num: int) -> Dictionary:
+	var s = world_seed(player)
+	var k = "%d|%s" % [s, key(location_id, floor_num)]
+	if not _floor_cache.has(k):
+		if _floor_cache.size() > 24:
+			_floor_cache.clear()
+		_floor_cache[k] = FloorGen.generate(s, location_id, floor_num)
+	return _floor_cache[k]
+
+# === YOUR MAP ===
+
+func _maps(player: CharacterData) -> Dictionary:
+	if not player.town_state.has("maps"):
+		player.town_state["maps"] = {}
+	return player.town_state["maps"]
+
+func has_map(player: CharacterData, location_id: String, floor_num: int) -> bool:
+	return _maps(player).has(key(location_id, floor_num))
+
+## Your record of a floor (created blank on first use).
+func state(player: CharacterData, location_id: String, floor_num: int) -> Dictionary:
+	var maps = _maps(player)
+	var k = key(location_id, floor_num)
+	var f = layout(player, location_id, floor_num)
+	var n = int(f.w) * int(f.h)
+	if not maps.has(k):
+		maps[k] = {"paint": PAINT_BLANK.repeat(n), "seen": "0".repeat(n), "icons": {}, "opened": [],
+			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": ""}
+	var m: Dictionary = maps[k]
+	# a layout change (new data) must not break an old save
+	if String(m.get("paint", "")).length() != n:
+		m["paint"] = PAINT_BLANK.repeat(n)
+		m["seen"] = "0".repeat(n)
+	for fld in ["icons", "gathered"]:
+		if not m.has(fld):
+			m[fld] = {}
+	for fld in ["opened", "elites"]:
+		if not m.has(fld):
+			m[fld] = []
+	return m
+
+func idx(f: Dictionary, c: Vector2i) -> int:
+	return c.y * int(f.w) + c.x
+
+func in_bounds(f: Dictionary, c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < int(f.w) and c.y < int(f.h)
+
+func paint_at(m: Dictionary, f: Dictionary, c: Vector2i) -> String:
+	return String(m.paint)[idx(f, c)] if in_bounds(f, c) else PAINT_BLANK
+
+func set_paint(m: Dictionary, f: Dictionary, c: Vector2i, ch: String) -> void:
+	if not in_bounds(f, c):
+		return
+	var p: String = m.paint
+	var i = idx(f, c)
+	m["paint"] = p.substr(0, i) + ch + p.substr(i + 1)
+
+func is_seen(m: Dictionary, f: Dictionary, c: Vector2i) -> bool:
+	return in_bounds(f, c) and String(m.seen)[idx(f, c)] == "1"
+
+func set_icon(m: Dictionary, c: Vector2i, icon: String) -> void:
+	if icon == "":
+		m.icons.erase(ck(c))
+	else:
+		m.icons[ck(c)] = icon
+
+## Clear the fog around `pos` looking `facing`: the tile, its sides, and the
+## line ahead until a wall (view_depth tiles).
+func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vector2i, facing: int, auto_path := true, auto_walls := false) -> void:
+	var f = layout(player, location_id, floor_num)
+	var m = state(player, location_id, floor_num)
+	var s: String = m.seen
+	var depth = int(FloorGen.settings(location_id).get("view_depth", 3))
+	var fwd: Vector2i = FloorGen.DIRS[facing]
+	var cells: Array[Vector2i] = [pos]
+	for d in FloorGen.DIRS:
+		cells.append(pos + d)
+	var c := pos
+	for i in range(depth):
+		c += fwd
+		cells.append(c)
+		if not FloorGen.is_path(f, c):
+			break
+		cells.append(c + FloorGen.DIRS[(facing + 1) % 4])
+		cells.append(c + FloorGen.DIRS[(facing + 3) % 4])
+	for cell in cells:
+		if in_bounds(f, cell):
+			var i = idx(f, cell)
+			s = s.substr(0, i) + "1" + s.substr(i + 1)
+	m["seen"] = s
+	if auto_path:
+		var cur = paint_at(m, f, pos)
+		if cur != "f":
+			set_paint(m, f, pos, "f")
+	if auto_walls:
+		for cell in cells:
+			if in_bounds(f, cell) and not FloorGen.is_path(f, cell) and paint_at(m, f, cell) in [PAINT_BLANK, "W"]:
+				set_paint(m, f, cell, "w")
+
+# === COMPLETION ===
+
+## {"routes": 0..1, "landmarks", "chests", "gather", "elites", "total": 0..1}
+func completion(player: CharacterData, location_id: String, floor_num: int) -> Dictionary:
+	var f = layout(player, location_id, floor_num)
+	if not has_map(player, location_id, floor_num):
+		return {"routes": 0.0, "landmarks": 0.0, "chests": 0.0, "gather": 0.0, "elites": 0.0, "total": 0.0}
+	var m = state(player, location_id, floor_num)
+	var p: String = m.paint
+	var drawn := 0
+	for i in range(p.length()):
+		if p[i] == "f" and f.grid[i] == FloorGen.PATH:
+			drawn += 1
+	var out := {"routes": float(drawn) / max(1, int(f.walkable))}
+	var marks := [0, 0]
+	var counts := {"chest": [0, 0], "gather": [0, 0], "elite": [0, 0]}
+	for c in f.features:
+		var t := String(f.features[c].type)
+		var k := ck(c)
+		if t in FloorGen.LANDMARKS:
+			marks[1] += 1
+			if String(m.icons.get(k, "")) == t:
+				marks[0] += 1
+		elif counts.has(t):
+			counts[t][1] += 1
+			var done := false
+			match t:
+				"chest": done = m.opened.has(k)
+				"gather": done = m.gathered.has(k)
+				"elite": done = m.elites.has(k)
+			if done:
+				counts[t][0] += 1
+	out["landmarks"] = float(marks[0]) / marks[1] if marks[1] > 0 else 1.0
+	out["chests"] = float(counts.chest[0]) / counts.chest[1] if counts.chest[1] > 0 else 1.0
+	out["gather"] = float(counts.gather[0]) / counts.gather[1] if counts.gather[1] > 0 else 1.0
+	out["elites"] = float(counts.elite[0]) / counts.elite[1] if counts.elite[1] > 0 else 1.0
+	var weights: Dictionary = cfg().get("completion", {})
+	var tot := 0.0
+	var wsum := 0.0
+	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+		var wt = float(weights.get(cat, {}).get("weight", 20))
+		tot += wt * float(out[cat])
+		wsum += wt
+	out["total"] = tot / wsum if wsum > 0 else 0.0
+	return out
+
+## "Routes 64%  Landmarks 33%  ..." for one floor.
+func completion_text(player: CharacterData, location_id: String, floor_num: int, bb := true) -> String:
+	var c = completion(player, location_id, floor_num)
+	var weights: Dictionary = cfg().get("completion", {})
+	var parts: Array = []
+	for cat in ["routes", "landmarks", "chests", "gather", "elites"]:
+		parts.append("%s %d%%" % [String(weights.get(cat, {}).get("label", cat.capitalize())), int(round(float(c[cat]) * 100))])
+	var head = "Map %d%%" % int(round(float(c.total) * 100))
+	return ("[b]%s[/b]   " % head if bb else head + "   ") + "   ".join(parts)
+
+## Floors of a location you have a map for: [floor numbers], ascending.
+func mapped_floors(player: CharacterData, location_id: String) -> Array:
+	var out: Array = []
+	for k in _maps(player):
+		var parts = String(k).split("|")
+		if parts.size() == 2 and parts[0] == location_id:
+			out.append(int(parts[1]))
+	out.sort()
+	return out
+
+# === THINGS ON THE FLOOR ===
+
+func feature_at(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> Dictionary:
+	return layout(player, location_id, floor_num).features.get(c, {})
+
+## Is this feature used up? (chest opened, Elite beaten, spot gathered today)
+func is_done(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
+	var f = feature_at(player, location_id, floor_num, c)
+	if f.is_empty():
+		return false
+	var m = state(player, location_id, floor_num)
+	var k = ck(c)
+	match String(f.type):
+		"chest": return m.opened.has(k)
+		"elite": return m.elites.has(k)
+		"gather": return int(m.gathered.get(k, -1)) >= WorldClock.day(player)
+		"stairs": return bool(m.get("boss", false))
+		"campfire": return bool(run.get("camps", {}).get(k, false))
+	return false
+
+## Open a chest: gold and maybe an item, carried until you rest (banked).
+func open_chest(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> Dictionary:
+	var m = state(player, location_id, floor_num)
+	var k = ck(c)
+	if m.opened.has(k):
+		return {}
+	m.opened.append(k)
+	var r: Dictionary = cfg().get("rewards", {})
+	var loot := {"currency": int(round(float(r.get("chest_gold", 90)) * RewardsManager.floor_scale(floor_num) * RandomManager.randf_range(0.8, 1.25))),
+		"equipment_instances": []}
+	RewardsManager.add_random_item_to_rewards(loot, "consumable", float(r.get("chest_consumable_chance", 0.8)), floor_num)
+	RewardsManager.add_random_item_to_rewards(loot, "equipment", float(r.get("chest_equipment_chance", 0.35)), floor_num, player.character_class)
+	MomentumSystem.bank_rewards(loot)
+	return loot
+
+## Gather materials (once per day per spot), carried until you rest.
+func gather(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> Dictionary:
+	var m = state(player, location_id, floor_num)
+	var k = ck(c)
+	var today = WorldClock.day(player)
+	if int(m.gathered.get(k, -1)) >= today:
+		return {}
+	m.gathered[k] = today
+	var r: Dictionary = cfg().get("rewards", {})
+	var tables = DataRegistry.get_data("loot/material_tables")
+	var races: Array = LocationManager.get_races(location_id, [])
+	var got := {}
+	if tables is Dictionary and tables.has("races"):
+		var pools: Array = []
+		for race in races:
+			if tables.races.has(race):
+				pools.append(tables.races[race])
+		if pools.is_empty():
+			pools = tables.races.values()
+		var n = RandomManager.randi_range(int(r.get("gather_min", 1)), int(r.get("gather_max", 3))) + int((floor_num - 1) / 5)
+		for i in range(n):
+			var t: Dictionary = pools[RandomManager.randi() % pools.size()]
+			var pool: Array = t.get("uncommon", []) if RandomManager.randf() < float(tables.get("uncommon_chance", 0.25)) else t.get("common", [])
+			if not pool.is_empty():
+				var id = String(pool[RandomManager.randi() % pool.size()])
+				got[id] = int(got.get(id, 0)) + 1
+	var loot := {"currency": 0, "equipment_instances": []}
+	loot.merge(got)
+	MomentumSystem.bank_rewards(loot)
+	return got
+
+func mark_elite_beaten(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> void:
+	var m = state(player, location_id, floor_num)
+	if not m.elites.has(ck(c)):
+		m.elites.append(ck(c))
+
+func mark_boss_beaten(player: CharacterData, location_id: String, floor_num: int) -> void:
+	state(player, location_id, floor_num)["boss"] = true
+
+# === THE EXPEDITION IN PROGRESS ===
+
+func start_run(player: CharacterData, location_id: String, floor_num: int) -> void:
+	var f = layout(player, location_id, floor_num)
+	run = {"location": location_id, "floor": floor_num, "pos": f.start, "facing": int(f.facing),
+		"danger": 0, "threshold": _roll_threshold(location_id), "camps": {}, "pending": {}}
+	reveal(player, location_id, floor_num, f.start, int(f.facing), auto_path(player), auto_walls(player))
+
+func _roll_threshold(location_id: String) -> int:
+	var s = FloorGen.settings(location_id)
+	return RandomManager.randi_range(int(s.get("encounter_min", 8)), int(s.get("encounter_max", 16)))
+
+## One step taken: returns true when a random encounter starts.
+func step_danger(location_id: String) -> bool:
+	var s = FloorGen.settings(location_id)
+	run["danger"] = int(run.get("danger", 0)) + int(round(RandomManager.randi_range(int(s.get("danger_per_step_min", 1)), int(s.get("danger_per_step_max", 2))) * RunState.mult("encounter_mult")))
+	if int(run.danger) >= int(run.get("threshold", 12)):
+		run["danger"] = 0
+		run["threshold"] = _roll_threshold(location_id)
+		return true
+	return false
+
+## 0..1 for the danger gauge.
+func danger_ratio() -> float:
+	return clamp(float(run.get("danger", 0)) / max(1, int(run.get("threshold", 12))), 0.0, 1.0)
+
+# === SETTINGS (per character) ===
+
+func auto_path(player: CharacterData) -> bool:
+	return bool(player.town_state.get("map_settings", {}).get("auto_path", true))
+
+func auto_walls(player: CharacterData) -> bool:
+	return bool(player.town_state.get("map_settings", {}).get("auto_walls", false))
+
+func set_setting(player: CharacterData, k: String, v: bool) -> void:
+	if not player.town_state.has("map_settings"):
+		player.town_state["map_settings"] = {}
+	player.town_state.map_settings[k] = v
+
+# === THE GUILD MAP TRADE ===
+
+func _market(player: CharacterData) -> Dictionary:
+	if not player.town_state.has("map_guild"):
+		player.town_state["map_guild"] = {}
+	return player.town_state["map_guild"]
+
+func _mcfg() -> Dictionary:
+	return cfg().get("maps", {})
+
+func value_of(total: float, floor_num: int) -> int:
+	return int(round(float(_mcfg().get("base_value", 220)) * RewardsManager.floor_scale(floor_num) * total * total))
+
+## {ok, pay, reason}
+func sell_quote(player: CharacterData, location_id: String, floor_num: int) -> Dictionary:
+	var c = completion(player, location_id, floor_num)
+	if float(c.routes) < float(_mcfg().get("min_routes_to_sell", 0.5)):
+		return {"ok": false, "pay": 0, "reason": "The Guild wants at least %d%% of the routes drawn." % int(round(float(_mcfg().get("min_routes_to_sell", 0.5)) * 100))}
+	var m = state(player, location_id, floor_num)
+	var pay = value_of(float(c.total), floor_num) - int(m.get("sold", 0))
+	if pay <= 0:
+		return {"ok": false, "pay": 0, "reason": "You've already sold this map. Improve it to sell an update."}
+	return {"ok": true, "pay": pay, "reason": ""}
+
+func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
+	var q = sell_quote(player, location_id, floor_num)
+	if not q.ok:
+		return 0
+	var m = state(player, location_id, floor_num)
+	m["sold"] = int(m.get("sold", 0)) + int(q.pay)
+	player.currency.add(int(q.pay))
+	var c = completion(player, location_id, floor_num)
+	var k = key(location_id, floor_num)
+	var market = _market(player)
+	var have: Dictionary = market.get(k, {})
+	if have.is_empty() or float(c.routes) >= float(have.get("routes", 0.0)):
+		var own := ""
+		for ch in String(m.paint):
+			own += ch if ch in ["f", "w"] else PAINT_BLANK
+		var icons := {}
+		for ik in m.icons:
+			if String(m.icons[ik]) in FloorGen.LANDMARKS:
+				icons[ik] = m.icons[ik]
+		market[k] = {"by": player.name, "paint": own, "icons": icons, "routes": float(c.routes),
+			"total": float(c.total), "day": WorldClock.day(player)}
+	return int(q.pay)
+
+## Maps on sale for a location: [{floor, by, routes, price, survey}] (floors you
+## could reach, better than what you already drew).
+func offers(player: CharacterData, location_id: String) -> Array:
+	var out: Array = []
+	var market = _market(player)
+	var npc_top = _npc_deepest(player, location_id)
+	var top = max(player.get_max_floor(location_id), 1)
+	for fl in range(1, top + 1):
+		var k = key(location_id, fl)
+		var sale: Dictionary = market.get(k, {})
+		var survey := false
+		if (sale.is_empty() or String(sale.get("by", "")) == player.name) and fl <= npc_top:
+			sale = _npc_survey(player, location_id, fl)
+			survey = true
+		if sale.is_empty():
+			continue
+		var mine = completion(player, location_id, fl)
+		if float(sale.get("routes", 0)) <= float(mine.routes) + 0.01:
+			continue
+		if String(state(player, location_id, fl).get("bought", "")) == String(sale.get("by", "")) + str(sale.get("day", 0)):
+			continue
+		var price = int(round(value_of(float(sale.get("routes", 0)), fl) * float(_mcfg().get("buy_markup", 1.4))))
+		out.append({"floor": fl, "by": String(sale.get("by", "")), "routes": float(sale.get("routes", 0)), "price": max(10, price), "survey": survey})
+	return out
+
+func buy(player: CharacterData, location_id: String, floor_num: int) -> bool:
+	var offer = null
+	for o in offers(player, location_id):
+		if int(o.floor) == floor_num:
+			offer = o
+	if offer == null or not player.currency.subtract(int(offer.price)):
+		return false
+	var sale: Dictionary = _npc_survey(player, location_id, floor_num) if offer.survey else _market(player).get(key(location_id, floor_num), {})
+	var f = layout(player, location_id, floor_num)
+	var m = state(player, location_id, floor_num)
+	var theirs: String = sale.get("paint", "")
+	var mine: String = m.paint
+	var out := ""
+	for i in range(mine.length()):
+		var ch := mine[i]
+		if ch == PAINT_BLANK and i < theirs.length() and theirs[i] in ["f", "w"]:
+			ch = theirs[i].to_upper()
+		out += ch
+	m["paint"] = out
+	for ik in sale.get("icons", {}):
+		if not m.icons.has(ik):
+			m.icons[ik] = sale.icons[ik]
+	# a bought map lifts the fog where it shows the way
+	var s: String = m.seen
+	var seen := ""
+	for i in range(s.length()):
+		seen += "1" if (i < out.length() and out[i] != PAINT_BLANK) else s[i]
+	m["seen"] = seen
+	m["bought"] = String(sale.get("by", "")) + str(sale.get("day", 0))
+	return true
+
+## Deepest floor at a location that the Guild's adventurers have worked.
+func _npc_deepest(player: CharacterData, location_id: String) -> int:
+	var top := 0
+	for npc in player.town_state.get("adventurers", {}).get("list", []):
+		for jk in ["last_job", "job"]:
+			var j = npc.get(jk, {})
+			if j is Dictionary and String(j.get("location", "")) == location_id:
+				top = max(top, int(j.get("floor", 0)) - (1 if jk == "job" else 0))
+	return max(top, 2)
+
+## A Guild surveyor's partial map: the routes nearest the entrance, walls beside
+## them, the exit and (if reached) the stairs.
+func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> Dictionary:
+	var f = layout(player, location_id, floor_num)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FloorGen.floor_seed(world_seed(player), location_id, floor_num) + 77
+	var frac = rng.randf_range(float(_mcfg().get("npc_route_min", 0.55)), float(_mcfg().get("npc_route_max", 0.85)))
+	var want = int(f.walkable * frac)
+	var paint := PackedStringArray()
+	paint.resize(int(f.w) * int(f.h))
+	paint.fill(PAINT_BLANK)
+	var seen := {f.start: true}
+	var queue: Array[Vector2i] = [f.start]
+	var got := 0
+	var icons := {ck(f.start): "exit"}
+	while not queue.is_empty() and got < want:
+		var c: Vector2i = queue.pop_front()
+		paint[idx(f, c)] = "f"
+		got += 1
+		var ft: Dictionary = f.features.get(c, {})
+		if String(ft.get("type", "")) in ["stairs", "campfire"]:
+			icons[ck(c)] = String(ft.type)
+		for d in FloorGen.DIRS:
+			var nb: Vector2i = c + d
+			if not in_bounds(f, nb):
+				continue
+			if not FloorGen.is_path(f, nb):
+				paint[idx(f, nb)] = "w"
+			elif not seen.has(nb):
+				seen[nb] = true
+				queue.append(nb)
+	return {"by": "Guild survey", "paint": "".join(paint), "icons": icons, "routes": float(got) / max(1, int(f.walkable)), "day": 0}

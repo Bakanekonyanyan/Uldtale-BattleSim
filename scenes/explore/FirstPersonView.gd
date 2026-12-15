@@ -1,0 +1,180 @@
+# res://scenes/explore/FirstPersonView.gd
+# The first-person view, blocked out with shapes until the art exists
+# (docs/ART_PIPELINE.md: backdrop, ground, side scenery and props per depth).
+# It looks up the tiles 0..view_depth ahead and draws, far to near: the wall
+# that ends the view, side walls or side openings, then props on the ground.
+# Turning only changes which tiles are looked up.
+class_name FirstPersonView
+extends Control
+
+## Size of the opening at each depth, as a fraction of the view.
+const SCALES := [1.0, 0.62, 0.38, 0.23, 0.14, 0.085]
+
+var floor_data: Dictionary = {}
+var pos := Vector2i.ZERO
+var facing := 0
+var depth := 3
+var theme_colors: Dictionary = {}
+## (tile: Vector2i) -> bool: is the feature there used up?
+var is_done: Callable
+var bump_t := 0.0
+
+func show_tile(f: Dictionary, p: Vector2i, face: int, view_depth: int, colors: Dictionary, done_check: Callable) -> void:
+	floor_data = f
+	pos = p
+	facing = face
+	depth = clamp(view_depth, 1, SCALES.size() - 2)
+	theme_colors = colors
+	is_done = done_check
+	queue_redraw()
+
+func bump() -> void:
+	bump_t = 1.0
+	var tw := create_tween()
+	tw.tween_property(self, "bump_t", 0.0, 0.25)
+	tw.parallel().tween_method(func(_v): queue_redraw(), 0.0, 1.0, 0.25)
+
+func _col(k: String, fallback: String) -> Color:
+	return Color(String(theme_colors.get(k, fallback)))
+
+func _rect(d: int) -> Rect2:
+	var s: float = SCALES[d]
+	var w = size.x * s
+	var h = size.y * s
+	var horizon = size.y * 0.5
+	return Rect2((size.x - w) * 0.5, horizon - h * 0.5, w, h)
+
+func _fog(c: Color, d: float) -> Color:
+	return c.lerp(_col("fog", "#0c0d12"), clamp(d / float(depth + 1), 0.0, 0.85))
+
+func _draw() -> void:
+	if floor_data.is_empty():
+		return
+	var shake = Vector2(sin(bump_t * 40.0) * 6.0 * bump_t, 0)
+	draw_set_transform(shake)
+	var full := Rect2(Vector2.ZERO, size)
+	var sky := _col("sky", "#2b3a4a")
+	var ground := _col("ground", "#3d3326")
+	# backdrop: sky and ground bands, darker toward the horizon
+	var bands := 8
+	for i in range(bands):
+		var t = float(i) / bands
+		draw_rect(Rect2(0, size.y * 0.5 * t, size.x, size.y * 0.5 / bands + 1), sky.lerp(_col("fog", "#0c0d12"), t * 0.6))
+		draw_rect(Rect2(0, size.y * 0.5 + size.y * 0.5 * t, size.x, size.y * 0.5 / bands + 1), ground.lerp(_col("fog", "#0c0d12"), (1.0 - t) * 0.6))
+	var fwd: Vector2i = FloorGen.DIRS[facing]
+	var left: Vector2i = FloorGen.DIRS[(facing + 3) % 4]
+	var right: Vector2i = FloorGen.DIRS[(facing + 1) % 4]
+	# how far until a wall
+	var end := depth + 1
+	for d in range(1, depth + 2):
+		if not FloorGen.is_path(floor_data, pos + fwd * d):
+			end = d
+			break
+	# the wall (or darkness) that ends the view
+	var er := _rect(end)
+	if end <= depth:
+		_wall_face(er, end)
+	else:
+		draw_rect(er, _col("fog", "#0c0d12"))
+	# tiles, far to near
+	for d in range(min(end - 1, depth), -1, -1):
+		var c: Vector2i = pos + fwd * d
+		var near := _rect(d)
+		var far := _rect(d + 1)
+		_side(c + left, c + left + fwd, near, far, d, true)
+		_side(c + right, c + right + fwd, near, far, d, false)
+		# ground tile edges (a faint grid helps judge distance)
+		draw_line(Vector2(near.position.x, near.end.y), Vector2(near.end.x, near.end.y), _fog(ground.lightened(0.15), d), 1.0)
+		if d >= 1:
+			_prop(c, near, far, d)
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(full, HudStyle.GOLD_DIM, false, 2.0)
+
+func _wall_face(r: Rect2, d: int) -> void:
+	var wall := _fog(_col("wall", "#24402a"), d)
+	draw_rect(r, wall)
+	var edge := _fog(_col("wall_edge", "#3c6b45"), d)
+	# trunk / rock stripes so walls read as scenery, not boxes
+	var n := 5
+	for i in range(1, n):
+		var x = r.position.x + r.size.x * float(i) / n
+		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), wall.darkened(0.25), max(1.0, r.size.x * 0.012))
+	draw_rect(r, edge, false, 2.0)
+
+func _side(side: Vector2i, beyond: Vector2i, near: Rect2, far: Rect2, d: int, is_left: bool) -> void:
+	var wall := _fog(_col("wall", "#24402a"), d + 0.5)
+	var edge := _fog(_col("wall_edge", "#3c6b45"), d + 0.5)
+	var nx = near.position.x if is_left else near.end.x
+	var fx = far.position.x if is_left else far.end.x
+	if not FloorGen.is_path(floor_data, side):
+		var pts := PackedVector2Array([Vector2(nx, near.position.y), Vector2(fx, far.position.y), Vector2(fx, far.end.y), Vector2(nx, near.end.y)])
+		draw_colored_polygon(pts, wall.darkened(0.12))
+		# a few stripes along the side wall
+		for i in range(1, 4):
+			var t = float(i) / 4.0
+			var x = lerp(nx, fx, t)
+			var top = lerp(near.position.y, far.position.y, t)
+			var bot = lerp(near.end.y, far.end.y, t)
+			draw_line(Vector2(x, top), Vector2(x, bot), wall.darkened(0.3), 1.5)
+		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3]]), edge, 2.0)
+	else:
+		# an opening: show the wall across the side passage (if there is one)
+		var face := Rect2(min(nx, fx), far.position.y, abs(nx - fx), far.size.y)
+		if not FloorGen.is_path(floor_data, beyond):
+			draw_rect(face, _fog(_col("wall", "#24402a"), d + 1).darkened(0.05))
+			draw_rect(face, edge, false, 1.5)
+		# ground continues into the opening
+		draw_colored_polygon(PackedVector2Array([Vector2(nx, near.end.y), Vector2(fx, far.end.y), Vector2(fx, near.end.y)]), _fog(_col("ground", "#3d3326"), d).lightened(0.05))
+
+func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:
+	var ft: Dictionary = floor_data.features.get(c, {})
+	if ft.is_empty():
+		return
+	var done: bool = is_done.is_valid() and is_done.call(c)
+	var s := (near.size.y + far.size.y) * 0.5 / size.y     # scale for this depth
+	var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
+	var u := 120.0 * s                                    # one "unit" at this depth
+	match String(ft.type):
+		"chest":
+			var col := Color("#8a5a2b") if not done else Color("#4a3a2a")
+			var r := Rect2(base.x - u * 0.6, base.y - u * 0.7, u * 1.2, u * 0.7)
+			draw_rect(r, _fog(col, d))
+			draw_rect(Rect2(r.position.x, r.position.y + u * 0.25, r.size.x, u * 0.1), _fog(HudStyle.GOLD, d))
+			if done:
+				draw_rect(Rect2(r.position.x, r.position.y - u * 0.35, r.size.x, u * 0.12), _fog(col.lightened(0.1), d))
+		"gather":
+			var leaf := Color("#6fc46a") if not done else Color("#5a6a50")
+			for i in range(5):
+				var a = -PI * 0.5 + (i - 2) * 0.45
+				draw_line(base, base + Vector2(cos(a), sin(a)) * u * 0.8, _fog(leaf, d), max(2.0, u * 0.12))
+			if not done:
+				draw_circle(base + Vector2(0, -u * 0.9), u * 0.12, _fog(Color("#fff3a0"), d))
+		"campfire":
+			draw_line(base + Vector2(-u * 0.5, 0), base + Vector2(u * 0.5, -u * 0.15), _fog(Color("#5a3a20"), d), max(2.0, u * 0.14))
+			draw_line(base + Vector2(u * 0.5, 0), base + Vector2(-u * 0.5, -u * 0.15), _fog(Color("#5a3a20"), d), max(2.0, u * 0.14))
+			var flame := Color("#ff9a3c") if not done else Color("#6a4a3a")
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-u * 0.35, -u * 0.1), base + Vector2(0, -u * 1.0), base + Vector2(u * 0.35, -u * 0.1)]), _fog(flame, d))
+		"exit":
+			var r := Rect2(base.x - u * 0.7, base.y - u * 2.0, u * 1.4, u * 2.0)
+			draw_rect(r, _fog(Color("#d8e6c0"), d).darkened(0.2))
+			draw_rect(r, _fog(HudStyle.GOLD, d), false, 2.0)
+		"stairs":
+			for i in range(4):
+				var w = u * (1.6 - i * 0.25)
+				draw_rect(Rect2(base.x - w * 0.5, base.y - u * 0.18 * (i + 1), w, u * 0.18), _fog(Color("#7d7d86").darkened(i * 0.12), d))
+			if not done:
+				_figure(base + Vector2(0, -u * 0.7), u * 1.5, Color("#5a2a6a"), d, true)
+		"elite":
+			if not done:
+				_figure(base, u * 1.1, Color("#a0302c"), d, false)
+
+## A blocked-out silhouette for an Elite or the floor boss.
+func _figure(feet: Vector2, h: float, col: Color, d: int, horns: bool) -> void:
+	var c := _fog(col, d)
+	draw_colored_polygon(PackedVector2Array([feet + Vector2(-h * 0.35, 0), feet + Vector2(-h * 0.25, -h * 0.75), feet + Vector2(h * 0.25, -h * 0.75), feet + Vector2(h * 0.35, 0)]), c)
+	draw_circle(feet + Vector2(0, -h * 0.9), h * 0.18, c)
+	draw_circle(feet + Vector2(-h * 0.07, -h * 0.92), h * 0.035, _fog(Color("#ffd166"), d))
+	draw_circle(feet + Vector2(h * 0.07, -h * 0.92), h * 0.035, _fog(Color("#ffd166"), d))
+	if horns:
+		draw_line(feet + Vector2(-h * 0.12, -h * 1.02), feet + Vector2(-h * 0.25, -h * 1.25), c, 3.0)
+		draw_line(feet + Vector2(h * 0.12, -h * 1.02), feet + Vector2(h * 0.25, -h * 1.25), c, 3.0)

@@ -18,7 +18,7 @@ class_name WorldShare
 extends RefCounted
 
 ## The parts of town_state that belong to the world.
-const WORLD_KEYS := ["world", "adventurers", "rumours", "chronicle", "world_meta"]
+const WORLD_KEYS := ["world", "adventurers", "rumours", "chronicle", "world_meta", "map_guild"]
 ## The Ledger's shared part (the rest - your deeds and weekly snapshot - is yours).
 const LEDGER_WORLD := ["year", "crownings", "champion"]
 const LEDGER_DEFAULTS := {"bosses": 0, "firsts": 0, "crowns": 0, "last_week": -1, "last": {}, "year": 0, "crownings": [], "champion": ""}

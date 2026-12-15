@@ -132,6 +132,10 @@ func _calculate_xp_reward() -> int:
 # === POST-BATTLE DIALOG (PvE) ===
 
 func _show_battle_complete_dialog(xp_gained: int) -> void:
+	# Exploration: no Press On / Breather choice - you rest at campfires
+	if DungeonStateManager.exploring:
+		_on_press_on(xp_gained)
+		return
 	var dialog_scene = load("res://scenes/BattleCompleteDialog.tscn")
 	if not dialog_scene:
 		battle_ended.emit(true, xp_gained)

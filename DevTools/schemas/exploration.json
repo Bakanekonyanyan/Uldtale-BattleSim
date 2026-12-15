@@ -1,0 +1,507 @@
+{
+ "tab": "Exploration",
+ "file": "data/exploration.json",
+ "order": 42,
+ "description": "Exploration mode (Etrian Odyssey style) for locations with mode 'explore': how floors are generated, what's on them, map completion and the Guild map trade.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Floor rules (all locations)",
+   "path": [
+    "defaults"
+   ],
+   "fields": [
+    {
+     "name": "size_base",
+     "type": "int",
+     "min": 7,
+     "help": "Floor 1 is this many tiles across (odd)."
+    },
+    {
+     "name": "size_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per +2 tiles of size."
+    },
+    {
+     "name": "size_max",
+     "type": "int",
+     "min": 7,
+     "help": "Largest floor size."
+    },
+    {
+     "name": "loop_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance to knock out a wall between two paths (more loops, fewer dead ends)."
+    },
+    {
+     "name": "clearings",
+     "type": "int",
+     "min": 0,
+     "help": "3x3 open clearings per floor."
+    },
+    {
+     "name": "chests",
+     "type": "int",
+     "min": 0,
+     "help": "Treasure chests per floor (in dead ends, farthest first)."
+    },
+    {
+     "name": "gather_spots",
+     "type": "int",
+     "min": 0,
+     "help": "Gathering spots per floor (once per day each)."
+    },
+    {
+     "name": "elites",
+     "type": "int",
+     "min": 0,
+     "help": "Elite foes on floor 1."
+    },
+    {
+     "name": "elites_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 Elite every this many floors."
+    },
+    {
+     "name": "campfires",
+     "type": "int",
+     "min": 0,
+     "help": "Campfires per floor (rest once per visit)."
+    },
+    {
+     "name": "encounter_min",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed for a random fight: low end."
+    },
+    {
+     "name": "encounter_max",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed: high end."
+    },
+    {
+     "name": "danger_per_step_min",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: low end."
+    },
+    {
+     "name": "danger_per_step_max",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: high end."
+    },
+    {
+     "name": "view_depth",
+     "type": "int",
+     "min": 1,
+     "max": 4,
+     "help": "Tiles you can see ahead (1-4)."
+    },
+    {
+     "name": "gather_per_day",
+     "type": "int",
+     "min": 1,
+     "help": "Harvests per spot per day."
+    },
+    {
+     "name": "theme",
+     "type": "object",
+     "fields": [
+      {
+       "name": "sky",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "ground",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall_edge",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "fog",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "help": "Colours (#rrggbb) for the blocked-out view until the art exists."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Per location",
+   "path": [
+    "locations"
+   ],
+   "key_style": "snake",
+   "help": "Overrides for one location (key = location id). Leave a field out to use the default.",
+   "fields": [
+    {
+     "name": "size_base",
+     "type": "int",
+     "min": 7,
+     "help": "Floor 1 is this many tiles across (odd).",
+     "optional": true
+    },
+    {
+     "name": "size_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per +2 tiles of size.",
+     "optional": true
+    },
+    {
+     "name": "size_max",
+     "type": "int",
+     "min": 7,
+     "help": "Largest floor size.",
+     "optional": true
+    },
+    {
+     "name": "loop_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance to knock out a wall between two paths (more loops, fewer dead ends).",
+     "optional": true
+    },
+    {
+     "name": "clearings",
+     "type": "int",
+     "min": 0,
+     "help": "3x3 open clearings per floor.",
+     "optional": true
+    },
+    {
+     "name": "chests",
+     "type": "int",
+     "min": 0,
+     "help": "Treasure chests per floor (in dead ends, farthest first).",
+     "optional": true
+    },
+    {
+     "name": "gather_spots",
+     "type": "int",
+     "min": 0,
+     "help": "Gathering spots per floor (once per day each).",
+     "optional": true
+    },
+    {
+     "name": "elites",
+     "type": "int",
+     "min": 0,
+     "help": "Elite foes on floor 1.",
+     "optional": true
+    },
+    {
+     "name": "elites_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 Elite every this many floors.",
+     "optional": true
+    },
+    {
+     "name": "campfires",
+     "type": "int",
+     "min": 0,
+     "help": "Campfires per floor (rest once per visit).",
+     "optional": true
+    },
+    {
+     "name": "encounter_min",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed for a random fight: low end.",
+     "optional": true
+    },
+    {
+     "name": "encounter_max",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed: high end.",
+     "optional": true
+    },
+    {
+     "name": "danger_per_step_min",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: low end.",
+     "optional": true
+    },
+    {
+     "name": "danger_per_step_max",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: high end.",
+     "optional": true
+    },
+    {
+     "name": "view_depth",
+     "type": "int",
+     "min": 1,
+     "max": 4,
+     "help": "Tiles you can see ahead (1-4).",
+     "optional": true
+    },
+    {
+     "name": "gather_per_day",
+     "type": "int",
+     "min": 1,
+     "help": "Harvests per spot per day.",
+     "optional": true
+    },
+    {
+     "name": "theme",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "sky",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "ground",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall_edge",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "fog",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "help": "Colours (#rrggbb) for the blocked-out view until the art exists."
+    },
+    {
+     "name": "wall_name",
+     "type": "str",
+     "optional": true,
+     "help": "What the walls are, in messages ('thicket')."
+    },
+    {
+     "name": "gather_name",
+     "type": "str",
+     "optional": true,
+     "help": "What a gathering spot is ('Herb patch')."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Map completion",
+   "path": [
+    "completion"
+   ],
+   "fields": [
+    {
+     "name": "routes",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "landmarks",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "chests",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "gather",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "elites",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Chests and gathering",
+   "path": [
+    "rewards"
+   ],
+   "fields": [
+    {
+     "name": "chest_gold",
+     "type": "float",
+     "min": 0,
+     "help": "Gold in a chest on floor 1 (x the gold curve)."
+    },
+    {
+     "name": "chest_equipment_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "chest_consumable_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "gather_min",
+     "type": "int",
+     "min": 0,
+     "help": "Materials per harvest: low end."
+    },
+    {
+     "name": "gather_max",
+     "type": "int",
+     "min": 0,
+     "help": "High end (+1 per 5 floors)."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Guild map trade",
+   "path": [
+    "maps"
+   ],
+   "fields": [
+    {
+     "name": "base_value",
+     "type": "float",
+     "min": 0,
+     "help": "Value of a 100% map on floor 1. Value = this x floor scale x completion squared."
+    },
+    {
+     "name": "min_routes_to_sell",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Routes drawn before the Guild will buy."
+    },
+    {
+     "name": "buy_markup",
+     "type": "float",
+     "min": 0,
+     "help": "Buying costs the map's value x this."
+    },
+    {
+     "name": "npc_route_min",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Guild surveys chart this much of the routes (low end)."
+    },
+    {
+     "name": "npc_route_max",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "High end."
+    }
+   ]
+  }
+ ]
+}
