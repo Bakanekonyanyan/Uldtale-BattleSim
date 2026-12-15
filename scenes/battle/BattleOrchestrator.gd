@@ -187,6 +187,65 @@ func start_battle() -> void:
 # --- Wave challenges (WaveChallenges.gd) ---
 
 ## Companions in this battle: [[hero, npc dict], ...] (PersonalityManager voices).
+# =============================================================
+# ORDERS (talk to your companions)
+# =============================================================
+
+const ORDER_NAMES := {
+	"": "Your call", "focus": "Follow my lead", "protect": "Protect me", "heal": "Heal up",
+	"all_out": "Go all out", "conserve": "Save your strength",
+}
+
+## Give an order to every companion (free action, once per turn). They answer
+## in their own voice; low rapport can mean grumbling, or ignoring you.
+## Returns a short summary for the UI.
+func give_order(order: String) -> String:
+	if context == null or context.battle_over:
+		return ""
+	if context.get_meta("ordered_this_turn", false):
+		return "You've already given an order this turn."
+	context.set_meta("ordered_this_turn", true)
+	var you: String = context.player.name.get_slice(" ", 0)
+	ui_controller.say(context.player, _order_shout(order))
+	var obeyed := 0
+	var comps = _companions()
+	for c in comps:
+		var hero: CharacterData = c[0]
+		var npc: Dictionary = c[1]
+		if not hero.is_alive():
+			continue
+		var r := int(npc.get("rapport", 0))
+		var refuse_chance := clampf(0.2 - r / 100.0, 0.0, 0.6) if r < 10 else 0.0
+		var refused := RandomManager.randf() < refuse_chance
+		if not refused:
+			hero.set_meta("order", order)
+			obeyed += 1
+		var ctx_name := "order_grumble" if refused or r < 10 else "order_ok"
+		var line := PersonalityManager.line(npc, ctx_name, context.player)
+		if line == "":
+			line = "Right." if not refused else "...No."
+		await get_tree().create_timer(0.35).timeout
+		ui_controller.say(hero, line)
+	# hired hands without a personality file still follow orders
+	for h in context.get_heroes():
+		if h != context.player and h.is_alive() and not comps.any(func(c): return c[0] == h):
+			h.set_meta("order", order)
+			obeyed += 1
+	ui_controller.refresh_orders()
+	return "%s: %s (%d of %d)" % [you, ORDER_NAMES.get(order, order), obeyed, context.get_heroes().size() - 1]
+
+func _on_order_chosen(order: String) -> void:
+	var msg := await give_order(order)
+	if msg != "":
+		ui_controller.add_combat_log(msg, "gray")
+
+func _order_shout(order: String) -> String:
+	return {
+		"": "Do what you think is best!", "focus": "Follow my lead - hit what I hit!",
+		"protect": "Watch my back!", "heal": "Patch everyone up!",
+		"all_out": "Everything you've got!", "conserve": "Save your strength!",
+	}.get(order, "Listen up!")
+
 func _companions() -> Array:
 	var out: Array = []
 	for h in context.get_heroes():
@@ -199,7 +258,7 @@ func _companions() -> Array:
 func _bark(hero: CharacterData, npc: Dictionary, ctx_name: String) -> void:
 	var l = PersonalityManager.line(npc, ctx_name, context.player if context else null)
 	if l != "":
-		ui_controller.add_combat_log("%s: \"%s\"" % [hero.name.get_slice(" ", 0), l], "#c9b8ff")
+		ui_controller.say(hero, l)
 
 ## Low HP and fallen-ally barks, once each per battle.
 func _companion_barks() -> void:
@@ -326,6 +385,8 @@ func _initialize_ui() -> void:
 	ui_controller.initialize_multi(context.player, context.enemies, context.allies)
 	if not ui_controller.ally_auto_toggled.is_connected(_on_ally_auto_toggled):
 		ui_controller.ally_auto_toggled.connect(_on_ally_auto_toggled)
+	if not ui_controller.order_chosen.is_connected(_on_order_chosen):
+		ui_controller.order_chosen.connect(_on_order_chosen)
 	ui_controller.update_xp_display()
 	ui_controller.update_debug_display()
 	if context.is_pvp_mode:
@@ -377,6 +438,8 @@ func _run_turn(actor: CharacterData) -> void:
 		var recover = rules.on_turn_start(actor)
 		if recover != "":
 			ui_controller.add_combat_log(recover, "gray")
+	if context.is_hero(actor) and actor == context.player:
+		context.set_meta("ordered_this_turn", false)
 	var start_result: TurnStartProcessor.Result = await turn_start.run(actor)
 	match start_result:
 		TurnStartProcessor.Result.DIED:
@@ -419,6 +482,9 @@ func _present_player_actions() -> void:
 func _on_player_action_selected(action: BattleAction) -> void:
 	if not _awaiting_player_action or _action_in_progress or context.battle_over:
 		return
+	# "Follow my lead": companions go after what you last attacked
+	if action.actor == context.player and action.targets.size() == 1 and action.targets[0] in context.enemies:
+		context.set_meta("focus_target", action.targets[0])
 
 	match action.type:
 		BattleAction.ActionType.ITEM:

@@ -21,9 +21,14 @@ func _ready() -> void:
 	player.current_sp = player.max_sp
 	var ally1 = AutoBattler.build_hero({"name": "Kara", "race": "Felis", "cls": "Cleric", "level": 7, "gear_floor": 3, "branch": 0})
 	var ally2 = AutoBattler.build_hero({"name": "Dao", "race": "Durgar", "cls": "Berserker", "level": 7, "gear_floor": 3, "branch": 0})
-	for a in [ally1, ally2]:
+	var roster: Array = AdventurerManager.state(player).list
+	for i in range(2):
+		var a: CharacterData = [ally1, ally2][i]
 		a.inventory = player.inventory
 		a.set_meta("auto", true)
+		if roster.size() > i:                 # a real personality, so they answer orders
+			a.set_meta("npc_id", int(roster[i].id))
+			roster[i].rapport = 30
 	var g = EnemyGroup.new()
 	g.ally_count = 2
 	EnemyFactory.set_location("goblin_forest")
@@ -38,6 +43,11 @@ func _ready() -> void:
 	battle.set_dungeon_info(false, 3, 2, 7, "Goblin Forest")
 	await _wait(1.0)
 	await _shot("start")
+	while not battle.get("_awaiting_player_action"):
+		await get_tree().process_frame
+	await battle.give_order("protect")
+	await _wait(0.5)
+	await _shot("orders")
 	var frames := 0
 	var acted := 0
 	while not done[0] and frames < 20000 and shots < 7:

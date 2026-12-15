@@ -67,10 +67,53 @@ func setup_player_actions(item_used: bool, main_action_taken: bool):
 						func(target): action_selected.emit(BattleAction.skill(player, s, [target])),
 						func(): unlock_ui(); enable_actions()))
 			action_buttons.add_child(btn)
+	if heroes.size() > 1:
+		_add_orders_button()
 	var combos = _create_action_button("Combos")
 	combos.tooltip_text = "Combo guide (free - doesn't use your turn)"
 	combos.pressed.connect(func(): ComboGuide.open(self, heroes if not heroes.is_empty() else [player], enemies))
 	action_buttons.add_child(combos)
+
+## Orders for the companions on Auto (free action, once per turn).
+signal order_chosen(order: String)
+var orders_btn: Button
+
+func _add_orders_button() -> void:
+	orders_btn = _create_action_button("Orders")
+	orders_btn.pressed.connect(_open_orders)
+	action_buttons.add_child(orders_btn)
+	refresh_orders()
+
+func _open_orders() -> void:
+	var menu := PopupMenu.new()
+	var items := [["focus", "Follow my lead", "Hit whatever I hit."], ["protect", "Protect me", "Keep me alive; go after what's about to hit me."],
+		["heal", "Heal up", "Healers look after anyone who's hurt."], ["all_out", "Go all out", "Strongest skills, every turn."],
+		["conserve", "Save your strength", "Basic attacks; heal only when it's needed."], ["", "Your call", "Fight the way you think is best."]]
+	for i in range(items.size()):
+		menu.add_item(items[i][1], i)
+		menu.set_item_tooltip(i, items[i][2])
+	menu.id_pressed.connect(func(id): order_chosen.emit(String(items[id][0])); menu.queue_free())
+	menu.popup_hide.connect(func(): if is_instance_valid(menu): menu.queue_free())
+	add_child(menu)
+	var at := orders_btn.get_global_rect()
+	menu.popup(Rect2i(Vector2i(int(at.end.x) + 6, int(at.position.y)), Vector2i(0, 0)))
+
+## Show the party's current order on the button (who follows it in the tooltip).
+func refresh_orders() -> void:
+	if orders_btn == null or not is_instance_valid(orders_btn):
+		return
+	var names := {"focus": "Follow my lead", "protect": "Protect me", "heal": "Heal up", "all_out": "Go all out", "conserve": "Save strength"}
+	var current := ""
+	var follow: Array = []
+	for h in heroes:
+		if h != heroes[0] and h.is_alive():
+			var o := String(h.get_meta("order", ""))
+			if o != "":
+				current = o
+				follow.append(h.name.get_slice(" ", 0))
+	orders_btn.text = "Orders: %s" % names[current] if current != "" else "Orders"
+	orders_btn.tooltip_text = "Tell your companions on Auto how to fight (free - doesn't use your turn; once per turn)." + \
+		("\nFollowing \"%s\": %s" % [names.get(current, current), ", ".join(follow)] if not follow.is_empty() else "")
 
 func _add_attack_button():
 	var btn = _create_action_button("Attack")
@@ -451,6 +494,7 @@ func hide_battle_ui():
 	if action_buttons: action_buttons.hide()
 	if player_info: player_info.hide()
 	if enemy_scroll_container: enemy_scroll_container.hide()
+	if log_panel: log_panel.hide()
 	if combat_log: combat_log.hide()
 	if combat_log_label: combat_log_label.hide()
 	if combat_log_window: combat_log_window.hide()

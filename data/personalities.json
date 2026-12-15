@@ -1,7 +1,7 @@
 {
 	"_comment": "Personalities (PersonalityManager.gd, docs/design/LIVING_WORLD.md section F). Every adventurer has an archetype (anime/manga trope), a drive, a flaw and 1-2 quirks. 'mods' use the same keys as traits in adventurers.json (job_chance, success, floor_bias, death, retire, compete, chat, drink, gift, friend_bonus, share; plus start_rapport, level_bonus, start_link). trait_bias: how much more likely the archetype is with each trait. voice: lines per context ({name}, {you}). arc: stages reached at a rapport (kept once reached); a stage may override voice lines.",
 	"reveal": { "drive_after_chats": 3, "drive_at_rapport": 30, "flaw_at_rapport": 50 },
-	"contexts": ["greeting", "chat", "join", "refuse", "battle_start", "low_hp", "ally_down", "victory", "gift_liked", "gift_meh", "breather"],
+	"contexts": ["greeting", "chat", "join", "refuse", "battle_start", "low_hp", "ally_down", "victory", "gift_liked", "gift_meh", "breather", "order_ok", "order_grumble"],
 	"archetypes": {
 		"tsundere": {
 			"name": "Tsundere", "summary": "Prickly, and would rather die than admit they care.",
@@ -18,7 +18,9 @@
 				"victory": ["Obviously. Did you expect anything else?", "Hmph. You did... okay. I guess."],
 				"gift_liked": ["Wh-what is this?! ...I'll keep it. For now.", "Don't think this means anything! ...Thanks."],
 				"gift_meh": ["Is this supposed to impress me?", "...I'll find a use for it somewhere."],
-				"breather": ["Sit down before you fall down. I-it's not for your sake.", "Here. Water. Don't make it weird."]
+				"breather": ["Sit down before you fall down. I-it's not for your sake.", "Here. Water. Don't make it weird."],
+				"order_grumble": ["Do it yourself if you're so clever.", "You don't get to boss me around. ...Ugh, fine. Maybe."],
+				"order_ok": ["F-fine. But only because it's a good plan, not because you said so.", "Hmph. I was going to do that anyway."]
 			},
 			"arc": [
 				{ "id": "denial", "name": "Denial", "rapport": -100 },
@@ -41,7 +43,9 @@
 				"victory": ["As calculated.", "Done."],
 				"gift_liked": ["...Thank you. I mean it.", "Practical. I like it."],
 				"gift_meh": ["Noted.", "I have no use for this. But thank you."],
-				"breather": ["Rest. The next wave will not wait for you.", "...You fought well. That is all."]
+				"breather": ["Rest. The next wave will not wait for you.", "...You fought well. That is all."],
+				"order_grumble": ["No.", "That order is inefficient. I'll do what works."],
+				"order_ok": ["Understood.", "Acceptable. Executing."]
 			},
 			"arc": [
 				{ "id": "distant", "name": "Distant", "rapport": -100 },
@@ -64,7 +68,9 @@
 				"victory": ["We did it... we really did it!", "Th-that went well, right?"],
 				"gift_liked": ["For... me? Thank you so much!", "I'll treasure it. Really."],
 				"gift_meh": ["Oh... thank you.", "That's... kind of you."],
-				"breather": ["...I saved you some bread.", "Um... is it okay if I sit here?"]
+				"breather": ["...I saved you some bread.", "Um... is it okay if I sit here?"],
+				"order_grumble": ["Um... I-I'm not sure I can...", "...I'll do my best. Probably."],
+				"order_ok": ["O-okay! I'll try!", "R-right... leave it to me."]
 			},
 			"arc": [
 				{ "id": "silent", "name": "Silent", "rapport": -100 },
@@ -87,7 +93,9 @@
 				"victory": ["We're the BEST!", "Woohoo! High five!"],
 				"gift_liked": ["For me?! I LOVE it!", "Waaah, thank you thank you!"],
 				"gift_meh": ["Ooh, a present! ...What is it?", "Thanks! I'll figure out what it does!"],
-				"breather": ["Snack break! I brought, like, six kinds!", "That was SO cool! Did you see me? Did you?!"]
+				"breather": ["Snack break! I brought, like, six kinds!", "That was SO cool! Did you see me? Did you?!"],
+				"order_grumble": ["Aww, but my way's more fun!", "Booo. Okay, okay... maybe later!"],
+				"order_ok": ["Yes! On it, on it, on it!", "Ooh, a plan! I love plans!"]
 			},
 			"arc": [
 				{ "id": "joy", "name": "Reckless Joy", "rapport": -100 },
@@ -109,7 +117,9 @@
 				"victory": ["That one was mine, right? RIGHT?", "Hah! I'm getting stronger!"],
 				"gift_liked": ["A gift? From my rival? ...I'll pay you back, you hear me?", "This is going to make me even stronger. Thanks!"],
 				"gift_meh": ["Huh. Thanks, I guess!", "I'll train with it anyway!"],
-				"breather": ["Catch your breath. I want you at full strength when I beat you.", "Not bad. I took down more, though."]
+				"breather": ["Catch your breath. I want you at full strength when I beat you.", "Not bad. I took down more, though."],
+				"order_grumble": ["Since when do you give me orders?", "I'll win this my way, thanks."],
+				"order_ok": ["Fine - but I'll do it better than you would.", "Watch and learn."]
 			},
 			"arc": [
 				{ "id": "rival", "name": "Rival", "rapport": -100 },
@@ -132,7 +142,9 @@
 				"victory": ["It is done.", "Adequate."],
 				"gift_liked": ["A fine gift. I am in your debt.", "...Well chosen."],
 				"gift_meh": ["I need little.", "Thank you."],
-				"breather": ["Sharpen your blade. Then rest.", "We hold. We go on."]
+				"breather": ["Sharpen your blade. Then rest.", "We hold. We go on."],
+				"order_grumble": ["...I'll judge that for myself.", "No. Not this time."],
+				"order_ok": ["Understood.", "As you say."]
 			},
 			"arc": [
 				{ "id": "lone_wolf", "name": "Lone Wolf", "rapport": -100 },
@@ -155,7 +167,9 @@
 				"victory": ["Naturally.", "Oh-ho-ho! As expected of me!"],
 				"gift_liked": ["Fine craftsmanship. You have taste after all.", "This will do nicely. I am pleased."],
 				"gift_meh": ["How... thoughtful.", "I shall have the servants find a place for it."],
-				"breather": ["Even a breather can be done with dignity.", "My family's cook would weep at these rations."]
+				"breather": ["Even a breather can be done with dignity.", "My family's cook would weep at these rations."],
+				"order_grumble": ["I don't take orders from commoners.", "My family did not raise me to follow."],
+				"order_ok": ["A reasonable request. Granted.", "Very well. Do try to keep up."]
 			},
 			"arc": [
 				{ "id": "arrogant", "name": "Arrogant", "rapport": -100 },
@@ -178,7 +192,9 @@
 				"victory": ["Exactly as the Abyss decreed.", "Kukuku... another soul for the darkness."],
 				"gift_liked": ["A relic of power! You understand me!", "This shall become my sacred artifact!"],
 				"gift_meh": ["Hm. It lacks a dark aura. ...I'll keep it anyway.", "Mere mortal goods."],
-				"breather": ["The seal on my right arm grows restless... I need a snack.", "Rest now, mortals. Darkness gathers its strength too."]
+				"breather": ["The seal on my right arm grows restless... I need a snack.", "Rest now, mortals. Darkness gathers its strength too."],
+				"order_grumble": ["The voices in my blade disagree.", "Fool! My destiny follows no one's orders!"],
+				"order_ok": ["Your command resonates with my dark power!", "So it is written. So shall it be!"]
 			},
 			"arc": [
 				{ "id": "delusion", "name": "Delusion", "rapport": -100 },
@@ -201,7 +217,9 @@
 				"victory": ["Over already? Pathetic.", "That was a good one!"],
 				"gift_liked": ["A weapon?! Now we're talking!", "I'll test it on something big."],
 				"gift_meh": ["Can I hit things with it?", "Hm."],
-				"breather": ["Already stopping? I was just warming up!", "More. There have to be more of them down there."]
+				"breather": ["Already stopping? I was just warming up!", "More. There have to be more of them down there."],
+				"order_grumble": ["Boring. I'll find my own fight.", "Hold back? Not a chance."],
+				"order_ok": ["Ha! Now we're talking!", "Point me at it and stand back!"]
 			},
 			"arc": [
 				{ "id": "thrill", "name": "Thrill-seeker", "rapport": -100 },
@@ -223,7 +241,9 @@
 				"victory": ["Done? Great. Nap time.", "That was too much work."],
 				"gift_liked": ["A pillow? You get me.", "Oh, this is actually useful. Thanks."],
 				"gift_meh": ["Thanks... *yawn*", "I'll look at it later. Maybe."],
-				"breather": ["Wake me when the next ones show up.", "I did the math. We're fine. Probably. Nap time."]
+				"breather": ["Wake me when the next ones show up.", "I did the math. We're fine. Probably. Nap time."],
+				"order_grumble": ["Too much effort.", "...Wake me when you have a better idea."],
+				"order_ok": ["Sure. Saves me thinking.", "Mm. Fine. That's efficient enough."]
 			},
 			"arc": [
 				{ "id": "coasting", "name": "Coasting", "rapport": -100 },
@@ -245,7 +265,9 @@
 				"victory": ["Good job, everyone! Proud of you.", "That's my crew!"],
 				"gift_liked": ["Aw, you didn't have to! Come here!", "You're a good one, you know that?"],
 				"gift_meh": ["Thanks, kid. It's the thought.", "Heh. I'll put it somewhere special."],
-				"breather": ["Let me see that cut. Hold still.", "Eat something. That's not a request."]
+				"breather": ["Let me see that cut. Hold still.", "Eat something. That's not a request."],
+				"order_grumble": ["Trust me on this one, alright?", "I know you mean well. Let me handle it my way."],
+				"order_ok": ["Got it - just stay behind me.", "Leave it to me, little one."]
 			},
 			"arc": [
 				{ "id": "protector", "name": "Protector", "rapport": -100 },
@@ -267,7 +289,9 @@
 				"victory": ["...", "We should move before others come."],
 				"gift_liked": ["...Thank you. That's... a familiar thing.", "Where did you find this?"],
 				"gift_meh": ["Keep it.", "I travel light."],
-				"breather": ["The dark down here listens. Speak softly.", "...I have seen this floor before. In a dream."]
+				"breather": ["The dark down here listens. Speak softly.", "...I have seen this floor before. In a dream."],
+				"order_grumble": ["I have my own reasons.", "...No."],
+				"order_ok": ["...Very well.", "As you wish."]
 			},
 			"arc": [
 				{ "id": "secret", "name": "Secret", "rapport": -100 },
@@ -290,7 +314,9 @@
 				"victory": ["We... we won? WE WON!", "I knew we'd win! I never doubted it! Much!"],
 				"gift_liked": ["Is this a lucky charm? Please say it's a lucky charm!", "I'll sleep with this under my pillow!"],
 				"gift_meh": ["Does it scare monsters away? No? Oh.", "Thanks! I think!"],
-				"breather": ["We're alive?! We're ALIVE! ...Can we go home now?", "I was not hiding. I was guarding the rear. Very bravely."]
+				"breather": ["We're alive?! We're ALIVE! ...Can we go home now?", "I was not hiding. I was guarding the rear. Very bravely."],
+				"order_grumble": ["Nope! Absolutely not! ...Okay, maybe a little.", "Are you trying to get me killed?!"],
+				"order_ok": ["Me?! Okay okay okay, I'm doing it!", "If I die, I'm haunting you. Going!"]
 			},
 			"arc": [
 				{ "id": "coward", "name": "Coward", "rapport": -100 },
@@ -312,7 +338,9 @@
 				"victory": ["Yay! Did we win? We won!", "That was fun! Again!"],
 				"gift_liked": ["It's so sparkly! I love it!", "Can I name it? I'm naming it Gerald."],
 				"gift_meh": ["Ooh, what does it do?", "Thank you! I'll put it next to my rock."],
-				"breather": ["Ooh, this rock looks like a cat!", "Wait, which way did we come from?"]
+				"breather": ["Ooh, this rock looks like a cat!", "Wait, which way did we come from?"],
+				"order_grumble": ["Huh? I wasn't listening, sorry!", "Eh? Was that for me?"],
+				"order_ok": ["Ooh, okay! Wait - which one's the bad guy again?", "Right! ...Right. Got it!"]
 			},
 			"arc": [ { "id": "constant", "name": "Constant", "rapport": -100 } ]
 		},
@@ -331,7 +359,9 @@
 				"victory": ["Well fought. You're getting there.", "Good. Now drink some water."],
 				"gift_liked": ["You remembered. Thank you, kid.", "This reminds me of someone I knew."],
 				"gift_meh": ["At my age, I have everything I need.", "Kind of you."],
-				"breather": ["Breathe. Count what you did right, then what you'll fix.", "You're learning. Slowly - but you are."]
+				"breather": ["Breathe. Count what you did right, then what you'll fix.", "You're learning. Slowly - but you are."],
+				"order_grumble": ["Think again, and you'll see why not.", "Not every order is wise. This one isn't."],
+				"order_ok": ["A sound call. Well done.", "Good. You're learning."]
 			},
 			"arc": [
 				{ "id": "retired_spirit", "name": "Retired Spirit", "rapport": -100 },
@@ -354,7 +384,9 @@
 				"victory": ["...Good.", "Everyone okay? ...Just asking."],
 				"gift_liked": ["Is... is this a cake? For me? ...I'm not crying.", "It's so cute. ...Don't tell anyone I said that."],
 				"gift_meh": ["...Thanks.", "Hm."],
-				"breather": ["Ah, sorry - I get a little... intense in a fight.", "Want some tea? I brought the good kind."]
+				"breather": ["Ah, sorry - I get a little... intense in a fight.", "Want some tea? I brought the good kind."],
+				"order_grumble": ["...Nah.", "I'll do it my way, if that's alright."],
+				"order_ok": ["Got it. Leave it to me.", "Mm. Okay."]
 			},
 			"arc": [
 				{ "id": "feared", "name": "Feared", "rapport": -100 },
@@ -376,7 +408,9 @@
 				"victory": ["Did you see that?! Did you see?!", "Was that good? Be honest!"],
 				"gift_liked": ["From YOU? I'm never taking it off!", "This is a treasure. A national treasure."],
 				"gift_meh": ["Anything from you is great!", "I'll keep it forever!"],
-				"breather": ["You were amazing back there! Can I sit next to you?", "I wrote down everything you did. For... research."]
+				"breather": ["You were amazing back there! Can I sit next to you?", "I wrote down everything you did. For... research."],
+				"order_grumble": ["Even I can't agree with that one... sorry!", "I-I want to, but... no."],
+				"order_ok": ["Anything for you!", "Your plan is perfect, of course!"]
 			},
 			"arc": [
 				{ "id": "fan", "name": "Fan", "rapport": -100 },
@@ -399,7 +433,9 @@
 				"victory": ["We make such a good pair, don't we?", "I'd do anything for you. Anything."],
 				"gift_liked": ["You thought of me! I'll keep it forever, next to the others!", "I'll never, ever let this go."],
 				"gift_meh": ["Did you give one to anyone else?", "It's from you, so I love it."],
-				"breather": ["You're hurt. Who did this? ...They're already dead? Good.", "Rest your head here. No one else will bother you."]
+				"breather": ["You're hurt. Who did this? ...They're already dead? Good.", "Rest your head here. No one else will bother you."],
+				"order_grumble": ["Why are you ordering me around? Do you not trust me?", "Hm. You were looking at them when you said that."],
+				"order_ok": ["Anything you want. Anything at all.", "Of course. I'd do anything for you~"]
 			},
 			"arc": [
 				{ "id": "infatuation", "name": "Infatuation", "rapport": -100 },

@@ -233,9 +233,68 @@ static func hero_policy(p: CharacterData, ctx: BattleContext, use_setup := true,
 		var pre = _temperament_pre(p, ctx, traits)
 		if pre:
 			return pre
+	# your orders (Orders menu in battle): set meta "order" on the companion
+	var order := String(p.get_meta("order", ""))
+	if order == "all_out":
+		policy = "simple"
+	elif order == "conserve":
+		policy = "attack"
+	var ordered = _order_pre(p, ctx, order)
+	if ordered:
+		return ordered
 	var act = _hero_policy_core(p, ctx, use_setup, policy)
 	if act and not traits.is_empty():
 		act = _temperament_post(p, ctx, traits, act)
+	if act and order != "":
+		act = _order_post(p, ctx, order, act)
+	return act
+
+## Orders (BattleOrchestrator.give_order):
+##   focus     attack what you attacked last (ctx meta "focus_target")
+##   protect   heal you below 60%; otherwise go after enemies about to hit you
+##   heal      heal anyone below 70% first
+##   all_out   strongest affordable damage every turn
+##   conserve  basic attacks, unless someone needs healing
+const ORDERS := ["focus", "protect", "heal", "all_out", "conserve"]
+
+static func _order_pre(p: CharacterData, ctx: BattleContext, order: String) -> BattleAction:
+	if order not in ["protect", "heal", "conserve"]:
+		return null
+	var heal = _ally_heal(p)
+	if heal == null:
+		return null
+	var below := 0.6 if order == "protect" else (0.7 if order == "heal" else 0.4)
+	var who: Array = ctx.get_heroes().filter(func(h): return h.is_alive() and float(h.current_hp) / max(1, h.max_hp) < below)
+	if order == "protect":
+		who = who.filter(func(h): return h == ctx.player)
+	if who.is_empty():
+		return null
+	who.sort_custom(func(a, b): return float(a.current_hp) / max(1, a.max_hp) < float(b.current_hp) / max(1, b.max_hp))
+	var targets: Array = ctx.get_heroes().filter(func(h): return h.is_alive()) if heal.target == Skill.TargetType.ALL_ALLIES else [who[0]]
+	return BattleAction.skill(p, heal, targets)
+
+static func _order_post(p: CharacterData, ctx: BattleContext, order: String, act: BattleAction) -> BattleAction:
+	if act.targets.size() != 1 or act.type not in [BattleAction.ActionType.ATTACK, BattleAction.ActionType.SKILL]:
+		return act
+	var living = ctx.get_living_enemies()
+	if not act.targets[0] in living:
+		return act      # a heal or buff on a hero: leave it
+	var want: CharacterData = null
+	if order == "focus":
+		var f = ctx.get_meta("focus_target", null)
+		if f is CharacterData and f in living:
+			want = f
+	elif order == "protect":
+		for e in living:
+			var a = ctx.intents.get(e, null)
+			if a is BattleAction and (a.targets.has(ctx.player) or e.has_meta("charging")):
+				want = e
+				break
+	if want and want != act.targets[0]:
+		act.targets.clear()
+		act.targets.append(want)
+		if act.primary_target:
+			act.primary_target = want
 	return act
 
 static func _tcfg(t: String) -> Dictionary:

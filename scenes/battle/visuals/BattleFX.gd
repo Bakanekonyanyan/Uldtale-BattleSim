@@ -29,6 +29,7 @@ func setup(p_context: BattleContext, p_visual: BattleVisualManager, p_ui: Battle
 	visual = p_visual
 	ui = p_ui
 	layer = 20
+	add_to_group("battle_fx")
 
 func _everyone() -> Array:
 	var out: Array = []
@@ -255,6 +256,48 @@ func hit_stop(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	Engine.time_scale = 1.0
 	_stopping = false
+
+## A speech bubble beside a character for a few seconds.
+func bubble(c: CharacterData, line: String) -> void:
+	if not enabled:
+		return
+	for old in get_children():
+		if old.get_meta("bubble_for", null) == c:
+			old.queue_free()
+	var panel := PanelContainer.new()
+	panel.set_meta("bubble_for", c)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.96, 0.94, 0.88, 0.95)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", sb)
+	var l := Label.new()
+	l.text = line
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.custom_minimum_size = Vector2(min(260, 16 + line.length() * 7), 0)
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", Color(0.12, 0.1, 0.14))
+	panel.add_child(l)
+	add_child(panel)
+	panel.reset_size()
+	var ctrl := _hero_control(c)
+	var at: Vector2
+	if ctrl:
+		var r := ctrl.get_global_rect()
+		at = Vector2(392, r.position.y + r.size.y * 0.5 - panel.size.y * 0.5)
+	else:
+		at = anchor(c) + Vector2(-panel.size.x * 0.5, -panel.size.y - 30)
+	panel.position = at
+	panel.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(2.6 + line.length() * 0.02)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(panel.queue_free)
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0

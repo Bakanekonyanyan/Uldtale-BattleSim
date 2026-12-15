@@ -101,6 +101,19 @@ func _party_battle_run() -> void:
 	battle.set_allies([manual, auto])
 	battle.set_enemies(enemies)
 	battle.set_dungeon_info(false, 3, 1, 5, "Party smoke test")
+	# orders: once per turn, set on the companions, "focus" retargets their attacks
+	for _i in range(30):
+		await get_tree().process_frame
+	var said = await battle.give_order("focus")
+	check(said != "" and manual.get_meta("order", "") == "focus" and auto.get_meta("order", "") == "focus", "orders reach the companions (%s)" % said)
+	check((await battle.give_order("protect")).contains("already"), "one order per turn")
+	var living_now = battle.context.get_living_enemies()
+	if living_now.size() >= 2:
+		battle.context.set_meta("focus_target", living_now[1])
+		var act = AutoBattler.hero_policy(auto, battle.context)
+		check(act != null and (act.targets[0] == living_now[1] or act.targets[0] in battle.context.get_heroes() or act.type == BattleAction.ActionType.DEFEND), "'Follow my lead' points the companion at your target")
+	for h in [manual, auto]:
+		h.remove_meta("order")
 	var acted := {}
 	var frames := 0
 	var auto_mine := false

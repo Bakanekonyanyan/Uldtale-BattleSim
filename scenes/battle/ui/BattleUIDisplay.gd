@@ -50,6 +50,8 @@ var challenge_label: RichTextLabel
 @onready var enemy_info_rich_label: RichTextLabel = $EnemyInfoDialog/EnemyInfoRichLabel
 
 var enemy_panels: Array[Panel] = []
+## The combat log (replaces the old CombatLog label; see CombatLogPanel).
+var log_panel: CombatLogPanel
 var ui_locked: bool = false
 
 # === INITIALIZATION ===
@@ -60,10 +62,22 @@ func initialize_multi(p_player: CharacterData, p_enemies: Array[CharacterData], 
 	heroes.append(p_player)
 	heroes.append_array(p_allies)
 	enemies = p_enemies
+	_create_log_panel()
 	_create_enemy_panels()
 	_create_party_strip()
 	_create_rules_hud()
 	update_all_character_info()
+
+func _create_log_panel() -> void:
+	if log_panel == null:
+		log_panel = CombatLogPanel.new()
+		log_panel.position = Vector2(376, 352)
+		log_panel.size = Vector2(484, 360)
+		add_child(log_panel)
+		for n in [combat_log, combat_log_label, combat_log_window]:
+			if n:
+				n.hide()
+	log_panel.set_sides(heroes, enemies)
 
 ## Turn-order timeline (top) and the party Link gauge (by the XP line).
 func _create_rules_hud() -> void:
@@ -374,8 +388,20 @@ func hide_dungeon_info():
 # === COMBAT LOG ===
 
 func add_combat_log(message: String, color: String = "white"):
-	if combat_log:
+	if log_panel:
+		log_panel.add(message, color)
+	elif combat_log:
 		combat_log.append_text("[color=%s]%s[/color]\n" % [color, message])
+
+## A character speaking: in the log, and a speech bubble on the field.
+func say(who: CharacterData, line: String) -> void:
+	if line == "" or who == null:
+		return
+	if log_panel:
+		log_panel.say(who.name.get_slice(" ", 0), line)
+	var fx = get_tree().get_first_node_in_group("battle_fx")
+	if fx:
+		fx.bubble(who, line)
 
 func display_result(result: ActionResult, action: BattleAction):
 	if not result:
