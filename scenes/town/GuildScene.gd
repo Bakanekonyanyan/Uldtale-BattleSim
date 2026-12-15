@@ -46,6 +46,14 @@ func _build_ui() -> void:
 		var b = _button(ui, TAB_NAMES[i], Vector2(32 + i * 75, 72), func(): _set_tab(i), Vector2(72, 36))
 		b.toggle_mode = true
 		b.add_theme_font_size_override("font_size", 13)   # six tabs share the list's width
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			var sb: StyleBox = b.get_theme_stylebox(st)
+			if sb == null:
+				continue
+			var tight: StyleBox = sb.duplicate()
+			tight.content_margin_left = 3
+			tight.content_margin_right = 3
+			b.add_theme_stylebox_override(st, tight)
 		tab_buttons.append(b)
 
 	bounty_list = ItemList.new()

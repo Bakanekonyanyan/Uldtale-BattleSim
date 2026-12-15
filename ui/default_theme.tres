@@ -15,9 +15,9 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i4llc"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.06, 0.06, 0.08, 0.75)
 skew = Vector2(0.18, 0)
@@ -28,9 +28,9 @@ border_width_bottom = 3
 border_color = Color(0.2, 0.19, 0.22, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5r0yv"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0, 0, 0, 0)
 skew = Vector2(0.18, 0)
@@ -41,9 +41,9 @@ border_width_bottom = 3
 border_color = Color(0.898039, 0.764706, 0.290196, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0ie0l"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.878431, 0.219608, 0.243137, 1)
 skew = Vector2(0.18, 0)
@@ -54,9 +54,9 @@ border_width_bottom = 3
 border_color = Color(0.902745, 0.375686, 0.39451, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xv3vb"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.890588, 0.297647, 0.318824, 1)
 skew = Vector2(0.18, 0)
@@ -67,9 +67,9 @@ border_width_bottom = 3
 border_color = Color(0.898039, 0.764706, 0.290196, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wwq0p"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.1, 0.09, 0.13, 0.96)
 skew = Vector2(0.18, 0)
@@ -80,9 +80,9 @@ border_width_bottom = 3
 border_color = Color(0.541176, 0.454902, 0.188235, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y2c8c"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.478431, 0.101961, 0.121569, 1)
 skew = Vector2(0.18, 0)
@@ -128,9 +128,9 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kn7di"]
-content_margin_left = 10.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 10.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
 bg_color = Color(1, 1, 1, 0.06)
 skew = Vector2(0.18, 0)
@@ -160,9 +160,9 @@ shadow_size = 6
 shadow_offset = Vector2(2, 3)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4hevp"]
-content_margin_left = 10.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 10.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
 bg_color = Color(0.878431, 0.219608, 0.243137, 1)
 skew = Vector2(0.18, 0)
@@ -173,9 +173,9 @@ border_width_bottom = 3
 border_color = Color(0.878431, 0.219608, 0.243137, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tu54j"]
-content_margin_left = 10.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 10.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
 bg_color = Color(0.878431, 0.219608, 0.243137, 1)
 skew = Vector2(0.18, 0)
@@ -218,9 +218,9 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bxukh"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.06, 0.06, 0.08, 0.75)
 skew = Vector2(0.18, 0)
@@ -231,9 +231,9 @@ border_width_bottom = 3
 border_color = Color(0.2, 0.19, 0.22, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l7bqf"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0, 0, 0, 0)
 skew = Vector2(0.18, 0)
@@ -244,9 +244,9 @@ border_width_bottom = 3
 border_color = Color(0.898039, 0.764706, 0.290196, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0ksyd"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.878431, 0.219608, 0.243137, 1)
 skew = Vector2(0.18, 0)
@@ -257,9 +257,9 @@ border_width_bottom = 3
 border_color = Color(0.902745, 0.375686, 0.39451, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aelj2"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.890588, 0.297647, 0.318824, 1)
 skew = Vector2(0.18, 0)
@@ -270,9 +270,9 @@ border_width_bottom = 3
 border_color = Color(0.898039, 0.764706, 0.290196, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_iln8q"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.1, 0.09, 0.13, 0.96)
 skew = Vector2(0.18, 0)
@@ -283,9 +283,9 @@ border_width_bottom = 3
 border_color = Color(0.541176, 0.454902, 0.188235, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pp1w1"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.478431, 0.101961, 0.121569, 1)
 skew = Vector2(0.18, 0)
@@ -296,9 +296,9 @@ border_width_bottom = 3
 border_color = Color(0.878431, 0.219608, 0.243137, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_et0vp"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.06, 0.06, 0.08, 0.75)
 skew = Vector2(0.18, 0)
@@ -309,9 +309,9 @@ border_width_bottom = 3
 border_color = Color(0.2, 0.19, 0.22, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xsrfh"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0, 0, 0, 0)
 skew = Vector2(0.18, 0)
@@ -322,9 +322,9 @@ border_width_bottom = 3
 border_color = Color(0.898039, 0.764706, 0.290196, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scqqr"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.878431, 0.219608, 0.243137, 1)
 skew = Vector2(0.18, 0)
@@ -335,9 +335,9 @@ border_width_bottom = 3
 border_color = Color(0.902745, 0.375686, 0.39451, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_njd2n"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.890588, 0.297647, 0.318824, 1)
 skew = Vector2(0.18, 0)
@@ -348,9 +348,9 @@ border_width_bottom = 3
 border_color = Color(0.898039, 0.764706, 0.290196, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_womgl"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.1, 0.09, 0.13, 0.96)
 skew = Vector2(0.18, 0)
@@ -361,9 +361,9 @@ border_width_bottom = 3
 border_color = Color(0.541176, 0.454902, 0.188235, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_87xn0"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 6.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.478431, 0.101961, 0.121569, 1)
 skew = Vector2(0.18, 0)
@@ -412,9 +412,9 @@ shadow_size = 6
 shadow_offset = Vector2(2, 3)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_f1xn5"]
-content_margin_left = 10.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 10.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
 bg_color = Color(0.878431, 0.219608, 0.243137, 1)
 skew = Vector2(0.18, 0)
@@ -518,9 +518,9 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pn1ap"]
-content_margin_left = 18.0
+content_margin_left = 14.0
 content_margin_top = 6.0
-content_margin_right = 18.0
+content_margin_right = 14.0
 content_margin_bottom = 6.0
 bg_color = Color(0.478431, 0.101961, 0.121569, 1)
 skew = Vector2(0.18, 0)
@@ -531,9 +531,9 @@ border_width_bottom = 3
 border_color = Color(0.878431, 0.219608, 0.243137, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_p6m4j"]
-content_margin_left = 18.0
+content_margin_left = 14.0
 content_margin_top = 6.0
-content_margin_right = 18.0
+content_margin_right = 14.0
 content_margin_bottom = 6.0
 bg_color = Color(0.878431, 0.219608, 0.243137, 1)
 skew = Vector2(0.18, 0)
@@ -544,9 +544,9 @@ border_width_bottom = 3
 border_color = Color(0.878431, 0.219608, 0.243137, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_buv6g"]
-content_margin_left = 18.0
+content_margin_left = 14.0
 content_margin_top = 6.0
-content_margin_right = 18.0
+content_margin_right = 14.0
 content_margin_bottom = 6.0
 bg_color = Color(0.1, 0.09, 0.13, 0.96)
 skew = Vector2(0.18, 0)

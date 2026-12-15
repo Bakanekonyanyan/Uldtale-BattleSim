@@ -152,7 +152,7 @@ func _frame(bg: Color, border: Color, border_w: int, pad_x: int, pad_y: int) -> 
 
 ## A slanted plate (buttons, tabs, selections): thin border, bottom edge a touch heavier.
 func _slant(bg: Color, border: Color, pad_x: int, pad_y: int) -> StyleBoxFlat:
-	var b := _box(bg, border, 1, pad_x + 4, pad_y)
+	var b := _box(bg, border, 1, pad_x, pad_y)
 	b.border_width_bottom = 3
 	b.set_corner_radius_all(0)
 	b.skew = Vector2(SKEW, 0)
