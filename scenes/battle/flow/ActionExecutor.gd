@@ -66,6 +66,8 @@ func execute(action: BattleAction, announce: bool = false) -> Outcome:
 	if outcome.result.has_level_up():
 		ui_controller.add_combat_log(outcome.result.level_up_message, "cyan")
 		Sound.play("level_up")
+		if visual_manager and visual_manager.fx:
+			visual_manager.fx.banner("LEVEL UP!", Color(0.5, 0.9, 1.0), outcome.result.level_up_message.get_slice("\n", 0))
 
 	await _wait(0.5 if is_item else 1.5)
 

@@ -50,7 +50,7 @@ func _ready() -> void:
 	await _shot("orders")
 	var frames := 0
 	var acted := 0
-	while not done[0] and frames < 20000 and shots < 7:
+	while not done[0] and frames < 20000 and shots < 5:
 		frames += 1
 		await get_tree().process_frame
 		if battle.get("_awaiting_player_action") and not battle.get("_action_in_progress") and not battle.context.main_action_taken:
@@ -62,7 +62,9 @@ func _ready() -> void:
 			acted += 1
 			await _wait(0.55)            # mid-impact: numbers and recoil on screen
 			await _shot("action_%d" % acted)
-	await _shot("end")
+	battle.visual_manager.fx.banner("VICTORY", Color(1.0, 0.82, 0.3), "Wave 3 cleared")
+	await _wait(0.45)
+	await _shot("banner")
 	print("SHOT DONE")
 	get_tree().quit()
 

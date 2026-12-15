@@ -257,6 +257,30 @@ func hit_stop(seconds: float) -> void:
 	Engine.time_scale = 1.0
 	_stopping = false
 
+## A big centred banner (VICTORY, LEVEL UP...) that swoops in and fades.
+func banner(title: String, color: Color, sub: String = "") -> void:
+	if not enabled:
+		return
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(_label(title, color, 64))
+	if sub != "":
+		box.add_child(_label(sub, Color(0.95, 0.92, 0.85), 20))
+	add_child(box)
+	box.reset_size()
+	var vp := get_viewport().get_visible_rect().size
+	box.pivot_offset = box.size * 0.5
+	box.position = Vector2(vp.x * 0.5, vp.y * 0.36) - box.size * 0.5
+	box.scale = Vector2(1.6, 1.6)
+	box.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(box, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(box, "modulate:a", 1.0, 0.2)
+	tw.chain().tween_interval(1.1)
+	tw.chain().tween_property(box, "modulate:a", 0.0, 0.4)
+	tw.chain().tween_callback(box.queue_free)
+
 ## A speech bubble beside a character for a few seconds.
 func bubble(c: CharacterData, line: String) -> void:
 	if not enabled:

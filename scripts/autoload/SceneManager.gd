@@ -154,6 +154,7 @@ func _deferred_load(path: String, character: CharacterData, data: Dictionary) ->
 	current_scene = scene_resource.instantiate()
 	get_tree().root.add_child(current_scene)
 	get_tree().current_scene = current_scene
+	Motion.fade_in()
 	
 	# Wait for scene to stabilize
 	await get_tree().process_frame

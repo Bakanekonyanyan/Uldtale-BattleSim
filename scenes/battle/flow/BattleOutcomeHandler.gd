@@ -79,6 +79,8 @@ func check_battle_end() -> bool:
 
 func _handle_victory() -> void:
 	Sound.play("victory")
+	if visual_manager and visual_manager.fx:
+		visual_manager.fx.banner("VICTORY", Color(1.0, 0.82, 0.3), "Wave %d cleared" % context.current_wave if context else "")
 	Log.debug("battle", "BattleOutcomeHandler: Player victory!")
 
 	if context.is_pvp_mode:
@@ -106,6 +108,8 @@ func _handle_victory() -> void:
 
 func _handle_defeat() -> void:
 	Sound.play("defeat")
+	if visual_manager and visual_manager.fx:
+		visual_manager.fx.banner("DEFEATED", Color(0.9, 0.35, 0.3))
 	Sound.music("")
 	Log.debug("battle", "BattleOutcomeHandler: Player defeated!")
 
