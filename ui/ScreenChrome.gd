@@ -62,13 +62,22 @@ func _build(title: String, back_text: String) -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 
+	# the title on a strip of mustard tape, like the battle's location chip
+	var tape := PanelContainer.new()
+	tape.add_theme_stylebox_override("panel", HudStyle.tape())
+	tape.position = Vector2(LEFT_X - 14, 7)
+	tape.rotation = -0.02
+	tape.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(tape)
 	title_label = Label.new()
 	title_label.theme_type_variation = "ScreenTitle"
 	title_label.text = title
-	title_label.position = Vector2(LEFT_X, 4)
-	title_label.size = Vector2(640, HEADER_H - 8)
+	title_label.add_theme_color_override("font_color", HudStyle.INK)
+	title_label.add_theme_constant_override("outline_size", 0)
+	title_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	title_label.add_theme_font_size_override("font_size", 30)
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bar.add_child(title_label)
+	tape.add_child(title_label)
 
 	info_label = Label.new()
 	info_label.theme_type_variation = "HeaderInfo"

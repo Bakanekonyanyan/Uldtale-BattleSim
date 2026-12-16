@@ -4,10 +4,15 @@
 # on every background picture (assets/Images/backgrounds/) so the art sits in
 # the palette. Settings > "Grit overlay" turns both off.
 # Texture: tools/art/make_grit.py.
+# It also keeps the lettering consistent on every screen: big labels (titles a
+# screen builds itself) get the graffiti title font, and buttons carrying long
+# or two-line text drop to the bold body font so they stay readable.
 extends CanvasLayer
 
 const TEX := "res://assets/Images/ui/grit.png"
 const BG_TINT := Color(0.62, 0.54, 0.66)
+const TITLE_MIN_SIZE := 24        # a label this big (font size override) is a heading
+const BUTTON_LONG := 30           # a button with more characters than this reads as body text
 var rect: TextureRect
 
 func _ready() -> void:
@@ -29,8 +34,28 @@ func refresh() -> void:
 ## Backgrounds (TextureRect or Sprite2D showing a picture from
 ## assets/Images/backgrounds/) get the dingy tint as they enter the tree.
 func _on_node_added(n: Node) -> void:
+	if n is Label or n is Button:
+		var c := _letter.bind(n)
+		if n.is_node_ready():
+			c.call_deferred()   # moved in the tree: already set up
+		elif not n.ready.is_connected(c):
+			n.ready.connect(c, CONNECT_ONE_SHOT)
+		return
 	if n == rect or not (n is TextureRect or n is Sprite2D):
 		return
 	n.ready.connect(func():
 		if is_instance_valid(n) and visible and n.texture and n.texture.resource_path.contains("/backgrounds/"):
 			n.self_modulate = BG_TINT, CONNECT_ONE_SHOT)
+
+## Headings in the title font; long button text in the readable body font.
+func _letter(n: Control) -> void:
+	if not is_instance_valid(n) or n.has_theme_font_override("font"):
+		return
+	if n is Label:
+		if n.theme_type_variation == "" and n.has_theme_font_size_override("font_size") \
+				and n.get_theme_font_size("font_size") >= TITLE_MIN_SIZE:
+			n.add_theme_font_override("font", HudStyle.font("title"))
+	elif n is Button and not (n is CheckBox or n is CheckButton):
+		var b: Button = n
+		if b.text.length() > BUTTON_LONG or "\n" in b.text:
+			b.add_theme_font_override("font", HudStyle.F_BOLD)

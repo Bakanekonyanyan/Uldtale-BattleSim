@@ -100,6 +100,30 @@ static func slant(bg: Color, skew: float = SKEW, margin_x: int = 14) -> StyleBox
 	sb.content_margin_bottom = 3
 	return sb
 
+## A torn-paper panel (the zine look shared by every screen).
+static func panel(bg: Color = PANEL, stripe: Color = Color(0, 0, 0, 0), p_seed: int = 1) -> TornStyleBox:
+	var sb := TornStyleBox.make(bg, stripe, p_seed)
+	sb.rag = 3.0
+	sb.cap_color = BRUISE if stripe.a == 0 else Color(0, 0, 0, 0)
+	sb.cap_width = 4.0
+	sb.shadow_offset = Vector2(6, 6)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 8
+	return sb
+
+## Mustard tape for titles (location chips, screen titles): ink text goes on it.
+static func tape(p_seed: int = 3) -> TornStyleBox:
+	var sb := TornStyleBox.make(GOLD, Color(0, 0, 0, 0), p_seed)
+	sb.shadow_color = PURPLE
+	sb.shadow_offset = Vector2(5, 4)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	return sb
+
 ## A label in a display font (font("title"), font("block"), ..., F_MARKER, F_TYPE).
 static func label_in(font: Font, text: String, size: int, color: Color = TEXT, outline: int = 0) -> Label:
 	var l := label(text, size, color, outline)

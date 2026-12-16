@@ -75,7 +75,8 @@ func _build() -> void:
 	add_child(bg)
 
 	var plate := Panel.new()
-	plate.add_theme_stylebox_override("panel", HudStyle.hard_shadow(HudStyle.slant(HudStyle.GOLD), HudStyle.PURPLE, Vector2(5, 4)))
+	plate.add_theme_stylebox_override("panel", HudStyle.tape())
+	plate.rotation = -0.02
 	plate.position = Vector2(16, 8)
 	plate.size = Vector2(560, 40)
 	add_child(plate)
@@ -96,7 +97,7 @@ func _build() -> void:
 	add_child(flash)
 
 	var msg_panel := Panel.new()
-	msg_panel.add_theme_stylebox_override("panel", HudStyle.frame())
+	msg_panel.add_theme_stylebox_override("panel", HudStyle.panel(HudStyle.PANEL, HudStyle.ACCENT, 9))
 	msg_panel.position = Vector2(16, 532)
 	msg_panel.size = Vector2(820, 44)
 	add_child(msg_panel)
@@ -118,7 +119,7 @@ func _build() -> void:
 	add_child(minimap)
 
 	var stat_panel := Panel.new()
-	stat_panel.add_theme_stylebox_override("panel", HudStyle.frame())
+	stat_panel.add_theme_stylebox_override("panel", HudStyle.panel(HudStyle.PANEL, Color(0, 0, 0, 0), 4))
 	stat_panel.position = Vector2(852, 396)
 	stat_panel.size = Vector2(332, 112)
 	add_child(stat_panel)
@@ -243,8 +244,12 @@ func _refresh_party() -> void:
 	for c in crew:
 		var card := Panel.new()
 		card.custom_minimum_size = Vector2(188, 104)
-		card.add_theme_stylebox_override("panel", HudStyle.frame(HudStyle.PANEL, HudStyle.GOLD if c == player else HudStyle.GOLD_DIM))
-		var nm := HudStyle.label(String(c.name), 15, Color.WHITE, 2)
+		var csb := HudStyle.panel(HudStyle.ACCENT.darkened(0.12) if c == player else HudStyle.PANEL, Color(0, 0, 0, 0), 20 + crew.find(c) * 5)
+		csb.cap_color = HudStyle.GOLD if c == player else HudStyle.PURPLE
+		if c == player:
+			csb.shadow_color = HudStyle.PURPLE
+		card.add_theme_stylebox_override("panel", csb)
+		var nm := HudStyle.label_in(HudStyle.font("title"), String(c.name), 18, HudStyle.GOLD if c == player else HudStyle.TEXT, 3)
 		nm.position = Vector2(10, 6)
 		card.add_child(nm)
 		var rows := [["HP", c.current_hp, c.max_hp, HudStyle.HP], ["MP", c.current_mp, c.max_mp, HudStyle.MP], ["SP", c.current_sp, c.max_sp, HudStyle.SP]]
@@ -715,7 +720,7 @@ func _build_map() -> void:
 	map_overlay.add_child(hover_note)
 
 	var lp := Panel.new()
-	lp.add_theme_stylebox_override("panel", HudStyle.frame())
+	lp.add_theme_stylebox_override("panel", HudStyle.panel(HudStyle.PANEL, Color(0, 0, 0, 0), 6))
 	lp.position = Vector2(16, 44)
 	lp.size = Vector2(270, 640)
 	map_overlay.add_child(lp)
@@ -791,7 +796,7 @@ func _build_map() -> void:
 	_pick_brush("t0")
 
 	var sp := Panel.new()
-	sp.add_theme_stylebox_override("panel", HudStyle.frame())
+	sp.add_theme_stylebox_override("panel", HudStyle.panel(HudStyle.PANEL, Color(0, 0, 0, 0), 7))
 	sp.position = Vector2(956, 44)
 	sp.size = Vector2(228, 560)
 	map_overlay.add_child(sp)
@@ -823,7 +828,9 @@ func _edit_note(cell: Vector2i) -> void:
 
 func _build_note_panel() -> void:
 	note_panel = PanelContainer.new()
-	note_panel.add_theme_stylebox_override("panel", HudStyle.frame(HudStyle.PANEL, HudStyle.GOLD, 2, 0.0, 10))
+	var nsb := HudStyle.panel(HudStyle.PANEL, Color(0, 0, 0, 0), 8)
+	nsb.tape = 3
+	note_panel.add_theme_stylebox_override("panel", nsb)
 	note_panel.position = Vector2(330, 300)
 	note_panel.custom_minimum_size = Vector2(580, 0)
 	map_overlay.add_child(note_panel)

@@ -58,6 +58,13 @@ role can be given another font later by putting its path first in that list.
 - **Panels:** `ui/TornStyleBox.gd` draws the zine look (ragged edges, hard shadow,
   left stripe, top band, dashed border, tape strips). Plates, cards, chips, the
   turn slab, the skill menu and the command buttons all use it.
+- **Every screen:** the project theme (`tools/build_default_theme.gd`) uses the same
+  pieces: torn panels with a purple top band, buttons and tabs in Most Wasted that turn
+  into acid-green slabs on hover (mustard when pressed or toggled), purple selection
+  slabs in lists and trees, blood-red dialog title bands. ScreenChrome titles and the
+  exploration header sit on mustard tape (`HudStyle.tape()`); hand-built panels use
+  `HudStyle.panel()`. The Grit autoload gives any big label (font size 24+) the title
+  font and drops long or two-line buttons to the bold body font so they stay readable.
 - **Battle UI layer:** `BattleUIController` is a CanvasLayer, so the HUD stays put
   while the battle camera shakes; BattleFX (layer 20) draws over it.
 - Colours and fonts live in `ui/HudStyle.gd`; the project-wide theme is generated

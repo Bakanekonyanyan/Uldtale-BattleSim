@@ -559,8 +559,10 @@ screen picks it up. Palette, fonts and the grit layer: `docs/ART_PIPELINE.md` ("
   dingy-tinted backgrounds (Settings > Look > Grit overlay).
 - Fix: speech bubbles no longer log a "bubble_for" meta error.
 
-**Not yet:** town and menu screens still use the plain slab frames (they could take the torn
-panels and tilt too); hand-made grime, tape and sticker art; sprites for the other races.
+- One art direction everywhere: the theme, ScreenChrome and the exploration screen use the
+  battle's torn panels, tape titles, graffiti buttons and acid-green hover (see ART_PIPELINE).
+
+**Not yet:** hand-made grime, tape and sticker art; sprites for the other races.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 
