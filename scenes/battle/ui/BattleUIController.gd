@@ -189,6 +189,7 @@ func _show_skill_menu():
 		return
 	
 	for child in skill_buttons_container.get_children():
+		skill_buttons_container.remove_child(child)   # out now, so the menu sizes to the new rows
 		child.queue_free()
 	
 	var has_any_skills = false
@@ -209,6 +210,8 @@ func _show_skill_menu():
 	if no_skills_label:
 		no_skills_label.visible = not has_any_skills
 	
+	if hud:
+		hud.style_skill_menu(skill_menu_panel, skill_menu_vbox)
 	skill_menu_panel.show()
 	lock_ui()
 
@@ -224,38 +227,44 @@ func _can_use_skill(skill: Skill, cooldown: int) -> bool:
 func _create_skill_button(skill: Skill, cooldown: int, can_use: bool) -> HBoxContainer:
 	"""Create skill button with info button - returns HBoxContainer"""
 	var hbox = HBoxContainer.new()
-	hbox.custom_minimum_size = Vector2(300, 40)
+	hbox.custom_minimum_size = Vector2(380, 32)
 	
-	# Main skill button
+	# Main skill button: the name, with cost / keyword tags pinned to its right
 	var btn = Button.new()
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	
-	# Get skill level display
-	var level_str = skill.get_level_string() if skill.has_method("get_level_string") else "I"
-	
+	btn.text = skill.name
+	btn.set_meta("skill_level", skill.get_level_string() if skill.has_method("get_level_string") else "I")
+	var tags := HBoxContainer.new()
+	tags.add_theme_constant_override("separation", 5)
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if cooldown > 0:
-		btn.text = "%s [Lv %s] (CD: %d)" % [skill.name, level_str, cooldown]
+		tags.add_child(HudStyle.tag("CD %d" % cooldown, HudStyle.BRUISE))
 	else:
-		var cost_parts = []
 		if skill.mp_cost > 0:
-			cost_parts.append("MP: %d" % skill.mp_cost_for(player))
+			tags.add_child(HudStyle.tag("%d MP" % skill.mp_cost_for(player), HudStyle.MP.darkened(0.25)))
 		if skill.sp_cost > 0:
-			cost_parts.append("SP: %d" % skill.sp_cost_for(player))
-		
-		var cost_str = " | ".join(cost_parts) if not cost_parts.is_empty() else "Free"
-		btn.text = "%s [Lv %s] (%s)" % [skill.name, level_str, cost_str]
+			tags.add_child(HudStyle.tag("%d SP" % skill.sp_cost_for(player), HudStyle.GOLD, HudStyle.INK))
+		if skill.mp_cost <= 0 and skill.sp_cost <= 0:
+			tags.add_child(HudStyle.tag("FREE", HudStyle.MOSS))
 	
 	# Combo hint: this skill would pay off a set-up status on a current enemy
 	var combo_hint = _combo_hint(skill)
 	if combo_hint != "":
-		btn.text += "  - COMBO: " + combo_hint
-		btn.add_theme_color_override("font_color", Color("dfa226"))
-		btn.tooltip_text = "Hits a target with a set-up status for bonus damage (see data/combos.json)."
+		tags.add_child(HudStyle.tag("COMBO", HudStyle.ACCENT))
+		btn.tooltip_text = "COMBO: %s. Hits a target with a set-up status for bonus damage (see data/combos.json)." % combo_hint
 	
 	if rules and rules.link_cost(skill) > 0:
-		btn.text += "  [Link %d]" % rules.link_cost(skill)
+		tags.add_child(HudStyle.tag("LINK %d" % rules.link_cost(skill), HudStyle.LINK, HudStyle.INK))
 		if not rules.link_ok(player, skill):
 			btn.tooltip_text = "Ultimate: needs %d Link (you have %d). Hits, combos and Breaks fill it." % [rules.link_cost(skill), battle_context.link_gauge]
+	btn.add_child(tags)
+	tags.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	tags.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var hint: String = skill.description if skill.description != "" else ""
+	if combo_hint != "":
+		hint = ("%s  " % hint if hint != "" else "") + "Combo: " + combo_hint + "."
+	btn.mouse_entered.connect(func(): if hud: hud.skill_hint(hint))
+	btn.focus_entered.connect(func(): if hud: hud.skill_hint(hint))
 	if not skill.has_weapon_for(player):
 		btn.tooltip_text += ("\n" if btn.tooltip_text != "" else "") + "Weapon art: needs a %s in hand." % String(WeaponArts.cfg().get("families", {}).get(skill.weapon_family, {}).get("name", skill.weapon_family)).to_lower()
 	if not skill.mutation_names().is_empty():
@@ -267,11 +276,13 @@ func _create_skill_button(skill: Skill, cooldown: int, can_use: bool) -> HBoxCon
 	btn.disabled = not can_use
 	btn.pressed.connect(func(): _on_skill_selected(skill))
 	
+	if hud:
+		HudStyle.command_button(btn, 21)
+		btn.custom_minimum_size = Vector2(330, 30)
+	
 	# Info button
-	var info_btn = Button.new()
-	info_btn.text = "?"
-	info_btn.custom_minimum_size = Vector2(30, 40)
-	info_btn.tooltip_text = "View skill details"
+	var info_btn = HudStyle.info_button("View skill details")
+	info_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	info_btn.pressed.connect(func(): _show_skill_info(skill))
 	
 	hbox.add_child(btn)

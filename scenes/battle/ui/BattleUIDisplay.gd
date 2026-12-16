@@ -87,8 +87,9 @@ func _create_hud() -> void:
 func _create_log_panel() -> void:
 	if log_panel == null:
 		log_panel = CombatLogPanel.new()
-		log_panel.position = Vector2(BattleHUD.RIGHT_X, 44)
-		log_panel.size = Vector2(286, 340)
+		log_panel.position = Vector2(BattleHUD.RIGHT_X, 48)
+		log_panel.size = Vector2(286, 300)
+		log_panel.visible = false   # the HUD's Log button opens it
 		add_child(log_panel)
 		for n in [combat_log, combat_log_label, combat_log_window]:
 			if n:
@@ -399,7 +400,7 @@ func update_debug_display():
 
 func update_dungeon_info(wave: int, floor: int, description: String):
 	if hud:
-		hud.set_location("%s  ·  Floor %d  ·  Wave %d" % [description, floor, wave])
+		hud.set_place(description, floor, wave)
 	if wave_label:
 		wave_label.text = "Wave: %d" % wave
 	if floor_label:

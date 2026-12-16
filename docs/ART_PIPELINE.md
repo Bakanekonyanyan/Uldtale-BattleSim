@@ -30,30 +30,36 @@ every asset type above, with guides and pre-named layers - see its README.
 ## UI look: "Punk Edge"
 
 The whole UI follows one direction (mockup: `docs/mockups/ui_style/d_punk_edge.png`):
-slanted slabs with hard offset shadows, big bold type, graffiti and drip lettering
-for the big moments, in dingy colours.
+torn paper slabs with hard offset shadows and tape, tilted cards, graffiti lettering,
+in dingy colours.
 
 | Colour | Hex | Used for |
 |---|---|---|
 | Soot / ink | `#0c0a0d` | backgrounds, outlines, dark text on bright slabs |
-| Bruise purple | `#3a2148` / `#6b3a7d` | frames, card headers, hard shadows, MP |
-| Acid / moss green | `#94b83a` / `#4d6a1f` | selection, toggled buttons, HP, Link, targets |
-| Blood red | `#b3262d` / `#5e1218` | hover, the active hero, enemy plates, danger |
-| Mustard | `#dfa226` | titles, location chip, money, highlights, SP |
-| Bone | `#e8dfc9` | body text, speech bubbles |
+| Bruise purple | `#3a2148` / `#6b3a7d` | frames, card tops, hard shadows, MP |
+| Acid / moss green | `#94b83a` / `#4d6a1f` | selection, the hovered command, HP, Link, targets |
+| Blood red | `#b3262d` / `#5e1218` | the active hero's card, enemy plates, danger |
+| Mustard | `#dfa226` | titles, location tape, money, highlights, SP |
+| Bone | `#e8dfc9` | body text, speech bubbles, hero chips |
 
 | Font | Role |
 |---|---|
-| Barlow Condensed SemiBold / ExtraBold | body text / buttons (default theme) |
-| Bebas Neue | tall caps: enemy names, battle commands |
-| Rubik Wet Paint | dripping paint: screen titles, location chips, damage numbers |
-| Sedgwick Ave Display | graffiti: "X's turn", VICTORY / DEFEATED banners |
-| Permanent Marker | marker: hero names, Link, speech bubbles, tags |
-| Special Elite | typewriter: enemy intents, flavour lines |
+| Most Wasted (graffiti tag) | every display role: titles, location tape, names, commands, skill names, tags, damage numbers, banners |
+| Barlow Condensed SemiBold / ExtraBold | body text (default theme), long status lines |
+| Special Elite | typewriter: enemy intents, the message box, skill hints |
+| Permanent Marker | speech bubbles |
 
-All are free to ship (SIL Open Font License, Special Elite and Permanent Marker:
-Apache 2.0); licences sit beside the files in `assets/fonts/`.
+Licences sit beside the files in `assets/fonts/` (Most Wasted: free for personal
+and commercial use, the font itself may not be sold; Barlow: SIL OFL; Special
+Elite and Permanent Marker: Apache 2.0). The display roles are named in
+`HudStyle.FONT_ROLES` (`title`, `tag`, `block`, `caps`, `drip`, `banner`), so a
+role can be given another font later by putting its path first in that list.
 
+- **Panels:** `ui/TornStyleBox.gd` draws the zine look (ragged edges, hard shadow,
+  left stripe, top band, dashed border, tape strips). Plates, cards, chips, the
+  turn slab, the skill menu and the command buttons all use it.
+- **Battle UI layer:** `BattleUIController` is a CanvasLayer, so the HUD stays put
+  while the battle camera shakes; BattleFX (layer 20) draws over it.
 - Colours and fonts live in `ui/HudStyle.gd`; the project-wide theme is generated
   by `tools/build_default_theme.gd` (re-run it after changing colours).
 - **Grit:** `scripts/autoload/Grit.gd` lays `assets/Images/ui/grit.png` (made by

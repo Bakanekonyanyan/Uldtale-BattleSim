@@ -79,7 +79,7 @@ func _build() -> void:
 	plate.position = Vector2(16, 8)
 	plate.size = Vector2(560, 40)
 	add_child(plate)
-	header = HudStyle.label_in(HudStyle.F_DRIP, "", 21, HudStyle.INK)
+	header = HudStyle.label_in(HudStyle.font("title"), "", 24, HudStyle.INK)
 	header.position = Vector2(34, 12)
 	add_child(header)
 

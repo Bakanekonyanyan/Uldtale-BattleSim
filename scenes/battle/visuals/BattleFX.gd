@@ -178,8 +178,8 @@ func popup(c: CharacterData, text: String, color: Color, size: int = 28, tag: St
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	if tag != "":
-		box.add_child(_label(tag, color.lightened(0.3), 15, HudStyle.F_MARKER))
-	box.add_child(_label(text, color, size + 4, HudStyle.F_DRIP if size >= 24 else HudStyle.F_BOLD))
+		box.add_child(_label(tag, color.lightened(0.3), 18, HudStyle.font("tag")))
+	box.add_child(_label(text, color, size + 4, HudStyle.font("drip") if size >= 24 else HudStyle.F_BOLD))
 	add_child(box)
 	box.reset_size()
 	box.pivot_offset = box.size * 0.5
@@ -271,11 +271,11 @@ func banner(title: String, color: Color, sub: String = "") -> void:
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	var t := _label(title, color, 84, HudStyle.F_GRAFFITI)
+	var t := _label(title, color, 96, HudStyle.font("banner"))
 	t.rotation = -0.06
 	box.add_child(t)
 	if sub != "":
-		box.add_child(_label(sub, HudStyle.TEXT, 24, HudStyle.F_MARKER))
+		box.add_child(_label(sub, HudStyle.TEXT, 28, HudStyle.font("tag")))
 	add_child(box)
 	box.reset_size()
 	var vp := get_viewport().get_visible_rect().size

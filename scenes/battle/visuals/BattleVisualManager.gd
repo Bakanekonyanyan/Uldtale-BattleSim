@@ -68,15 +68,37 @@ func setup_enemy_sprites(enemies: Array[CharacterData]):
 		if sprite:
 			enemy_sprite_container.add_child(sprite)
 			sprite.position = positions[i]
-			sprite.scale = Vector2(2.0, 2.0)  # Scale up 16x16 sprites
+			# hand-drawn class art is already at display size; old race sprites are 2x pixel art
+			sprite.scale = Vector2.ONE if sprite.has_meta("class_art") else Vector2(2.0, 2.0)
 			enemy_sprites[enemy] = sprite
 			tracked_enemies.append(enemy)  # Track this as an enemy
 			_start_idle(sprite, i)
 			Log.debug("battle", "BattleVisualManager: Created sprite for %s at %v" % [enemy.name, positions[i]])
 
+## Hand-drawn art per race and class (res://assets/Images/enemies/<race>/<file>.png,
+## drawn at display size). Classes not listed use the race's sprite below.
+## Full-size sources: art_source/enemies/.
+const CLASS_ART := {
+	"goblin": {"minion": "minion", "brute": "brute", "guard": "brute", "mage": "mage",
+		"hexer": "hexer", "shaman": "hexer"},
+}
+## Where the art's feet sit, below the sprite's position (so different heights share a ground line).
+const ART_GROUND := 80.0
+
 func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
-	"""Instantiate sprite based on enemy race"""
+	"""Instantiate sprite based on enemy race (and class, where there is art)"""
 	var race = enemy.race.to_lower()
+	var art := class_art_path(race, String(enemy.character_class))
+	if art != "":
+		var root := Node2D.new()
+		root.set_meta("class_art", art)
+		var body := Sprite2D.new()
+		body.name = "Sprite2D"
+		body.texture = load(art)
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		body.offset = Vector2(0, ART_GROUND - body.texture.get_height() * 0.5)
+		root.add_child(body)
+		return root
 	
 	match race:
 		"goblin":
@@ -91,6 +113,14 @@ func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
 			# Default to goblin if unknown
 			Log.debug("battle", "BattleVisualManager: Unknown race '%s', using goblin sprite" % race)
 			return GOBLIN_SPRITE.instantiate()
+
+## The class art file for a race + class, or "" (use the race sprite).
+static func class_art_path(race: String, cls: String) -> String:
+	var file := String(CLASS_ART.get(race.to_lower(), {}).get(cls.to_lower(), ""))
+	if file == "":
+		return ""
+	var path := "res://assets/Images/enemies/%s/%s.png" % [race.to_lower(), file]
+	return path if ResourceLoader.exists(path) else ""
 
 func _calculate_enemy_positions(count: int) -> Array:
 	"""Calculate sprite positions based on enemy count"""
@@ -307,7 +337,7 @@ func play_death_animation(character: CharacterData):
 	var tween = create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(sprite_node, "modulate", Color(0.5, 0.5, 0.5, 0.0), 0.8)
-	tween.tween_property(sprite, "scale", Vector2(2.5, 2.5), 0.8)
+	tween.tween_property(sprite, "scale", sprite.scale * 1.25, 0.8)
 	
 	await tween.finished
 	

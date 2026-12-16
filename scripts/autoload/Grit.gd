@@ -12,6 +12,7 @@ var rect: TextureRect
 
 func _ready() -> void:
 	layer = 90
+	HudStyle.apply_theme_fonts()
 	rect = TextureRect.new()
 	rect.texture = load(TEX) if ResourceLoader.exists(TEX) else null
 	rect.stretch_mode = TextureRect.STRETCH_TILE

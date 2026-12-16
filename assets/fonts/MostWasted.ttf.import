@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://eyxxae8jxbx4"
-path="res://.godot/imported/RubikWetPaint-Regular.ttf-2022546ef14dfa144f20801f30ae2ed0.fontdata"
+uid="uid://bimild3ik2dmt"
+path="res://.godot/imported/MostWasted.ttf-3bf305678e7f510301e52dc4addb02ef.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/RubikWetPaint-Regular.ttf"
-dest_files=["res://.godot/imported/RubikWetPaint-Regular.ttf-2022546ef14dfa144f20801f30ae2ed0.fontdata"]
+source_file="res://assets/fonts/MostWasted.ttf"
+dest_files=["res://.godot/imported/MostWasted.ttf-3bf305678e7f510301e52dc4addb02ef.fontdata"]
 
 [params]
 

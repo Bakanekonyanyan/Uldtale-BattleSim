@@ -542,18 +542,25 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 Chosen from four mockups (`docs/mockups/ui_style/`): Crimson Edge's slanted slabs, restyled
 punk / graffiti in dingy colours. Applied through the shared style kit and theme, so every
 screen picks it up. Palette, fonts and the grit layer: `docs/ART_PIPELINE.md` ("UI look").
-- Battle: mustard drip-paint location chip, graffiti "X's turn" header, Bebas command slabs
-  (blood red on hover), marker hero names on bruise-purple cards (the active hero gets a red
-  header, mustard edge and red offset shadow), red-edged enemy plates with typewriter intents
-  (acid green when targeting), drip-paint damage numbers, graffiti VICTORY / DEFEATED banners,
-  bone-paper speech bubbles in marker.
+- Battle (matches the mockup): mustard torn-tape location, a dashed purple Floor box and an acid
+  Wave tag; a NEXT row of skewed turn chips (acid for now, bone for heroes, red-edged for
+  foes); tilted torn enemy plates (purple with an acid stripe when targeting) that push apart
+  when a pack stands close; a black torn slab with "X's Turn" over the commands, which turn
+  into an acid-green slab on hover; the skill menu as a taped zine panel with MP / SP / COMBO /
+  LINK tags and a description line; tilted party cards (the active one blood red, raised, taped);
+  a Link bar with a percentage. The combat log starts closed (Log button).
+- Goblin art: hand-drawn brute, mage, minion and hexer sprites (`assets/Images/enemies/goblin/`,
+  sources in `art_source/`), mapped by class in `BattleVisualManager.CLASS_ART`.
+- Fonts: Most Wasted for every display role (all fonts are free for commercial use).
+- Fix: the battle UI is a CanvasLayer now. It used to ride the battle camera (offset 8 x 48 and
+  shaking with screen shake), which also put floating numbers off their cards.
 - Everywhere: condensed body type, slanted buttons (red hover, acid green when toggled),
-  mustard tabs, drip-paint screen titles, square frames with hard shadows, a grain overlay and
+  mustard tabs, graffiti screen titles, square frames with hard shadows, a grain overlay and
   dingy-tinted backgrounds (Settings > Look > Grit overlay).
 - Fix: speech bubbles no longer log a "bubble_for" meta error.
 
-**Not yet:** hand-made grime, tape and sticker art; per-screen layouts that lean into the
-style more (torn-paper edges, tilted cards), which needs art or custom drawing.
+**Not yet:** town and menu screens still use the plain slab frames (they could take the torn
+panels and tilt too); hand-made grime, tape and sticker art; sprites for the other races.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 

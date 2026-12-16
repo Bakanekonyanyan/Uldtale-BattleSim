@@ -30,14 +30,44 @@ const MP := Color("#9a5fc4")
 const SP := Color("#dfa226")
 const LINK := Color("#cfe35a")
 
-# Fonts (all free: SIL OFL / Apache 2.0, see assets/fonts/LICENSE-*)
+# Fonts. Body text is Barlow Condensed (the default theme); intents and hints
+# use the Special Elite typewriter. Every display role is Most Wasted, a
+# graffiti tag (free for commercial use, see assets/fonts/LICENSE-MostWasted.txt).
+# Roles stay separate so one can be trialled with another font by putting its
+# path first; the first file that exists wins.
 const F_BODY := preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
 const F_BOLD := preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
-const F_BLOCK := preload("res://assets/fonts/BebasNeue-Regular.ttf")              # tall caps: names, commands
-const F_DRIP := preload("res://assets/fonts/RubikWetPaint-Regular.ttf")           # dripping paint: big numbers, titles
-const F_GRAFFITI := preload("res://assets/fonts/SedgwickAveDisplay-Regular.ttf")  # tags: turn and result banners
-const F_MARKER := preload("res://assets/fonts/PermanentMarker.woff2")             # marker: hero names, labels
+const F_MARKER := preload("res://assets/fonts/PermanentMarker.woff2")             # speech bubbles
 const F_TYPE := preload("res://assets/fonts/SpecialElite-Regular.ttf")            # typewriter: intents, flavour
+const WASTED := "res://assets/fonts/MostWasted.ttf"
+const FONT_ROLES := {
+	"title": [WASTED],      # location tape, screen titles, hero names, "X's Turn"
+	"tag": [WASTED],        # Wave, NEXT, LINK, Lv, menu headings
+	"block": [WASTED],      # commands, skill names, enemy names
+	"caps": [WASTED],       # small labels and numbers (bars, chips, cost tags)
+	"drip": [WASTED],       # damage numbers
+	"banner": [WASTED],     # VICTORY / DEFEATED
+}
+static var _fonts := {}
+
+## The font for a display role (see FONT_ROLES).
+static func font(role: String) -> Font:
+	if _fonts.has(role):
+		return _fonts[role]
+	var f: Font = F_BOLD
+	for path in FONT_ROLES.get(role, []):
+		if ResourceLoader.exists(path):
+			f = load(path)
+			break
+	_fonts[role] = f
+	return f
+
+## Point the project theme's display variations at the role fonts, so a role
+## swap in FONT_ROLES reaches the screen titles too. Called once at start-up.
+static func apply_theme_fonts() -> void:
+	var t := ThemeDB.get_project_theme()
+	if t:
+		t.set_font("font", "ScreenTitle", font("title"))
 
 const SKEW := 0.28                     # the slant used everywhere
 
@@ -70,7 +100,7 @@ static func slant(bg: Color, skew: float = SKEW, margin_x: int = 14) -> StyleBox
 	sb.content_margin_bottom = 3
 	return sb
 
-## A label in one of the display fonts (F_BLOCK, F_DRIP, F_GRAFFITI, F_MARKER, F_TYPE).
+## A label in a display font (font("title"), font("block"), ..., F_MARKER, F_TYPE).
 static func label_in(font: Font, text: String, size: int, color: Color = TEXT, outline: int = 0) -> Label:
 	var l := label(text, size, color, outline)
 	l.add_theme_font_override("font", font)
@@ -126,28 +156,58 @@ static func set_bar(p: ProgressBar, value: float, max_value: float, fill: Color 
 		if fg:
 			fg.bg_color = fill
 
-## Slanted command button (red on hover / focus, dark otherwise).
-static func command_button(b: Button) -> void:
-	var normal := slant(Color(0.07, 0.055, 0.08, 0.9), SKEW, 18)
-	normal.border_width_left = 5
-	normal.border_color = BRUISE
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hard_shadow(slant(ACCENT, SKEW, 18), INK, Vector2(4, 3)))
-	b.add_theme_stylebox_override("focus", hard_shadow(slant(ACCENT, SKEW, 18), INK, Vector2(4, 3)))
-	b.add_theme_stylebox_override("pressed", slant(ACCENT_DARK, SKEW, 18))
-	b.add_theme_stylebox_override("disabled", slant(Color(0.06, 0.06, 0.08, 0.7), SKEW, 18))
-	b.add_theme_color_override("font_color", TEXT)
-	b.add_theme_color_override("font_hover_color", Color.WHITE)
-	b.add_theme_color_override("font_focus_color", Color.WHITE)
-	b.add_theme_color_override("font_disabled_color", Color(0.45, 0.41, 0.46))
-	b.add_theme_font_override("font", F_BLOCK)
-	b.add_theme_font_size_override("font_size", 22)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(250, 30)
-	for st in ["normal", "hover", "focus", "pressed", "disabled"]:
-		var sb: StyleBoxFlat = b.get_theme_stylebox(st)
+## A command button: a bone label on a purple stripe; hovered or focused it
+## becomes an acid-green torn slab with ink text, kicked out to the left.
+static func command_button(b: Button, size: int = 26) -> void:
+	var normal := TornStyleBox.make(Color(0, 0, 0, 0), BRUISE)
+	normal.stripe_width = 5.0
+	normal.rag = 0.0
+	normal.skew = 0.25
+	normal.shadow_color = Color(0, 0, 0, 0)
+	normal.content_margin_left = 26
+	var hot := TornStyleBox.make(ACID, Color(0, 0, 0, 0), 12)
+	hot.rag = 2.0
+	hot.skew = 0.2
+	hot.shadow_color = PURPLE
+	hot.shadow_offset = Vector2(6, 5)
+	hot.content_margin_left = 12
+	var pressed: TornStyleBox = hot.duplicate()
+	pressed.bg_color = GOLD
+	var off: TornStyleBox = normal.duplicate()
+	off.stripe_color = Color(BRUISE, 0.4)
+	for pair in [["normal", normal], ["hover", hot], ["focus", hot], ["pressed", pressed], ["disabled", off]]:
+		var sb: TornStyleBox = pair[1]
 		sb.content_margin_top = 1
 		sb.content_margin_bottom = 0
+		b.add_theme_stylebox_override(pair[0], sb)
+	b.add_theme_color_override("font_color", TEXT)
+	b.add_theme_color_override("font_hover_color", INK)
+	b.add_theme_color_override("font_focus_color", INK)
+	b.add_theme_color_override("font_pressed_color", INK)
+	b.add_theme_color_override("font_hover_pressed_color", INK)
+	b.add_theme_color_override("font_disabled_color", Color(0.45, 0.41, 0.46))
+	b.add_theme_font_override("font", font("block"))
+	b.add_theme_font_size_override("font_size", size)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(270, 0)
+
+## A small cost / keyword tag ("52 MP", "BREAK x2") on a coloured chip.
+static func tag(text: String, bg: Color, fg: Color = TEXT) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.skew = Vector2(0.2, 0)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	sb.shadow_color = Color(0, 0, 0, 0.6)
+	sb.shadow_size = 1
+	sb.shadow_offset = Vector2(2, 2)
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(label_in(font("caps"), text, 15, fg))
+	return p
 
 ## A small round "i" button.
 static func info_button(tip: String) -> Button:

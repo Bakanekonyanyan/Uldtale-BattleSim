@@ -120,7 +120,7 @@ func _init():
 	t.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, Color(0, 0, 0, 0), 0, 4, 4))
 
 	# --- Type variations used by ScreenChrome ---
-	var drip = load("res://assets/fonts/RubikWetPaint-Regular.ttf")
+	var drip = load(HudStyle.WASTED)   # the "title" role; the Grit autoload re-applies it at start-up
 	t.set_type_variation("ScreenTitle", "Label")
 	if drip:
 		t.set_font("font", "ScreenTitle", drip)

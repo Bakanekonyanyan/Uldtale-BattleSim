@@ -33,7 +33,7 @@ position = Vector2(300, 350)
 
 [node name="EnemySpriteContainer" type="Node2D" parent="BattleVisualManager"]
 
-[node name="BattleUIController" type="Node" parent="."]
+[node name="BattleUIController" type="CanvasLayer" parent="."]
 script = ExtResource("2_emwda")
 
 [node name="PlayerInfo" type="RichTextLabel" parent="BattleUIController"]
