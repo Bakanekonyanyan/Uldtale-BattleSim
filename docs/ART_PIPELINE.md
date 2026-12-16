@@ -131,6 +131,29 @@ of unique-looking people, feeding the living-world feel.
 Then hairstyles, ears, horns and eyes are drawn once and fit every class and
 shopkeeper; only bodies and outfits are drawn per pose.
 
+### Appearance records (character creation and the NPC generator)
+
+A character's look is a small record: race, sex, build, height, face shape,
+eye shape, mouth, hairstyle, and skin / hair / eye colours. Players pick these
+in character creation; an NPC generator rolls them. The race sketch tool
+(`tools/art/make_race_art.py`) already works this way and is the reference
+for the parts lists:
+
+| Field | Options (drafts) |
+|---|---|
+| Race frame | per race and sex: width, height, limb thickness (Durgar short and wide, Ursari huge, Elvarian and Dhampyr tall and thin, Felis and Kitsune small) |
+| Build | slim, average, athletic, heavy |
+| Height | short, average, tall (on top of the race frame) |
+| Face shape | oval, narrow, square, round, long, heart (not for muzzled races) |
+| Eye shape | almond, round, narrow, upturned, droopy |
+| Hairstyle | shaved, crop, undercut, spiky, slick, mohawk, topknot, bob, ponytail, long, bangs + long, braid, side braids (front + back layers) |
+| Colours | per-race lists of skin (or fur), hair and eye colours |
+
+Beast races (Ursari, Lycan) use fur colour instead of skin and hair. Each race
+keeps fixed race parts (ears, tails, horns, muzzle, scales, smoke) that every
+member has. Sketches: `art_source/races/sketches/` (`race_sheet.png` shows
+male and female of each race; `npc_sheet.png` shows 16 randomly rolled NPCs).
+
 ### Colour
 
 - Recolourable parts (skin, hair, eyes, cloth) are painted in **greyscale with

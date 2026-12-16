@@ -26,13 +26,14 @@ CX = 300
 LINEN = "#d8d0bc"
 WRAP = "#bfb59c"
 E.W = 700   # wide enough for tails and the large frame (drawing is shifted right 50)
+E.H = 880   # headroom for tall frames and horns (drawing is shifted down 80)
 
 # ------------------------------------------------------------------ base pose (standard frame)
 BASE = {
     "head": (300, 165), "neck": (304, 238),
     "torso_m": [(222, 262), (262, 238), (350, 242), (384, 270), (372, 350), (352, 410), (358, 456), (248, 466), (254, 410), (236, 350)],
     "torso_f": [(234, 266), (266, 244), (344, 246), (372, 272), (360, 340), (336, 404), (352, 456), (252, 466), (266, 404), (244, 340)],
-    "sh_l": (230, 266), "sh_r": (372, 272),
+    "sh_l": (230, 266), "sh_r": (372, 272), "sh_l_f": (240, 270), "sh_r_f": (364, 276),
     "el_l": (196, 372), "wr_l": (206, 470),
     "el_r": (434, 360), "wr_r": (370, 418),
     "hip_l": (264, 460), "kn_l": (226, 596), "an_l": (206, 730),
@@ -84,9 +85,16 @@ def wraps_on(s, a, b, w, n=4):
 
 # ------------------------------------------------------------------ heads
 
-def hero_eye(s, x, y, r, iris, slit=False, glow=False, side=1):
-    """Almond eye with a white, an iris, a pupil and a heavy upper lid."""
-    e = [(x - r, y + r * 0.05), (x - r * 0.4 * side - r * 0.1, y - r * 0.6), (x + r * 0.6, y - r * 0.55), (x + r, y), (x + r * 0.4, y + r * 0.45), (x - r * 0.4, y + r * 0.42)]
+EYE_SHAPES = {"almond": (1.0, 0.0), "round": (1.35, 0.0), "narrow": (0.6, 0.0), "upturned": (0.85, 0.35), "droopy": (0.9, -0.3)}
+
+
+def hero_eye(s, x, y, r, iris, slit=False, glow=False, side=1, shape="almond"):
+    """Eye with a white, an iris, a pupil and a heavy upper lid. shape sets the
+    opening height and the tilt of the outer corner (EYE_SHAPES)."""
+    ys, tilt = EYE_SHAPES.get(shape, (1.0, 0.0))
+    outer = side   # +1: outer corner is on the right
+    e = [(x - r, y + r * 0.05 - (tilt * r * 0.4 if outer < 0 else 0)), (x - r * 0.4 * side - r * 0.1, y - r * 0.6 * ys), (x + r * 0.6, y - r * 0.55 * ys),
+         (x + r, y - (tilt * r * 0.4 if outer > 0 else 0)), (x + r * 0.4, y + r * 0.45 * ys), (x - r * 0.4, y + r * 0.42 * ys)]
     if glow:
         s.flat(P(e), iris, 3)
         s.parts.append('<path d="%s" fill="#ffffff" opacity="0.55" transform="translate(%g %g) scale(0.5) translate(%g %g)"/>' % (P(e), x, y, -x, -y))
@@ -98,7 +106,7 @@ def hero_eye(s, x, y, r, iris, slit=False, glow=False, side=1):
         else:
             s.parts.append('<circle cx="%g" cy="%g" r="%g" fill="%s"/>' % (x + r * 0.1 * side, y - r * 0.05, r * 0.2, INK))
         s.parts.append('<circle cx="%g" cy="%g" r="%g" fill="#ffffff"/>' % (x + r * 0.25 * side, y - r * 0.2, r * 0.1))
-    s.line("M%g %g L%g %g L%g %g" % (x - r * 1.05, y + r * 0.1, x - r * 0.2, y - r * 0.62, x + r * 1.05, y - r * 0.1), 4.5)   # upper lid
+    s.line("M%g %g L%g %g L%g %g" % (e[0][0] - r * 0.05, e[0][1], x - r * 0.2, y - r * 0.62 * ys, e[3][0] + r * 0.05, e[3][1] - r * 0.1), 4.5)   # upper lid
 
 
 def ears(s, x, y, k, kind, col, inner=None):
@@ -150,9 +158,12 @@ def hero_head(s, c, k, o):
     elif muzzle == "wolf":
         hd = [(x - 46 * k, y - 34 * k), (x - 30 * k, y - 66 * k), (x, y - 70 * k), (x + 30 * k, y - 66 * k), (x + 46 * k, y - 34 * k), (x + 54 * k, y + 6 * k), (x + 30 * k, y + 30 * k), (x, y + 40 * k), (x - 30 * k, y + 30 * k), (x - 54 * k, y + 6 * k)]
     else:
-        jw = o.get("jaw", 1.0)
-        hd = [(x - 42 * k, y - 32 * k), (x - 30 * k, y - 62 * k), (x, y - 70 * k), (x + 30 * k, y - 62 * k), (x + 42 * k, y - 32 * k), (x + 44 * k * jw, y + 6 * k),
-              (x + 30 * k * jw, y + 40 * k), (x + 10 * k, y + 58 * k), (x - 10 * k, y + 58 * k), (x - 30 * k * jw, y + 40 * k), (x - 44 * k * jw, y + 6 * k)]
+        jw = o.get("jaw", 1.0)          # face shape: jaw width, cheek width, chin width, face length
+        cw = o.get("cheek", 1.0)
+        ch = o.get("chin", 10)
+        fl = o.get("face_len", 1.0)
+        hd = [(x - 42 * k, y - 32 * k), (x - 30 * k, y - 62 * k), (x, y - 70 * k), (x + 30 * k, y - 62 * k), (x + 42 * k, y - 32 * k), (x + 44 * k * cw, y + 6 * k),
+              (x + 30 * k * jw, y + 40 * k * fl), (x + ch * k, y + 58 * k * fl), (x - ch * k, y + 58 * k * fl), (x - 30 * k * jw, y + 40 * k * fl), (x - 44 * k * cw, y + 6 * k)]
     if ear_kind in ("human", "elf"):
         ears(s, x, y, k, ear_kind, skin)
     s.shape(P(hd), fur if muzzle else skin, lines=scratches((x - 40 * k, y - 66 * k, x + 40 * k, y - 40 * k), 4 if muzzle else 0, 3, darker(fur, 0.55), 2.2, 10) if muzzle else None)
@@ -169,7 +180,7 @@ def hero_head(s, c, k, o):
         for sd in (-1, 1):
             s.parts.append('<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="%s" opacity="0.55"/>' % (x + sd * 20 * k, ey + 3 * k, er * 1.35, er * 1.05, o["eye_ring"]))
     for sd in (-1, 1):
-        hero_eye(s, x + sd * 20 * k, ey, er, o["iris"], o.get("slit", False), o.get("glow", False), sd)
+        hero_eye(s, x + sd * 20 * k, ey, er, o["iris"], o.get("slit", False), o.get("glow", False), sd, o.get("eye_shape", "almond"))
     # brows: angled toward the nose for a hard look, or raised on one side (smirk)
     bc = o.get("brow", darker(o.get("hair", skin), 0.7))
     s.line("M%g %g L%g %g" % (x - 34 * k, ey - 20 * k, x - 8 * k, ey - 13 * k), 7 * k, bc)
@@ -261,8 +272,9 @@ def tail(s, F, kind, col, tip=None):
 
 def hero(name, o):
     s = Svg()
-    s.group("translate(50 0)")
-    F = Frame(*o.get("frame", (1.0, 1.0, 1.0)))
+    s.group("translate(50 80)")
+    fr = o.get("frame", (1.0, 1.0, 1.0))
+    F = Frame(fr[0] * o.get("build_sx", 1.0), fr[1] * o.get("height", 1.0), fr[2] * o.get("build_limb", 1.0))
     sk = o["skin"]
     fur = o.get("fur", sk)
     limb_col = o.get("limb_col", sk)
@@ -274,7 +286,7 @@ def hero(name, o):
     if o.get("hair_back"):
         hair_back(s, hc, o.get("head_k", 1.15), o)
     if o.get("float"):
-        s.parts.insert(0, '<ellipse cx="300" cy="%g" rx="110" ry="14" fill="#000" opacity="0.25"/>' % (GROUND - 6))
+        s.parts.insert(0, '<ellipse cx="350" cy="%g" rx="110" ry="14" fill="#000" opacity="0.25"/>' % (GROUND + 74))
     if o.get("tail"):
         tail(s, F, o["tail"], o.get("tail_col", fur), o.get("tail_tip"))
     if o.get("wings"):
@@ -300,6 +312,10 @@ def hero(name, o):
     if o.get("belly"):
         bl = F.pts([(262, 300), (342, 300), (352, 400), (300, 440), (252, 400)])
         s.shape(P(bl), o["belly"])
+    if o.get("gut"):
+        g = F.pts([(250, 360), (300, 344), (356, 360), (372, 420), (346, 456), (256, 460), (236, 420)])
+        s.shape(P(g), darker(sk, 1.06))
+        s.line(seg(F.p((268, 410)), F.p((330, 414))), 2.6)
     if o.get("scales"):
         for i in range(6):
             q = F.p((262 + (i % 2) * 70, 300 + i * 22))
@@ -330,7 +346,8 @@ def hero(name, o):
         s.shape(limb_path([(nb[0] - nw * 1.1, nb[1] - 18), (nb[0], nb[1] - 12), (nb[0] + nw * 1.1, nb[1] - 18)], [6, 6, 6], cap=False), "#2a2226")
         s.flat(P([(nb[0] - 6, nb[1] - 8), (nb[0] + 6, nb[1] - 8), (nb[0], nb[1] + 6)]), "#b3262d", 2.5)
     # arms: left hangs, right fist on the hip
-    sl, el, wl = F.p(BASE["sh_l"]), F.p(BASE["el_l"]), F.p(BASE["wr_l"])
+    fem = "_f" if o["sex"] == "f" else ""
+    sl, el, wl = F.p(BASE["sh_l" + fem]), F.p(BASE["el_l"]), F.p(BASE["wr_l"])
     arm(s, sl, el, wl, aw, limb_col, kind=o.get("hand_kind", "fist"), hr=hr / E.HAND_SCALE, side=-1, hand_ang=1.55)
     if o.get("arm_fur"):
         s.parts.append(scratches(bbox([sl, el]), 10, 23, darker(fur, 0.55), 2.2, 12))
@@ -339,7 +356,7 @@ def hero(name, o):
     if o.get("cuffs"):
         c = lerp(el, wl, 0.85)
         s.shape(limb_path([lerp(el, wl, 0.72), wl], [aw * 0.95, aw * 0.8], cap=False), "#c9a227")
-    sr, er_, wr = F.p(BASE["sh_r"]), F.p(BASE["el_r"]), F.p(BASE["wr_r"])
+    sr, er_, wr = F.p(BASE["sh_r" + fem]), F.p(BASE["el_r"]), F.p(BASE["wr_r"])
     arm(s, sr, er_, wr, aw, limb_col, kind="fist", hr=hr / E.HAND_SCALE, side=1, hand_ang=2.7)
     if o.get("cuffs"):
         s.shape(limb_path([lerp(er_, wr, 0.72), wr], [aw * 0.95, aw * 0.8], cap=False), "#c9a227")
@@ -354,76 +371,218 @@ def hero(name, o):
     return s
 
 
-# ------------------------------------------------------------------ the races (my drafts: edit freely)
+# ------------------------------------------------------------------ appearance parts
+# An appearance record = race + sex + one pick from each list below. The same
+# records can drive character creation and a random NPC generator.
 
-HAIR_UNDERCUT_F = [(-44, -26), (-40, -62), (-10, -84), (30, -90), (60, -70), (64, -40), (46, -30), (30, -56), (-10, -62), (-30, -40)]
+HAIR = {   # name: (front, back) in head units; back hair is drawn behind the body
+    "shaved": (None, None),
+    "crop": ([(-44, -30), (-40, -64), (0, -80), (40, -64), (44, -30), (30, -56), (0, -60), (-30, -56)], None),
+    "undercut": ([(-44, -26), (-40, -62), (-10, -84), (30, -90), (60, -70), (64, -40), (46, -30), (30, -56), (-10, -62), (-30, -40)], None),
+    "spiky": ([(-44, -24), (-60, -60), (-30, -66), (-30, -104), (0, -76), (14, -112), (24, -72), (56, -90), (44, -54), (60, -36), (44, -24), (24, -54), (0, -46), (-24, -54)], None),
+    "slick": ([(-44, -26), (-42, -66), (-10, -82), (40, -74), (52, -40), (44, -28), (30, -58), (-20, -62)], [(-48, -40), (48, -40), (52, 24), (-52, 24)]),
+    "mohawk": ([(-10, -66), (-14, -110), (0, -134), (14, -112), (12, -66)], None),
+    "topknot": ([(-44, -30), (-40, -64), (0, -80), (40, -64), (44, -30), (30, -56), (0, -60), (-30, -56)], [(-12, -66), (-24, -96), (0, -116), (24, -96), (12, -66)]),
+    "bob": ([(-44, -20), (-46, -60), (-10, -80), (30, -78), (50, -56), (48, -14), (36, -40), (10, -54), (-20, -50), (-30, -30)], [(-48, -40), (48, -40), (56, 30), (40, 40), (-40, 40), (-56, 30)]),
+    "ponytail": ([(-44, -30), (-40, -64), (0, -80), (40, -64), (44, -30), (30, -56), (0, -60), (-30, -56)], [(30, -60), (60, -50), (84, 30), (74, 140), (52, 130), (56, 30), (30, -20)]),
+    "long": ([(-46, -20), (-44, -66), (0, -82), (44, -66), (46, -10), (30, -50), (0, -56), (-30, -50)], [(-50, -40), (50, -40), (64, 60), (56, 200), (20, 160), (0, 210), (-20, 160), (-56, 200), (-64, 60)]),
+    "bangs_long": ([(-46, -20), (-44, -66), (0, -82), (44, -66), (46, -10), (34, -30), (24, -52), (12, -26), (0, -54), (-12, -24), (-26, -52), (-34, -28)],
+                   [(-50, -40), (50, -40), (60, 80), (56, 220), (24, 190), (0, 240), (-24, 190), (-56, 220), (-60, 80)]),
+    "braid": ([(-40, -30), (-34, -66), (-14, -104), (6, -126), (22, -102), (40, -66), (42, -32), (14, -60), (-14, -60)],
+              [(-8, -100), (30, -80), (60, 0), (74, 120), (60, 240), (40, 250), (44, 120), (30, 10), (0, -60)]),
+    "side_braids": ([(-44, -24), (-40, -66), (0, -80), (40, -66), (44, -24), (56, 40), (48, 100), (36, 40), (30, -50), (-30, -50), (-36, 40), (-48, 100), (-56, 40)], None),
+}
+FACES = {
+    "oval": dict(jaw=0.92, cheek=1.0, chin=10),
+    "narrow": dict(jaw=0.82, cheek=0.92, chin=7, face_len=1.06),
+    "square": dict(jaw=1.14, cheek=1.04, chin=20),
+    "round": dict(jaw=1.06, cheek=1.1, chin=16, face_len=0.94),
+    "long": dict(jaw=0.9, cheek=0.94, chin=10, face_len=1.14),
+    "heart": dict(jaw=0.84, cheek=1.08, chin=5),
+}
+BUILDS = {   # (width, limb thickness, extras)
+    "slim": (0.88, 0.86, {}),
+    "average": (1.0, 1.0, {}),
+    "athletic": (1.06, 1.14, {}),
+    "heavy": (1.16, 1.16, {"gut": True}),
+}
+HEIGHTS = {"short": 0.94, "average": 1.0, "tall": 1.06}
+MOUTHS = ["smirk", "flat", "grin"]
+
+# Per race: the race parts every member has, the sex-specific frame (width,
+# height, limb thickness) and defaults, and the palettes a look is picked from.
+# Drafts: tune freely.
 RACES = {
-    "hume": dict(sex="m", skin="#d9a77f", hair="#3a2a22", iris="#5a7a3a", hair_front=HAIR_UNDERCUT_F, scar=True, stubble=True, wraps=True, mouth="smirk",
-                 tattoo="#2a2a3a", label="Hume"),
-    "elvarian": dict(sex="f", skin="#ecd2b6", hair="#d9cf9a", iris="#3a8a6a", ears="elf", mouth="flat", tilt=-4, jaw=0.85,
-                     hair_front=[(-40, -30), (-34, -66), (-14, -104), (6, -126), (22, -102), (40, -66), (42, -32), (14, -60), (-14, -60)],
-                     hair_back=[(-8, -100), (30, -80), (60, 0), (74, 120), (60, 240), (40, 250), (44, 120), (30, 10), (0, -60)],
-                     tattoo="#3a6a3a", label="Elvarian"),
-    "ursari": dict(sex="m", skin="#7a5536", fur="#7a5536", muzzle="bear", ears="bear", muzzle_col="#b8916a", ear_inner="#b8916a", iris="#3a2a1a", hair="#5a3e28",
-                   frame=(1.32, 1.06, 1.05), head_k=1.3, neck=1.6, claws=True, hand=76, arm_fur=True, belly="#9a7450", tail="stub", label="Ursari"),
-    "lycan": dict(sex="m", skin="#8a8c94", fur="#8a8c94", muzzle="wolf", ears="wolf", muzzle_col="#c9c6c0", ear_inner="#5a4a4a", iris="#f2c230", mane=True, hair="#5a5c64",
-                  claws=True, hand_kind="claw", arm_fur=True, tail="wolf", tilt=6, head_dx=8, wraps=True, label="Lycan"),
-    "felis": dict(sex="f", skin="#e2b48c", fur="#c98a3e", ears="cat", ear_inner="#e8a0a0", iris="#94b83a", slit=True, whiskers=True, hair="#c98a3e", mouth="smirk", tilt=-8,
-                  hair_front=[(-44, -20), (-46, -60), (-10, -80), (30, -78), (50, -56), (48, -14), (36, -40), (10, -54), (-20, -50), (-30, -30)],
-                  hair_back=[(-48, -40), (48, -40), (56, 30), (40, 40), (-40, 40), (-56, 30)], tail="cat", tail_col="#c98a3e", label="Felis"),
-    "kitsune": dict(sex="f", skin="#f0d6bd", fur="#d86a2a", ears="fox", ear_inner="#f4efdc", iris="#b3262d", hair="#d86a2a", mouth="smirk", tilt=8, fox_mask=True,
-                    hair_front=[(-44, -24), (-40, -64), (0, -78), (40, -64), (44, -24), (30, -50), (0, -40), (-30, -50)],
-                    hair_back=[(-50, -40), (50, -40), (64, 60), (56, 200), (20, 160), (0, 210), (-20, 160), (-56, 200), (-64, 60)],
-                    tail="fox", tail_col="#d86a2a", label="Kitsune"),
-    "durgar": dict(sex="m", skin="#c98e6a", hair="#9a4a22", iris="#3a5a8a", beard=True, goggles=True, mouth="flat",
-                   hair_front=[(-10, -66), (-18, -96), (6, -120), (22, -94), (12, -66)],
-                   frame=(1.22, 0.74, 1.25), head_k=1.2, hand=78, neck=1.4, wraps=True, label="Durgar"),
-    "drakoan": dict(sex="f", skin="#c8553a", fur="#c8553a", iris="#f2c230", slit=True, horns="#e8dfc9", scales="#8a2a22", hair="#2a2226", tail="dragon", tail_col="#c8553a",
-                    claws=True, mouth="smirk", fang=True, embers=True, belly="#e0a070",
-                    hair_front=[(-44, -24), (-50, -70), (-20, -66), (-10, -100), (10, -70), (40, -96), (34, -60), (56, -40), (46, -24), (24, -54), (0, -46), (-24, -54)],
-                    label="Drakoan"),
-    "djinn": dict(sex="m", skin="#5a7fc4", iris="#f2e26a", glow=True, hair="#2a2a5a", float=True, smoke="#9ab8e8", smoke_knot=True, cuffs=True, mouth="grin", tilt=-6,
-                  label="Djinn"),
-    "dhampyr": dict(sex="f", skin="#dcd6e2", hair="#1e1a24", iris="#b3262d", eye_ring="#5a4a6a", fang=True, mouth="smirk", choker=True, tilt=6, hand_kind="claw", jaw=0.85,
-                    hair_front=[(-46, -20), (-44, -66), (0, -82), (44, -66), (46, -10), (34, -30), (24, -52), (12, -26), (0, -54), (-12, -24), (-26, -52), (-34, -28)],
-                    hair_back=[(-50, -40), (50, -40), (60, 80), (56, 220), (24, 190), (0, 240), (-24, 190), (-56, 220), (-60, 80)], label="Dhampyr"),
+    "hume": dict(label="Hume", common=dict(ears="human"),
+                 m=dict(frame=(1.0, 1.0, 1.0), hair_style="undercut", face="square", scar=True, stubble=True, wraps=True, tattoo="#2a2a3a"),
+                 f=dict(frame=(0.94, 0.93, 0.9), hair_style="ponytail", face="oval", wraps=True),
+                 skins=["#d9a77f", "#f1cfb0", "#b9804f", "#8a5a3a", "#5e3a26"], hairs=["#3a2a22", "#1e1a18", "#7a4a22", "#c98a3e", "#d9c27a", "#9a3a2a"],
+                 irises=["#5a7a3a", "#3a5a8a", "#5a3a22", "#7a7a7a"], styles=["undercut", "crop", "spiky", "slick", "mohawk", "ponytail", "bob", "long", "shaved"]),
+    "elvarian": dict(label="Elvarian", common=dict(ears="elf", mouth="flat"),
+                     m=dict(frame=(0.88, 1.1, 0.9), hair_style="slick", face="long", tattoo="#3a6a3a"),
+                     f=dict(frame=(0.84, 1.05, 0.86), hair_style="braid", face="heart", tattoo="#3a6a3a"),
+                     skins=["#ecd2b6", "#d8b896", "#c4c8a4", "#8a6a52"], hairs=["#d9cf9a", "#f0ecdc", "#3a2a22", "#5a7a3a", "#c94a2a"],
+                     irises=["#3a8a6a", "#7a9ac4", "#c9a227", "#8a5ab0"], styles=["braid", "slick", "long", "topknot", "mohawk", "bob"]),
+    "ursari": dict(label="Ursari", common=dict(muzzle="bear", ears="bear", claws=True, arm_fur=True, tail="stub", neck=1.6),
+                   m=dict(frame=(1.4, 1.14, 1.2), head_k=1.32, hand=78),
+                   f=dict(frame=(1.28, 1.06, 1.1), head_k=1.26, hand=72),
+                   furs=["#7a5536", "#4a3426", "#b08a5a", "#3a3434", "#ddd6c6"], irises=["#3a2a1a", "#5a3a1a", "#2a3a5a"]),
+    "lycan": dict(label="Lycan", common=dict(muzzle="wolf", ears="wolf", mane=True, claws=True, hand_kind="claw", arm_fur=True, tail="wolf", tilt=6, head_dx=8, wraps=True),
+                  m=dict(frame=(1.06, 1.08, 1.06)), f=dict(frame=(0.96, 1.02, 0.94)),
+                  furs=["#8a8c94", "#5a4a3e", "#c9c2b0", "#2e2e34", "#9a6a3a"], irises=["#f2c230", "#94b83a", "#7ab0e0", "#c94a2a"]),
+    "felis": dict(label="Felis", common=dict(ears="cat", slit=True, whiskers=True, tail="cat", tilt=-8, eye_shape="upturned"),
+                  m=dict(frame=(0.94, 0.97, 0.92), hair_style="spiky", face="oval"),
+                  f=dict(frame=(0.88, 0.91, 0.86), hair_style="bob", face="heart"),
+                  skins=["#e2b48c", "#f1cfb0", "#b9804f", "#8a5a3a"], hairs=["#c98a3e", "#2a2226", "#e8e0d0", "#8a8c94", "#5a3a22"],
+                  irises=["#94b83a", "#f2c230", "#7ab0e0"], styles=["bob", "spiky", "crop", "ponytail", "long", "mohawk"]),
+    "kitsune": dict(label="Kitsune", common=dict(ears="fox", tail="fox", fox_mask=True, tilt=8, eye_shape="upturned"),
+                    m=dict(frame=(0.92, 0.98, 0.9), hair_style="slick", face="narrow"),
+                    f=dict(frame=(0.86, 0.92, 0.84), hair_style="long", face="heart"),
+                    skins=["#f0d6bd", "#e2b48c", "#c49a74"], hairs=["#d86a2a", "#f0ecdc", "#2a2226", "#b8b8c4"],
+                    irises=["#b3262d", "#f2c230", "#8a5ab0"], styles=["long", "slick", "topknot", "bob", "ponytail"]),
+    "durgar": dict(label="Durgar", common=dict(goggles=True, mouth="flat", wraps=True, neck=1.4),
+                   m=dict(frame=(1.3, 0.72, 1.3), head_k=1.2, hand=80, beard=True, hair_style="mohawk", face="square"),
+                   f=dict(frame=(1.2, 0.68, 1.2), head_k=1.16, hand=72, hair_style="side_braids", face="round"),
+                   skins=["#c98e6a", "#e0b090", "#9a6a4a", "#6a4a36"], hairs=["#9a4a22", "#2a2226", "#c9b28a", "#7a7a7a", "#d86a2a"],
+                   irises=["#3a5a8a", "#5a3a22", "#5a7a3a"], styles=["mohawk", "crop", "side_braids", "topknot", "shaved"]),
+    "drakoan": dict(label="Drakoan", common=dict(slit=True, horns="#e8dfc9", tail="dragon", claws=True, fang=True, embers=True),
+                    m=dict(frame=(1.2, 1.16, 1.14), hair_style="spiky", face="square", head_k=1.18),
+                    f=dict(frame=(1.06, 1.1, 1.0), hair_style="spiky", face="oval"),
+                    skins=["#c8553a", "#3a6a4a", "#34343e", "#b8902a", "#6a3a8a"], hairs=["#2a2226", "#e8dfc9", "#b3262d"],
+                    irises=["#f2c230", "#f2803a", "#94b83a"], styles=["spiky", "mohawk", "crop", "long", "slick"]),
+    "djinn": dict(label="Djinn", common=dict(glow=True, float=True, smoke_knot=True, cuffs=True, mouth="grin", tilt=-6),
+                  m=dict(frame=(1.12, 1.08, 1.06), hair_style="shaved", face="square"),
+                  f=dict(frame=(1.0, 1.02, 0.94), hair_style="long", face="oval"),
+                  skins=["#5a7fc4", "#c45a5a", "#4aa88a", "#8a5ac4"], hairs=["#2a2a5a", "#f0ecdc", "#2a2226"],
+                  irises=["#f2e26a", "#ffffff", "#7fe0c8"], styles=["shaved", "long", "topknot", "ponytail"]),
+    "dhampyr": dict(label="Dhampyr", common=dict(eye_ring="#5a4a6a", fang=True, choker=True, tilt=6, hand_kind="claw", mouth="smirk", eye_shape="droopy"),
+                    m=dict(frame=(0.92, 1.08, 0.9), hair_style="slick", face="long"),
+                    f=dict(frame=(0.86, 1.04, 0.86), hair_style="bangs_long", face="narrow"),
+                    skins=["#dcd6e2", "#c8c0d0", "#b8a8b0", "#8a7a86"], hairs=["#1e1a24", "#e8e8f0", "#6a1a2a", "#4a3a5a"],
+                    irises=["#b3262d", "#c9a227", "#8a5ab0"], styles=["bangs_long", "slick", "long", "bob", "undercut"]),
 }
 
 
-def sheet(dirpath):
-    from PIL import Image, ImageDraw, ImageFont
-    order = list(RACES)
-    ims = [Image.open(os.path.join(dirpath, "race_%s.png" % n)) for n in order]
-    h = 520
-    f = h / max(i.height for i in ims)          # one scale for all, so heights compare
-    ims = [i.resize((int(i.width * f), int(i.height * f))) for i in ims]
-    cols = 5
-    cw = max(i.width for i in ims) + 20
-    c = Image.new("RGBA", (cw * cols + 20, (h + 70) * 2 + 20), (26, 21, 32, 255))
-    d = ImageDraw.Draw(c)
+def lighter(c, k=1.4):
+    return darker(c, k)
+
+
+def options(race, sex, look=None):
+    """Turn race + sex + an appearance record into drawing options."""
+    R = RACES[race]
+    o = dict(R["common"])
+    o.update(R[sex])
+    o["sex"] = sex
+    look = dict(look or {})
+    if "furs" in R:   # beast races: fur is the skin
+        fur = look.get("skin", R["furs"][0])
+        o.update(skin=fur, fur=fur, muzzle_col=lighter(fur, 1.45), ear_inner=lighter(fur, 1.45), hair=darker(fur, 0.7))
+        if race == "ursari":
+            o["belly"] = lighter(fur, 1.25)
+        o["iris"] = look.get("iris", R["irises"][0])
+    else:
+        o["skin"] = look.get("skin", R["skins"][0])
+        o["hair"] = look.get("hair", R["hairs"][0])
+        o["iris"] = look.get("iris", R["irises"][0])
+        if race in ("felis", "kitsune"):
+            o["fur"] = o["hair"]
+            o["tail_col"] = o["hair"]
+            o["ear_inner"] = "#e8a0a0" if race == "felis" else "#f4efdc"
+        if race == "drakoan":
+            o["fur"] = o["skin"]
+            o["tail_col"] = o["skin"]
+            o["scales"] = darker(o["skin"], 0.65)
+            o["belly"] = lighter(o["skin"], 1.35)
+        if race == "djinn":
+            o["smoke"] = lighter(o["skin"], 1.5)
+        style = look.get("hair_style", o.get("hair_style"))
+        front, back = HAIR.get(style, (None, None))
+        o["hair_front"], o["hair_back"] = front, back
+        o.update(FACES[look.get("face", o.get("face", "oval"))])
+    if "eye_shape" in look:
+        o["eye_shape"] = look["eye_shape"]
+    if "mouth" in look:
+        o["mouth"] = look["mouth"]
+    bsx, blimb, extra = BUILDS[look.get("build", "average")]
+    o["build_sx"], o["build_limb"] = bsx, blimb
+    o.update(extra)
+    o["height"] = HEIGHTS[look.get("height", "average")]
+    return o
+
+
+def random_look(race, sex, rng):
+    """What an NPC generator would roll."""
+    R = RACES[race]
+    look = {"build": rng.choice(list(BUILDS)), "height": rng.choice(list(HEIGHTS)), "iris": rng.choice(R["irises"]),
+            "eye_shape": rng.choice(list(EYE_SHAPES)), "mouth": rng.choice(MOUTHS)}
+    if "furs" in R:
+        look["skin"] = rng.choice(R["furs"])
+    else:
+        look.update(skin=rng.choice(R["skins"]), hair=rng.choice(R["hairs"]), hair_style=rng.choice(R["styles"]), face=rng.choice(list(FACES)))
+    return look
+
+
+# ------------------------------------------------------------------ sheets
+
+def _font(size):
+    from PIL import ImageFont
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     try:
-        font = ImageFont.truetype(os.path.join(root, "assets/fonts/MostWasted.ttf"), 34)
+        return ImageFont.truetype(os.path.join(root, "assets/fonts/MostWasted.ttf"), size)
     except OSError:
-        font = ImageFont.load_default()
-    for i, (n, im) in enumerate(zip(order, ims)):
+        return ImageFont.load_default()
+
+
+def grid(dirpath, names, labels, cols, out_name, h=520, groups=1):
+    """Paste PNGs at one shared scale (so heights compare), bottoms aligned.
+    groups > 1 puts that many figures in one labelled cell (male + female)."""
+    from PIL import Image, ImageDraw
+    ims = [Image.open(os.path.join(dirpath, n + ".png")) for n in names]
+    f = h / max(i.height for i in ims)
+    ims = [i.resize((max(1, int(i.width * f)), max(1, int(i.height * f)))) for i in ims]
+    cells = [ims[i:i + groups] for i in range(0, len(ims), groups)]
+    cw = max(sum(im.width for im in c) + 10 * (len(c) - 1) for c in cells) + 30
+    rows = (len(cells) + cols - 1) // cols
+    sheet = Image.new("RGBA", (cw * cols + 20, (h + 70) * rows + 20), (26, 21, 32, 255))
+    d = ImageDraw.Draw(sheet)
+    font = _font(34)
+    for i, c in enumerate(cells):
         x = 20 + (i % cols) * cw
         y = 20 + (i // cols) * (h + 70)
         d.rectangle([x - 6, y - 6, x + cw - 14, y + h + 56], fill=(42, 34, 48, 255))
-        c.paste(im, (x + (cw - 20 - im.width) // 2, y + h - im.height), im)
-        d.text((x + 8, y + h + 8), RACES[n]["label"], font=font, fill=(223, 162, 38, 255))
-    out = os.path.join(dirpath, "race_sheet.png")
-    c.save(out)
+        total = sum(im.width for im in c) + 10 * (len(c) - 1)
+        xx = x + (cw - 20 - total) // 2
+        for im in c:
+            sheet.paste(im, (xx, y + h - im.height), im)
+            xx += im.width + 10
+        d.text((x + 8, y + h + 8), labels[i], font=font, fill=(223, 162, 38, 255))
+    out = os.path.join(dirpath, out_name)
+    sheet.save(out)
     print("sheet", out)
 
 
+def write(out, name, o):
+    with open(os.path.join(out, name + ".svg"), "w") as f:
+        f.write(hero(name, o).svg())
+
+
 if __name__ == "__main__":
+    import random
     out = sys.argv[1] if len(sys.argv) > 1 else "art_source/races/sketches"
     os.makedirs(out, exist_ok=True)
     if "--sheet" in sys.argv:
-        sheet(out)
+        names = ["race_%s_%s" % (r, sx) for r in RACES for sx in ("m", "f")]
+        grid(out, names, [RACES[r]["label"] for r in RACES], 5, "race_sheet.png", h=560, groups=2)
+        npcs = sorted(n[:-4] for n in os.listdir(out) if n.startswith("npc_") and n.endswith(".png") and n != "npc_sheet.png")
+        if npcs:
+            grid(out, npcs, [n.split("_")[1].capitalize() for n in npcs], 8, "npc_sheet.png", h=420)
         sys.exit(0)
-    for name, o in RACES.items():
-        with open(os.path.join(out, "race_%s.svg" % name), "w") as f:
-            f.write(hero(name, o).svg())
-        print("svg", name)
+    for r in RACES:
+        for sx in ("m", "f"):
+            write(out, "race_%s_%s" % (r, sx), options(r, sx))
+    rng = random.Random(7)   # a few rolled NPCs, to show the generator idea
+    for i in range(16):
+        r = rng.choice(list(RACES))
+        sx = rng.choice(("m", "f"))
+        write(out, "npc_%s_%02d" % (r, i), options(r, sx, random_look(r, sx, rng)))
+    print("svgs written to", out)
