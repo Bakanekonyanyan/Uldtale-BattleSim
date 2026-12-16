@@ -35,7 +35,7 @@ def mix(a, b, t):
     return "#%02x%02x%02x" % tuple(int(x + (y - x) * t) for x, y in zip(ca, cb))
 
 
-LW = 0.72                 # global outline weight (references use thin, even ink)
+LW = 0.6                  # global outline weight (references use thin, even ink)
 SHADE_TINT = "#5a4a86"    # cel shadows lean cool/violet instead of plain darker
 
 
@@ -68,7 +68,9 @@ class Svg:
 
     def merge_end(self):
         halos, fills, overs = self.mstack.pop()
-        self._out("".join(halos) + "".join(fills) + "".join(overs))
+        h = "".join(halos)
+        # drawing the outline halo twice, nudged down-right, gives the ink a heavier shadow side
+        self._out('<g transform="translate(0.7 0.9)">' + h + '</g>' + h + "".join(fills) + "".join(overs))
 
     def shape(self, d, fill, sw=2.6, shade=True, off=(-6, -4), shade_col=None, lines=""):
         """Fill + hard cel shade (lit from the upper left) + ink outline."""
@@ -87,6 +89,7 @@ class Svg:
             return
         self.parts.append(body)
         if sw:
+            self.parts.append('<path d="%s" fill="none" stroke="%s" stroke-width="%g" stroke-linejoin="round" transform="translate(0.6 0.8)"/>' % (d, INK, sw * 0.9))
             self.parts.append('<path d="%s" fill="none" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (d, INK, sw))
 
     def flat(self, d, fill, sw=2.0, op=1.0):
@@ -581,62 +584,99 @@ def foot_side(s, an, B, J, d, col, ang=0.0, paw=False, claws=None):
 # y down. Styles are drawn from the user's eye reference sheet.
 
 EYE_STYLES = {
-    #            top h, inner y, outer y, bottom h, iris rx, iris ry, iris y, lash, flicks, lower, crease, brow
-    "shonen":   dict(h=0.34, ti=0.04, to=-0.04, hb=0.3, ir=0.27, iry=0.36, iy=0.04, lw=0.09, flicks=[(0.14, -0.1)], lower=0.35, crease=True, brow="straight"),
-    "shoujo":   dict(h=0.5, ti=0.08, to=0.0, hb=0.44, ir=0.34, iry=0.47, iy=0.05, lw=0.1, flicks=[(0.13, -0.15), (0.17, -0.05), (0.05, -0.22)], lower=0.5, crease=True, brow="arched", hl=3),
-    "sharp":    dict(h=0.2, ti=0.08, to=-0.14, hb=0.18, ir=0.22, iry=0.28, iy=0.0, lw=0.11, flicks=[(0.2, -0.08)], lower=0.25, crease=False, brow="angry"),
-    "tareme":   dict(h=0.36, ti=-0.06, to=0.12, hb=0.3, ir=0.3, iry=0.4, iy=0.05, lw=0.08, flicks=[(0.1, 0.02)], lower=0.4, crease=True, brow="soft"),
-    "tsurime":  dict(h=0.34, ti=0.12, to=-0.18, hb=0.26, ir=0.28, iry=0.36, iy=0.02, lw=0.1, flicks=[(0.18, -0.12)], lower=0.3, crease=True, brow="angled"),
-    "sleepy":   dict(h=0.17, ti=0.04, to=0.02, hb=0.32, ir=0.3, iry=0.38, iy=0.12, lw=0.12, flicks=[(0.1, -0.02)], lower=0.3, crease=True, brow="soft", lid=True),
-    "sanpaku":  dict(h=0.36, ti=0.04, to=-0.06, hb=0.36, ir=0.18, iry=0.22, iy=-0.06, lw=0.09, flicks=[(0.12, -0.08)], lower=0.6, crease=False, brow="angry", hl=1),
-    "round":    dict(h=0.46, ti=0.04, to=0.0, hb=0.46, ir=0.37, iry=0.47, iy=0.04, lw=0.08, flicks=[(0.1, -0.08)], lower=0.3, crease=False, brow="arched", hl=3),
-    "fox":      dict(h=0.12, ti=0.1, to=-0.2, hb=0.05, ir=0.18, iry=0.2, iy=0.0, lw=0.11, flicks=[(0.22, -0.12)], lower=0.0, crease=False, brow="angled", smile=True),
-    "fierce":   dict(h=0.26, ti=0.1, to=-0.12, hb=0.24, ir=0.22, iry=0.3, iy=-0.02, lw=0.14, flicks=[(0.2, -0.04)], lower=0.5, crease=True, brow="thick"),
-    "elegant":  dict(h=0.3, ti=0.06, to=-0.08, hb=0.26, ir=0.28, iry=0.36, iy=0.06, lw=0.1, flicks=[(0.2, -0.12), (0.12, -0.2)], lower=0.55, crease=True, brow="arched", lid=True),
-    "gentle":   dict(h=0.4, ti=0.0, to=0.04, hb=0.36, ir=0.32, iry=0.42, iy=0.05, lw=0.07, flicks=[(0.08, -0.06)], lower=0.3, crease=True, brow="soft", hl=2),
+    # Built from the style references (Gachiakuta, Dungeon Meshi): a round iris
+    # with a dark ring and a small pupil, one small highlight at most, a heavy
+    # tapered upper lid with an outer flick, a thin partial lower lid.
+    #   h/hb: upper/lower lid height, ti/to: inner/outer corner y, ir: iris
+    #   radius, ix/iy: iris offset, lw: upper lid weight, flick: outer flick,
+    #   lower: lower-lid coverage, bags: under-eye line, lid: upper lid cuts the iris
+    "shonen":  dict(h=0.36, hb=0.26, ti=0.04, to=-0.04, ir=0.27, ix=0.02, iy=0.02, lw=0.1, flick=0.1, lower=0.55, crease=True, brow="straight"),
+    "shoujo":  dict(h=0.44, hb=0.4, ti=0.06, to=0.0, ir=0.3, ix=0.02, iy=0.03, lw=0.1, flick=0.12, lower=0.7, crease=True, brow="arched", lash=2),
+    "sharp":   dict(h=0.26, hb=0.2, ti=0.08, to=-0.12, ir=0.23, ix=0.0, iy=0.0, lw=0.12, flick=0.14, lower=0.5, crease=False, brow="angry", lid=0.3),
+    "tareme":  dict(h=0.38, hb=0.28, ti=-0.04, to=0.12, ir=0.27, ix=0.02, iy=0.05, lw=0.09, flick=0.06, lower=0.55, crease=True, brow="soft", bags=True),
+    "tsurime": dict(h=0.34, hb=0.24, ti=0.1, to=-0.16, ir=0.25, ix=0.02, iy=0.02, lw=0.11, flick=0.14, lower=0.5, crease=True, brow="angled"),
+    "sleepy":  dict(h=0.3, hb=0.28, ti=0.04, to=0.02, ir=0.27, ix=0.02, iy=0.1, lw=0.12, flick=0.06, lower=0.6, crease=True, brow="soft", lid=0.45, bags=True),
+    "sanpaku": dict(h=0.38, hb=0.32, ti=0.04, to=-0.06, ir=0.17, ix=0.0, iy=-0.04, lw=0.11, flick=0.1, lower=0.75, crease=False, brow="angry", bags=True, hl=0),
+    "round":   dict(h=0.5, hb=0.48, ti=0.02, to=0.0, ir=0.26, ix=0.0, iy=0.02, lw=0.09, flick=0.04, lower=0.85, crease=False, brow="thick", hl=1),
+    "fox":     dict(h=0.12, hb=0.05, ti=0.1, to=-0.2, ir=0.18, ix=0.0, iy=0.0, lw=0.11, flick=0.14, lower=0.0, crease=False, brow="angled", smile=True),
+    "fierce":  dict(h=0.28, hb=0.22, ti=0.1, to=-0.1, ir=0.21, ix=0.0, iy=0.0, lw=0.14, flick=0.12, lower=0.7, crease=True, brow="thick", lid=0.25, bags=True, hl=0),
+    "elegant": dict(h=0.3, hb=0.24, ti=0.06, to=-0.08, ir=0.26, ix=0.03, iy=0.06, lw=0.12, flick=0.16, lower=0.55, crease=True, brow="arched", lid=0.35, lash=3),
+    "gentle":  dict(h=0.4, hb=0.32, ti=0.0, to=0.04, ir=0.29, ix=0.02, iy=0.04, lw=0.08, flick=0.06, lower=0.6, crease=True, brow="soft"),
 }
 
 
-def eye(s, c, w, style, iris, side, slit=False, glow=False, sclera="#fbf8f0"):
+def _tapered(s, pts, w0, w1, wmid, col=None):
+    """A stroke drawn as a filled shape whose weight runs w0 -> wmid -> w1."""
+    n = len(pts)
+    L, R = [], []
+    for i in range(n):
+        a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]
+        nx, ny = perp(unit(sub(b, a)))
+        t = i / (n - 1)
+        w = (w0 + (wmid - w0) * (t / 0.5)) if t < 0.5 else (wmid + (w1 - wmid) * ((t - 0.5) / 0.5))
+        L.append((pts[i][0] - nx * w / 2, pts[i][1] - ny * w / 2))
+        R.append((pts[i][0] + nx * w / 2, pts[i][1] + ny * w / 2))
+    s.fill(smooth(L + R[::-1]), col or INK)
+
+
+def _bez(pts, k=8):
+    """Sample a smooth curve through pts (Catmull-Rom) into k points per span."""
+    out = []
+    for i in range(len(pts) - 1):
+        p0, p1, p2 = pts[max(0, i - 1)], pts[i], pts[i + 1]
+        p3 = pts[min(len(pts) - 1, i + 2)]
+        for j in range(k):
+            t = j / k
+            t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3) for c in (0, 1)))
+    out.append(pts[-1])
+    return out
+
+
+def eye(s, c, w, style, iris, side, slit=False, glow=False, sclera="#f8f5ee"):
     st = EYE_STYLES[style]
     X = lambda x, y: (c[0] + side * x * w, c[1] + y * w)
-    h, hb = st["h"], st["hb"]
-    top = [X(-0.5, st["ti"]), X(-0.25, -h * 0.85), X(0.1, -h), X(0.36, -h * 0.75 + st["to"] * 0.5), X(0.52, st["to"])]
-    bot = [X(0.52, st["to"]), X(0.34, hb * 0.8 + st["to"] * 0.3), X(0.0, hb), X(-0.32, hb * 0.7), X(-0.5, st["ti"])]
-    if st.get("smile"):   # closed, smiling fox eye: just a lash arc
-        s.line(curve([X(-0.5, 0.08), X(-0.1, -0.1), X(0.3, -0.08), X(0.55, -0.02)]), w * st["lw"], INK)
-        for fx, fy in st["flicks"]:
-            s.flat(poly([X(0.46, -0.06), X(0.5 + fx, -0.06 + fy), X(0.52, 0.0)]), INK, 0)
+    h, hb, ti, to = st["h"], st["hb"], st["ti"], st["to"]
+    top = [X(-0.5, ti), X(-0.3, -h * 0.8), X(0.02, -h), X(0.32, -h * 0.82 + to * 0.4), X(0.52, to)]
+    bot = [X(0.52, to), X(0.3, hb * 0.85 + to * 0.3), X(0.0, hb), X(-0.3, hb * 0.75), X(-0.5, ti)]
+    ink = INK
+    if st.get("smile"):   # closed, smiling eye
+        _tapered(s, _bez([X(-0.5, 0.06), X(-0.1, -0.12), X(0.3, -0.1), X(0.6, 0.0)]), w * 0.03, w * 0.04, w * st["lw"])
         return
-    out = curve(top) + " " + curve(bot).replace("M", "L", 1) + " Z"
-    s.flat(out, iris if glow else sclera, 0)
+    opening = smooth(top + bot[1:-1], corners=(0, len(top) - 1))
+    s.fill(opening, iris if glow else sclera)
     if not glow:
-        ix, iy = X(0.04, st["iy"])
-        rx, ry = st["ir"] * w, st["iry"] * w
-        s.clip_begin(out)
-        s.raw('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s" stroke="%s" stroke-width="1.6"/>' % (ix, iy, rx, ry, iris, INK))
-        s.raw('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s"/>' % (ix, iy - ry * 0.5, rx * 0.96, ry * 0.55, darker(iris, 0.5)))
-        s.raw('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s" opacity="0.6"/>' % (ix, iy + ry * 0.5, rx * 0.7, ry * 0.3, mix(iris, "#ffffff", 0.45)))
-        s.raw('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s"/>' % (ix, iy + ry * 0.05, rx * (0.16 if slit else 0.45), ry * (0.75 if slit else 0.45), INK))
-        hl = st.get("hl", 2)
-        s.raw('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#ffffff"/>' % (ix + side * rx * 0.35, iy - ry * 0.4, rx * 0.36, ry * 0.26))
-        if hl >= 2:
-            s.raw('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ffffff"/>' % (ix - side * rx * 0.4, iy + ry * 0.45, rx * 0.16))
-        if hl >= 3:
-            s.raw('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ffffff" opacity="0.8"/>' % (ix + side * rx * 0.5, iy + ry * 0.1, rx * 0.1))
-        if st.get("lid"):   # heavy upper lid shadow
-            s.raw('<path d="%s" fill="%s" opacity="0.35"/>' % (curve(top) + " L%.1f %.1f L%.1f %.1f Z" % (X(0.52, -h * 0.2) + X(-0.5, -h * 0.1)), INK))
+        ix, iy = X(st["ix"], st["iy"])
+        r = st["ir"] * w
+        s.clip_begin(opening)
+        s.raw('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>' % (ix, iy, r, iris))
+        s.raw('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="none" stroke="%s" stroke-width="%.1f"/>' % (ix, iy, r * 0.82, mix(iris, "#ffffff", 0.25), r * 0.12))
+        s.raw('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="none" stroke="%s" stroke-width="%.1f"/>' % (ix, iy, r, darker(iris, 0.35), max(1.2, r * 0.16)))
+        if slit:
+            s.raw('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s"/>' % (ix, iy, r * 0.16, r * 0.78, ink))
+        else:
+            s.raw('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>' % (ix, iy, r * 0.38, ink))
+        # the upper lid casts a hard shadow over the top of the eye
+        s.fill(smooth(top + [X(0.52, to + h * 0.32), X(0.0, -h * 0.62), X(-0.5, ti + h * 0.2)], corners=(0, len(top) - 1)), darker(sclera, 0.62), 0.55)
+        if st.get("lid"):
+            s.fill(smooth(top + [X(0.52, to + h * st["lid"] * 1.6), X(0.0, -h + h * st["lid"] * 2.2), X(-0.5, ti + h * st["lid"])], corners=(0, len(top) - 1)), mix(darker(iris, 0.4), INK, 0.3), 0.55)
+        if st.get("hl", 1):
+            s.raw('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ffffff"/>' % (ix + side * r * 0.36, iy - r * 0.36, r * 0.2))
         s.end()
-    # lash line: heavy, tapered toward the inner corner, flicks at the outer corner
-    lt = [X(-0.42, st["ti"] - 0.02)] + top[1:] + [X(0.58, st["to"] - 0.04)]
-    s.line(curve(lt), w * st["lw"], INK)
-    s.line(curve(top[:2]), w * st["lw"] * 0.5, INK)
-    for fx, fy in st["flicks"]:
-        s.flat(poly([X(0.42, st["to"] - 0.08), X(0.56 + fx, st["to"] + fy - 0.04), X(0.54, st["to"] + 0.02)]), INK, 0)
+    # upper lid: heavy, tapered, with a flick past the outer corner
+    lid = _bez(top[:-1] + [X(0.52 + st["flick"] * 0.6, to - st["flick"] * 0.35)])
+    _tapered(s, lid, w * 0.02, w * 0.05, w * st["lw"])
+    for k in range(st.get("lash", 0)):   # a few separate lashes at the outer corner
+        a = X(0.32 + 0.07 * k, -h * 0.72 + to * 0.5 + 0.05 * k)
+        _tapered(s, [a, X(0.42 + 0.1 * k, -h * 0.95 + to * 0.5 + 0.05 * k - 0.06)], w * 0.035, w * 0.005, w * 0.025)
+    # lower lid: thin, from the outer corner most of the way in, with a gap
     if st["lower"]:
-        s.line(curve([X(0.5, st["to"] + 0.02), X(0.36, hb * 0.82 + st["to"] * 0.3), X(0.5 - st["lower"], hb * 0.95)]), w * 0.035, INK)
+        lo = _bez([X(0.48, to + 0.03), X(0.3, hb * 0.86 + to * 0.3), X(0.0, hb * 1.02), X(-0.3, hb * 0.78)])
+        _tapered(s, lo[:max(3, int(len(lo) * st["lower"]))], w * 0.035, w * 0.012, w * 0.03)
     if st["crease"]:
-        s.line(curve([X(-0.2, -h - 0.12), X(0.15, -h - 0.16), X(0.45, -h * 0.75 - 0.08 + st["to"] * 0.5)]), w * 0.025, INK)
+        s.line(curve([X(-0.2, -h - 0.1), X(0.12, -h - 0.15), X(0.42, -h * 0.8 - 0.08 + to * 0.4)]), max(1.0, w * 0.03), INK, 0.7)
+    if st.get("bags"):   # Gachiakuta-style under-eye line
+        s.line(curve([X(0.32, hb + 0.14), X(0.0, hb + 0.2), X(-0.28, hb + 0.14)]), max(1.0, w * 0.028), INK, 0.55)
 
 
 def brow(s, c, w, kind, col, side, lift=0.0):
@@ -651,7 +691,7 @@ def brow(s, c, w, kind, col, side, lift=0.0):
     }
     pts, th = shapes[kind]
     pts = [(p[0], p[1] - lift * w) for p in pts]
-    s.raw('<path d="%s" fill="%s" stroke="%s" stroke-width="1"/>' % (lock(pts[0], pts[2], th * w * 1.4, bend=-0.25 * side * 0 - 0.3), col, INK))
+    s.raw('<path d="%s" fill="%s" stroke="%s" stroke-width="1"/>' % (lock(pts[0], pts[2], th * w * 1.6, bend=-0.3), col, INK))
 
 
 def mouth(s, c, w, kind, fang=False, lip="#b85a5a"):
@@ -675,8 +715,8 @@ def mouth(s, c, w, kind, fang=False, lip="#b85a5a"):
 
 
 FACES = {   # cheek half-width, jaw half-width, jaw y, chin half-width, chin y
-    "oval": (0.43, 0.3, 0.8, 0.07, 1.0), "heart": (0.45, 0.25, 0.78, 0.04, 1.0), "round": (0.45, 0.36, 0.8, 0.13, 0.98),
-    "square": (0.44, 0.39, 0.84, 0.15, 1.0), "long": (0.4, 0.3, 0.87, 0.07, 1.05), "sharp": (0.43, 0.24, 0.76, 0.03, 1.0),
+    "oval": (0.41, 0.3, 0.83, 0.08, 1.02), "heart": (0.42, 0.25, 0.8, 0.05, 1.02), "round": (0.44, 0.36, 0.82, 0.13, 0.99),
+    "square": (0.43, 0.38, 0.86, 0.15, 1.02), "long": (0.39, 0.29, 0.9, 0.08, 1.07), "sharp": (0.41, 0.24, 0.79, 0.04, 1.03),
 }
 
 
@@ -734,7 +774,8 @@ def h_bangs(n, x0, x1, tip, sweep=0.0, w=0.17, jit=0.04, seed=1, bend=0.0, root_
         x = x0 + (x1 - x0) * t
         root = (x * 0.75, root_y + 0.3 * x * x)
         ty = (tip[0] + (tip[1] - tip[0]) * t if isinstance(tip, tuple) else tip) + _j(r, jit) + grow * t
-        ops.append(("lock", root, (x + sweep + _j(r, jit), ty), w * r.uniform(0.85, 1.15), bend + _j(r, 0.15)))
+        ty += _j(r, jit * 1.2)
+        ops.append(("lock", root, (x + sweep + _j(r, jit), ty), w * r.uniform(0.65, 1.45), bend + _j(r, 0.25)))
     return ops
 
 
@@ -756,8 +797,8 @@ def h_curtain(x0, x1, n, y_root, y_tip, flare=0.2, w=0.22, seed=3, jit=0.08, wav
     for i in range(n):
         t = i / max(1, n - 1)
         x = x0 + (x1 - x0) * t
-        ops.append(("lock", (x * 0.95, y_root), (x * (1 + flare) + _j(r, 0.04), y_tip + _j(r, jit)), w * r.uniform(0.9, 1.2),
-                    (wave * (1 if i % 2 else -1)) + _j(r, 0.1)))
+        ops.append(("lock", (x * 0.95, y_root), (x * (1 + flare) + _j(r, 0.07), y_tip + _j(r, jit * 2 + 0.06)), w * r.uniform(0.7, 1.5),
+                    (wave * (1 if i % 2 else -1)) + _j(r, 0.3)))
     return ops
 
 
@@ -887,17 +928,19 @@ def draw_hair(s, HP, ops, col, skin, hu):
             s.shape(lock(HP(*r0), HP(*t0), w * hu, b), col, sw=2.6, off=(-3, -2), shade_col=sh)
             n_lock += 1
             side = 1 if n_lock % 2 else -1
-            s.line(curve(lock_edge(HP(*r0), HP(*t0), w * hu, b, side, 0.35 + 0.1 * (n_lock % 3))), 1.5, strand, 0.9)
+            s.line(curve(lock_edge(HP(*r0), HP(*t0), w * hu, b, side, 0.35 + 0.1 * (n_lock % 3))), 1.4, strand, 0.9)
+            if w > 0.12:   # a second flow line inside wider clumps
+                mid = [lerp(a_, b_, 0.5) for a_, b_ in zip(lock_edge(HP(*r0), HP(*t0), w * hu, b, 1, 0.2, 0.8), lock_edge(HP(*r0), HP(*t0), w * hu, b, -1, 0.2, 0.8))]
+                s.line(curve(mid[1:]), 1.1, strand, 0.6)
         elif k == "mass":
-            s.shape(smooth([HP(*p) for p in op[1]]), col, sw=2.2, off=(-4, -3), shade_col=sh)
+            s.shape(smooth([HP(*p) for p in op[1]]), col, sw=2.2, off=(-7, -8), shade_col=sh)
         elif k == "cap":
             _, hl, sides, wd = op
             outer = [crown(a, wd) for a in range(-104, 105, 13)]
             inner = [(0.47, sides), (0.42, hl + 0.12), (0.24, hl + 0.02), (0.0, hl), (-0.24, hl + 0.02), (-0.42, hl + 0.12), (-0.47, sides)]
             s.shape(smooth([HP(*p) for p in outer + inner]), col, sw=2.2, off=(-4, -3), shade_col=sh)
-            for i, x in enumerate((-0.26, -0.12, 0.02, 0.16)):   # angel-ring shine
-                a, b = HP(x, 0.08 + abs(x) * 0.15), HP(x + 0.05, 0.16 + abs(x) * 0.15)
-                s.fill(lock(a, b, 0.045 * hu, 0.1), mix(col, "#ffffff", 0.35), 0.55)
+            for x in (-0.3, -0.16, -0.02, 0.12, 0.26):   # flow lines from the crown
+                s.line(curve([HP(x * 0.4, 0.02), HP(x * 0.8, 0.1), HP(x, hl + 0.02)]), 1.2, strand, 0.7)
         elif k == "stubble":
             pts = [crown(a, 1.0) for a in range(op[1], op[2] + 1, 10)] + [(0.46, 0.4), (0.0, 0.2), (-0.46, 0.4)]
             s.fill(smooth([HP(*p) for p in pts]), col, 0.45)
@@ -1069,7 +1112,7 @@ def tail(s, J, kind, col, tip=None, scale=1.0):
 
 # ------------------------------------------------------------------ races + appearance records
 
-PAL_SKIN = ["#f6d7bf", "#eec3a0", "#d9a47c", "#b97f55", "#8a5a3a", "#5e3a26"]
+PAL_SKIN = ["#f5ddd0", "#efcdb6", "#d9ac8e", "#b98466", "#8a5e46", "#5c3e2e"]
 PAL_HAIR = ["#2a2226", "#5a3a28", "#8a5a32", "#c9963e", "#e3c77a", "#a83a2a", "#6a6a72", "#f0ece0", "#3a4a8a"]
 PAL_IRIS = ["#3a6aa8", "#4a8a4a", "#7a5a32", "#8a8a96", "#6a4aa0", "#2a8a8a"]
 
@@ -1457,11 +1500,23 @@ def figure(look, pose=None, guides=False, bust=False):
         cw, jw, jy, chw, cy = FACES[o.get("face", "oval")]
         if o["sex"] == "m":
             jw, chw = jw + 0.03, chw + 0.02
-        face = [(0, 0), (0.28, 0.03), (0.42, 0.16), (0.47, 0.34), (0.46, 0.48), (cw, 0.62), (jw, jy), (chw, cy - 0.03), (0, cy)]
+        face = [(0, 0), (0.28, 0.03), (0.42, 0.16), (0.46, 0.34), (0.45, 0.5), (cw, 0.64), (jw, jy), (chw, cy - 0.03), (0, cy)]
         face = face + [(-x, y) for x, y in face[-2:0:-1]]
         s.shape(smooth([HP(*p) for p in face]), skin, sw=2.4, off=(-5, -3))
         s.merge_end()
-        ew = (0.24 if o["sex"] == "f" else 0.22) * hu
+        face_d = smooth([HP(*p) for p in face])
+        # the fringe throws a hard shadow onto the forehead (Gachiakuta look)
+        t = Svg()
+        t.n = s.n + 5000
+        draw_hair(t, lambda x, y: HP(x + 0.025, y + 0.07), front, o["hair"], skin, hu)
+        s.n = t.n + 1
+        s.defs.extend(t.defs)
+        fid = s._id()
+        s.defs.append('<filter id="%s"><feFlood flood-color="%s"/><feComposite in2="SourceAlpha" operator="in"/></filter>' % (fid, shade_of(skin, 0.8)))
+        s.clip_begin(face_d)
+        s.raw('<g filter="url(#%s)">%s</g>' % (fid, "".join(t.parts)))
+        s.end()
+        ew = (0.215 if o["sex"] == "f" else 0.2) * hu
         if o.get("shadow"):
             for sg in (-1, 1):
                 s.fill(smooth(_circle(HP(sg * 0.2, 0.64), ew * 0.62, ew * 0.4, 10)), "#5a3a5a", 0.35)
@@ -1470,13 +1525,16 @@ def figure(look, pose=None, guides=False, bust=False):
                 s.flat(smooth(_circle(HP(sg * 0.34, 0.74), 0.03 * hu, 0.02 * hu, 6)), o["fur"], 1.0)
         for sg in (-1, 1):
             eye(s, HP(sg * 0.2, 0.6), ew, o["eyes"], o["iris"], sg, slit=o.get("slit", False), glow=o.get("glow", False))
-            brow(s, HP(sg * 0.21, 0.6 - EYE_STYLES[o["eyes"]]["h"] * 0.25 - 0.14), ew * 1.05, EYE_STYLES[o["eyes"]]["brow"], darker(o["hair"], 0.7), sg)
-        if o["eyes"] == "shoujo" or o.get("blush"):
+            brow(s, HP(sg * 0.21, 0.6 - EYE_STYLES[o["eyes"]]["h"] * 0.25 - 0.13), ew * 1.15, EYE_STYLES[o["eyes"]]["brow"], mix(darker(o["hair"], 0.6), INK, 0.3), sg)
+        if o.get("blush", o["eyes"] in ("shoujo", "gentle", "round", "tareme")):   # soft round blush, as in Dungeon Meshi
             for sg in (-1, 1):
-                for k in range(3):
-                    s.line("M%.1f %.1f l-5 6" % HP(sg * (0.22 + k * 0.035), 0.73), 1.2, "#d86a6a", 0.7)
-        s.line(curve([HP(0.025, 0.7), HP(0.035, 0.75), HP(0.01, 0.77)]), 1.3, INK, 0.75)   # nose: one shadow-side stroke
-        mouth(s, HP(0, 0.86), 0.14 * hu, o.get("mouth", "smile"), o.get("fang", False))
+                s.fill(smooth(_circle(HP(sg * 0.25, 0.75), 0.085 * hu, 0.05 * hu, 10)), "#e47f7f", 0.32)
+        # nose: a shadow-side stroke, a nostril tick and a small cast shadow
+        s.fill(smooth([HP(0.03, 0.67), HP(0.075, 0.76), HP(0.02, 0.785)]), shade_of(skin, 0.82), 0.8)
+        s.line(curve([HP(0.025, 0.66), HP(0.045, 0.745), HP(0.005, 0.775)]), 1.3, INK, 0.8)
+        s.line(curve([HP(-0.035, 0.77), HP(-0.015, 0.778)]), 1.1, INK, 0.6)
+        mouth(s, HP(0, 0.87), 0.12 * hu, o.get("mouth", "smile"), o.get("fang", False))
+        s.line(curve([HP(-0.03, 0.925), HP(0.03, 0.925)]), 1.0, INK, 0.4)   # lower lip shadow
         if o.get("beard"):
             bd = [(-0.46, 0.5), (-0.4, 0.72), (-0.2, 0.86), (-0.08, 0.8), (0.08, 0.8), (0.2, 0.86), (0.4, 0.72), (0.46, 0.5), (0.48, 0.9), (0.3, 1.3), (0.14, 1.25), (0.06, 1.6), (0, 1.5), (-0.06, 1.6), (-0.14, 1.25), (-0.3, 1.3), (-0.48, 0.9)]
             s.shape(smooth([HP(*p) for p in bd]), o["hair"], sw=2.2, shade_col=darker(o["hair"], 0.72))

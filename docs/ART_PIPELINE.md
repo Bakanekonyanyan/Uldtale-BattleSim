@@ -244,6 +244,13 @@ How it works:
   paper grain with soft watercolour blotching sits over the fills. Limbs have
   different inner and outer contours (deltoid, biceps, forearm swell, inner
   knee, high outer calf and low inner calf).
+- Faces follow the references too: a fully round iris with a dark ring, a
+  small pupil and one small highlight; a heavy tapered upper lid with an
+  outer flick and a thin partial lower lid; Gachiakuta-style under-eye lines
+  on the tired and fierce styles; a shadow-side nose stroke; a small mouth
+  with a lower-lip tick; soft round Dungeon Meshi blush on the gentle styles;
+  and a hard shadow cast by the fringe onto the forehead. Outlines are drawn
+  twice with a small down-right nudge so the ink is heavier on the shadow side.
 - Faces are built from a face shape, eye style, brow, mouth and ears.
   Hair is a list of drawing ops (locks, masses, tails, buns, braids, curls).
 - Regenerate:
