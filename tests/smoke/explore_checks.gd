@@ -104,6 +104,9 @@ func _explore_checks() -> void:
 	var sc: Vector2i = secret_cells.keys()[0] if not secret_cells.is_empty() else Vector2i(-1, -1)
 	if sc.x >= 0:
 		MapManager.set_note(pm, sc, "Hidden loot")
+	MapManager.set_edge(pm, f, f.start, 0, "w")
+	if sc.x >= 0:
+		MapManager.set_edge(pm, f, sc, 1, "w")
 	var pay = MapManager.sell(p, EX_LOC, 1)
 	check(pay > 0, "selling a good map pays (%d)" % pay)
 	check(MapManager.sell(p, EX_LOC, 1) == 0, "selling the same map twice pays nothing")
@@ -119,6 +122,8 @@ func _explore_checks() -> void:
 	var lm = MapManager.state(low, EX_LOC, 1)
 	check(MapManager.note_at(lm, f.start) == "Start [here]", "a bought map brings the seller's notes")
 	check(sc.x < 0 or MapManager.note_at(lm, sc) == "", "but never notes on secret tiles")
+	check(MapManager.edge_at(lm, f, f.start, 0) == "W", "a bought map brings the seller's walls on the lines")
+	check(sc.x < 0 or MapManager.edge_at(lm, f, sc, 1) == MapManager.PAINT_BLANK, "but never walls next to secret tiles")
 	var sv = MapManager._npc_survey(low, EX_LOC, 1)
 	check(String(MapManager._mcfg().get("survey_note_campfire", "")) == "" or not Dictionary(sv.get("notes", {})).is_empty() or not sv.icons.values().has("campfire"), "Guild surveys write notes on campfires they chart")
 	check(String(lm.paint).count("F") > 10, "a bought map fills in your blanks")
@@ -189,7 +194,7 @@ func _explore_secret_checks() -> void:
 	for c in f.secret_cells:
 		if c != door and MapManager.is_seen(m, f, c):
 			behind_seen = true
-	check(not behind_seen and MapManager.paint_at(m, f, door) == "w", "what's behind a hidden passage stays fogged; auto-walls draws it as a wall")
+	check(not behind_seen and MapManager.has_edge_wall(m, f, outside, face) and MapManager.paint_at(m, f, door) == MapManager.PAINT_BLANK, "what's behind a hidden passage stays fogged; auto-walls draws a wall on its line")
 	check(float(MapManager.completion(p, EX_LOC, 1).secrets) == 0.0, "secrets start at 0%")
 	for d in f.secret_doors:
 		MapManager.find_secret(p, EX_LOC, 1, d)
@@ -207,7 +212,8 @@ func _explore_secret_checks() -> void:
 			leaked = true
 	check(not leaked, "a sold map never shows secret areas")
 	var survey = MapManager._npc_survey(p, EX_LOC, 1)
-	check(String(survey.paint)[MapManager.idx(f, door)] != "f", "Guild surveys draw hidden passages as walls")
+	check(String(survey.paint)[MapManager.idx(f, door)] != "f", "Guild surveys never chart hidden passages")
+	check(String(survey.get("edges", "")).count("w") > 10, "Guild surveys draw walls on the lines")
 	# shortcuts: find a world floor that has one
 	var cut_floor := {}
 	for fl in range(1, 12):
@@ -641,6 +647,7 @@ func _explore_map_tool_checks() -> void:
 	mv._apply(Vector2i(2, 2), true, true)
 	check(MapManager.paint_at(m, f, Vector2i(2, 2)) == MapManager.PAINT_BLANK, "right button erases")
 	_explore_map_tools_v18(scene, p, f, m)
+	_explore_edge_map_checks(scene, f)
 	scene._close_map()
 	scene.queue_free()
 	_leave_explore()
@@ -714,10 +721,10 @@ func _explore_map_tools_v18(scene, p: CharacterData, f: Dictionary, m: Dictionar
 	k.keycode = KEY_Z
 	k.ctrl_pressed = true
 	check(scene._drawing_key(k) and MapManager.paint_at(m, f, cell) == MapManager.PAINT_BLANK, "Ctrl+Z while walking undoes it")
-	k.keycode = KEY_3
+	k.keycode = KEY_4
 	k.ctrl_pressed = false
 	scene._drawing_key(k)
-	check(mini.tool == "box", "key 3 picks the Box while walking")
+	check(mini.tool == "box", "key 4 picks the Box while walking")
 	mini.zoom_at(Vector2(100, 100), 2.0)
 	var c := mini._cell()
 	var mid := mini._origin() + (Vector2(mini.pos) + Vector2(0.5, 0.5)) * c
@@ -818,3 +825,72 @@ func _explore_edge_wall_checks() -> void:
 			check(MapManager.blocked_by(p, EX_LOC, fl, cut.from, dir) == "shortcut", "a closed shortcut blocks as a shortcut, not a wall")
 		break
 	_leave_explore()
+
+
+## Edge walls, phase 3: walls on the lines between tiles on your map.
+func _explore_edge_map_checks(scene, f: Dictionary) -> void:
+	var mv: MapView = scene.big_map
+	scene._open_map()
+	var m = MapManager.state(mv.player, EX_LOC, 1)
+	m["edges"] = MapManager.PAINT_BLANK.repeat(MapManager.edges_len(f))
+	var t := Vector2i(3, 3)
+	check(MapManager.edge_slot(f, t, 2) == MapManager.edge_slot(f, t + Vector2i(0, 1), 0) and MapManager.edge_slot(f, t, 1) == MapManager.edge_slot(f, t + Vector2i(1, 0), 3), "each line is stored once (south = the next tile's north)")
+	check(MapManager.edge_slot(f, Vector2i(int(f.w) - 1, int(f.h) - 1), 2) >= 0 and MapManager.edge_slot(f, Vector2i(-1, 0), 0) == -1, "the floor's outer lines have slots, beyond them none")
+	# the Edge tool: the nearest side lights up, click draws it
+	scene._pick_tool("edge")
+	check(mv.tool == "edge" and scene.minimap.tool == "edge" and scene.minimap.badge == "Edge: Wall", "key 2 is the Edge tool")
+	var c := mv._cell()
+	var o := mv._origin()
+	check(mv.edge_dir_at(o + (Vector2(t) + Vector2(0.5, 0.1)) * c) == 0 and mv.edge_dir_at(o + (Vector2(t) + Vector2(0.92, 0.5)) * c) == 1, "the side nearest the mouse is picked")
+	mv.snapshot()
+	mv.hover_dir = 2
+	mv._apply(t, false, true)
+	check(MapManager.has_edge_wall(m, f, t, 2) and MapManager.has_edge_wall(m, f, t + Vector2i(0, 1), 0), "the Edge tool draws a wall on the line (both tiles see it)")
+	mv.undo()
+	check(not MapManager.has_edge_wall(m, f, t, 2), "undo takes the wall away")
+	mv.hover_dir = 2
+	mv._apply(t, false, true)
+	mv._apply(t, true, true)
+	check(not MapManager.has_edge_wall(m, f, t, 2), "right button erases it")
+	# Box with Wall paint: a walled room
+	scene._pick_tool("box")
+	scene._pick_brush("wall")
+	var paint_before: String = m.paint
+	mv.snapshot()
+	mv.shape("box", Vector2i(2, 2), Vector2i(4, 3))
+	var walled := true
+	for e in MapView.room_edges(Vector2i(2, 2), Vector2i(4, 3)):
+		walled = walled and MapManager.has_edge_wall(m, f, e[0], int(e[1]))
+	check(walled and MapView.room_edges(Vector2i(2, 2), Vector2i(4, 3)).size() == 10, "Box with Wall paint walls a room in")
+	check(not MapManager.has_edge_wall(m, f, Vector2i(3, 2), 2) and String(m.paint) == paint_before, "inside the room stays open and no tiles are painted")
+	mv.shape("box", Vector2i(2, 2), Vector2i(4, 3), true)
+	check(not MapManager.has_edge_wall(m, f, Vector2i(2, 2), 0), "right-dragging the Box takes the room's walls away")
+	# Fill stops at walls on the lines
+	var seen: String = m.seen
+	for x in range(1, 6):
+		var cell := Vector2i(x, 8)
+		MapManager.set_paint(m, f, cell, "f")
+		MapManager.set_tint(m, f, cell, 0)
+		var i = MapManager.idx(f, cell)
+		seen = seen.substr(0, i) + "1" + seen.substr(i + 1)
+	m["seen"] = seen
+	MapManager.set_edge(m, f, Vector2i(3, 8), 1, "w")
+	scene._pick_tool("fill")
+	scene._pick_brush("t2")
+	mv.fill(Vector2i(1, 8))
+	check(MapManager.tint_at(m, f, Vector2i(3, 8)) == 2 and MapManager.tint_at(m, f, Vector2i(4, 8)) == 0, "Fill stops at a wall on the line")
+	# the pen's eraser clears a tile's lines too
+	MapManager.set_edge(m, f, Vector2i(5, 8), 0, "w")
+	scene._pick_tool("pen")
+	mv._apply(Vector2i(5, 8), true, true)
+	check(not MapManager.has_edge_wall(m, f, Vector2i(5, 8), 0), "erasing a tile clears the walls round it")
+	# auto-walls draws walls on the lines, not wall tiles
+	var p: CharacterData = mv.player
+	var here: Vector2i = MapManager.run.pos
+	var paint_now: String = m.paint
+	MapManager.reveal(p, EX_LOC, 1, here, int(MapManager.run.facing), false, true)
+	var matches := true
+	for i in range(4):
+		matches = matches and MapManager.has_edge_wall(m, f, here, i) == MapManager.sees_wall(p, EX_LOC, 1, here, i)
+	check(matches and String(m.paint) == paint_now, "auto-walls draws the walls round you on the lines")
+	scene._close_map()

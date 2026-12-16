@@ -204,6 +204,23 @@ func _ready() -> void:
 	scene.minimap.queue_redraw()
 	await _wait(0.3)
 	await _shot("minimap_draw")
+	# edge walls: a walled room being dragged, and the Edge tool on a line
+	scene._open_map()
+	scene._pick_tool("box")
+	scene._pick_brush("wall")
+	scene.big_map.room(ph + Vector2i(-3, -5), ph + Vector2i(-1, -4))
+	scene.big_map._drag_from = ph + Vector2i(1, -5)
+	scene.big_map.hover = ph + Vector2i(3, -4)
+	scene.big_map.queue_redraw()
+	await _wait(0.3)
+	await _shot("map_room")
+	scene.big_map._drag_from = Vector2i(-1, -1)
+	scene._pick_tool("edge")
+	scene.big_map.hover = ph
+	scene.big_map.hover_dir = 1
+	scene.big_map.queue_redraw()
+	await _wait(0.3)
+	await _shot("map_edge_tool")
 	print("SHOT DONE")
 	get_tree().quit()
 

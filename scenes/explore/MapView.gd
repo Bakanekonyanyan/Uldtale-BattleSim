@@ -20,6 +20,8 @@ const BLANK := Color("#1b2838")
 const GRID := Color("#2a3c50")
 const PATH := Color("#d9c79a")
 const WALL := Color("#5a4630")
+## Walls drawn on the lines between tiles
+const EDGE := Color("#f4ead2")
 const ICON_COLORS := {"exit": Color("#7fd18a"), "stairs": Color("#c8c8d4"), "campfire": Color("#ff9a3c"),
 	"chest": Color("#dfa226"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "door": Color("#b08050"), "shortcut": Color("#d8c060"), "oneway": Color("#9fd3c7"), "mark": Color("#e8dfc9"),
 	"danger": Color("#ff5a4a"), "star": Color("#7fc8ff"),
@@ -37,7 +39,7 @@ var pos := Vector2i.ZERO
 var facing := 0
 var editable := false
 var show_player := true
-## pen, line, box, fill, note, pick (eyedropper) or icon
+## pen, edge, line, box, fill, note, pick (eyedropper) or icon
 var tool := "pen":
 	set(v):
 		if tool != "pick":
@@ -66,6 +68,8 @@ var _drag_erase := false
 var _undo: Array = []
 var _redo: Array = []
 var hover := Vector2i(-1, -1)
+## With the Edge tool: the side of `hover` nearest the mouse (0 N .. 3 W), else -1
+var hover_dir := -1
 var _painting := 0     # 0 none, 1 paint, 2 erase
 
 func _init() -> void:
@@ -190,6 +194,15 @@ func _draw() -> void:
 				"F": draw_rect(r.grow(-1), TINT_COLORS[MapManager.tint_at(m, f, Vector2i(x, y))].darkened(0.3))
 				"w": draw_rect(r, WALL)
 				"W": draw_rect(r, WALL.darkened(0.3))
+	# walls on the lines between tiles
+	var ew: float = maxf(2.0, c * 0.16)
+	var edges := String(m.get("edges", ""))
+	for i in range(edges.length()):
+		var ech := edges[i]
+		if ech == MapManager.PAINT_BLANK:
+			continue
+		var se: Array = MapManager.slot_edge(f, i)
+		_edge_line(o, c, se[0], int(se[1]), EDGE if ech == "w" else EDGE.darkened(0.35), ew)
 	# icons you placed
 	for k in m.icons:
 		var cell := MapManager.parse_ck(String(k))
@@ -226,11 +239,17 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([p + d * s, p - d * s * 0.7 + side * s * 0.75, p - d * s * 0.7 - side * s * 0.75]), HudStyle.ACCENT)
 		draw_polyline(PackedVector2Array([p + d * s, p - d * s * 0.7 + side * s * 0.75, p - d * s * 0.7 - side * s * 0.75, p + d * s]), Color.WHITE, 1.0)
 	if editable and MapManager.in_bounds(f, hover):
-		draw_rect(Rect2(o + Vector2(hover) * c, Vector2(c, c)), HudStyle.GOLD, false, 2.0)
+		if tool == "edge" and hover_dir >= 0:
+			_edge_line(o, c, hover, hover_dir, Color("#ff6a5a") if _painting == 2 else HudStyle.GOLD, ew + 2.0)
+		else:
+			draw_rect(Rect2(o + Vector2(hover) * c, Vector2(c, c)), HudStyle.GOLD, false, 2.0)
 	# line / box preview while dragging
 	if editable and _drag_from.x >= 0 and tool in ["line", "box"]:
 		var pc := Color("#ff6a5a") if _drag_erase else HudStyle.GOLD
-		for cell in shape_cells(tool, _drag_from, hover):
+		if tool == "box" and brush == "w":
+			for e in room_edges(_drag_from, _clamp_cell(f, hover)):
+				_edge_line(o, c, e[0], int(e[1]), Color(pc, 0.8), ew + 1.0)
+		for cell in ([] if tool == "box" and brush == "w" else shape_cells(tool, _drag_from, hover)):
 			if MapManager.in_bounds(f, cell):
 				draw_rect(Rect2(o + Vector2(cell) * c, Vector2(c, c)).grow(-2), Color(pc, 0.55))
 	if badge != "":
@@ -239,6 +258,41 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(4, size.y - 22), Vector2(bw + 12, 18)), Color(FOG, 0.85))
 		draw_string(fnt, Vector2(10, size.y - 8), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HudStyle.GOLD)
 	draw_rect(Rect2(Vector2.ZERO, size), HudStyle.GOLD_DIM, false, 2.0)
+
+## A thick line along side `dir` of tile `cell`.
+func _edge_line(o: Vector2, c: float, cell: Vector2i, dir: int, col: Color, wd: float) -> void:
+	var tl: Vector2 = o + Vector2(cell) * c
+	var pts := [[tl, tl + Vector2(c, 0)], [tl + Vector2(c, 0), tl + Vector2(c, c)], [tl + Vector2(0, c), tl + Vector2(c, c)], [tl, tl + Vector2(0, c)]]
+	draw_line(pts[dir][0], pts[dir][1], col, wd, true)
+
+func _clamp_cell(f: Dictionary, cell: Vector2i) -> Vector2i:
+	return Vector2i(clampi(cell.x, 0, int(f.w) - 1), clampi(cell.y, 0, int(f.h) - 1))
+
+## The side of the tile under `local` nearest the mouse: 0 N, 1 E, 2 S, 3 W.
+func edge_dir_at(local: Vector2) -> int:
+	var c := _cell()
+	var fr: Vector2 = (local - _origin()) / c - Vector2(cell_at(local))
+	var d := [fr.y, 1.0 - fr.x, 1.0 - fr.y, fr.x]
+	var best := 0
+	for i in range(1, 4):
+		if d[i] < d[best]:
+			best = i
+	return best
+
+## The edges round a rectangle of tiles (a walled room): [[tile, side], ...]
+static func room_edges(a: Vector2i, b: Vector2i) -> Array:
+	var out: Array = []
+	var x0 := mini(a.x, b.x)
+	var x1 := maxi(a.x, b.x)
+	var y0 := mini(a.y, b.y)
+	var y1 := maxi(a.y, b.y)
+	for x in range(x0, x1 + 1):
+		out.append([Vector2i(x, y0), 0])
+		out.append([Vector2i(x, y1), 2])
+	for y in range(y0, y1 + 1):
+		out.append([Vector2i(x0, y), 3])
+		out.append([Vector2i(x1, y), 1])
+	return out
 
 func _diamond(ctr: Vector2, c: float, col: Color) -> void:
 	var rr = c * 0.32
@@ -354,8 +408,11 @@ func _get_tooltip(at_position: Vector2) -> String:
 # === DRAWING ===
 # Etrian-style tools. Left button lays the brush, right button erases.
 #  pen  - paint tiles as you drag
+#  edge - draw walls on the lines between tiles: the side of the tile nearest
+#         the mouse lights up; drag along to draw, right button erases
 #  line - drag from one tile to another, release to draw a straight line
-#  box  - drag a rectangle, release to draw its outline (a room)
+#  box  - drag a rectangle, release to draw its outline; with the Wall
+#         paint it draws a walled room (walls on the lines round it)
 #  fill - flood a run of same-looking tiles with the brush
 #  note - click a tile to write on it (right-click removes the note)
 #  pick - the eyedropper: click a tile to take its paint (or its icon)
@@ -383,16 +440,20 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var was := hover
+		var was_dir := hover_dir
 		hover = cell_at(event.position)
-		if hover != was:
-			hovered.emit(hover)
-			if _painting != 0 and tool == "pen":
+		hover_dir = edge_dir_at(event.position) if tool == "edge" else -1
+		if hover != was or hover_dir != was_dir:
+			if hover != was:
+				hovered.emit(hover)
+			if _painting != 0 and tool in ["pen", "edge"]:
 				_apply(hover, _painting == 2, false)
 			queue_redraw()
 	elif event is InputEventMouseButton:
 		if event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			var erase: bool = event.button_index == MOUSE_BUTTON_RIGHT
 			var cell := cell_at(event.position)
+			hover_dir = edge_dir_at(event.position) if tool == "edge" else -1
 			if event.alt_pressed and not erase:
 				pick(cell)   # Alt+click: the eyedropper, with any tool
 				accept_event()
@@ -404,7 +465,7 @@ func _gui_input(event: InputEvent) -> void:
 					_drag_erase = erase
 					hover = cell
 			else:
-				if tool in ["pen", "fill", "icon"] or (tool == "note" and erase):
+				if tool in ["pen", "edge", "fill", "icon"] or (tool == "note" and erase):
 					snapshot()
 				_apply(cell, erase, true)
 			accept_event()
@@ -470,6 +531,8 @@ func _lay(m: Dictionary, f: Dictionary, cell: Vector2i, erase: bool) -> void:
 			MapManager.set_paint(m, f, cell, MapManager.PAINT_BLANK)
 			MapManager.set_tint(m, f, cell, 0)
 			MapManager.set_icon(m, cell, "")
+			for i in range(4):
+				MapManager.set_edge(m, f, cell, i, MapManager.PAINT_BLANK)
 
 ## Draw a line or box between two tiles (call snapshot() first for undo).
 func shape(kind: String, a: Vector2i, b: Vector2i, erase := false) -> void:
@@ -477,13 +540,37 @@ func shape(kind: String, a: Vector2i, b: Vector2i, erase := false) -> void:
 	if f.is_empty():
 		return
 	var m = MapManager.state(player, location_id, floor_num)
+	if kind == "box" and brush == "w":
+		room(a, b, erase)
+		return
 	for cell in shape_cells(kind, a, b):
 		_lay(m, f, cell, erase)
 	changed.emit()
 	queue_redraw()
 
+## Wall a rectangle of tiles in (or, with `erase`, take its walls away).
+func room(a: Vector2i, b: Vector2i, erase := false) -> void:
+	var f = _layout()
+	if f.is_empty():
+		return
+	var m = MapManager.state(player, location_id, floor_num)
+	for e in room_edges(_clamp_cell(f, a), _clamp_cell(f, b)):
+		MapManager.set_edge(m, f, e[0], int(e[1]), MapManager.PAINT_BLANK if erase else "w")
+	changed.emit()
+	queue_redraw()
+
+## Draw (or erase) the wall on side `dir` of tile `cell`.
+func lay_edge(cell: Vector2i, dir: int, erase := false) -> void:
+	var f = _layout()
+	if not MapManager.in_bounds(f, cell) or dir < 0:
+		return
+	MapManager.set_edge(MapManager.state(player, location_id, floor_num), f, cell, dir, MapManager.PAINT_BLANK if erase else "w")
+	changed.emit()
+	queue_redraw()
+
 ## Flood the tiles that look like the clicked one (same paint and colour) with
-## the brush. It never spreads into fog you haven't seen and left blank.
+## the brush. It never spreads into fog you haven't seen and left blank, and
+## stops at walls you drew on the lines between tiles.
 func fill(start: Vector2i, erase := false) -> int:
 	var f = _layout()
 	if not MapManager.in_bounds(f, start):
@@ -501,9 +588,9 @@ func fill(start: Vector2i, erase := false) -> int:
 	while not todo.is_empty() and cells.size() < FILL_MAX:
 		var c: Vector2i = todo.pop_back()
 		cells.append(c)
-		for d in FloorGen.DIRS:
-			var n: Vector2i = c + Vector2i(d)
-			if seen.has(n) or not MapManager.in_bounds(f, n):
+		for di in range(4):
+			var n: Vector2i = c + FloorGen.DIRS[di]
+			if seen.has(n) or not MapManager.in_bounds(f, n) or MapManager.has_edge_wall(m, f, c, di):
 				continue
 			seen[n] = true
 			if paint_key.call(n) != want:
@@ -541,6 +628,9 @@ func _apply(cell: Vector2i, erase: bool, click: bool) -> void:
 		"pick":
 			if click and not erase:
 				pick(cell)
+			return
+		"edge":
+			lay_edge(cell, hover_dir, erase)
 			return
 		"icon":
 			if not click:
@@ -597,13 +687,15 @@ func pick(cell: Vector2i) -> bool:
 func _state_copy(fl := -1) -> Dictionary:
 	var at := floor_num if fl < 0 else fl
 	var m = MapManager.state(player, location_id, at)
-	return {"fl": at, "paint": String(m.paint), "tint": String(m.get("tint", "")),
+	return {"fl": at, "paint": String(m.paint), "tint": String(m.get("tint", "")), "edges": String(m.get("edges", "")),
 		"icons": m.icons.duplicate(true), "icon_dirs": m.get("icon_dirs", {}).duplicate(true), "notes": m.get("notes", {}).duplicate(true)}
 
 func _restore(s: Dictionary) -> void:
 	var m = MapManager.state(player, location_id, int(s.get("fl", floor_num)))
 	m["paint"] = s.paint
 	m["tint"] = s.tint
+	if s.has("edges"):
+		m["edges"] = s.edges
 	m["icons"] = s.icons.duplicate(true)
 	m["icon_dirs"] = s.get("icon_dirs", {}).duplicate(true)
 	m["notes"] = s.notes.duplicate(true)

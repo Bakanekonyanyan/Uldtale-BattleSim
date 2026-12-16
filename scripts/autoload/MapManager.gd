@@ -4,6 +4,7 @@
 # it is yours, kept per character in town_state["maps"]:
 #   seen     - fog: tiles you have laid eyes on
 #   paint    - YOUR drawing: '.' blank, 'f' path, 'w' wall; 'F'/'W' copied from a bought map
+#   edges    - walls YOU drew on the lines between tiles (see EDGES below)
 #   icons    - icons you placed: {"x,y": "chest"}; icon_dirs - which way the
 #              turnable ones (one-way, door) point: {"x,y": 0..3, 0 = north}
 #   opened / gathered / elites / boss - what you have done there
@@ -95,6 +96,8 @@ func state(player: CharacterData, location_id: String, floor_num: int) -> Dictio
 		m["seen"] = "0".repeat(n)
 	if String(m.get("tint", "")).length() != n:
 		m["tint"] = "0".repeat(n)
+	if String(m.get("edges", "")).length() != edges_len(f):
+		m["edges"] = PAINT_BLANK.repeat(edges_len(f))
 	for fld in ["icons", "gathered", "notes", "icon_dirs"]:
 		if not m.has(fld):
 			m[fld] = {}
@@ -129,6 +132,56 @@ func set_tint(m: Dictionary, f: Dictionary, c: Vector2i, t: int) -> void:
 	var s: String = m.get("tint", "0".repeat(int(f.w) * int(f.h)))
 	var i = idx(f, c)
 	m["tint"] = s.substr(0, i) + str(clampi(t, 0, TINTS - 1)) + s.substr(i + 1)
+
+# === EDGES ===
+# Walls you draw on the lines between tiles (Etrian style). One slot per tile
+# corner point, (w+1) x (h+1) of them, 2 characters each: the slot's north
+# edge, then its west edge. A tile's south edge is the north edge of the tile
+# below it, its east edge the west edge of the tile to its right, so each line
+# is stored once. '.' none, 'w' a wall you drew, 'W' one copied from a bought map.
+
+func edges_len(f: Dictionary) -> int:
+	return (int(f.w) + 1) * (int(f.h) + 1) * 2
+
+## Where side `dir` of tile `c` is kept in m.edges, or -1 if it's off the floor.
+func edge_slot(f: Dictionary, c: Vector2i, dir: int) -> int:
+	var at := c
+	var k := 0
+	match dir:
+		1:
+			at = c + Vector2i(1, 0)
+			k = 1
+		2:
+			at = c + Vector2i(0, 1)
+		3:
+			k = 1
+	if at.x < 0 or at.y < 0 or at.x > int(f.w) or at.y > int(f.h):
+		return -1
+	return (at.y * (int(f.w) + 1) + at.x) * 2 + k
+
+## The tile and side a slot index stands for (the tile may be just off the floor).
+func slot_edge(f: Dictionary, i: int) -> Array:
+	var p := i / 2
+	var c := Vector2i(p % (int(f.w) + 1), p / (int(f.w) + 1))
+	return [c, 0 if i % 2 == 0 else 3]
+
+func edge_at(m: Dictionary, f: Dictionary, c: Vector2i, dir: int) -> String:
+	var i := edge_slot(f, c, dir)
+	var e := String(m.get("edges", ""))
+	return e[i] if i >= 0 and i < e.length() else PAINT_BLANK
+
+## Is there a wall drawn on side `dir` of tile `c` on your map?
+func has_edge_wall(m: Dictionary, f: Dictionary, c: Vector2i, dir: int) -> bool:
+	return edge_at(m, f, c, dir) in ["w", "W"]
+
+func set_edge(m: Dictionary, f: Dictionary, c: Vector2i, dir: int, ch: String) -> void:
+	var i := edge_slot(f, c, dir)
+	var e := String(m.get("edges", ""))
+	if e.length() != edges_len(f):
+		e = PAINT_BLANK.repeat(edges_len(f))
+	if i < 0:
+		return
+	m["edges"] = e.substr(0, i) + ch + e.substr(i + 1)
 
 func is_seen(m: Dictionary, f: Dictionary, c: Vector2i) -> bool:
 	return in_bounds(f, c) and String(m.seen)[idx(f, c)] == "1"
@@ -267,11 +320,13 @@ func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vec
 	for d in FloorGen.DIRS:
 		cells.append(pos + d)
 	var c := pos
+	var looked: Array[Vector2i] = [pos]   # open tiles you looked along
 	for i in range(depth):
 		c += fwd
 		cells.append(c)
 		if sees_wall(player, location_id, floor_num, c - fwd, facing) or f.get("doors", {}).has(c):
 			break   # walls and closed doors end the view
+		looked.append(c)
 		cells.append(c + FloorGen.DIRS[(facing + 1) % 4])
 		cells.append(c + FloorGen.DIRS[(facing + 3) % 4])
 	for cell in cells:
@@ -284,9 +339,11 @@ func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vec
 		if cur != "f":
 			set_paint(m, f, pos, "f")
 	if auto_walls:
-		for cell in cells:
-			if in_bounds(f, cell) and not looks_open(player, location_id, floor_num, cell) and paint_at(m, f, cell) in [PAINT_BLANK, "W"]:
-				set_paint(m, f, cell, "w")
+		# the walls along what you looked at, drawn on the tiles' edges
+		for cell in looked:
+			for i in range(4):
+				if edge_at(m, f, cell, i) in [PAINT_BLANK, "W"] and sees_wall(player, location_id, floor_num, cell, i):
+					set_edge(m, f, cell, i, "w")
 
 # === COMPLETION ===
 
@@ -729,6 +786,13 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 			if hidden.has(Vector2i(i % fw, i / fw)):
 				ch = "w" if layout(player, location_id, floor_num).get("secret_doors", {}).has(Vector2i(i % fw, i / fw)) else PAINT_BLANK
 			own += ch if ch in ["f", "w"] else PAINT_BLANK
+		var edges := ""
+		var mine_e: String = m.get("edges", "")
+		for i in range(mine_e.length()):
+			var se: Array = slot_edge(layout(player, location_id, floor_num), i)
+			var t0: Vector2i = se[0]
+			var t1: Vector2i = t0 + FloorGen.DIRS[int(se[1])]
+			edges += "w" if mine_e[i] == "w" and not hidden.has(t0) and not hidden.has(t1) else PAINT_BLANK
 		var icons := {}
 		var dirs := {}
 		for ik in m.icons:
@@ -740,7 +804,7 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 		for nk in m.get("notes", {}):
 			if not hidden.has(parse_ck(String(nk))):
 				notes[nk] = m.notes[nk]
-		market[k] = {"by": player.name, "paint": own, "icons": icons, "icon_dirs": dirs, "notes": notes, "routes": float(c.routes),
+		market[k] = {"by": player.name, "paint": own, "edges": edges, "icons": icons, "icon_dirs": dirs, "notes": notes, "routes": float(c.routes),
 			"total": float(c.total), "day": WorldClock.day(player)}
 	return int(q.pay)
 
@@ -788,6 +852,13 @@ func buy(player: CharacterData, location_id: String, floor_num: int) -> bool:
 			ch = theirs[i].to_upper()
 		out += ch
 	m["paint"] = out
+	var their_e: String = sale.get("edges", "")
+	var my_e: String = m.get("edges", "")
+	if their_e.length() == my_e.length():
+		var oe := ""
+		for i in range(my_e.length()):
+			oe += "W" if my_e[i] == PAINT_BLANK and their_e[i] == "w" else my_e[i]
+		m["edges"] = oe
 	for ik in sale.get("icons", {}):
 		if not m.icons.has(ik):
 			m.icons[ik] = sale.icons[ik]
@@ -831,6 +902,9 @@ func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> 
 	var got := 0
 	var icons := {ck(f.start): "exit"}
 	var notes := {}
+	var edges := PackedStringArray()
+	edges.resize(edges_len(f))
+	edges.fill(PAINT_BLANK)
 	while not queue.is_empty() and got < want:
 		var c: Vector2i = queue.pop_front()
 		paint[idx(f, c)] = "f"
@@ -841,13 +915,13 @@ func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> 
 			var line := String(_mcfg().get("survey_note_" + String(ft.type), ""))
 			if line != "":
 				notes[ck(c)] = line
-		for d in FloorGen.DIRS:
-			var nb: Vector2i = c + d
-			if not in_bounds(f, nb):
-				continue
+		for di in range(4):
+			var nb: Vector2i = c + FloorGen.DIRS[di]
 			if not FloorGen.is_path(f, nb) or f.get("secret_doors", {}).has(nb):
-				paint[idx(f, nb)] = "w"
+				var es := edge_slot(f, c, di)   # surveyors draw walls on the edges
+				if es >= 0:
+					edges[es] = "w"
 			elif not seen.has(nb):
 				seen[nb] = true
 				queue.append(nb)
-	return {"by": "Guild survey", "paint": "".join(paint), "icons": icons, "notes": notes, "routes": float(min(got, int(f.walkable))) / max(1, int(f.walkable)), "day": 0}
+	return {"by": "Guild survey", "paint": "".join(paint), "edges": "".join(edges), "icons": icons, "notes": notes, "routes": float(min(got, int(f.walkable))) / max(1, int(f.walkable)), "day": 0}

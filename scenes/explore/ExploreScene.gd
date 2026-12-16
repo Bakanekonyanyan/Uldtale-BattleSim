@@ -4,7 +4,7 @@
 #   Move: W/S or Up/Down (step), A/D or Left/Right (turn), Q/E (strafe)
 #   M: the map (drawing tools, completion)   Space/Enter: act on this tile
 #   The minimap is a drawing board too (like the bottom screen in Etrian
-#   Odyssey): 1-6 pick a tool, R turns an icon, Ctrl+Z / Ctrl+Y undo and redo.
+#   Odyssey): 1-7 pick a tool, R turns an icon, Ctrl+Z / Ctrl+Y undo and redo.
 # One-way ledges let you slide down but not climb back. Items: warp items
 # (Homeward Thread, Waystone) work from here; the rest opens the inventory.
 # Fights: random encounters (the danger gauge), Elites that block corridors,
@@ -44,7 +44,7 @@ var redo_button: Button
 var map_title: Label
 var floor_prev: Button
 var floor_next: Button
-const MAP_TOOLS := [["pen", "Pen"], ["line", "Line"], ["box", "Box"], ["fill", "Fill"], ["note", "Note"], ["pick", "Pick"]]
+const MAP_TOOLS := [["pen", "Pen"], ["edge", "Edge"], ["line", "Line"], ["box", "Box"], ["fill", "Fill"], ["note", "Note"], ["pick", "Pick"]]
 const BRUSH_NAMES := ["Plain floor", "Red floor", "Blue floor", "Green floor", "Violet floor", "Grey floor"]
 var note_panel: PanelContainer
 var note_edit: LineEdit
@@ -133,7 +133,7 @@ func _build() -> void:
 	minimap.note_requested.connect(func(cell):
 		_open_map()
 		_edit_note(cell))
-	minimap.tooltip_text = "Draw here as you walk: left button paints, right erases, Alt+click picks.\nKeys 1-6 pick a tool, R turns an icon, wheel zooms. M opens the full map."
+	minimap.tooltip_text = "Draw here as you walk: left button paints, right erases, Alt+click picks.\nKeys 1-7 pick a tool, R turns an icon, wheel zooms. M opens the full map."
 	add_child(minimap)
 
 	var stat_panel := Panel.new()
@@ -201,7 +201,7 @@ func _build() -> void:
 	items_b.focus_mode = Control.FOCUS_NONE
 	items_b.pressed.connect(func(): _open_items(items_b))
 	add_child(items_b)
-	var hint := HudStyle.label("W/S step  ·  A/D turn  ·  Q/E strafe  ·  M map  ·  Space act  ·  1-6 draw tools", 12, HudStyle.MUTED)
+	var hint := HudStyle.label("W/S step  ·  A/D turn  ·  Q/E strafe  ·  M map  ·  Space act  ·  1-7 draw tools", 12, HudStyle.MUTED)
 	hint.position = Vector2(620, 684)
 	add_child(hint)
 
@@ -417,7 +417,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 ## Keys that work on the map screen and on the minimap alike: undo/redo,
-## 1-6 for the tools, R to turn the icon you are placing.
+## 1-7 for the tools, R to turn the icon you are placing.
 func _drawing_key(event: InputEventKey) -> bool:
 	if event.ctrl_pressed and event.keycode == KEY_Z:
 		_map_undo(event.shift_pressed)
@@ -767,17 +767,17 @@ func _build_map() -> void:
 		var l := HudStyle.label(text, 14, HudStyle.GOLD)
 		l.position = Vector2(28, at_y)
 		map_overlay.add_child(l)
-	# tools (keys 1-6)
-	head.call("Tools  (keys 1-6)", y)
+	# tools (keys 1-7)
+	head.call("Tools  (keys 1-7)", y)
 	y += 24
 	for i in range(MAP_TOOLS.size()):
 		var e: Array = MAP_TOOLS[i]
-		var b := _map_button(String(e[1]), Vector2(28 + i * 41, y), Vector2(39, 34))
+		var b := _map_button(String(e[1]), Vector2(28 + (i % 4) * 62, y + (i / 4) * 36), Vector2(60, 32))
 		b.set_meta("tool", e[0])
 		b.tooltip_text = String(MAP_TOOL_TIPS.get(e[0], ""))
 		b.pressed.connect(func(): _pick_tool(String(e[0])))
 		tool_buttons.append(b)
-	y += 44
+	y += 80
 	# brush: six floor colours, wall, erase
 	head.call("Paint", y)
 	y += 24
@@ -838,7 +838,7 @@ func _build_map() -> void:
 		cb.toggled.connect(func(on): MapManager.set_setting(player, String(opt[0]), on))
 		map_overlay.add_child(cb)
 		y += 28
-	var tip := HudStyle.label("Left button paints, right button erases.\nLine and Box: drag, then let go.\nFill: click inside an area. Pick (or Alt+click)\ntakes a tile's paint or icon. Wheel zooms.", 12, HudStyle.MUTED)
+	var tip := HudStyle.label("Left button paints, right button erases.\nEdge: walls on the lines between tiles.\nLine and Box: drag, then let go. Box with\nWall paint draws a walled room.\nFill stops at walls. Pick (or Alt+click)\ntakes a tile's paint or icon. Wheel zooms.", 12, HudStyle.MUTED)
 	tip.position = Vector2(28, y + 6)
 	map_overlay.add_child(tip)
 	_sync_tools(minimap)
@@ -958,8 +958,8 @@ func _hover_text(cell: Vector2i) -> String:
 		t += "  ·  [color=#dfa226]Note:[/color] " + _bb_safe(n)
 	return t
 
-const MAP_TOOL_TIPS := {"pen": "Pen: paint tiles as you drag.", "line": "Line: drag from one tile to another.",
-	"box": "Box: drag a rectangle to draw a room's outline.", "fill": "Fill: flood an area of matching tiles.",
+const MAP_TOOL_TIPS := {"pen": "Pen: paint tiles as you drag.", "edge": "Edge: draw walls on the lines between tiles. The side nearest the mouse lights up; drag along to draw, right button erases.", "line": "Line: drag from one tile to another.",
+	"box": "Box: drag a rectangle to draw a room's outline. With the Wall paint, a walled room.", "fill": "Fill: flood an area of matching tiles (it stops at walls on the lines).",
 	"note": "Note: click a tile to write on it.", "pick": "Pick: click a tile to take its paint or icon (Alt+click does it with any tool)."}
 
 func _map_button(text: String, at: Vector2, sz: Vector2) -> Button:
@@ -995,7 +995,7 @@ func _pick_brush(k: String) -> void:
 		minimap.tint = int(k.substr(1))
 	else:
 		minimap.brush = "w" if k == "wall" else "erase"
-	if minimap.tool in ["icon", "note", "pick"]:
+	if minimap.tool in ["icon", "note", "pick", "edge"]:
 		minimap.tool = "pen"
 	_sync_tools(minimap)
 
@@ -1031,6 +1031,8 @@ func _tool_badge() -> String:
 	var tn := String(MAP_TOOL_TIPS.get(t, t)).get_slice(":", 0)
 	if t in ["note", "pick"]:
 		return tn
+	if t == "edge":
+		return "Edge: Wall"
 	var b: String = BRUSH_NAMES[minimap.tint] if minimap.brush == "f" else ("Wall" if minimap.brush == "w" else "Erase")
 	return "%s: %s" % [tn, b]
 
@@ -1046,7 +1048,7 @@ func _refresh_map_tools() -> void:
 		b.button_pressed = String(b.get_meta("tool")) == v.tool
 	var bk: String = ("t%d" % v.tint) if v.brush == "f" else ("wall" if v.brush == "w" else "erase")
 	for b in brush_buttons:
-		b.button_pressed = String(b.get_meta("brush")) == bk and v.tool not in ["icon", "note", "pick"]
+		b.button_pressed = String(b.get_meta("brush")) == bk and v.tool not in ["icon", "note", "pick", "edge"]
 	for b in icon_buttons:
 		b.button_pressed = v.tool == "icon" and String(b.get_meta("icon")) == v.icon
 	for g in icon_glyphs:

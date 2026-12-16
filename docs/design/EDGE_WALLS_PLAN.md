@@ -1,4 +1,4 @@
-# Edge walls: plan (Phases 1 and 2 built)
+# Edge walls: plan (Phases 1-3 built)
 
 Etrian Odyssey's mazes have thin walls drawn on the **edges between tiles**: a
 corridor is one tile wide, and a wall costs no floor space. Ours has **tile
@@ -54,7 +54,7 @@ elite routes, for a sample of seeds. *Size: medium. Risk: low.*
 tile floors still look the same. Doors, shortcuts and hidden passages draw on
 the edge they sit on. *Size: medium (426 lines, mostly the side/ahead logic).*
 
-**Phase 3: edges on your map.**
+**Phase 3: edges on your map.** (built: see Done)
 - The map gets an edge layer: `m.edges`, 2 characters per tile (its N and W
   edge): `.` blank, `w` wall, `d` door, `s` shortcut, `o` one-way (with a
   direction), plus `W`/`D` for edges copied from a bought map.
@@ -121,6 +121,23 @@ handmade floor).
 **Phase 2 (built).** `FirstPersonView` asks `wall(tile, side)` instead of "is
 the next tile open". Every exploration screenshot (generated floors, the
 handmade floor, a fairy-circle floor) is pixel-identical to before.
+
+**Phase 3 (built).** Your map has an edge layer, `m.edges`: one slot per tile
+corner point ((w+1) x (h+1)), 2 characters each (that point's north and west
+line), `.` / `w` / `W` (bought). `MapManager.edge_slot / edge_at / set_edge /
+has_edge_wall`.
+- **Edge tool** (key 2): the side of the tile nearest the mouse lights up; click
+  or drag to draw walls on the lines, right button erases. Works on the minimap.
+- **Box + Wall paint** walls a room in (the lines round it, tiles untouched);
+  right-drag takes them away. Pen, Line and Fill with Wall still paint solid
+  tiles (obstacles).
+- **Fill** stops at walls on the lines; the **eraser** clears a tile's lines.
+- **Auto-walls** draws the walls round the tiles you look along on the lines,
+  instead of painting wall tiles.
+- Undo, the map trade (sold maps keep your lines, never next to secret tiles;
+  bought ones arrive as `W`) and Guild surveys (which now draw lines) carry it.
+- Old maps keep the wall tiles they have; new walls go on the lines.
+- Tool keys: 1 Pen, 2 Edge, 3 Line, 4 Box, 5 Fill, 6 Note, 7 Pick.
 
 Still tile-based until Phase 4: doors, shortcuts, hidden passages and ledges
 are tile objects; `reveal` marks the side tiles seen without checking walls;
