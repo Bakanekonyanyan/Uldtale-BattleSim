@@ -109,6 +109,33 @@ def hero_eye(s, x, y, r, iris, slit=False, glow=False, side=1, shape="almond"):
     s.line("M%g %g L%g %g L%g %g" % (e[0][0] - r * 0.05, e[0][1], x - r * 0.2, y - r * 0.62 * ys, e[3][0] + r * 0.05, e[3][1] - r * 0.1), 4.5)   # upper lid
 
 
+def anime_eye(s, x, y, r, iris, side, slit=False, glow=False, shape="almond"):
+    """Manga eye: tall iris with a shaded top, a pupil, two highlights, a heavy
+    upper lash line with a flick at the outer corner. side: +1 = right eye."""
+    ys, tilt = EYE_SHAPES.get(shape, (1.0, 0.0))
+    X = lambda dx: x + dx * side          # dx > 0 is toward the outer corner
+    t = tilt * r * 0.45
+    e = [(X(-0.9 * r), y + 0.15 * r), (X(-0.55 * r), y - 0.72 * r * ys), (X(0.45 * r), y - 0.82 * r * ys - t * 0.5), (X(1.0 * r), y - 0.35 * r - t),
+         (X(0.7 * r), y + 0.55 * r * ys), (X(-0.4 * r), y + 0.62 * r * ys)]
+    s.flat(P(e), "#f8f4ea", 2.5)
+    ix, iy = X(0.06 * r), y + 0.02 * r
+    rx, ry = 0.5 * r, 0.74 * r * min(1.15, ys + 0.15)
+    if glow:
+        s.flat(P(e), iris, 2.5)
+    else:
+        cid = s._id()
+        s.defs.append('<clipPath id="%s"><path d="%s"/></clipPath>' % (cid, P(e)))
+        g = '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="%s" stroke="%s" stroke-width="2.5"/>' % (ix, iy, rx, ry, iris, INK)
+        g += '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="%s"/>' % (ix, iy - ry * 0.45, rx * 0.95, ry * 0.5, darker(iris, 0.55))
+        g += '<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="%s"/>' % (ix, iy + ry * 0.05, rx * (0.16 if slit else 0.42), ry * 0.48, INK)
+        g += '<circle cx="%g" cy="%g" r="%g" fill="#ffffff"/>' % (ix + 0.18 * r * side, iy - 0.3 * r, 0.2 * r)
+        g += '<circle cx="%g" cy="%g" r="%g" fill="#ffffff" opacity="0.85"/>' % (ix - 0.18 * r * side, iy + 0.32 * r, 0.09 * r)
+        s.parts.append('<g clip-path="url(#%s)">%s</g>' % (cid, g))
+    # lashes: heavy top line with an outer flick, a short lower stroke
+    s.line("M%g %g L%g %g L%g %g L%g %g L%g %g" % (e[0] + e[1] + e[2] + e[3] + (X(1.3 * r), y - 0.62 * r - t)), 5.5)
+    s.line("M%g %g L%g %g" % (X(0.2 * r), y + 0.64 * r * ys, X(0.75 * r), y + 0.5 * r * ys), 2.4)
+
+
 def ears(s, x, y, k, kind, col, inner=None):
     inner = inner or darker(col, 0.75)
     for sd in (-1, 1):
@@ -162,8 +189,10 @@ def hero_head(s, c, k, o):
         cw = o.get("cheek", 1.0)
         ch = o.get("chin", 10)
         fl = o.get("face_len", 1.0)
-        hd = [(x - 42 * k, y - 32 * k), (x - 30 * k, y - 62 * k), (x, y - 70 * k), (x + 30 * k, y - 62 * k), (x + 42 * k, y - 32 * k), (x + 44 * k * cw, y + 6 * k),
-              (x + 30 * k * jw, y + 40 * k * fl), (x + ch * k, y + 58 * k * fl), (x - ch * k, y + 58 * k * fl), (x - 30 * k * jw, y + 40 * k * fl), (x - 44 * k * cw, y + 6 * k)]
+        # anime/manga face: a wide skull tapering to a pointed chin
+        c2 = ch * 0.6 + 4
+        hd = [(x - 46 * k, y - 34 * k), (x - 36 * k, y - 64 * k), (x, y - 72 * k), (x + 36 * k, y - 64 * k), (x + 46 * k, y - 34 * k), (x + 45 * k * cw, y + 2 * k),
+              (x + 34 * k * jw, y + 30 * k * fl), (x + c2 * k, y + 50 * k * fl), (x, y + 58 * k * fl), (x - c2 * k, y + 50 * k * fl), (x - 34 * k * jw, y + 30 * k * fl), (x - 45 * k * cw, y + 2 * k)]
     if ear_kind in ("human", "elf"):
         ears(s, x, y, k, ear_kind, skin)
     s.shape(P(hd), fur if muzzle else skin, lines=scratches((x - 40 * k, y - 66 * k, x + 40 * k, y - 40 * k), 4 if muzzle else 0, 3, darker(fur, 0.55), 2.2, 10) if muzzle else None)
@@ -174,17 +203,23 @@ def hero_head(s, c, k, o):
     if o.get("scales"):
         for sx_, sy_ in ((-34, 14), (-38, 26), (34, 14), (38, 26), (-24, -50), (24, -50)):
             s.flat(P([(x + sx_ * k - 6 * k, y + sy_ * k), (x + sx_ * k, y + sy_ * k - 8 * k), (x + sx_ * k + 6 * k, y + sy_ * k), (x + sx_ * k, y + sy_ * k + 6 * k)]), o["scales"], 2)
-    ey = y - (14 if muzzle else 8) * k
-    er = o.get("eye_r", 12) * k
+    ey = y - (14 if muzzle else -4) * k
+    er = o.get("eye_r", 12 if muzzle else 17) * k
     if o.get("eye_ring"):
         for sd in (-1, 1):
             s.parts.append('<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="%s" opacity="0.55"/>' % (x + sd * 20 * k, ey + 3 * k, er * 1.35, er * 1.05, o["eye_ring"]))
-    for sd in (-1, 1):
-        hero_eye(s, x + sd * 20 * k, ey, er, o["iris"], o.get("slit", False), o.get("glow", False), sd, o.get("eye_shape", "almond"))
-    # brows: angled toward the nose for a hard look, or raised on one side (smirk)
     bc = o.get("brow", darker(o.get("hair", skin), 0.7))
-    s.line("M%g %g L%g %g" % (x - 34 * k, ey - 20 * k, x - 8 * k, ey - 13 * k), 7 * k, bc)
-    s.line("M%g %g L%g %g" % (x + 8 * k, ey - 16 * k, x + 34 * k, ey - 24 * k), 7 * k, bc)
+    if muzzle:
+        for sd in (-1, 1):
+            hero_eye(s, x + sd * 20 * k, ey, er, o["iris"], o.get("slit", False), o.get("glow", False), sd, o.get("eye_shape", "almond"))
+        s.line("M%g %g L%g %g" % (x - 34 * k, ey - 20 * k, x - 8 * k, ey - 13 * k), 7 * k, bc)
+        s.line("M%g %g L%g %g" % (x + 8 * k, ey - 16 * k, x + 34 * k, ey - 24 * k), 7 * k, bc)
+    else:
+        for sd in (-1, 1):
+            anime_eye(s, x + sd * 22 * k, ey, er, o["iris"], sd, o.get("slit", False), o.get("glow", False), o.get("eye_shape", "almond"))
+        # thin brows set high; angled down toward the nose = determined
+        s.line("M%g %g L%g %g" % (x - 38 * k, ey - 26 * k, x - 10 * k, ey - 22 * k), 4.5 * k, bc)
+        s.line("M%g %g L%g %g" % (x + 10 * k, ey - 23 * k, x + 38 * k, ey - 28 * k), 4.5 * k, bc)
     if muzzle == "wolf":
         mz = [(x - 22 * k, y + 2 * k), (x + 22 * k, y + 2 * k), (x + 18 * k, y + 52 * k), (x, y + 62 * k), (x - 18 * k, y + 52 * k)]
         s.shape(P(mz), o.get("muzzle_col", fur))
@@ -197,17 +232,17 @@ def hero_head(s, c, k, o):
         s.flat(P([(x - 14 * k, y + 14 * k), (x + 14 * k, y + 14 * k), (x + 6 * k, y + 28 * k), (x - 6 * k, y + 28 * k)]), INK, 2)
         s.line("M%g %g L%g %g M%g %g L%g %g L%g %g" % (x, y + 28 * k, x, y + 38 * k, x - 14 * k, y + 44 * k, x, y + 40 * k, x + 16 * k, y + 42 * k), 3.2)
     else:
-        s.line("M%g %g L%g %g L%g %g" % (x + 2 * k, y - 4 * k, x + 8 * k, y + 18 * k, x - 4 * k, y + 22 * k), 3.2)   # nose
+        s.line("M%g %g L%g %g" % (x + 2 * k, y + 20 * k, x + 6 * k, y + 26 * k), 3)   # manga nose: one small tick
         mouth = o.get("mouth", "smirk")
         if mouth == "smirk":
-            s.line("M%g %g L%g %g L%g %g" % (x - 16 * k, y + 36 * k, x + 4 * k, y + 37 * k, x + 20 * k, y + 30 * k), 3.6)
+            s.line("M%g %g L%g %g L%g %g" % (x - 10 * k, y + 38 * k, x + 2 * k, y + 39 * k, x + 12 * k, y + 34 * k), 3.2)
         elif mouth == "grin":
-            s.flat(P([(x - 20 * k, y + 30 * k), (x + 22 * k, y + 28 * k), (x + 14 * k, y + 42 * k), (x - 12 * k, y + 42 * k)]), "#f4efdc", 3)
-            s.line("M%g %g L%g %g" % (x - 18 * k, y + 35 * k, x + 18 * k, y + 34 * k), 2)
+            s.flat(P([(x - 14 * k, y + 34 * k), (x + 14 * k, y + 33 * k), (x + 8 * k, y + 44 * k), (x - 6 * k, y + 44 * k)]), "#5a2a2a", 3)
+            s.flat(P([(x - 12 * k, y + 34 * k), (x + 12 * k, y + 33 * k), (x + 10 * k, y + 37 * k), (x - 10 * k, y + 38 * k)]), "#f4efdc", 1.5)
         elif mouth == "flat":
-            s.line("M%g %g L%g %g" % (x - 16 * k, y + 36 * k, x + 16 * k, y + 35 * k), 3.6)
+            s.line("M%g %g L%g %g" % (x - 9 * k, y + 38 * k, x + 9 * k, y + 38 * k), 3.2)
         if o.get("fang"):
-            s.flat(P([(x + 6 * k, y + 36 * k), (x + 10 * k, y + 48 * k), (x + 13 * k, y + 35 * k)]), "#f4efdc", 2)
+            s.flat(P([(x + 4 * k, y + 38 * k), (x + 7 * k, y + 46 * k), (x + 10 * k, y + 37 * k)]), "#f4efdc", 2)
         if o.get("whiskers"):
             for sd in (-1, 1):
                 s.line("M%g %g l%g %g M%g %g l%g %g" % (x + sd * 30 * k, y + 20 * k, sd * 20 * k, -4 * k, x + sd * 30 * k, y + 28 * k, sd * 20 * k, 4 * k), 2.4)

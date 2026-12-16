@@ -154,6 +154,38 @@ keeps fixed race parts (ears, tails, horns, muzzle, scales, smoke) that every
 member has. Sketches: `art_source/races/sketches/` (`race_sheet.png` shows
 male and female of each race; `npc_sheet.png` shows 16 randomly rolled NPCs).
 
+### Class outfits and poses (anime/manga direction)
+
+Hero art follows an anime/manga face style: big glossy eyes with two
+highlights, thin high brows, a small nose tick, a small mouth and a pointed
+chin. Muzzled races (Ursari, Lycan) keep their animal heads. The bodies,
+inking and cel shading are the same as the enemy sketches.
+
+Each class has one signature pose (a skeleton in the 600x800 base space,
+rescaled by the race frame) and an outfit built from layered pieces (top,
+sleeves, sash, belt, pauldrons, tabard, cape, robe, kilt, mantle) plus a
+weapon. Because the pose and outfit sit on the race skeleton, the same class
+fits any race and sex. The race and sex used for each sketch is only an
+example.
+
+| Class | Pose | Outfit | Weapon |
+|---|---|---|---|
+| Paladin | guard stance, sword raised | plate, sun tabard, red cape | sword + kite shield |
+| Samurai | low iai crouch, hand on hilt | gi, hakama, haori panel, headband | sheathed katana |
+| Berserker | axe hoisted overhead | war paint, fur mantle, studded kilt | great axe |
+| Monk | crane stance, open palm | gi, sash, prayer beads, wraps | fists |
+| Shinobi | low crouch, reverse grip | dark suit, mask, red scarf | daggers |
+| Myrmidon | sword on shoulder | studded brigandine, iron gauntlet | greatsword, spear |
+| Druid | staff planted, hand raised | leaf tunic and mantle, cape | leafy staff |
+| Cleric | mace raised, relic out | mail, sun tabard, gold pauldrons | mace + relic |
+| Kannagi | talismans fanned | white wide sleeves, red hakama | gohei + talismans |
+| Elementalist | arms flung wide | patched long coat, goggles | the four elements |
+| Beastmaster | hunting crouch | pelt cloak, bone charms | spear |
+| Necromancer | tome and green flame | high-collared long coat | tome |
+
+Sketches: `art_source/classes/sketches` (generator:
+`tools/art/make_class_art.py`). They are paint-over bases, not game art.
+
 ### Colour
 
 - Recolourable parts (skin, hair, eyes, cloth) are painted in **greyscale with
