@@ -37,12 +37,13 @@ const { chromium } = require('playwright');
       ['goblin (yours)', gob.map((p, i) => cell(p, ['brute', 'mage', 'minion', 'hexer'][i]))],
       ['orc', ['brute', 'mage', 'minion', 'hexer'].map(n => cell(path.join(dir, `orc_${n}.png`), n))],
       ['troll', ['brute', 'mage', 'minion', 'hexer'].map(n => cell(path.join(dir, `troll_${n}.png`), n))],
+      ['fairy', ['minion', 'mage', 'hexer', 'shaman'].map(n => cell(path.join(dir, `fairy_${n}.png`), n))],
     ];
     const html = `<html><body style="margin:0;background:#1a1520;font-family:sans-serif;color:#e8dfc9">
       <style>.r{display:flex;align-items:flex-end;gap:10px;padding:10px 16px}.c{width:270px;height:330px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:#2a2230;border-radius:4px}
       .c img{max-width:250px;max-height:290px;object-fit:contain}.c span{font-size:15px;padding:4px}.h{width:110px;font-size:18px;color:#dfa226;align-self:center}</style>
       ${rows.map(([h, cells]) => `<div class="r"><div class="h">${h}</div>${cells.join('')}</div>`).join('')}</body></html>`;
-    await page.setViewportSize({ width: 1260, height: 1050 });
+    await page.setViewportSize({ width: 1260, height: 1400 });
     await page.setContent(html);
     await page.waitForTimeout(200);
     await page.screenshot({ path: sheet, fullPage: true });
