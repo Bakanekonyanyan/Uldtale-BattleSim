@@ -204,6 +204,53 @@ each class is only an example.
 Sketches: `art_source/classes/sketches` (generator:
 `tools/art/make_class_art.py`). They are paint-over bases, not game art.
 
+### Hero figures (rebuilt base, supersedes the race and class sketches)
+
+`tools/art/anime_hero.py` draws every player figure from one anime mannequin,
+built on the uploaded base template (about 7.5 heads for women, 7.7 for men,
+chin at 1 head, shoulders at 1.35, crotch at 3.5 to 3.7, knees at 5.1).
+`tools/art/make_hero_sheets.py` writes the sheets into `art_source/heroes/`:
+
+| Folder | What is in it |
+|---|---|
+| `template/` | Female and male base, with construction guides (joint circles, head cross, spine) and clean |
+| `bodies/` | Body types derived from the base. Female: classic, full figure, athletic, tall and thin, petite. Male: very lean through very muscular (12, from the reference chart) |
+| `races/` | Male and female of all 10 races |
+| `eyes/` | 12 eye styles: shonen, shoujo, sharp, tareme, tsurime, sleepy, sanpaku, round, fox, fierce, elegant, gentle |
+| `hair/` | 16 female and 16 male hair styles |
+| `npcs/` | Random appearance records, the way an NPC generator would roll them |
+| `poses/` | The pose library on the mannequin, with guides |
+
+Beast races split by sex (Ursari, Lycan, Felis, Kitsune, Drakoan):
+
+- **Male:** the animal is dominant. Full animal head, fur or scales over the
+  whole body, a lighter belly patch, paws and claws, and a tail.
+- **Female:** a human anime face with animal ears, animal eyes and a tail. Fur
+  or scales cover only the arm from mid upper arm to the hand and the leg from
+  mid thigh to the foot, with a tufted edge where the fur starts.
+
+How it works:
+
+- A body type is a set of half-widths (neck, shoulders, chest, waist, hips,
+  thigh, calf, arms, hands, feet) in head units, plus height in heads.
+  Races scale widths and height on top of the body type.
+- Poses are forward kinematics: each limb is an absolute angle (0 is straight
+  down). A pose is a small dict, so adding one is a line in `POSES`.
+- Faces are built from a face shape, eye style, brow, mouth and ears.
+  Hair is a list of drawing ops (locks, masses, tails, buns, braids, curls).
+- Regenerate:
+
+  ```bash
+  python3 tools/art/make_hero_sheets.py OUT
+  ```
+
+  then render each folder with `node tools/art/render_enemy_art.js OUT/<set> --scale 2`,
+  then build the contact sheets with `python3 tools/art/make_hero_sheets.py OUT --sheet`.
+
+These are paint-over bases for Krita, not game art. The older
+`art_source/races/` and `art_source/classes/` sketches use the previous body
+and are kept only for reference; class outfits will be redrawn on this body.
+
 ### Colour
 
 - Recolourable parts (skin, hair, eyes, cloth) are painted in **greyscale with
