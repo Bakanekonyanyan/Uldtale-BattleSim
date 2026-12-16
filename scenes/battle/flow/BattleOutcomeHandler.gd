@@ -134,6 +134,7 @@ func _calculate_xp_reward() -> int:
 func _show_battle_complete_dialog(xp_gained: int) -> void:
 	# Exploration: no Press On / Breather choice - you rest at campfires
 	if DungeonStateManager.exploring:
+		ui_controller.hide_battle_ui()
 		_on_press_on(xp_gained)
 		return
 	var dialog_scene = load("res://scenes/BattleCompleteDialog.tscn")
@@ -174,12 +175,19 @@ func _on_take_breather(xp_gained: int) -> void:
 
 	battle_ended.emit(true, xp_gained)
 
+## The level-up screen, on its own layer above the battle UI (a CanvasLayer)
+## and the battle effects (layer 20), so nothing in the battle covers it.
+const LEVEL_UP_LAYER := 50
+
 func _show_level_up_overlay() -> void:
+	var holder := CanvasLayer.new()
+	holder.layer = LEVEL_UP_LAYER
+	parent_node.add_child(holder)
 	var level_up_scene = load("res://scenes/LevelUpScene.tscn").instantiate()
-	parent_node.add_child(level_up_scene)
+	holder.add_child(level_up_scene)
 	level_up_scene.setup(context.player)
 	await level_up_scene.level_up_complete
-	level_up_scene.queue_free()
+	holder.queue_free()
 
 func _wait(seconds: float) -> void:
 	var tree = Engine.get_main_loop() as SceneTree
