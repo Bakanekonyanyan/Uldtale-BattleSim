@@ -100,7 +100,10 @@ var theme_colors: Dictionary = {}
 ##   open (looks open), door, shortcut (an uncleared one), hidden (an unfound
 ##   passage), elite (an Elite stands there), alert (that Elite is chasing),
 ##   done (the feature there is used up); and oneway (tile) -> int: the
-##   direction a one-way ledge may be crossed in, or -1
+##   direction a one-way ledge may be crossed in, or -1. And
+##   wall (tile, side 0..3) -> bool: does a wall face show on that side of the
+##   tile? Walls sit on the edges between tiles (FloorGen "EDGE WALLS"); without
+##   this question the view uses the floor's real walls.
 var q: Dictionary = {}
 var bump_t := 0.0
 
@@ -116,8 +119,15 @@ func show_tile(f: Dictionary, p: Vector2i, face: int, view_depth: int, colors: D
 func _ask(what: String, c: Vector2i) -> bool:
 	var fn: Callable = q.get(what, Callable())
 	if not fn.is_valid():
-		return what == "open" and FloorGen.is_path(floor_data, c)
+		return false
 	return bool(fn.call(c))
+
+## Is there a wall (or something that looks like one) on side `dir` of tile `a`?
+func _wall(a: Vector2i, dir: int) -> bool:
+	var fn: Callable = q.get("wall", Callable())
+	if not fn.is_valid():
+		return FloorGen.wall_between(floor_data, a, dir)
+	return bool(fn.call(a, dir))
 
 func _ask_i(what: String, c: Vector2i) -> int:
 	var fn: Callable = q.get(what, Callable())
@@ -160,13 +170,11 @@ func _draw() -> void:
 	if back:
 		draw_texture_rect(back, Rect2(0, 0, size.x, size.y * 0.5 + 2), false)
 	var fwd: Vector2i = FloorGen.DIRS[facing]
-	var left: Vector2i = FloorGen.DIRS[(facing + 3) % 4]
-	var right: Vector2i = FloorGen.DIRS[(facing + 1) % 4]
 	# how far until a wall
 	var end := depth + 1
 	for d in range(1, depth + 2):
 		var c: Vector2i = pos + fwd * d
-		if not _ask("open", c) or _ask("door", c):
+		if _wall(c - fwd, facing) or _ask("door", c):
 			end = d
 			break
 	# the wall, door (or darkness) that ends the view
@@ -200,8 +208,8 @@ func _draw() -> void:
 		var gt := _loc_tex("ground")
 		if gt:
 			_floor_art(gt, d)
-		_side(c + left, c + left + fwd, near, far, d, true)
-		_side(c + right, c + right + fwd, near, far, d, false)
+		_side(c, (facing + 3) % 4, near, far, d, true)
+		_side(c, (facing + 1) % 4, near, far, d, false)
 		# ground tile edges (a faint grid helps judge distance)
 		if gt == null:
 			draw_line(Vector2(near.position.x, near.end.y), Vector2(near.end.x, near.end.y), _fog(ground.lightened(0.15), d), 1.0)
@@ -237,17 +245,21 @@ func _wall_face(r: Rect2, d: int) -> void:
 		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), wall.darkened(0.25), max(1.0, r.size.x * 0.012))
 	draw_rect(r, edge, false, 2.0)
 
-func _side(side: Vector2i, beyond: Vector2i, near: Rect2, far: Rect2, d: int, is_left: bool) -> void:
+## The left or right side of tile `c` (side `sdir`): a wall along it, or an
+## opening into a side passage (with the wall across that passage, if any).
+func _side(c: Vector2i, sdir: int, near: Rect2, far: Rect2, d: int, is_left: bool) -> void:
+	var side: Vector2i = c + FloorGen.DIRS[sdir]
 	var wall := _fog(_col("wall", "#24402a"), d + 0.5)
 	var edge := _fog(_col("wall_edge", "#3c6b45"), d + 0.5)
 	var nx = near.position.x if is_left else near.end.x
 	var fx = far.position.x if is_left else far.end.x
 	var wt := _loc_tex("wall")
 	var gt := _loc_tex("ground")
-	if not _ask("open", side) and wt:
+	var walled := _wall(c, sdir)
+	if walled and wt:
 		_side_art(wt, d, is_left)
 		return
-	if not _ask("open", side):
+	if walled:
 		var pts := PackedVector2Array([Vector2(nx, near.position.y), Vector2(fx, far.position.y), Vector2(fx, far.end.y), Vector2(nx, near.end.y)])
 		draw_colored_polygon(pts, wall.darkened(0.12))
 		# a few stripes along the side wall
@@ -261,7 +273,7 @@ func _side(side: Vector2i, beyond: Vector2i, near: Rect2, far: Rect2, d: int, is
 	else:
 		# an opening: show the wall across the side passage (if there is one)
 		var face := Rect2(min(nx, fx), far.position.y, abs(nx - fx), far.size.y)
-		if not _ask("open", beyond):
+		if _wall(side, facing):
 			if wt:
 				# the whole wall across the side passage, one corridor wide
 				var full := Rect2(far.position.x - far.size.x if is_left else far.end.x, far.position.y, far.size.x, far.size.y)

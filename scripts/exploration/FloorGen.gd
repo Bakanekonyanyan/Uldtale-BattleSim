@@ -572,6 +572,56 @@ static func build_handmade(hm: Dictionary, location_id: String, floor_num: int) 
 		"handmade": String(hm.get("id", "")), "name": String(hm.get("name", "")), "intro": String(hm.get("intro", "")),
 		"guardian_name": String(hm.get("guardian_name", ""))}
 
+# === EDGE WALLS ===
+# Walls live on the edges between tiles (docs/design/EDGE_WALLS_PLAN.md). Each
+# tile has 4 bits, one per side in DIRS order (N=1, E=2, S=4, W=8); a solid
+# tile has all four. Today's floors are tile mazes, so the walls are worked out
+# from the grid: an edge is a wall when either side is solid. A shortcut's
+# tile counts as open ground here; whether it is cleared is a rule on top
+# (MapManager), like doors, hidden passages and ledges.
+# Everything that moves or looks asks wall_between / can_cross, never the grid.
+
+const SOLID := 15
+
+## A tile the walls are drawn around: a path, or a shortcut's tile.
+static func open_tile(f: Dictionary, c: Vector2i) -> bool:
+	return is_path(f, c) or f.get("shortcuts", {}).has(c)
+
+## The floor's wall bits, one byte per tile (built once, kept on the floor).
+static func walls(f: Dictionary) -> PackedByteArray:
+	var wl = f.get("walls", null)
+	if wl is PackedByteArray and wl.size() == int(f.w) * int(f.h):
+		return wl
+	var w := int(f.w)
+	var h := int(f.h)
+	var out := PackedByteArray()
+	out.resize(w * h)
+	for y in range(h):
+		for x in range(w):
+			var c := Vector2i(x, y)
+			if not open_tile(f, c):
+				out[y * w + x] = SOLID
+				continue
+			var bits := 0
+			for i in range(4):
+				if not open_tile(f, c + DIRS[i]):
+					bits |= 1 << i
+			out[y * w + x] = bits
+	f["walls"] = out
+	return out
+
+## Is there a wall on side `dir` (0 N .. 3 W) of tile `a`? Off the floor is wall.
+static func wall_between(f: Dictionary, a: Vector2i, dir: int) -> bool:
+	if a.x < 0 or a.y < 0 or a.x >= int(f.w) or a.y >= int(f.h):
+		return true
+	return (walls(f)[a.y * int(f.w) + a.x] & (1 << dir)) != 0
+
+## Can anything cross from `a` over side `dir`? The ground only: no wall there
+## and not up a one-way ledge. (Doors open, shortcuts and hidden passages are
+## MapManager's rules on top.)
+static func can_cross(f: Dictionary, a: Vector2i, dir: int) -> bool:
+	return not wall_between(f, a, dir) and step_ok(f, a, a + DIRS[dir])
+
 static func _is_path(grid: PackedByteArray, w: int, h: int, c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h and grid[c.y * w + c.x] == PATH
 

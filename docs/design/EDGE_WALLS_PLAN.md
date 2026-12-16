@@ -1,4 +1,4 @@
-# Edge walls: plan (not built)
+# Edge walls: plan (Phases 1 and 2 built)
 
 Etrian Odyssey's mazes have thin walls drawn on the **edges between tiles**: a
 corridor is one tile wide, and a wall costs no floor space. Ours has **tile
@@ -95,7 +95,38 @@ fit and are reset, and the Guild's copies of it are dropped. Tile-wall
 locations keep their maps. A news line in town can explain the change.
 *Size: small.*
 
-## What I need you to decide
+## Decided
+
+- **Edge walls everywhere**, with solid tiles kept as an obstacle (thickets,
+  boulders, pillars) so a place can still have character.
+- **Existing worlds change**: maps of floors whose layout changes are reset
+  (Phase 6), with a town news line to explain it.
+- **Doors, shortcuts, hidden passages and ledges move onto edges.**
+- **The Warchief's Hollow is converted** to edges.
+- Walls are drawn with a separate **Edge tool** that snaps to grid lines; Pen,
+  Fill and colours keep painting tiles; Box draws a walled room. Auto-path on,
+  auto-walls off by default.
+
+## Done
+
+**Phase 1 (built).** `FloorGen.walls(f)` builds the wall bits from the grid
+(cached on the floor); `wall_between`, `can_cross` and `open_tile` are the
+ground rules. `MapManager.can_pass` / `blocked_by` (you: walls, uncleared
+shortcuts, ledges, with the reason for the message) and `sees_wall` (the view:
+walls plus what looks like one). Your steps, Elites, the Stalker's pathing and
+`reveal` all go through them. Smoke checks compare the edge rules with the old
+tile rules on every location (2 worlds, floors 1, 5 and 12, including the
+handmade floor).
+
+**Phase 2 (built).** `FirstPersonView` asks `wall(tile, side)` instead of "is
+the next tile open". Every exploration screenshot (generated floors, the
+handmade floor, a fairy-circle floor) is pixel-identical to before.
+
+Still tile-based until Phase 4: doors, shortcuts, hidden passages and ledges
+are tile objects; `reveal` marks the side tiles seen without checking walls;
+the generator and the Guild surveys work on the grid.
+
+## Questions we settled (kept for reference)
 
 1. **Which places get edge walls?** All of them, or built places (caves, ruins)
    on edges and forests on tile walls?

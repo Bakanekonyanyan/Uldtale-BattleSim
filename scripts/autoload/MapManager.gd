@@ -189,7 +189,38 @@ func can_walk(player: CharacterData, location_id: String, floor_num: int, c: Vec
 ## Can you step from `from` to the next tile `to`? (Walls, uncleared shortcuts
 ## and going up a one-way ledge say no.)
 func can_step(player: CharacterData, location_id: String, floor_num: int, from: Vector2i, to: Vector2i) -> bool:
-	return can_walk(player, location_id, floor_num, to) and FloorGen.step_ok(layout(player, location_id, floor_num), from, to)
+	var dir := FloorGen.DIRS.find(to - from)
+	return dir >= 0 and can_pass(player, location_id, floor_num, from, dir)
+
+## The one movement question for you: can you leave `from` over side `dir`?
+## The wall there, an uncleared shortcut beyond it, or climbing a ledge say no.
+func can_pass(player: CharacterData, location_id: String, floor_num: int, from: Vector2i, dir: int) -> bool:
+	var f = layout(player, location_id, floor_num)
+	if not FloorGen.can_cross(f, from, dir):
+		return false
+	var to: Vector2i = from + FloorGen.DIRS[dir]
+	if f.get("shortcuts", {}).has(to):
+		return state(player, location_id, floor_num).cuts.has(ck(to))
+	return true
+
+## Why you can't leave `from` over side `dir`: "" (you can), "wall",
+## "shortcut" (an uncleared one) or "ledge" (it can't be climbed from here).
+func blocked_by(player: CharacterData, location_id: String, floor_num: int, from: Vector2i, dir: int) -> String:
+	var f = layout(player, location_id, floor_num)
+	var to: Vector2i = from + FloorGen.DIRS[dir]
+	if FloorGen.wall_between(f, from, dir):
+		return "wall"
+	if f.get("shortcuts", {}).has(to) and not state(player, location_id, floor_num).cuts.has(ck(to)):
+		return "shortcut"
+	if not FloorGen.step_ok(f, from, to):
+		return "ledge"
+	return ""
+
+## Does a wall face show on side `dir` of tile `a` (for the view)? Real walls,
+## plus uncleared shortcuts and hidden passages you haven't found, which look
+## like walls.
+func sees_wall(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> bool:
+	return FloorGen.wall_between(layout(player, location_id, floor_num), a, dir) or not looks_open(player, location_id, floor_num, a + FloorGen.DIRS[dir])
 
 ## The direction you may cross this tile in, or -1 if it isn't a one-way ledge.
 func one_way_dir(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> int:
@@ -239,7 +270,7 @@ func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vec
 	for i in range(depth):
 		c += fwd
 		cells.append(c)
-		if not looks_open(player, location_id, floor_num, c) or f.get("doors", {}).has(c):
+		if sees_wall(player, location_id, floor_num, c - fwd, facing) or f.get("doors", {}).has(c):
 			break   # walls and closed doors end the view
 		cells.append(c + FloorGen.DIRS[(facing + 1) % 4])
 		cells.append(c + FloorGen.DIRS[(facing + 3) % 4])
@@ -421,8 +452,11 @@ func elite_at(c: Vector2i) -> String:
 	return ""
 
 func _elite_can_enter(f: Dictionary, from: Vector2i, c: Vector2i, me: String) -> bool:
-	if not FloorGen.is_path(f, c) or f.get("secret_cells", {}).has(c) or not FloorGen.step_ok(f, from, c):
+	var dir := FloorGen.DIRS.find(c - from)
+	if dir < 0 or not FloorGen.can_cross(f, from, dir):
 		return false
+	if not FloorGen.is_path(f, c) or f.get("secret_cells", {}).has(c):
+		return false   # Elites keep off shortcuts (even cleared) and secret areas
 	var ft: Dictionary = f.features.get(c, {})
 	if not ft.is_empty() and String(ft.type) != "elite":
 		return false
@@ -498,7 +532,7 @@ func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String, r
 			continue
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
-			if not prev.has(nb) and ((nb == target and FloorGen.step_ok(f, c, nb)) or _elite_can_enter(f, c, nb, me)):
+			if not prev.has(nb) and ((nb == target and FloorGen.can_cross(f, c, FloorGen.DIRS.find(d))) or _elite_can_enter(f, c, nb, me)):
 				prev[nb] = c
 				queue.append(nb)
 	return from
@@ -547,7 +581,7 @@ func stalker_distance(player: CharacterData, pos: Vector2i) -> int:
 			return int(dist[c])
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
-			if not dist.has(nb) and ((nb == pos and FloorGen.step_ok(f, c, nb)) or _elite_can_enter(f, c, nb, STALKER)):
+			if not dist.has(nb) and ((nb == pos and FloorGen.can_cross(f, c, FloorGen.DIRS.find(d))) or _elite_can_enter(f, c, nb, STALKER)):
 				dist[nb] = int(dist[c]) + 1
 				queue.append(nb)
 	return -1

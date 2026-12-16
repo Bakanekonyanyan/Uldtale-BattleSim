@@ -158,6 +158,7 @@ func _explore_checks() -> void:
 	_explore_stalker_checks()
 	_explore_handmade_checks()
 	_explore_map_tool_checks()
+	_explore_edge_wall_checks()
 
 ## Hidden passages, secret areas, shortcuts and doors.
 func _explore_secret_checks() -> void:
@@ -741,3 +742,79 @@ func _explore_map_tools_v18(scene, p: CharacterData, f: Dictionary, m: Dictionar
 	scene._close_map()
 	scene._open_map()
 	check(mv.floor_num == 1, "the map opens on the floor you are on")
+
+
+## Edge walls, phase 1: walls live on tile edges, and every floor (generated
+## or handmade) moves, sees and blocks exactly as it did with tile walls.
+func _explore_edge_wall_checks() -> void:
+	var floors: Array = []
+	var locs: Array = DataRegistry.get_data("exploration").get("locations", {}).keys()
+	locs.sort()
+	for lc in locs:
+		for sd in [111, 222]:
+			for fl in [1, 5, 12]:
+				floors.append(FloorGen.generate(sd, String(lc), fl))
+	var edges_ok := true
+	var solid_ok := true
+	var step_same := true
+	var both_sides := true
+	var bad := ""
+	for f in floors:
+		var cuts_all: Dictionary = f.get("shortcuts", {})
+		for y in range(int(f.h)):
+			for x in range(int(f.w)):
+				var a := Vector2i(x, y)
+				if not FloorGen.open_tile(f, a):
+					solid_ok = solid_ok and FloorGen.walls(f)[y * int(f.w) + x] == FloorGen.SOLID
+					continue
+				for i in range(4):
+					var b: Vector2i = a + FloorGen.DIRS[i]
+					var wall := FloorGen.wall_between(f, a, i)
+					if wall != (not FloorGen.open_tile(f, b)):
+						edges_ok = false
+						bad = "%s %s side %d" % [f.location, a, i]
+					if FloorGen.open_tile(f, b) and wall != FloorGen.wall_between(f, b, (i + 2) % 4):
+						both_sides = false
+					if not FloorGen.is_path(f, a):
+						continue
+					# the old tile rule vs the edge rule, with shortcuts closed and open
+					for opened in [false, true]:
+						var old_ok: bool = (opened if cuts_all.has(b) else FloorGen.is_path(f, b)) and FloorGen.step_ok(f, a, b)
+						var new_ok: bool = FloorGen.can_cross(f, a, i) and (opened if cuts_all.has(b) else true)
+						if old_ok != new_ok:
+							step_same = false
+							bad = "%s %s -> %s" % [f.location, a, b]
+	check(edges_ok, "an edge is a wall exactly where the next tile is solid %s" % bad)
+	check(solid_ok, "solid tiles have a wall on every side")
+	check(both_sides, "both sides of an edge agree")
+	check(step_same, "edge movement matches tile movement on %d floors %s" % [floors.size(), bad])
+	check(FloorGen.wall_between(floors[0], Vector2i(-1, 0), 1) and FloorGen.wall_between(floors[0], Vector2i(0, 0), 3), "off the floor is wall")
+	# the player's rules (shortcuts you cleared, hidden passages) on a real run
+	var p = make_player()
+	p.name = "Edgewalker"
+	var fl := 1
+	DungeonStateManager.start_dungeon(p, fl, EX_LOC)
+	MapManager.start_run(p, EX_LOC, fl)
+	var f = MapManager.layout(p, EX_LOC, fl)
+	var same := true
+	var view_same := true
+	for y in range(int(f.h)):
+		for x in range(int(f.w)):
+			var a := Vector2i(x, y)
+			if not FloorGen.is_path(f, a):
+				continue
+			for i in range(4):
+				var b: Vector2i = a + FloorGen.DIRS[i]
+				var old_ok: bool = MapManager.can_walk(p, EX_LOC, fl, b) and FloorGen.step_ok(f, a, b)
+				same = same and MapManager.can_step(p, EX_LOC, fl, a, b) == old_ok
+				same = same and (MapManager.blocked_by(p, EX_LOC, fl, a, i) == "") == old_ok
+				view_same = view_same and MapManager.sees_wall(p, EX_LOC, fl, a, i) == (not MapManager.looks_open(p, EX_LOC, fl, b))
+	check(same, "your steps and the reason you're blocked follow the edge rules")
+	check(view_same, "the view sees a wall where the old view saw a closed tile")
+	for c in f.get("shortcuts", {}):
+		var cut: Dictionary = f.shortcuts[c]
+		var dir := FloorGen.DIRS.find(c - cut.from)
+		if dir >= 0:
+			check(MapManager.blocked_by(p, EX_LOC, fl, cut.from, dir) == "shortcut", "a closed shortcut blocks as a shortcut, not a wall")
+		break
+	_leave_explore()

@@ -215,7 +215,7 @@ func _refresh() -> void:
 		header.text += "  ·  " + String(f.name)
 	var s = FloorGen.settings(loc)
 	view.show_tile(f, pos, face, int(s.get("view_depth", 3)), s.get("theme", {}), {
-		"open": func(c): return MapManager.looks_open(player, loc, fl, c),
+		"wall": func(c, dir): return MapManager.sees_wall(player, loc, fl, c, dir),
 		"door": func(c): return MapManager.is_door(player, loc, fl, c),
 		"shortcut": func(c): return MapManager.is_shortcut(player, loc, fl, c) and not MapManager.looks_open(player, loc, fl, c),
 		"hidden": func(c): return MapManager.is_hidden(player, loc, fl, c),
@@ -366,7 +366,7 @@ func _describe_ground() -> void:
 			"campfire": _say("Firelight ahead.")
 			_: _say("")
 		return
-	if not MapManager.looks_open(player, loc, fl, ahead):
+	if MapManager.sees_wall(player, loc, fl, pos, face):
 		_say("[color=#a89cb0]A %s blocks the way.[/color]" % String(s.get("wall_name", "wall")))
 	elif _stalker_line() != "":
 		_say(_stalker_line())
@@ -445,19 +445,19 @@ func _move(rel: int) -> void:
 		return
 	var pos: Vector2i = MapManager.run.pos
 	var face := int(MapManager.run.facing)
-	var to: Vector2i = pos + FloorGen.DIRS[(face + rel) % 4]
-	if not MapManager.can_walk(player, loc, fl, to):
+	var dir := (face + rel) % 4
+	var to: Vector2i = pos + FloorGen.DIRS[dir]
+	var why := MapManager.blocked_by(player, loc, fl, pos, dir)
+	if why != "":
 		view.bump()
 		Sound.play("ui_error", -8.0)
-		if MapManager.is_shortcut(player, loc, fl, to):
-			_say("[color=#a89cb0]Tangled branches. Face them and look for a way to clear them.[/color]")
-		else:
-			_say("[color=#a89cb0]A %s blocks the way.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
-		return
-	if not FloorGen.step_ok(f, pos, to):
-		view.bump()
-		Sound.play("ui_error", -8.0)
-		_say("[color=#a89cb0]A %s, too steep to climb from here. Find another way round.[/color]" % _ledge_name())
+		match why:
+			"shortcut":
+				_say("[color=#a89cb0]Tangled branches. Face them and look for a way to clear them.[/color]")
+			"ledge":
+				_say("[color=#a89cb0]A %s, too steep to climb from here. Find another way round.[/color]" % _ledge_name())
+			_:
+				_say("[color=#a89cb0]A %s blocks the way.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
 		return
 	var slid := MapManager.one_way_dir(player, loc, fl, to) >= 0
 	var elite_key := MapManager.elite_at(to)

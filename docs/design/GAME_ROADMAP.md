@@ -547,7 +547,7 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - Six more icons, none counted toward completion: **Arrow** (a route marker that turns like one-ways and doors), **Trap / damage floor**, **Warp / pit**, **Key or switch**, **Event / person** and **Deadly foe** (skull). The palette is three rows of six.
 - The bar under the map names the tile under the mouse (its coordinates), its icon and the way it faces, "you are here", and its note.
 
-**Not yet:** edge walls (thin walls between tiles, as in Etrian Odyssey; plan in `docs/design/EDGE_WALLS_PLAN.md`), hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
+**Not yet:** edge walls (thin walls between tiles, as in Etrian Odyssey; plan in `docs/design/EDGE_WALLS_PLAN.md`; the engine and the first-person view already use edge walls, Phases 1-2), hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 8b. UI look: Punk Edge (built)
 
