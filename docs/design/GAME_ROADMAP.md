@@ -533,7 +533,15 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - The map screen has Etrian-style tools: **Pen** (drag), **Line** and **Box** (drag, then let go; Box draws a room's outline), **Fill** (floods an area of matching tiles; never spreads into unseen fog) and **Note**. Keys 1-5 pick them. Left button lays the paint, right button erases, with any tool.
 - **Paint:** six floor colours (to colour-code areas, routes or danger zones), Wall, and Erase. Colours are yours only: sold and bought maps arrive plain.
 - **Icons:** a palette of every map icon, drawn as it looks on the map, plus two new ones: **Danger** (red triangle) and **Point of interest** (blue star). Neither counts toward completion.
-- **Undo / Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z), up to 60 steps; each stroke, shape, fill, icon or note is one step. The list starts fresh each time you open the map.
+- **Undo / Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z), up to 60 steps; each stroke, shape, fill, icon or note is one step.
+
+**v1.8: drawing as you walk**
+- **The minimap is a drawing board**, like Etrian Odyssey's bottom screen: left button paints, right button erases, with the same tools as the map screen. Keys 1-6 pick a tool while walking, Ctrl+Z / Ctrl+Y undo and redo, and a tag in the minimap's corner names the tool and paint. The mouse wheel zooms it; zoomed in, it keeps you in the middle. Using the Note tool there opens the map screen's note editor.
+- **Pick** (key 6, or Alt+click with any tool): the eyedropper. Click a tile to take its floor colour, wall or blank and go back to the tool you had; click an icon to take that icon (and the way it faces).
+- **Turnable icons:** One-way and Door face a way. R turns the one you are about to place; click a placed one again to turn it a quarter. A one-way you never turned still points the real way down once you've seen the ledge. The way is kept when you sell or buy the map.
+- **Zoom and pan** on the map screen: wheel zooms around the mouse (up to 4x), middle button drags, **Whole floor** (0) zooms out, **Find me** (C) scrolls to where you stand.
+- **Other floors:** Prev floor / Next floor (PgUp / PgDn) flip the map screen to your maps of this place's other floors, and you can draw on them too. Completion and the Guild's price follow the floor you are looking at.
+- One undo list serves the minimap and the map screen, and every step remembers its floor. It starts fresh when you arrive on a floor.
 
 **Not yet:** hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
 

@@ -185,6 +185,25 @@ func _ready() -> void:
 	scene.big_map.queue_redraw()
 	await _wait(0.3)
 	await _shot("map_tools")
+	# v1.8: one-ways and doors turned four ways, zoomed in on you
+	scene.big_map._drag_from = Vector2i(-1, -1)
+	var ph: Vector2i = MapManager.run.pos
+	for i in range(4):
+		MapManager.set_icon(tm, ph + Vector2i(i - 1, 2), "oneway", i)
+		MapManager.set_icon(tm, ph + Vector2i(i - 1, -2), "door", i)
+	scene._pick_tool("oneway")
+	scene._turn_icon()
+	scene._center_big_map()
+	await _wait(0.3)
+	await _shot("map_zoom")
+	# drawing on the minimap as you walk
+	scene._close_map()
+	scene._pick_brush("t2")
+	scene.minimap.zoom_at(Vector2(166, 166), 2.0)
+	scene.minimap.hover = ph + Vector2i(1, 0)
+	scene.minimap.queue_redraw()
+	await _wait(0.3)
+	await _shot("minimap_draw")
 	print("SHOT DONE")
 	get_tree().quit()
 

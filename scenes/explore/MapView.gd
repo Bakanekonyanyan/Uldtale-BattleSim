@@ -11,6 +11,8 @@ signal changed
 signal note_requested(cell: Vector2i)
 ## The hovered tile changed (for showing its note).
 signal hovered(cell: Vector2i)
+## The eyedropper took a paint or an icon (the scene lights up the right button).
+signal picked
 const NOTE := Color("#dfa226")
 
 const FOG := Color("#0b0c10")
@@ -25,6 +27,7 @@ const ICON_COLORS := {"exit": Color("#7fd18a"), "stairs": Color("#c8c8d4"), "cam
 const TINT_COLORS := [Color("#d9c79a"), Color("#e08a7a"), Color("#86b6e8"), Color("#9ad08a"), Color("#c3a0e8"), Color("#a8a49c")]
 const UNDO_MAX := 60
 const FILL_MAX := 2000
+const ZOOM_MAX := 4.0
 
 var player: CharacterData
 var location_id := ""
@@ -33,20 +36,45 @@ var pos := Vector2i.ZERO
 var facing := 0
 var editable := false
 var show_player := true
-## pen, line, box, fill, note or icon
-var tool := "pen"
+## pen, line, box, fill, note, pick (eyedropper) or icon
+var tool := "pen":
+	set(v):
+		if tool != "pick":
+			_prev_tool = tool
+		tool = v
+var _prev_tool := "pen"
 ## What pen/line/box/fill lay down: "f" floor, "w" wall, "erase"
 var brush := "f"
 ## Floor colour for "f" (0..MapManager.TINTS-1)
 var tint := 0
 ## The icon the icon tool places
 var icon := "mark"
+## Which way a turnable icon (one-way, door) is placed: 0 north, 1 east, 2 south, 3 west
+var icon_dir := 0
+## Mouse wheel zooms; middle button drags the map around (unless `follow`).
+var zoomable := false
+var zoom := 1.0
+var pan := Vector2.ZERO
+## Keep the party in the middle when zoomed in (the minimap).
+var follow := false
+## A short line of text in the bottom-left corner (the minimap names the tool).
+var badge := ""
+var _panning := false
 var _drag_from := Vector2i(-1, -1)
 var _drag_erase := false
 var _undo: Array = []
 var _redo: Array = []
 var hover := Vector2i(-1, -1)
 var _painting := 0     # 0 none, 1 paint, 2 erase
+
+func _init() -> void:
+	clip_contents = true
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT and hover != Vector2i(-1, -1):
+		hover = Vector2i(-1, -1)
+		_painting = 0
+		queue_redraw()
 
 func setup(p: CharacterData, loc: String, fl: int) -> void:
 	player = p
@@ -66,12 +94,70 @@ func _cell() -> float:
 	var f = _layout()
 	if f.is_empty():
 		return 8.0
-	return floor(min(size.x / int(f.w), size.y / int(f.h)))
+	return maxf(2.0, floor(floor(min(size.x / int(f.w), size.y / int(f.h))) * zoom))
 
 func _origin() -> Vector2:
 	var f = _layout()
-	var c = _cell()
-	return ((size - Vector2(int(f.w), int(f.h)) * c) * 0.5).floor()
+	if f.is_empty():
+		return Vector2.ZERO
+	var c := _cell()
+	var dims := Vector2(int(f.w), int(f.h)) * c
+	var o: Vector2 = (size - dims) * 0.5
+	if follow and zoom > 1.0:
+		o = size * 0.5 - (Vector2(pos) + Vector2(0.5, 0.5)) * c
+	elif not follow:
+		o += pan
+	# a zoomed map can't be dragged off the board (a margin of two tiles)
+	for ax in [0, 1]:
+		if dims[ax] > size[ax]:
+			o[ax] = clampf(o[ax], size[ax] - dims[ax] - c * 2, c * 2)
+		else:
+			o[ax] = (size[ax] - dims[ax]) * 0.5
+	return o.floor()
+
+## Zoom by `factor` keeping the tile under `at` (a local point) where it is.
+func zoom_at(at: Vector2, factor: float) -> void:
+	var f = _layout()
+	if f.is_empty():
+		return
+	var c0 := _cell()
+	var q := (at - _origin()) / c0
+	zoom = clampf(zoom * factor, 1.0, ZOOM_MAX)
+	var c1 := _cell()
+	var centred := (size - Vector2(int(f.w), int(f.h)) * c1) * 0.5
+	pan = (at - q * c1) - centred
+	pan = _origin() - centred   # keep what the clamp allowed
+	queue_redraw()
+
+## Back to the whole floor.
+func reset_view() -> void:
+	zoom = 1.0
+	pan = Vector2.ZERO
+	queue_redraw()
+
+## Scroll so this tile is in the middle (when zoomed in).
+func center_on(cell: Vector2i) -> void:
+	var f = _layout()
+	if f.is_empty():
+		return
+	var c := _cell()
+	var centred := (size - Vector2(int(f.w), int(f.h)) * c) * 0.5
+	pan = size * 0.5 - (Vector2(cell) + Vector2(0.5, 0.5)) * c - centred
+	queue_redraw()
+
+## Is this the floor the party is standing on right now?
+func on_floor() -> bool:
+	return String(MapManager.run.get("location", "")) == location_id and int(MapManager.run.get("floor", 0)) == floor_num
+
+## Which way a turnable icon on the map points: the way you set it; else, for a
+## one-way ledge you have seen, the real way down; else north.
+static func shown_dir(m: Dictionary, f: Dictionary, cell: Vector2i, ic: String) -> int:
+	var d := MapManager.icon_dir_at(m, cell)
+	if d >= 0:
+		return d
+	if ic == "oneway" and MapManager.is_seen(m, f, cell):
+		return max(0, int(f.get("one_ways", {}).get(cell, 0)))
+	return 0
 
 func cell_at(local: Vector2) -> Vector2i:
 	var c = _cell()
@@ -106,10 +192,7 @@ func _draw() -> void:
 	# icons you placed
 	for k in m.icons:
 		var cell := MapManager.parse_ck(String(k))
-		var dir := 0
-		if String(m.icons[k]) == "oneway" and MapManager.is_seen(m, f, cell):
-			dir = max(0, int(f.get("one_ways", {}).get(cell, 0)))   # the arrow shows the real way down once you've seen it
-		_icon(String(m.icons[k]), o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c, dir)
+		_icon(String(m.icons[k]), o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c, shown_dir(m, f, cell, String(m.icons[k])))
 	# your notes: a folded corner in the tile's top-right
 	for k in m.get("notes", {}):
 		var nc := MapManager.parse_ck(String(k))
@@ -117,32 +200,30 @@ func _draw() -> void:
 		var ns: float = maxf(3.0, c * 0.38)
 		draw_colored_polygon(PackedVector2Array([tr, tr + Vector2(0, ns), tr - Vector2(ns, 0)]), NOTE)
 	# The floor boss and the Elites roaming where you have looked (a warning, like FOEs)
-	if show_player:
+	var here := show_player and on_floor()
+	if here:
 		for cell in f.features:
 			if String(f.features[cell].type) == "stairs" and MapManager.is_seen(m, f, cell) and not MapManager.is_done(player, location_id, floor_num, cell):
 				_diamond(o + (Vector2(cell) + Vector2(0.5, 0.5)) * c, c, Color("#b061d0"))
-		if String(MapManager.run.get("location", "")) == location_id and int(MapManager.run.get("floor", 0)) == floor_num:
-			for k in MapManager.run.get("elites", {}):
-				var e: Dictionary = MapManager.run.elites[k]
-				var at: Vector2i = e.pos
-				if String(k) == MapManager.STALKER:
-					# the Stalker always shows: you can feel where it is
-					var sc: Vector2 = o + (Vector2(at) + Vector2(0.5, 0.5)) * c
-					draw_circle(sc, c * 0.42, Color("#c77dff", 0.35))
-					_diamond(sc, c, Color("#c77dff"))
-					continue
-				if MapManager.is_seen(m, f, at):
-					_diamond(o + (Vector2(at) + Vector2(0.5, 0.5)) * c, c, Color("#ff8a3c") if bool(e.get("alert", false)) else Color("#e0503c"))
+		for k in MapManager.run.get("elites", {}):
+			var e: Dictionary = MapManager.run.elites[k]
+			var at: Vector2i = e.pos
+			if String(k) == MapManager.STALKER:
+				# the Stalker always shows: you can feel where it is
+				var sc: Vector2 = o + (Vector2(at) + Vector2(0.5, 0.5)) * c
+				draw_circle(sc, c * 0.42, Color("#c77dff", 0.35))
+				_diamond(sc, c, Color("#c77dff"))
+				continue
+			if MapManager.is_seen(m, f, at):
+				_diamond(o + (Vector2(at) + Vector2(0.5, 0.5)) * c, c, Color("#ff8a3c") if bool(e.get("alert", false)) else Color("#e0503c"))
 	# you
-	if not show_player:
-		draw_rect(Rect2(Vector2.ZERO, size), HudStyle.GOLD_DIM, false, 2.0)
-		return
-	var p = o + (Vector2(pos) + Vector2(0.5, 0.5)) * c
-	var d = Vector2(FloorGen.DIRS[facing])
-	var side = Vector2(-d.y, d.x)
-	var s = c * 0.42
-	draw_colored_polygon(PackedVector2Array([p + d * s, p - d * s * 0.7 + side * s * 0.75, p - d * s * 0.7 - side * s * 0.75]), HudStyle.ACCENT)
-	draw_polyline(PackedVector2Array([p + d * s, p - d * s * 0.7 + side * s * 0.75, p - d * s * 0.7 - side * s * 0.75, p + d * s]), Color.WHITE, 1.0)
+	if here:
+		var p = o + (Vector2(pos) + Vector2(0.5, 0.5)) * c
+		var d = Vector2(FloorGen.DIRS[facing])
+		var side = Vector2(-d.y, d.x)
+		var s = c * 0.42
+		draw_colored_polygon(PackedVector2Array([p + d * s, p - d * s * 0.7 + side * s * 0.75, p - d * s * 0.7 - side * s * 0.75]), HudStyle.ACCENT)
+		draw_polyline(PackedVector2Array([p + d * s, p - d * s * 0.7 + side * s * 0.75, p - d * s * 0.7 - side * s * 0.75, p + d * s]), Color.WHITE, 1.0)
 	if editable and MapManager.in_bounds(f, hover):
 		draw_rect(Rect2(o + Vector2(hover) * c, Vector2(c, c)), HudStyle.GOLD, false, 2.0)
 	# line / box preview while dragging
@@ -151,6 +232,11 @@ func _draw() -> void:
 		for cell in shape_cells(tool, _drag_from, hover):
 			if MapManager.in_bounds(f, cell):
 				draw_rect(Rect2(o + Vector2(cell) * c, Vector2(c, c)).grow(-2), Color(pc, 0.55))
+	if badge != "":
+		var fnt := ThemeDB.fallback_font
+		var bw := fnt.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_rect(Rect2(Vector2(4, size.y - 22), Vector2(bw + 12, 18)), Color(FOG, 0.85))
+		draw_string(fnt, Vector2(10, size.y - 8), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HudStyle.GOLD)
 	draw_rect(Rect2(Vector2.ZERO, size), HudStyle.GOLD_DIM, false, 2.0)
 
 func _diamond(ctr: Vector2, c: float, col: Color) -> void:
@@ -185,8 +271,13 @@ static func draw_icon(ci: CanvasItem, icon: String, ctr: Vector2, c: float, dir 
 		"elite":
 			ci.draw_polyline(PackedVector2Array([ctr + Vector2(0, -r), ctr + Vector2(r, 0), ctr + Vector2(0, r), ctr + Vector2(-r, 0), ctr + Vector2(0, -r)]), col, 2.0)
 		"door":
-			ci.draw_rect(Rect2(ctr - Vector2(r * 0.6, r), Vector2(r * 1.2, r * 2)), col)
-			ci.draw_circle(ctr + Vector2(r * 0.3, 0), max(1.0, r * 0.15), FOG)
+			# a door slab turned to face `dir`, with a notch on that side
+			var v := Vector2(FloorGen.DIRS[dir])
+			var sd := Vector2(-v.y, v.x)
+			ci.draw_colored_polygon(PackedVector2Array([ctr + v * r + sd * r * 0.6, ctr + v * r - sd * r * 0.6,
+				ctr - v * r - sd * r * 0.6, ctr - v * r + sd * r * 0.6]), col)
+			ci.draw_colored_polygon(PackedVector2Array([ctr + v * r * 0.85, ctr + v * r * 0.35 + sd * r * 0.35, ctr + v * r * 0.35 - sd * r * 0.35]), FOG)
+			ci.draw_circle(ctr + sd * r * 0.3 - v * r * 0.15, max(1.0, r * 0.15), FOG)
 		"shortcut":
 			ci.draw_line(ctr + Vector2(-r, -r), ctr + Vector2(r, r), col, 2.5)
 			ci.draw_line(ctr + Vector2(-r, r), ctr + Vector2(r, -r), col, 2.5)
@@ -228,10 +319,27 @@ func _get_tooltip(at_position: Vector2) -> String:
 #  box  - drag a rectangle, release to draw its outline (a room)
 #  fill - flood a run of same-looking tiles with the brush
 #  note - click a tile to write on it (right-click removes the note)
-#  icon - click a tile to place / remove the chosen icon
+#  pick - the eyedropper: click a tile to take its paint (or its icon)
+#         and go back to the tool you had; Alt+click does it with any tool
+#  icon - click a tile to place / remove the chosen icon; click a one-way
+#         or door again to turn it (R turns the one you are about to place)
+# Mouse wheel zooms, middle button drags the zoomed map.
 # Every stroke is one step on the undo list.
 
 func _gui_input(event: InputEvent) -> void:
+	if zoomable and event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		zoom_at(event.position, 1.25 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8)
+		accept_event()
+		return
+	if zoomable and not follow and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+		_panning = event.pressed
+		accept_event()
+		return
+	if _panning and event is InputEventMouseMotion:
+		pan += event.relative
+		pan = _origin() - ((size - Vector2(int(_layout().w), int(_layout().h)) * _cell()) * 0.5)
+		queue_redraw()
+		return
 	if not editable:
 		return
 	if event is InputEventMouseMotion:
@@ -246,6 +354,10 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			var erase: bool = event.button_index == MOUSE_BUTTON_RIGHT
 			var cell := cell_at(event.position)
+			if event.alt_pressed and not erase:
+				pick(cell)   # Alt+click: the eyedropper, with any tool
+				accept_event()
+				return
 			_painting = 2 if erase else 1
 			if tool in ["line", "box"]:
 				if MapManager.in_bounds(_layout(), cell):
@@ -387,14 +499,23 @@ func _apply(cell: Vector2i, erase: bool, click: bool) -> void:
 			if click:
 				fill(cell, erase)
 			return
+		"pick":
+			if click and not erase:
+				pick(cell)
+			return
 		"icon":
 			if not click:
 				return   # icons go one at a time
 			if erase:
 				MapManager.set_icon(m, cell, "")
 			else:
-				var k = MapManager.ck(cell)
-				MapManager.set_icon(m, cell, "" if String(m.icons.get(k, "")) == icon else icon)
+				var cur := String(m.icons.get(MapManager.ck(cell), ""))
+				if cur == icon and icon in MapManager.DIR_ICONS:
+					MapManager.set_icon(m, cell, icon, (shown_dir(m, f, cell, icon) + 1) % 4)   # click again: turn it
+				elif cur == icon:
+					MapManager.set_icon(m, cell, "")
+				else:
+					MapManager.set_icon(m, cell, icon, icon_dir)
 				if MapManager.paint_at(m, f, cell) in [MapManager.PAINT_BLANK, "w", "W"]:
 					MapManager.set_paint(m, f, cell, "f")
 		"line", "box":
@@ -405,21 +526,55 @@ func _apply(cell: Vector2i, erase: bool, click: bool) -> void:
 	changed.emit()
 	queue_redraw()
 
-# === UNDO ===
-
-func _state_copy() -> Dictionary:
+## The eyedropper: take the paint under `cell` (floor colour, wall or blank)
+## and go back to the drawing tool you had, or take its icon (and the way it
+## faces) and arm the icon tool.
+func pick(cell: Vector2i) -> bool:
+	var f = _layout()
+	if not MapManager.in_bounds(f, cell):
+		return false
 	var m = MapManager.state(player, location_id, floor_num)
-	return {"paint": String(m.paint), "tint": String(m.get("tint", "")),
-		"icons": m.icons.duplicate(true), "notes": m.get("notes", {}).duplicate(true)}
+	var back := _prev_tool if tool == "pick" else tool
+	var ic := String(m.icons.get(MapManager.ck(cell), ""))
+	if ic != "":
+		icon = ic
+		if ic in MapManager.DIR_ICONS:
+			icon_dir = shown_dir(m, f, cell, ic)
+		tool = "icon"
+	else:
+		var ch := MapManager.paint_at(m, f, cell).to_lower()
+		brush = "f" if ch == "f" else ("w" if ch == "w" else "erase")
+		if brush == "f":
+			tint = MapManager.tint_at(m, f, cell)
+		tool = back if back in ["pen", "line", "box", "fill"] else "pen"
+	picked.emit()
+	queue_redraw()
+	return true
+
+# === UNDO ===
+# Each step remembers which floor it was on, so one list can serve the
+# minimap and the map screen, and the map screen can flip between floors.
+
+func _state_copy(fl := -1) -> Dictionary:
+	var at := floor_num if fl < 0 else fl
+	var m = MapManager.state(player, location_id, at)
+	return {"fl": at, "paint": String(m.paint), "tint": String(m.get("tint", "")),
+		"icons": m.icons.duplicate(true), "icon_dirs": m.get("icon_dirs", {}).duplicate(true), "notes": m.get("notes", {}).duplicate(true)}
 
 func _restore(s: Dictionary) -> void:
-	var m = MapManager.state(player, location_id, floor_num)
+	var m = MapManager.state(player, location_id, int(s.get("fl", floor_num)))
 	m["paint"] = s.paint
 	m["tint"] = s.tint
 	m["icons"] = s.icons.duplicate(true)
+	m["icon_dirs"] = s.get("icon_dirs", {}).duplicate(true)
 	m["notes"] = s.notes.duplicate(true)
 	changed.emit()
 	queue_redraw()
+
+## Use another view's undo list (the minimap and the map screen share one).
+func share_history(other: MapView) -> void:
+	_undo = other._undo
+	_redo = other._redo
 
 ## Remember the map as it is now, before a change (one undo step).
 func snapshot() -> void:
@@ -439,14 +594,16 @@ func can_redo() -> bool:
 func undo() -> void:
 	if _undo.is_empty():
 		return
-	_redo.append(_state_copy())
-	_restore(_undo.pop_back())
+	var s: Dictionary = _undo.pop_back()
+	_redo.append(_state_copy(int(s.get("fl", floor_num))))
+	_restore(s)
 
 func redo() -> void:
 	if _redo.is_empty():
 		return
-	_undo.append(_state_copy())
-	_restore(_redo.pop_back())
+	var s: Dictionary = _redo.pop_back()
+	_undo.append(_state_copy(int(s.get("fl", floor_num))))
+	_restore(s)
 
 func clear_history() -> void:
 	_undo.clear()

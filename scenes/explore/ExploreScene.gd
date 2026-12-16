@@ -3,6 +3,8 @@
 # person, draw your own map as you go, and find what the floor hides.
 #   Move: W/S or Up/Down (step), A/D or Left/Right (turn), Q/E (strafe)
 #   M: the map (drawing tools, completion)   Space/Enter: act on this tile
+#   The minimap is a drawing board too (like the bottom screen in Etrian
+#   Odyssey): 1-6 pick a tool, R turns an icon, Ctrl+Z / Ctrl+Y undo and redo.
 # One-way ledges let you slide down but not climb back. Items: warp items
 # (Homeward Thread, Waystone) work from here; the rest opens the inventory.
 # Fights: random encounters (the danger gauge), Elites that block corridors,
@@ -36,9 +38,14 @@ var map_stats: RichTextLabel
 var tool_buttons: Array[Button] = []
 var brush_buttons: Array[Button] = []
 var icon_buttons: Array[Button] = []
+var icon_glyphs: Array[Control] = []
 var undo_button: Button
 var redo_button: Button
-const MAP_TOOLS := [["pen", "Pen"], ["line", "Line"], ["box", "Box"], ["fill", "Fill"], ["note", "Note"]]
+var map_title: Label
+var floor_prev: Button
+var floor_next: Button
+const MAP_TOOLS := [["pen", "Pen"], ["line", "Line"], ["box", "Box"], ["fill", "Fill"], ["note", "Note"], ["pick", "Pick"]]
+const BRUSH_NAMES := ["Plain floor", "Red floor", "Blue floor", "Green floor", "Violet floor", "Grey floor"]
 var note_panel: PanelContainer
 var note_edit: LineEdit
 var note_cell := Vector2i(-1, -1)
@@ -56,7 +63,10 @@ func set_player(c: CharacterData) -> void:
 	f = MapManager.layout(player, loc, fl)
 	if view == null:
 		_build()
+	if minimap.location_id != loc or minimap.floor_num != fl:
+		minimap.clear_history()
 	_refresh()
+	_refresh_map_tools()
 	var m = MapManager.state(player, loc, fl)
 	if m.icons.is_empty() and String(m.paint).count("f") <= 1:
 		_say("A blank map. Draw it as you go: press [b]M[/b] for the map and its tools. Walked tiles are drawn for you.")
@@ -108,14 +118,22 @@ func _build() -> void:
 	message.size = Vector2(800, 36)
 	add_child(message)
 
+	# the minimap: draw on it as you walk (it shares tools and undo with the map screen)
 	minimap = MapView.new()
 	minimap.position = MINIMAP_RECT.position
 	minimap.size = MINIMAP_RECT.size
 	minimap.mouse_filter = Control.MOUSE_FILTER_STOP
-	minimap.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			_open_map())
-	minimap.tooltip_text = "Click (or press M) to open the map and draw on it."
+	minimap.editable = true
+	minimap.zoomable = true
+	minimap.follow = true
+	minimap.changed.connect(func():
+		stats.text = _stats_text()
+		_refresh_map_tools())
+	minimap.picked.connect(func(): _sync_tools(minimap))
+	minimap.note_requested.connect(func(cell):
+		_open_map()
+		_edit_note(cell))
+	minimap.tooltip_text = "Draw here as you walk: left button paints, right erases, Alt+click picks.\nKeys 1-6 pick a tool, R turns an icon, wheel zooms. M opens the full map."
 	add_child(minimap)
 
 	var stat_panel := Panel.new()
@@ -183,7 +201,7 @@ func _build() -> void:
 	items_b.focus_mode = Control.FOCUS_NONE
 	items_b.pressed.connect(func(): _open_items(items_b))
 	add_child(items_b)
-	var hint := HudStyle.label("W/S step  ·  A/D turn  ·  Q/E strafe  ·  M map  ·  Space act", 12, HudStyle.MUTED)
+	var hint := HudStyle.label("W/S step  ·  A/D turn  ·  Q/E strafe  ·  M map  ·  Space act  ·  1-6 draw tools", 12, HudStyle.MUTED)
 	hint.position = Vector2(620, 684)
 	add_child(hint)
 
@@ -371,15 +389,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode in [KEY_M, KEY_ESCAPE]:
 			_close_map()
 			get_viewport().set_input_as_handled()
-		elif event.ctrl_pressed and event.keycode == KEY_Z:
-			_map_undo(event.shift_pressed)
+		elif _drawing_key(event):
 			get_viewport().set_input_as_handled()
-		elif event.ctrl_pressed and event.keycode == KEY_Y:
-			_map_undo(true)
+		elif event.keycode == KEY_PAGEUP or event.keycode == KEY_PAGEDOWN:
+			_view_floor(1 if event.keycode == KEY_PAGEDOWN else -1)
 			get_viewport().set_input_as_handled()
-		elif event.keycode >= KEY_1 and event.keycode <= KEY_5:
-			_pick_tool(MAP_TOOLS[event.keycode - KEY_1][0])
+		elif event.keycode == KEY_0:
+			big_map.reset_view()
 			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_C:
+			_center_big_map()
+			get_viewport().set_input_as_handled()
+		return
+	if _drawing_key(event):
+		get_viewport().set_input_as_handled()
 		return
 	match event.keycode:
 		KEY_W, KEY_UP: _move(0)
@@ -392,6 +415,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_SPACE, KEY_ENTER: _act()
 		_: return
 	get_viewport().set_input_as_handled()
+
+## Keys that work on the map screen and on the minimap alike: undo/redo,
+## 1-6 for the tools, R to turn the icon you are placing.
+func _drawing_key(event: InputEventKey) -> bool:
+	if event.ctrl_pressed and event.keycode == KEY_Z:
+		_map_undo(event.shift_pressed)
+	elif event.ctrl_pressed and event.keycode == KEY_Y:
+		_map_undo(true)
+	elif event.keycode >= KEY_1 and event.keycode < KEY_1 + MAP_TOOLS.size() and not event.ctrl_pressed:
+		_pick_tool(MAP_TOOLS[event.keycode - KEY_1][0])
+	elif event.keycode == KEY_R and not event.ctrl_pressed:
+		_turn_icon()
+	else:
+		return false
+	return true
 
 func _turn(dir: int) -> void:
 	if busy or player == null:
@@ -671,11 +709,8 @@ func _open_map() -> void:
 		return
 	if map_overlay == null:
 		_build_map()
-	big_map.setup(player, loc, fl)
 	big_map.set_player_pos(MapManager.run.pos, int(MapManager.run.facing))
-	big_map.clear_history()
-	_refresh_map_tools()
-	map_stats.text = _map_stats_text()
+	_show_floor(fl)
 	map_overlay.visible = true
 	Sound.play("ui_open")
 
@@ -695,12 +730,15 @@ func _build_map() -> void:
 	dim.color = Color(0, 0, 0, 0.86)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_overlay.add_child(dim)
-	var title := HudStyle.label("%s  ·  Floor %d  ·  Your Map" % [LocationManager.get_display_name(loc), fl], 20, Color.WHITE, 3)
-	title.position = Vector2(300, 8)
-	map_overlay.add_child(title)
+	map_title = HudStyle.label("", 20, Color.WHITE, 3)
+	map_title.position = Vector2(300, 8)
+	map_overlay.add_child(map_title)
 
 	big_map = MapView.new()
 	big_map.editable = true
+	big_map.zoomable = true
+	big_map.share_history(minimap)
+	big_map.picked.connect(func(): _sync_tools(big_map))
 	big_map.position = Vector2(300, 44)
 	big_map.size = Vector2(640, 640)
 	big_map.changed.connect(func():
@@ -729,12 +767,12 @@ func _build_map() -> void:
 		var l := HudStyle.label(text, 14, HudStyle.GOLD)
 		l.position = Vector2(28, at_y)
 		map_overlay.add_child(l)
-	# tools (keys 1-5)
-	head.call("Tools  (keys 1-5)", y)
+	# tools (keys 1-6)
+	head.call("Tools  (keys 1-6)", y)
 	y += 24
 	for i in range(MAP_TOOLS.size()):
 		var e: Array = MAP_TOOLS[i]
-		var b := _map_button(String(e[1]), Vector2(28 + i * 49, y), Vector2(47, 34))
+		var b := _map_button(String(e[1]), Vector2(28 + i * 41, y), Vector2(39, 34))
 		b.set_meta("tool", e[0])
 		b.tooltip_text = String(MAP_TOOL_TIPS.get(e[0], ""))
 		b.pressed.connect(func(): _pick_tool(String(e[0])))
@@ -750,12 +788,12 @@ func _build_map() -> void:
 		for st in ["normal", "hover", "pressed", "hover_pressed"]:
 			b.add_theme_stylebox_override(st, HudStyle.frame(col, Color.WHITE if st.ends_with("pressed") else HudStyle.GOLD_DIM, 3 if st.ends_with("pressed") else 1, 0.0, 3))
 		b.set_meta("brush", key)
-		b.tooltip_text = "Floor colour %d" % (i + 1) if i < MapManager.TINTS else ("Wall" if key == "wall" else "Erase (or right-click with any tool)")
+		b.tooltip_text = BRUSH_NAMES[i] if i < MapManager.TINTS else ("Wall" if key == "wall" else "Erase (or right-click with any tool)")
 		b.pressed.connect(func(): _pick_brush(key))
 		brush_buttons.append(b)
 	y += 38
 	# icons: pick one, then click tiles
-	head.call("Icons  (click a tile)", y)
+	head.call("Icons  (R turns one-ways and doors)", y)
 	y += 24
 	var per_row := 6
 	for i in range(MapManager.ICONS.size()):
@@ -766,8 +804,9 @@ func _build_map() -> void:
 		var glyph := Control.new()
 		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		glyph.set_anchors_preset(Control.PRESET_FULL_RECT)
-		glyph.draw.connect(func(): MapView.draw_icon(glyph, ic, glyph.size * 0.5, 30.0, 1))
+		glyph.draw.connect(func(): MapView.draw_icon(glyph, ic, glyph.size * 0.5, 30.0, minimap.icon_dir if ic in MapManager.DIR_ICONS else 1))
 		b.add_child(glyph)
+		icon_glyphs.append(glyph)
 		b.pressed.connect(func(): _pick_tool(ic))
 		icon_buttons.append(b)
 	y += ((MapManager.ICONS.size() + per_row - 1) / per_row) * 41 + 8
@@ -778,7 +817,17 @@ func _build_map() -> void:
 	redo_button.pressed.connect(func(): _map_undo(true))
 	for b in [undo_button, redo_button]:
 		b.toggle_mode = false
-	y += 42
+	y += 38
+	# view: zoom with the wheel, drag with the middle button
+	var fit := _map_button("Whole floor (0)", Vector2(28, y), Vector2(122, 30))
+	fit.toggle_mode = false
+	fit.tooltip_text = "Zoom out to the whole floor. Mouse wheel zooms in; drag with the middle button."
+	fit.pressed.connect(func(): big_map.reset_view())
+	var ctr := _map_button("Find me (C)", Vector2(152, y), Vector2(122, 30))
+	ctr.toggle_mode = false
+	ctr.tooltip_text = "Scroll the zoomed map to where you stand."
+	ctr.pressed.connect(_center_big_map)
+	y += 40
 	for opt in [["auto_path", "Auto-path: draw tiles you walk"], ["auto_walls", "Auto-walls: draw walls you see"]]:
 		var cb := CheckBox.new()
 		cb.text = String(opt[1])
@@ -789,23 +838,30 @@ func _build_map() -> void:
 		cb.toggled.connect(func(on): MapManager.set_setting(player, String(opt[0]), on))
 		map_overlay.add_child(cb)
 		y += 28
-	var tip := HudStyle.label("Left button paints, right button erases.\nLine and Box: drag, then let go.\nFill: click inside an area.\nIcons and notes: click a tile.", 12, HudStyle.MUTED)
+	var tip := HudStyle.label("Left button paints, right button erases.\nLine and Box: drag, then let go.\nFill: click inside an area. Pick (or Alt+click)\ntakes a tile's paint or icon. Wheel zooms.", 12, HudStyle.MUTED)
 	tip.position = Vector2(28, y + 6)
 	map_overlay.add_child(tip)
-	_pick_tool("pen")
-	_pick_brush("t0")
+	_sync_tools(minimap)
 
 	var sp := Panel.new()
 	sp.add_theme_stylebox_override("panel", HudStyle.panel(HudStyle.PANEL, Color(0, 0, 0, 0), 7))
 	sp.position = Vector2(956, 44)
-	sp.size = Vector2(228, 560)
+	sp.size = Vector2(228, 548)
 	map_overlay.add_child(sp)
 	map_stats = RichTextLabel.new()
 	map_stats.bbcode_enabled = true
 	map_stats.position = Vector2(968, 52)
-	map_stats.size = Vector2(208, 544)
+	map_stats.size = Vector2(208, 532)
 	map_stats.add_theme_font_size_override("normal_font_size", 13)
 	map_overlay.add_child(map_stats)
+	# other floors of this place you have maps of (PgUp / PgDn)
+	floor_prev = _map_button("Prev floor", Vector2(956, 600), Vector2(112, 32))
+	floor_next = _map_button("Next floor", Vector2(1072, 600), Vector2(112, 32))
+	for spec in [[floor_prev, -1], [floor_next, 1]]:
+		var fb: Button = spec[0]
+		fb.toggle_mode = false
+		fb.tooltip_text = "Look at (and draw on) your map of another floor here. PgUp / PgDn."
+		fb.pressed.connect(func(): _view_floor(int(spec[1])))
 	var close := Button.new()
 	close.text = "Close (M)"
 	close.focus_mode = Control.FOCUS_NONE
@@ -821,7 +877,7 @@ func _edit_note(cell: Vector2i) -> void:
 	if note_panel == null:
 		_build_note_panel()
 	note_cell = cell
-	note_edit.text = MapManager.note_at(MapManager.state(player, loc, fl), cell)
+	note_edit.text = MapManager.note_at(MapManager.state(player, loc, big_map.floor_num), cell)
 	note_panel.visible = true
 	note_edit.grab_focus()
 	note_edit.caret_column = note_edit.text.length()
@@ -860,12 +916,13 @@ func _build_note_panel() -> void:
 func _save_note() -> void:
 	if note_cell.x < 0:
 		return
-	var m = MapManager.state(player, loc, fl)
+	var m = MapManager.state(player, loc, big_map.floor_num)
 	if MapManager.note_at(m, note_cell) != note_edit.text.strip_edges():
 		big_map.snapshot()
 	MapManager.set_note(m, note_cell, note_edit.text)
 	_refresh_map_tools()
 	big_map.queue_redraw()
+	minimap.queue_redraw()
 	_show_hover_note(note_cell)
 	_close_note()
 
@@ -880,12 +937,12 @@ func _close_note() -> void:
 	note_cell = Vector2i(-1, -1)
 
 func _show_hover_note(cell: Vector2i) -> void:
-	var n := MapManager.note_at(MapManager.state(player, loc, fl), cell)
+	var n := MapManager.note_at(MapManager.state(player, loc, big_map.floor_num), cell)
 	hover_note.text = ("[color=#dfa226]Note:[/color] " + _bb_safe(n)) if n != "" else ""
 
 const MAP_TOOL_TIPS := {"pen": "Pen: paint tiles as you drag.", "line": "Line: drag from one tile to another.",
 	"box": "Box: drag a rectangle to draw a room's outline.", "fill": "Fill: flood an area of matching tiles.",
-	"note": "Note: click a tile to write on it."}
+	"note": "Note: click a tile to write on it.", "pick": "Pick: click a tile to take its paint or icon (Alt+click does it with any tool)."}
 
 func _map_button(text: String, at: Vector2, sz: Vector2) -> Button:
 	var b := Button.new()
@@ -900,57 +957,152 @@ func _map_button(text: String, at: Vector2, sz: Vector2) -> Button:
 
 ## Choose a tool. Also takes the old names: "path"/"wall"/"erase" (the pen with
 ## that brush) and any icon id (the icon tool with that icon).
+## The minimap holds the tool settings; the map screen copies them.
 func _pick_tool(t: String) -> void:
 	if t in ["path", "wall", "erase"]:
-		big_map.tool = "pen"
-		_pick_brush({"path": "t%d" % big_map.tint, "wall": "wall", "erase": "erase"}[t])
+		minimap.tool = "pen"
+		_pick_brush({"path": "t%d" % minimap.tint, "wall": "wall", "erase": "erase"}[t])
+		return
 	elif t in MapManager.ICONS:
-		big_map.tool = "icon"
-		big_map.icon = t
+		minimap.tool = "icon"
+		minimap.icon = t
 	else:
-		big_map.tool = t
-	_refresh_map_tools()
+		minimap.tool = t
+	_sync_tools(minimap)
 
 ## Choose what the pen/line/box/fill lay: "t0".."t5" (floor colours), "wall", "erase".
 func _pick_brush(k: String) -> void:
 	if k.begins_with("t"):
-		big_map.brush = "f"
-		big_map.tint = int(k.substr(1))
+		minimap.brush = "f"
+		minimap.tint = int(k.substr(1))
 	else:
-		big_map.brush = "w" if k == "wall" else "erase"
-	if big_map.tool in ["icon", "note"]:
-		big_map.tool = "pen"
+		minimap.brush = "w" if k == "wall" else "erase"
+	if minimap.tool in ["icon", "note", "pick"]:
+		minimap.tool = "pen"
+	_sync_tools(minimap)
+
+## R: turn the one-way or door you are about to place a quarter turn.
+func _turn_icon() -> void:
+	minimap.icon_dir = (minimap.icon_dir + 1) % 4
+	if minimap.icon not in MapManager.DIR_ICONS or minimap.tool != "icon":
+		minimap.tool = "icon"
+		if minimap.icon not in MapManager.DIR_ICONS:
+			minimap.icon = "oneway"
+	_sync_tools(minimap)
+
+## Copy the tool settings from one view to the other, then light the buttons.
+func _sync_tools(from: MapView) -> void:
+	for v in [minimap, big_map]:
+		if v == null or v == from:
+			continue
+		v.brush = from.brush
+		v.tint = from.tint
+		v.icon = from.icon
+		v.icon_dir = from.icon_dir
+		v._prev_tool = from._prev_tool
+		v.tool = from.tool
 	_refresh_map_tools()
 
+func _tool_badge() -> String:
+	var t := minimap.tool
+	if t == "icon":
+		var nm := String(MapManager.ICON_NAMES.get(minimap.icon, minimap.icon))
+		if minimap.icon in MapManager.DIR_ICONS:
+			nm += " " + ["N", "E", "S", "W"][minimap.icon_dir]
+		return "Icon: " + nm
+	var tn := String(MAP_TOOL_TIPS.get(t, t)).get_slice(":", 0)
+	if t in ["note", "pick"]:
+		return tn
+	var b: String = BRUSH_NAMES[minimap.tint] if minimap.brush == "f" else ("Wall" if minimap.brush == "w" else "Erase")
+	return "%s: %s" % [tn, b]
+
 func _refresh_map_tools() -> void:
+	if minimap == null:
+		return
+	minimap.badge = _tool_badge()
+	minimap.queue_redraw()
 	if big_map == null:
 		return
+	var v := minimap
 	for b in tool_buttons:
-		b.button_pressed = String(b.get_meta("tool")) == big_map.tool
-	var bk: String = ("t%d" % big_map.tint) if big_map.brush == "f" else ("wall" if big_map.brush == "w" else "erase")
+		b.button_pressed = String(b.get_meta("tool")) == v.tool
+	var bk: String = ("t%d" % v.tint) if v.brush == "f" else ("wall" if v.brush == "w" else "erase")
 	for b in brush_buttons:
-		b.button_pressed = String(b.get_meta("brush")) == bk and big_map.tool not in ["icon", "note"]
+		b.button_pressed = String(b.get_meta("brush")) == bk and v.tool not in ["icon", "note", "pick"]
 	for b in icon_buttons:
-		b.button_pressed = big_map.tool == "icon" and String(b.get_meta("icon")) == big_map.icon
+		b.button_pressed = v.tool == "icon" and String(b.get_meta("icon")) == v.icon
+	for g in icon_glyphs:
+		g.queue_redraw()
 	if undo_button:
-		undo_button.disabled = not big_map.can_undo()
-		redo_button.disabled = not big_map.can_redo()
+		undo_button.disabled = not v.can_undo()
+		redo_button.disabled = not v.can_redo()
+	if floor_prev:
+		var fls := _viewable_floors()
+		var at := fls.find(big_map.floor_num)
+		floor_prev.disabled = at <= 0
+		floor_next.disabled = at < 0 or at >= fls.size() - 1
 
 func _map_undo(redo: bool) -> void:
 	if redo:
-		big_map.redo()
+		minimap.redo()
 	else:
-		big_map.undo()
+		minimap.undo()
+	minimap.queue_redraw()
+	if big_map:
+		big_map.queue_redraw()
+		if map_overlay.visible:
+			map_stats.text = _map_stats_text()
+	stats.text = _stats_text()
 	_refresh_map_tools()
 
+# --- other floors and the view ---
+
+## Floors of this place you can look at on the map screen: the ones you have
+## a map of, and the one you are on.
+func _viewable_floors() -> Array:
+	var fls: Array = MapManager.mapped_floors(player, loc)
+	if not fls.has(fl):
+		fls.append(fl)
+		fls.sort()
+	return fls
+
+## Show your map of floor `n` on the map screen.
+func _show_floor(n: int) -> void:
+	big_map.setup(player, loc, n)
+	big_map.reset_view()
+	map_title.text = "%s  ·  Floor %d  ·  Your Map%s" % [LocationManager.get_display_name(loc), n, "" if n == fl else "  (you are on floor %d)" % fl]
+	map_stats.text = _map_stats_text()
+	hover_note.text = ""
+	_refresh_map_tools()
+
+## Step to the previous (-1) or next (+1) floor you have a map of.
+func _view_floor(step: int) -> void:
+	if big_map == null:
+		return
+	var fls := _viewable_floors()
+	var at := fls.find(big_map.floor_num)
+	var to := clampi(at + step, 0, fls.size() - 1)
+	if at >= 0 and to != at:
+		_close_note()
+		_show_floor(int(fls[to]))
+		Sound.play("ui_open")
+
+func _center_big_map() -> void:
+	if big_map.floor_num != fl:
+		_show_floor(fl)
+	if big_map.zoom <= 1.0:
+		big_map.zoom = 2.0
+	big_map.center_on(MapManager.run.pos)
+
 func _map_stats_text() -> String:
-	var c = MapManager.completion(player, loc, fl)
+	var vf := big_map.floor_num if big_map else fl
+	var c = MapManager.completion(player, loc, vf)
 	var weights: Dictionary = MapManager.cfg().get("completion", {})
 	var t = "[b][color=#dfa226][font_size=22]%d%%[/font_size][/color][/b]\n[color=#a89cb0]map completion[/color]\n\n" % int(round(float(c.total) * 100))
 	for cat in MapManager.CATEGORIES:
 		var w: Dictionary = weights.get(cat, {})
 		t += "[b]%s  %d%%[/b]\n[color=#a89cb0]%s[/color]\n\n" % [String(w.get("label", cat)), int(round(float(c[cat]) * 100)), String(w.get("tip", ""))]
-	var q = MapManager.sell_quote(player, loc, fl)
+	var q = MapManager.sell_quote(player, loc, vf)
 	t += "[color=#dfa226]Guild pays: %s[/color]" % (Currency.format_copper(int(q.pay)) if q.ok else "-")
 	if not q.ok:
 		t += "\n[color=#a89cb0]%s[/color]" % String(q.reason)

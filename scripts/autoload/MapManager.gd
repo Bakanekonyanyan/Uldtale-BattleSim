@@ -4,7 +4,8 @@
 # it is yours, kept per character in town_state["maps"]:
 #   seen     - fog: tiles you have laid eyes on
 #   paint    - YOUR drawing: '.' blank, 'f' path, 'w' wall; 'F'/'W' copied from a bought map
-#   icons    - icons you placed: {"x,y": "chest"}
+#   icons    - icons you placed: {"x,y": "chest"}; icon_dirs - which way the
+#              turnable ones (one-way, door) point: {"x,y": 0..3, 0 = north}
 #   opened / gathered / elites / boss - what you have done there
 #   secrets  - hidden passages you found; cuts - shortcuts you cleared
 #   sold     - what the Guild has paid you for this map so far
@@ -22,6 +23,8 @@ const ICON_NAMES := {"exit": "Exit", "stairs": "Stairs down", "campfire": "Campf
 	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Mark (!)", "danger": "Danger", "star": "Point of interest"}
 ## Floor colours you can paint paths with (Etrian-style map colouring). 0 is plain.
 const TINTS := 6
+## Icons you can turn to face a way (R on the map, or click them again).
+const DIR_ICONS := ["oneway", "door"]
 ## Longest note you can write on a map tile.
 const NOTE_MAX := 80
 const CATEGORIES := ["routes", "landmarks", "chests", "gather", "elites", "secrets"]
@@ -90,7 +93,7 @@ func state(player: CharacterData, location_id: String, floor_num: int) -> Dictio
 		m["seen"] = "0".repeat(n)
 	if String(m.get("tint", "")).length() != n:
 		m["tint"] = "0".repeat(n)
-	for fld in ["icons", "gathered", "notes"]:
+	for fld in ["icons", "gathered", "notes", "icon_dirs"]:
 		if not m.has(fld):
 			m[fld] = {}
 	for fld in ["opened", "elites", "secrets", "cuts"]:
@@ -142,11 +145,22 @@ func set_note(m: Dictionary, c: Vector2i, text: String) -> void:
 	else:
 		m.notes[ck(c)] = t
 
-func set_icon(m: Dictionary, c: Vector2i, icon: String) -> void:
+func set_icon(m: Dictionary, c: Vector2i, icon: String, dir := -1) -> void:
+	if not m.has("icon_dirs"):
+		m["icon_dirs"] = {}
 	if icon == "":
 		m.icons.erase(ck(c))
+		m.icon_dirs.erase(ck(c))
 	else:
 		m.icons[ck(c)] = icon
+		if icon in DIR_ICONS and dir >= 0:
+			m.icon_dirs[ck(c)] = dir % 4
+		elif not icon in DIR_ICONS:
+			m.icon_dirs.erase(ck(c))
+
+## Which way a turnable icon points (0 north .. 3 west), or -1 if you never set it.
+func icon_dir_at(m: Dictionary, c: Vector2i) -> int:
+	return int(m.get("icon_dirs", {}).get(ck(c), -1))
 
 # === WHAT'S OPEN ===
 
@@ -680,14 +694,17 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 				ch = "w" if layout(player, location_id, floor_num).get("secret_doors", {}).has(Vector2i(i % fw, i / fw)) else PAINT_BLANK
 			own += ch if ch in ["f", "w"] else PAINT_BLANK
 		var icons := {}
+		var dirs := {}
 		for ik in m.icons:
 			if String(m.icons[ik]) in FloorGen.LANDMARKS + ["door", "shortcut", "oneway"] and not hidden.has(parse_ck(String(ik))):
 				icons[ik] = m.icons[ik]
+				if m.get("icon_dirs", {}).has(ik):
+					dirs[ik] = int(m.icon_dirs[ik])
 		var notes := {}
 		for nk in m.get("notes", {}):
 			if not hidden.has(parse_ck(String(nk))):
 				notes[nk] = m.notes[nk]
-		market[k] = {"by": player.name, "paint": own, "icons": icons, "notes": notes, "routes": float(c.routes),
+		market[k] = {"by": player.name, "paint": own, "icons": icons, "icon_dirs": dirs, "notes": notes, "routes": float(c.routes),
 			"total": float(c.total), "day": WorldClock.day(player)}
 	return int(q.pay)
 
@@ -738,6 +755,8 @@ func buy(player: CharacterData, location_id: String, floor_num: int) -> bool:
 	for ik in sale.get("icons", {}):
 		if not m.icons.has(ik):
 			m.icons[ik] = sale.icons[ik]
+			if sale.get("icon_dirs", {}).has(ik):
+				m.icon_dirs[ik] = int(sale.icon_dirs[ik])
 	for nk in sale.get("notes", {}):
 		if not m.notes.has(nk):
 			m.notes[nk] = String(sale.notes[nk])
