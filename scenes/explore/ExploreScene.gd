@@ -57,6 +57,9 @@ func set_player(c: CharacterData) -> void:
 		_say("A blank map. Draw it as you go: press [b]M[/b] for the map and its tools. Walked tiles are drawn for you.")
 	else:
 		_describe_tile()
+	if String(f.get("intro", "")) != "" and not bool(MapManager.run.get("intro_shown", false)):
+		MapManager.run["intro_shown"] = true
+		_say("[color=#e5c34a][b]%s.[/b][/color] %s" % [String(f.get("name", "")), String(f.intro)])
 
 # === BUILD ===
 
@@ -184,6 +187,8 @@ func _refresh() -> void:
 	var pos: Vector2i = MapManager.run.pos
 	var face := int(MapManager.run.facing)
 	header.text = "%s  ·  Floor %d" % [LocationManager.get_display_name(loc), fl]
+	if String(f.get("name", "")) != "":
+		header.text += "  ·  " + String(f.name)
 	var s = FloorGen.settings(loc)
 	view.show_tile(f, pos, face, int(s.get("view_depth", 3)), s.get("theme", {}), {
 		"open": func(c): return MapManager.looks_open(player, loc, fl, c),

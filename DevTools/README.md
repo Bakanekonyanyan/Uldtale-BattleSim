@@ -154,6 +154,29 @@ their section is edit-only (a section's "locked" setting turns off New / Duplica
 Rename / Delete). `res://tests/affix_check.tscn` prints a
 fixed, seeded set of generated gear - run it before and after a change to compare.
 
+## Handmade floors
+**Expeditions > Handmade Floors** (`data/explore_floors.json`) draws exploration floors
+by hand. Each one replaces the generated floor for its location and floor, in every
+world (good for boss floors and set pieces).
+- Pick a tile in the palette, then left-click or drag on the grid to paint; right-click
+  or drag paints wall. One brush stroke is one undo step. Painting a second entrance (S)
+  or stairs (B) moves it. The edge always stays wall.
+- **Width / Height** + **Resize** grows or shrinks the floor (new space is wall);
+  **New blank floor** starts over with a walled box.
+- Under the grid: size, walkable tiles, how far the stairs are, chests, Elites and how
+  many steps each shortcut saves, then any problems. Errors (no way back past a ledge,
+  stairs out of reach, ragged rows...) make the game generate that floor instead;
+  warnings flag likely mistakes (a secret tile next to an open path, a ledge across a
+  corridor). Validate runs the same checks (`cm/floorgrid.py`, mirrored in
+  `FloorGen.check_rows`).
+- Optional: **intro** (shown on arrival), **guardian_name** (the boss fight's name),
+  **disabled** (keep it in the file, generate the floor instead).
+
+Tiles: `#` wall, `.` path, `S` entrance, `B` stairs + guardian, `C` chest, `F` campfire,
+`G` gathering spot, `D` door, `T` shortcut (a wall cleared from the deeper side),
+`H` hidden passage, `h` secret path, `$` hidden chest, `E`/`P`/`W`/`X` Elite that stands
+guard / patrols / wanders / chases, `^ > v <` one-way ledge (the way you may cross it).
+
 ## Sidebar groups and guides
 The groups and guide text live in `DevTools/cm/catalog.py` (`CATEGORIES`, `GUIDES`). A
 new data file shows up under **Other** until you add it there. A schema can also set

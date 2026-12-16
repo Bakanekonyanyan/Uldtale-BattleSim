@@ -98,6 +98,11 @@ func explore_battle(kind: String, tile: Vector2i = Vector2i(-1, -1)) -> Dictiona
 		var affix = EliteAffixes.roll_affix()
 		if affix != "":
 			EliteAffixes.apply(active_enemies[0], affix)
+	if kind == "boss" and not active_enemies.is_empty():
+		# a handmade floor can name its guardian
+		var gname := String(FloorGen.handmade(current_location, current_floor).get("guardian_name", ""))
+		if gname != "":
+			active_enemies[0].name = gname
 	if kind == "stalker" and not active_enemies.is_empty():
 		# the Stalker leads the pack: named, tougher, one level up per 0.3 power
 		var lead: CharacterData = active_enemies[0]

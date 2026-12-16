@@ -661,8 +661,147 @@ class ObjectListEditor(Editor):
         return True, out
 
 
+class TileGridEditor(Editor):
+    """`tile_grid`: a floor drawn as rows of characters (data/explore_floors.json).
+    Pick a tile in the palette, left-click / drag to paint, right-click / drag
+    paints wall. One brush stroke is one undo step. Problems show underneath."""
+
+    CELL = 22
+
+    def __init__(self, master, field, choices, on_change):
+        super().__init__(master, field, choices, on_change)
+        from . import floorgrid
+        self.fg = floorgrid
+        self.rows: list[str] = []
+        self.brush = tk.StringVar(value=".")
+        self._stroke = False
+        top = ttk.Frame(self, style="Form.TFrame")
+        top.pack(fill="x")
+        pal = ttk.Frame(top, style="Form.TFrame")
+        pal.pack(side="left", anchor="n")
+        for i, (ch, (label, col)) in enumerate(floorgrid.LEGEND.items()):
+            cell = tk.Frame(pal, bg=COLORS["panel"])
+            cell.grid(row=i % 10, column=i // 10, sticky="w", padx=(0, 10))
+            sw = tk.Label(cell, text=ch, width=2, bg=col, fg="#111" if ch not in "#" else "#ddd", font=("TkFixedFont", 10, "bold"))
+            sw.pack(side="left")
+            ttk.Radiobutton(cell, text=label, value=ch, variable=self.brush).pack(side="left", padx=(4, 0))
+        size = ttk.Frame(top, style="Form.TFrame")
+        size.pack(side="left", anchor="n", padx=(16, 0))
+        ttk.Label(size, text="Width").grid(row=0, column=0, sticky="e")
+        ttk.Label(size, text="Height").grid(row=1, column=0, sticky="e")
+        self.w_var = tk.IntVar(value=21)
+        self.h_var = tk.IntVar(value=17)
+        ttk.Spinbox(size, from_=5, to=41, width=4, textvariable=self.w_var).grid(row=0, column=1, padx=4)
+        ttk.Spinbox(size, from_=5, to=41, width=4, textvariable=self.h_var).grid(row=1, column=1, padx=4)
+        ttk.Button(size, text="Resize", command=self._resize).grid(row=2, column=0, columnspan=2, sticky="we", pady=(4, 0))
+        ttk.Button(size, text="New blank floor", command=self._blank).grid(row=3, column=0, columnspan=2, sticky="we", pady=(4, 0))
+        self.hover = ttk.Label(size, text="", style="Muted.TLabel")
+        self.hover.grid(row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        self.canvas = tk.Canvas(self, bg=COLORS["field"], highlightthickness=1, highlightbackground=COLORS["border"])
+        self.canvas.pack(anchor="w", pady=(8, 4))
+        self.canvas.bind("<Button-1>", lambda e: self._paint(e, None, True))
+        self.canvas.bind("<B1-Motion>", lambda e: self._paint(e, None, False))
+        self.canvas.bind("<Button-3>", lambda e: self._paint(e, "#", True))
+        self.canvas.bind("<B3-Motion>", lambda e: self._paint(e, "#", False))
+        self.canvas.bind("<ButtonRelease-1>", self._end_stroke)
+        self.canvas.bind("<ButtonRelease-3>", self._end_stroke)
+        self.canvas.bind("<Motion>", self._hover)
+        self.status = ttk.Label(self, text="", style="Muted.TLabel", justify="left", wraplength=640)
+        self.status.pack(anchor="w")
+
+    def _cell_at(self, e):
+        x, y = e.x // self.CELL, e.y // self.CELL
+        if 0 <= y < len(self.rows) and 0 <= x < len(self.rows[0] if self.rows else ""):
+            return x, y
+        return None
+
+    def _hover(self, e):
+        c = self._cell_at(e)
+        if c:
+            ch = self.rows[c[1]][c[0]]
+            self.hover.configure(text=f"row {c[1] + 1}, col {c[0] + 1}: {self.fg.LEGEND.get(ch, ('?',))[0]}")
+
+    def _paint(self, e, forced, first):
+        c = self._cell_at(e)
+        if c is None:
+            return
+        x, y = c
+        ch = forced or self.brush.get()
+        if y in (0, len(self.rows) - 1) or x in (0, len(self.rows[0]) - 1):
+            ch = "#"   # the edge is always wall
+        if self.rows[y][x] == ch:
+            return
+        if ch in "SB":
+            # only one entrance / one stairs: move it
+            self.rows = [r.replace(ch, ".") for r in self.rows]
+        r = self.rows[y]
+        self.rows[y] = r[:x] + ch + r[x + 1:]
+        self._stroke = True
+        self._draw()
+
+    def _end_stroke(self, _e=None):
+        if self._stroke:
+            self._stroke = False
+            self.changed()
+
+    def _resize(self):
+        try:
+            w, h = max(5, int(self.w_var.get())), max(5, int(self.h_var.get()))
+        except (tk.TclError, ValueError):
+            return
+        self.rows = self.fg.resize(self.rows or self.fg.blank(w, h), w, h)
+        self._draw()
+        self.changed()
+
+    def _blank(self):
+        try:
+            w, h = max(5, int(self.w_var.get())), max(5, int(self.h_var.get()))
+        except (tk.TclError, ValueError):
+            return
+        self.rows = self.fg.blank(w, h)
+        self._draw()
+        self.changed()
+
+    def _draw(self):
+        cv = self.canvas
+        cv.delete("all")
+        if not self.rows:
+            cv.configure(width=200, height=40)
+            cv.create_text(8, 20, anchor="w", text="Empty: set a size and press New blank floor.", fill=COLORS["muted"])
+            self.status.configure(text="")
+            return
+        n = self.CELL
+        h, w = len(self.rows), max(len(r) for r in self.rows)
+        cv.configure(width=w * n + 1, height=h * n + 1)
+        for y, r in enumerate(self.rows):
+            for x, ch in enumerate(r):
+                label, col = self.fg.LEGEND.get(ch, ("?", "#ff00ff"))
+                cv.create_rectangle(x * n, y * n, x * n + n, y * n + n, fill=col, outline="#2a2620")
+                if ch not in "#.":
+                    cv.create_text(x * n + n / 2, y * n + n / 2, text=ch, fill="#111", font=("TkFixedFont", 11, "bold"))
+        errors, warnings, stats = self.fg.check(self.rows)
+        lines = [self.fg.summary(stats)] if stats else []
+        lines += ["Error: " + m for m in errors[:4]] + ["Warning: " + m for m in warnings[:4]]
+        if not errors and not warnings:
+            lines.append("No problems: the game will use this floor.")
+        self.status.configure(text="\n".join(lines))
+        self.w_var.set(w)
+        self.h_var.set(h)
+
+    def set_value(self, value):
+        self._loading = True
+        self.rows = [str(r) for r in value] if isinstance(value, list) else []
+        self._draw()
+        self._loading = False
+
+    def value(self):
+        return True, list(self.rows)
+
+
 def make_editor(master, field: Field, choices, on_change, compact=False) -> Editor:
     t = field.type
+    if t == "tile_grid":
+        return TileGridEditor(master, field, choices, on_change)
     if t in ("str",) and (field.options or field.source):
         return EnumEditor(master, field, choices, on_change)
     if t in ("str", "int", "float"):

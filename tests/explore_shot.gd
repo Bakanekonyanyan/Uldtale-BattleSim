@@ -8,19 +8,27 @@ extends Node
 var scene: Node
 ## Location to shoot: pass `-- loc=troll_caves` (default goblin_forest).
 var LOC := "goblin_forest"
+## Floor: `-- fl=5`. With `-- full=1` the map shot shows the whole floor drawn.
+var FL := 1
+var FULL := false
 
 func _ready() -> void:
 	await get_tree().process_frame
 	for a in OS.get_cmdline_user_args():
 		if String(a).begins_with("loc="):
 			LOC = String(a).substr(4)
+		if String(a).begins_with("fl="):
+			FL = int(String(a).substr(3))
+		if String(a) == "full=1":
+			FULL = true
 	RandomManager.seed = 5
 	OS.low_processor_usage_mode = false   # a still screen must still draw frames for the shots
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://explore_shots"))
 	var player = CharacterFactory.create_character("Mira", "Hume", "Paladin", true)
+	player.unlock_floor(LOC, FL)
 	player.current_hp = player.max_hp
-	DungeonStateManager.start_dungeon(player, 1, LOC)
-	MapManager.start_run(player, LOC, 1)
+	DungeonStateManager.start_dungeon(player, FL, LOC)
+	MapManager.start_run(player, LOC, FL)
 	MapManager.set_setting(player, "auto_walls", true)
 	scene = load("res://scenes/explore/ExploreScene.tscn").instantiate()
 	get_tree().root.add_child(scene)
@@ -28,7 +36,7 @@ func _ready() -> void:
 	scene.set_player(player)
 	await _wait(0.4)
 	await _shot("start")
-	var f = MapManager.layout(player, LOC, 1)
+	var f = MapManager.layout(player, LOC, FL)
 	var home: Vector2i = MapManager.run.pos
 	var home_face := int(MapManager.run.facing)
 	# face a door, a hidden passage and a shortcut
@@ -125,10 +133,26 @@ func _ready() -> void:
 	for n in scene.get_children():
 		if n is PopupMenu:
 			n.hide()
-	var fm = MapManager.state(player, LOC, 1)
+	var fm = MapManager.state(player, LOC, FL)
 	var here: Vector2i = MapManager.run.pos
 	MapManager.set_note(fm, here, "Elite patrols this hall. Wait for it to pass.")
-	MapManager.set_note(fm, MapManager.layout(player, LOC, 1).start, "Way home.")
+	MapManager.set_note(fm, MapManager.layout(player, LOC, FL).start, "Way home.")
+	if FULL:
+		var lf = MapManager.layout(player, LOC, FL)
+		var paint := ""
+		var seen := ""
+		for i in range(int(lf.w) * int(lf.h)):
+			var cc := Vector2i(i % int(lf.w), i / int(lf.w))
+			paint += "f" if FloorGen.is_path(lf, cc) and not lf.secret_cells.has(cc) else "w"
+			seen += "1"
+		fm["paint"] = paint
+		fm["seen"] = seen
+		for cc in lf.features:
+			var ty := String(lf.features[cc].type)
+			if ty in ["exit", "stairs", "campfire", "chest", "gather"] and not lf.secret_cells.has(cc):
+				fm.icons[MapManager.ck(cc)] = ty
+		for cc in lf.doors:
+			fm.icons[MapManager.ck(cc)] = "door"
 	scene._open_map()
 	await _wait(0.3)
 	scene._show_hover_note(here)
@@ -170,7 +194,7 @@ func _face(f: Dictionary, cell: Vector2i, label: String) -> bool:
 
 ## Walkable and not a fight (the walker avoids Elites and the boss).
 func _open(f: Dictionary, player: CharacterData, c: Vector2i) -> bool:
-	return FloorGen.is_path(f, c) and not (String(MapManager.feature_at(player, LOC, 1, c).get("type", "")) in ["elite", "stairs"])
+	return FloorGen.is_path(f, c) and not (String(MapManager.feature_at(player, LOC, FL, c).get("type", "")) in ["elite", "stairs"])
 
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
@@ -181,6 +205,6 @@ func _shot(n: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	var img = get_viewport().get_texture().get_image()
-	var p = "user://explore_shots/%s%s.png" % ["" if LOC == "goblin_forest" else LOC + "_", n]
+	var p = "user://explore_shots/%s%s%s.png" % ["" if LOC == "goblin_forest" else LOC + "_", "" if FL == 1 else "f%d_" % FL, n]
 	img.save_png(p)
 	print("SHOT|", ProjectSettings.globalize_path(p))

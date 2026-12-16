@@ -525,7 +525,11 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - It always shows on your map as a purple diamond, the HUD shows how many steps away it is, and messages warn you when it is within 8 steps. It can't step onto safe tiles (campfires, chests, gathering spots, the exit or stairs) and can't climb ledges, so you can lose it or wait it out.
 - If it reaches you, you fight a pack led by it (an Elite affix plus `stalker_power` x HP and levels). Beat it and it's gone until your next visit to the floor.
 
-**Not yet:** hand-drawn art, handmade boss floors, and NPC adventurers drawing maps tile by tile in the world sim.
+**v1.6: handmade floors**
+- `data/explore_floors.json` holds floors drawn by hand. Each replaces the generated floor for its location and floor, the same in every world, with an optional name (shown in the header), arrival line and guardian name. The content manager draws them on a tile grid (Expeditions > Handmade Floors; see `DevTools/README.md`) and checks they're playable; a broken drawing makes the game generate the floor instead.
+- First one: **The Warchief's Hollow** (Goblin Forest floor 5, drafts to edit): a ring around a walled guardian chamber, 42 steps to the stairs, with a shortcut from the chamber back toward the entrance that saves 30.
+
+**Not yet:** hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 

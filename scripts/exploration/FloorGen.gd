@@ -48,6 +48,11 @@ static func floor_seed(world_seed: int, location_id: String, floor_num: int) -> 
 	return hash("%d|%s|%d" % [world_seed, location_id, floor_num])
 
 static func generate(world_seed: int, location_id: String, floor_num: int) -> Dictionary:
+	var hm := handmade(location_id, floor_num)
+	if not hm.is_empty():
+		var built := build_handmade(hm, location_id, floor_num)
+		if not built.is_empty():
+			return built
 	var s = settings(location_id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = floor_seed(world_seed, location_id, floor_num)
@@ -401,6 +406,171 @@ static func _pick_weighted(weights: Dictionary, rng: RandomNumberGenerator) -> S
 		if r <= 0.0:
 			return String(k)
 	return String(keys[0]) if not keys.is_empty() else "still"
+
+# === HANDMADE FLOORS ===
+# data/explore_floors.json holds floors drawn by hand (in the content manager)
+# as rows of characters. A handmade floor replaces the generated one for that
+# location and floor, in every world. Legend (see LEGEND):
+#   #  wall              .  path               S  entrance (you start here)
+#   B  stairs + guardian C  chest              F  campfire
+#   G  gathering spot    D  door               T  shortcut (cleared from the deep side)
+#   H  hidden passage    h  secret path        $  hidden chest (in a secret area)
+#   E  Elite (stands guard)  P  Elite (patrols)  W  Elite (wanders)  X  Elite (chases)
+#   ^ > v <  one-way ledge: the way you may cross it
+
+const LEGEND := {"#": "wall", ".": "path", "S": "entrance", "B": "stairs + guardian", "C": "chest",
+	"F": "campfire", "G": "gathering spot", "D": "door", "T": "shortcut", "H": "hidden passage",
+	"h": "secret path", "$": "hidden chest", "E": "Elite (still)", "P": "Elite (patrol)",
+	"W": "Elite (wander)", "X": "Elite (chase)", "^": "ledge (cross north)", ">": "ledge (cross east)",
+	"v": "ledge (cross south)", "<": "ledge (cross west)"}
+const _ELITE_CHARS := {"E": "still", "P": "patrol", "W": "wander", "X": "chase"}
+const _LEDGE_CHARS := {"^": 0, ">": 1, "v": 2, "<": 3}
+
+## The handmade floor for a location and floor ({} if it's generated).
+static func handmade(location_id: String, floor_num: int) -> Dictionary:
+	var data = DataRegistry.get_data("explore_floors")
+	if not (data is Dictionary):
+		return {}
+	for id in data.get("floors", {}):
+		var fd: Dictionary = data.floors[id]
+		if String(fd.get("location", "")) == location_id and int(fd.get("floor", 0)) == floor_num and not bool(fd.get("disabled", false)):
+			var out := fd.duplicate(true)
+			out["id"] = String(id)
+			return out
+	return {}
+
+## Problems with a handmade floor's rows ([] when it's playable). The content
+## manager checks the same rules (DevTools/cm/validate.py).
+static func check_rows(rows: Array) -> Array:
+	var errs: Array = []
+	if rows.size() < 3:
+		return ["needs at least 3 rows"]
+	var w := String(rows[0]).length()
+	var counts := {}
+	for y in range(rows.size()):
+		var r := String(rows[y])
+		if r.length() != w:
+			errs.append("row %d is %d wide, row 1 is %d" % [y + 1, r.length(), w])
+		for x in range(r.length()):
+			var ch := r[x]
+			if not LEGEND.has(ch):
+				errs.append("row %d: unknown tile '%s'" % [y + 1, ch])
+			counts[ch] = int(counts.get(ch, 0)) + 1
+			if (y == 0 or y == rows.size() - 1 or x == 0 or x == w - 1) and ch != "#":
+				errs.append("row %d: the edge must be wall (#)" % (y + 1))
+	if int(counts.get("S", 0)) != 1:
+		errs.append("needs exactly one entrance (S)")
+	if int(counts.get("B", 0)) != 1:
+		errs.append("needs exactly one stairs + guardian (B)")
+	return errs
+
+## Build the floor dictionary (same shape as generate()) from handmade rows.
+static func build_handmade(hm: Dictionary, location_id: String, floor_num: int) -> Dictionary:
+	var rows: Array = hm.get("rows", [])
+	if not check_rows(rows).is_empty():
+		push_warning("FloorGen: handmade floor %s has problems: %s" % [String(hm.get("id", "")), ", ".join(check_rows(rows))])
+		return {}
+	var s = settings(location_id)
+	var h := rows.size()
+	var w := String(rows[0]).length()
+	var grid := PackedByteArray()
+	grid.resize(w * h)
+	grid.fill(WALL)
+	var features := {}
+	var doors := {}
+	var one_ways := {}
+	var secret_cells := {}
+	var secret_doors := {}
+	var cut_cells: Array[Vector2i] = []
+	var start := Vector2i(-1, -1)
+	for y in range(h):
+		var r := String(rows[y])
+		for x in range(w):
+			var ch := r[x]
+			var c := Vector2i(x, y)
+			if ch == "#" or ch == "T":
+				if ch == "T":
+					cut_cells.append(c)
+				continue
+			grid[y * w + x] = PATH
+			match ch:
+				"S":
+					start = c
+					features[c] = {"type": "exit"}
+				"B": features[c] = {"type": "stairs"}
+				"C": features[c] = {"type": "chest"}
+				"F": features[c] = {"type": "campfire"}
+				"G": features[c] = {"type": "gather"}
+				"D": doors[c] = true
+				"H":
+					secret_cells[c] = true
+					secret_doors[c] = true
+				"h": secret_cells[c] = true
+				"$":
+					secret_cells[c] = true
+					features[c] = {"type": "chest", "secret": true}
+			if _ELITE_CHARS.has(ch):
+				features[c] = {"type": "elite", "move": String(_ELITE_CHARS[ch]), "route": [c]}
+			if _LEDGE_CHARS.has(ch):
+				one_ways[c] = int(_LEDGE_CHARS[ch])
+	# distances from the entrance (for shortcut sides)
+	var dist := {start: 0}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for d in DIRS:
+			var nb: Vector2i = c + d
+			if not dist.has(nb) and _is_path(grid, w, h, nb) and _step_ok(one_ways, c, nb):
+				dist[nb] = int(dist[c]) + 1
+				queue.append(nb)
+	var shortcuts := {}
+	for c in cut_cells:
+		for pair in [[Vector2i(-1, 0), Vector2i(1, 0)], [Vector2i(0, -1), Vector2i(0, 1)]]:
+			var a1: Vector2i = c + pair[0]
+			var b1: Vector2i = c + pair[1]
+			if dist.has(a1) and dist.has(b1):
+				var deep: Vector2i = a1 if int(dist[a1]) > int(dist[b1]) else b1
+				shortcuts[c] = {"from": deep, "to": b1 if deep == a1 else a1}
+				break
+	# patrol routes: along the corridor from the Elite, up to patrol_length
+	for c in features:
+		var ft: Dictionary = features[c]
+		if String(ft.type) != "elite" or String(ft.move) != "patrol":
+			continue
+		var route: Array = [c]
+		var cur: Vector2i = c
+		var dir := -1
+		for i in range(int(s.get("patrol_length", 5)) - 1):
+			var step := Vector2i(-1, -1)
+			var order: Array = [dir] if dir >= 0 else []
+			for k in range(4):
+				if k != dir:
+					order.append(k)
+			for k in order:
+				var nb: Vector2i = cur + DIRS[k]
+				if _is_path(grid, w, h, nb) and not route.has(nb) and not features.has(nb) and not secret_cells.has(nb) and not one_ways.has(nb):
+					step = nb
+					dir = k
+					break
+			if step.x < 0:
+				break
+			route.append(step)
+			cur = step
+		ft["route"] = route
+	var walkable := 0
+	for i in range(grid.size()):
+		if grid[i] == PATH and not secret_cells.has(Vector2i(i % w, i / w)):
+			walkable += 1
+	var facing := 0
+	for i in range(4):
+		if _is_path(grid, w, h, start + DIRS[i]):
+			facing = i
+			break
+	return {"w": w, "h": h, "grid": grid, "start": start, "facing": facing, "features": features,
+		"walkable": walkable, "location": location_id, "floor": floor_num,
+		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells,
+		"handmade": String(hm.get("id", "")), "name": String(hm.get("name", "")), "intro": String(hm.get("intro", "")),
+		"guardian_name": String(hm.get("guardian_name", ""))}
 
 static func _is_path(grid: PackedByteArray, w: int, h: int, c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h and grid[c.y * w + c.x] == PATH

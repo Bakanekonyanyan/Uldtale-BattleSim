@@ -156,6 +156,13 @@ class Validator:
                         self.check_value(tab, ref, f"{label}[{i + 1}].{sub.name}", sub, item[sub.name])
                     elif not sub.optional:
                         add("error", f"item {i + 1} has no '{sub.name}'")
+        elif t == "tile_grid":
+            from . import floorgrid
+            errors, warnings, _stats = floorgrid.check(v)
+            for m in errors:
+                add("error", m + " (the game will generate this floor instead)")
+            for m in warnings:
+                add("warning", m)
         elif t == "object":
             if not isinstance(v, dict):
                 add("error", "should be an object")
@@ -217,6 +224,15 @@ class Validator:
                 if ref.key in seen:
                     add("error", tab, ref, "", f"id '{ref.key}' is also used in {seen[ref.key]} - item ids must be unique")
                 seen.setdefault(ref.key, tab)
+        # handmade floors: one per location and floor
+        where: dict = {}
+        for ref in self.refs("Handmade Floors"):
+            e = p.get(ref)
+            k = (e.get("location"), e.get("floor"))
+            if k in where and not e.get("disabled"):
+                add("error", "Handmade Floors", ref, "floor", f"{k[0]} floor {k[1]} already has a handmade floor ({where[k]})")
+            if not e.get("disabled"):
+                where.setdefault(k, ref.key)
         # skills: id must match name (classes list skills by name)
         for ref in self.refs("Skills"):
             e = p.get(ref)

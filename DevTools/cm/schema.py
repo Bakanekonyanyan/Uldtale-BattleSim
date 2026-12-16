@@ -24,6 +24,8 @@ Each section lists its `fields`. Field types:
                `variant_key` + `variants` ({value: [fields]}) the fields depend on
                that key (e.g. an effect's "type"). `use` loads a shared spec from
                schemas/shared/<name>.json (e.g. "use": "effects").
+  tile_grid    list of equal-length strings, one character per tile, painted
+               on a grid (handmade floors; legend in cm/floorgrid.py)
   json         anything else, edited as raw JSON
 
 Common field options: label, help, default, optional (key may be absent),
@@ -38,7 +40,7 @@ import os
 SCHEMA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "schemas")
 
 FIELD_TYPES = {"str", "text", "int", "float", "bool", "enum", "enum_list", "enum_multi",
-               "ref", "ref_list", "map", "table", "object", "json", "list", "object_list"}
+               "ref", "ref_list", "map", "table", "object", "json", "list", "object_list", "tile_grid"}
 
 SHARED_DIR = os.path.join(SCHEMA_DIR, "shared")
 _shared_cache: dict = {}
@@ -114,7 +116,7 @@ class Field:
         return {
             "str": "", "text": "", "int": 0, "float": 0.0, "bool": False, "enum": "",
             "enum_list": [], "enum_multi": "", "ref": "", "ref_list": [], "map": {},
-            "table": [], "object": {}, "json": None, "list": [], "object_list": [],
+            "table": [], "object": {}, "json": None, "list": [], "object_list": [], "tile_grid": [],
         }[self.type]
 
 

@@ -156,6 +156,7 @@ func _explore_checks() -> void:
 	_explore_ledge_checks()
 	_explore_warp_checks()
 	_explore_stalker_checks()
+	_explore_handmade_checks()
 
 ## Hidden passages, secret areas, shortcuts and doors.
 func _explore_secret_checks() -> void:
@@ -519,4 +520,54 @@ func _explore_stalker_checks() -> void:
 	check(not MapManager.has_stalker(), "beaten, it stays gone for the rest of the visit")
 	MapManager.start_run(p, EX_LOC, fl)
 	check(not MapManager.run.get("stalker_beaten", false), "a new visit brings it back")
+	_leave_explore()
+
+## Handmade floors (data/explore_floors.json) replace the generated ones.
+func _explore_handmade_checks() -> void:
+	var data = DataRegistry.get_data("explore_floors")
+	check(data is Dictionary and not data.get("floors", {}).is_empty(), "handmade floors load")
+	if not (data is Dictionary) or data.get("floors", {}).is_empty():
+		return
+	var id: String = data.floors.keys()[0]
+	var fd: Dictionary = data.floors[id]
+	var loc := String(fd.location)
+	var fl := int(fd.floor)
+	check(FloorGen.check_rows(fd.rows).is_empty(), "%s passes the floor rules" % id)
+	var a := FloorGen.generate(111, loc, fl)
+	var b := FloorGen.generate(999, loc, fl)
+	check(String(a.get("handmade", "")) == id and a.grid == b.grid and a.start == b.start, "it replaces the generated floor, the same in every world")
+	check(int(a.w) == String(fd.rows[0]).length() and int(a.h) == fd.rows.size(), "at its drawn size (%d x %d)" % [int(a.w), int(a.h)])
+	var types := {}
+	for c in a.features:
+		types[String(a.features[c].type)] = int(types.get(String(a.features[c].type), 0)) + 1
+	check(int(types.get("exit", 0)) == 1 and int(types.get("stairs", 0)) == 1, "one entrance, one stairs")
+	# everything the generator promises still holds: reachable both ways
+	var total := 0
+	for i in range(a.grid.size()):
+		if a.grid[i] == FloorGen.PATH:
+			total += 1
+	check(FloorGen._connected_both_ways(a.grid, int(a.w), int(a.h), a.start, a.one_ways, total), "every tile can be reached and left (ledges included)")
+	var rows: Array = fd.rows
+	var count := func(ch: String) -> int:
+		var n := 0
+		for r in rows:
+			n += String(r).count(ch)
+		return n
+	check(a.doors.size() == count.call("D") and a.shortcuts.size() == count.call("T") and a.secret_doors.size() == count.call("H"), "doors, shortcuts and hidden passages come from the drawing")
+	for c in a.shortcuts:
+		var sc: Dictionary = a.shortcuts[c]
+		check(FloorGen.is_path(a, sc.from) and FloorGen.is_path(a, sc.to), "a shortcut joins two paths")
+	for c in a.features:
+		if String(a.features[c].type) == "elite" and String(a.features[c].move) == "patrol":
+			check(a.features[c].route.size() >= 2, "a patrolling Elite gets a route (%d tiles)" % a.features[c].route.size())
+	check(FloorGen.generate(111, loc, fl + 1).get("handmade", "") == "", "the next floor is generated as usual")
+	# broken rows fall back to a generated floor
+	check(FloorGen.build_handmade({"id": "broken", "rows": ["###", "#S#", "###"]}, loc, fl).is_empty(), "a broken drawing is refused (the game generates instead)")
+	# the guardian keeps its handmade name
+	var p = make_player()
+	p.unlock_floor(loc, fl)
+	DungeonStateManager.start_dungeon(p, fl, loc)
+	DungeonStateManager.explore_battle("boss")
+	if String(fd.get("guardian_name", "")) != "":
+		check(String(DungeonStateManager.active_enemies[0].name) == String(fd.guardian_name), "the guardian is %s" % fd.guardian_name)
 	_leave_explore()
