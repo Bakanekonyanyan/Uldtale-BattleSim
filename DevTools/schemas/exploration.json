@@ -30,6 +30,41 @@
      "help": "Largest floor size."
     },
     {
+     "name": "walls",
+     "type": "enum",
+     "options": [
+      "edge",
+      "tile"
+     ],
+     "help": "edge: thin walls on the lines between tiles (Etrian style). tile: walls are whole tiles (the old maze)."
+    },
+    {
+     "name": "edge_scale",
+     "type": "float",
+     "min": 0.3,
+     "max": 1,
+     "help": "Thin-walled floors are this much of the tile size across (every tile is ground, so 0.7 walks about the same)."
+    },
+    {
+     "name": "obstacles",
+     "type": "int",
+     "min": 0,
+     "help": "Solid tiles (thickets, boulders) in a thin-walled floor."
+    },
+    {
+     "name": "obstacles_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra obstacle."
+    },
+    {
+     "name": "clearing_size",
+     "type": "int",
+     "min": 2,
+     "max": 4,
+     "help": "Width of a clearing in a thin-walled floor (tiles)."
+    },
+    {
      "name": "loop_chance",
      "type": "float",
      "min": 0,
@@ -40,7 +75,7 @@
      "name": "clearings",
      "type": "int",
      "min": 0,
-     "help": "3x3 open clearings per floor."
+     "help": "Open clearings per floor (3x3 in tile mazes, clearing_size across in thin-walled ones)."
     },
     {
      "name": "chests",
@@ -275,6 +310,46 @@
      "optional": true
     },
     {
+     "name": "walls",
+     "type": "enum",
+     "options": [
+      "edge",
+      "tile"
+     ],
+     "help": "edge: thin walls on the lines between tiles (Etrian style). tile: walls are whole tiles (the old maze).",
+     "optional": true
+    },
+    {
+     "name": "edge_scale",
+     "type": "float",
+     "min": 0.3,
+     "max": 1,
+     "help": "Thin-walled floors are this much of the tile size across (every tile is ground, so 0.7 walks about the same).",
+     "optional": true
+    },
+    {
+     "name": "obstacles",
+     "type": "int",
+     "min": 0,
+     "help": "Solid tiles (thickets, boulders) in a thin-walled floor.",
+     "optional": true
+    },
+    {
+     "name": "obstacles_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra obstacle.",
+     "optional": true
+    },
+    {
+     "name": "clearing_size",
+     "type": "int",
+     "min": 2,
+     "max": 4,
+     "help": "Width of a clearing in a thin-walled floor (tiles).",
+     "optional": true
+    },
+    {
      "name": "loop_chance",
      "type": "float",
      "min": 0,
@@ -286,7 +361,7 @@
      "name": "clearings",
      "type": "int",
      "min": 0,
-     "help": "3x3 open clearings per floor.",
+     "help": "Open clearings per floor (3x3 in tile mazes, clearing_size across in thin-walled ones).",
      "optional": true
     },
     {
@@ -729,6 +804,11 @@
      "type": "float",
      "min": 0,
      "help": "Value of a 100% map on floor 1. Value = this x floor scale x completion squared."
+    },
+    {
+     "name": "layout_news",
+     "type": "text",
+     "help": "Town news line when floor layouts change and old maps are dropped."
     },
     {
      "name": "min_routes_to_sell",

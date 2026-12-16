@@ -15,17 +15,10 @@ func _explore_checks() -> void:
 	check(a.grid == b.grid and a.start == b.start, "same world seed, same floor layout")
 	check(a.grid != c.grid, "another world gets another layout")
 	check(FloorGen.generate(111, EX_LOC, 25).w > a.w, "deeper floors are bigger")
-	# every path tile reachable from the entrance; features on paths
-	var seen := {a.start: true}
-	var queue: Array[Vector2i] = [a.start]
-	while not queue.is_empty():
-		var cur: Vector2i = queue.pop_front()
-		for d in FloorGen.DIRS:
-			var nb: Vector2i = cur + d
-			if FloorGen.is_path(a, nb) and not seen.has(nb):
-				seen[nb] = true
-				queue.append(nb)
-	check(seen.size() == int(a.walkable) + a.secret_cells.size(), "every path tile can be reached from the entrance")
+	# every open tile reachable from the entrance (through the walls' gaps,
+	# not through closed shortcuts); features on open tiles
+	check(_edge_reach(a, a.start).size() == int(a.walkable) + a.secret_cells.size(), "every open tile can be reached from the entrance")
+	check(bool(a.get("edge_maze", false)) and a.w < 15, "generated floors are thin-walled mazes, smaller than the old tile mazes")
 	var on_path := true
 	for cell in a.features:
 		on_path = on_path and FloorGen.is_path(a, cell)
@@ -45,9 +38,13 @@ func _explore_checks() -> void:
 	var r0 = float(MapManager.completion(p, EX_LOC, 1).routes)
 	check(r0 > 0.0 and r0 < 0.2, "one tile walked: a little of the routes mapped")
 	# painting a wall tile as path doesn't count
-	var wall_cell := Vector2i(0, 0)
+	var wall_cell := Vector2i(-1, -1)
+	for i in range(f.grid.size()):
+		if f.grid[i] == FloorGen.WALL:
+			wall_cell = Vector2i(i % int(f.w), i / int(f.w))
+	check(wall_cell.x >= 0, "this floor has a solid obstacle tile")
 	MapManager.set_paint(m, f, wall_cell, "f")
-	check(is_equal_approx(float(MapManager.completion(p, EX_LOC, 1).routes), r0), "drawing a path where there's a wall doesn't count")
+	check(is_equal_approx(float(MapManager.completion(p, EX_LOC, 1).routes), r0), "drawing a path on a solid tile doesn't count")
 	# draw every route and mark every landmark
 	for y in range(int(f.h)):
 		for x in range(int(f.w)):
@@ -105,8 +102,12 @@ func _explore_checks() -> void:
 	if sc.x >= 0:
 		MapManager.set_note(pm, sc, "Hidden loot")
 	MapManager.set_edge(pm, f, f.start, 0, "w")
+	var sc_side := 1
+	for i in range(4):
+		if sc.x >= 0 and not FloorGen.secret_at(f, sc, i):
+			sc_side = i
 	if sc.x >= 0:
-		MapManager.set_edge(pm, f, sc, 1, "w")
+		MapManager.set_edge(pm, f, sc, sc_side, "w")
 	var pay = MapManager.sell(p, EX_LOC, 1)
 	check(pay > 0, "selling a good map pays (%d)" % pay)
 	check(MapManager.sell(p, EX_LOC, 1) == 0, "selling the same map twice pays nothing")
@@ -123,7 +124,7 @@ func _explore_checks() -> void:
 	check(MapManager.note_at(lm, f.start) == "Start [here]", "a bought map brings the seller's notes")
 	check(sc.x < 0 or MapManager.note_at(lm, sc) == "", "but never notes on secret tiles")
 	check(MapManager.edge_at(lm, f, f.start, 0) == "W", "a bought map brings the seller's walls on the lines")
-	check(sc.x < 0 or MapManager.edge_at(lm, f, sc, 1) == MapManager.PAINT_BLANK, "but never walls next to secret tiles")
+	check(sc.x < 0 or MapManager.edge_at(lm, f, sc, sc_side) == MapManager.PAINT_BLANK, "but never walls next to secret tiles")
 	var sv = MapManager._npc_survey(low, EX_LOC, 1)
 	check(String(MapManager._mcfg().get("survey_note_campfire", "")) == "" or not Dictionary(sv.get("notes", {})).is_empty() or not sv.icons.values().has("campfire"), "Guild surveys write notes on campfires they chart")
 	check(String(lm.paint).count("F") > 10, "a bought map fills in your blanks")
@@ -165,83 +166,83 @@ func _explore_checks() -> void:
 	_explore_map_tool_checks()
 	_explore_edge_wall_checks()
 
-## Hidden passages, secret areas, shortcuts and doors.
+## Hidden passages, secret areas, shortcuts and doors (all on edges).
 func _explore_secret_checks() -> void:
 	var p = make_player()
 	p.name = "Secret Seeker"
 	p.town_state["world_id"] = "smoke_secret_world"
 	var f = MapManager.layout(p, EX_LOC, 1)
 	check(f.secret_doors.size() >= 1, "a floor hides at least one secret passage")
-	var door: Vector2i = f.secret_doors.keys()[0]
+	var sk: Vector3i = f.secret_doors.keys()[0]
+	# the two sides of the hidden passage: outside (open floor) and inside
+	var outside := Vector2i(sk.x, sk.y)
+	var face := 0 if sk.z == 0 else 3
+	if f.secret_cells.has(outside):
+		outside += FloorGen.DIRS[face]
+		face = (face + 2) % 4
+	var inside: Vector2i = outside + FloorGen.DIRS[face]
+	check(f.secret_cells.has(inside) and not f.secret_cells.has(outside), "a hidden passage is the line between the open floor and a secret area")
 	var hidden_chest := false
 	for c in f.features:
 		if bool(f.features[c].get("secret", false)) and f.secret_cells.has(c):
 			hidden_chest = true
 	check(hidden_chest, "a secret area holds a hidden chest")
 	MapManager.start_run(p, EX_LOC, 1)
-	check(not MapManager.looks_open(p, EX_LOC, 1, door) and MapManager.can_walk(p, EX_LOC, 1, door), "a hidden passage looks like a wall but can be walked into")
+	check(MapManager.sees_wall(p, EX_LOC, 1, outside, face) and MapManager.can_pass(p, EX_LOC, 1, outside, face) and MapManager.is_hidden(p, EX_LOC, 1, outside, face),
+		"a hidden passage looks like a wall but can be walked into")
+	check(not FloorGen.monster_cross(f, outside, face), "Elites can't use a hidden passage")
 	# looking at it from outside doesn't lift the fog behind it
-	var outside := Vector2i(-1, -1)
-	var face := 0
-	for i in range(4):
-		var nb: Vector2i = door + FloorGen.DIRS[i]
-		if FloorGen.is_path(f, nb) and not f.secret_cells.has(nb):
-			outside = nb
-			face = (i + 2) % 4
 	MapManager.reveal(p, EX_LOC, 1, outside, face, true, true)
 	var m = MapManager.state(p, EX_LOC, 1)
 	var behind_seen := false
 	for c in f.secret_cells:
-		if c != door and MapManager.is_seen(m, f, c):
+		if MapManager.is_seen(m, f, c):
 			behind_seen = true
-	check(not behind_seen and MapManager.has_edge_wall(m, f, outside, face) and MapManager.paint_at(m, f, door) == MapManager.PAINT_BLANK, "what's behind a hidden passage stays fogged; auto-walls draws a wall on its line")
+	check(not behind_seen and MapManager.has_edge_wall(m, f, outside, face), "what's behind a hidden passage stays fogged; auto-walls draws a wall on its line")
 	check(float(MapManager.completion(p, EX_LOC, 1).secrets) == 0.0, "secrets start at 0%")
-	for d in f.secret_doors:
-		MapManager.find_secret(p, EX_LOC, 1, d)
-	check(MapManager.looks_open(p, EX_LOC, 1, door) and is_equal_approx(float(MapManager.completion(p, EX_LOC, 1).secrets), 1.0), "finding every hidden passage: secrets 100%")
+	for k in f.secret_doors:
+		var t := Vector2i(k.x, k.y)
+		MapManager.find_secret(p, EX_LOC, 1, t, 0 if k.z == 0 else 3)
+	check(not MapManager.sees_wall(p, EX_LOC, 1, outside, face) and is_equal_approx(float(MapManager.completion(p, EX_LOC, 1).secrets), 1.0), "finding every hidden passage: secrets 100%")
 	# the Guild's copies never show secrets
 	for y in range(int(f.h)):
 		for x in range(int(f.w)):
 			if FloorGen.is_path(f, Vector2i(x, y)):
 				MapManager.set_paint(m, f, Vector2i(x, y), "f")
+	MapManager.reveal(p, EX_LOC, 1, outside, face, true, true)
 	MapManager.sell(p, EX_LOC, 1)
-	var sold: String = p.town_state.map_guild[MapManager.key(EX_LOC, 1)].paint
+	var sold: Dictionary = p.town_state.map_guild[MapManager.key(EX_LOC, 1)]
 	var leaked := false
 	for c in f.secret_cells:
-		if sold[MapManager.idx(f, c)] == "f":
+		if String(sold.paint)[MapManager.idx(f, c)] == "f":
 			leaked = true
 	check(not leaked, "a sold map never shows secret areas")
+	check(String(sold.edges)[MapManager.edge_slot(f, outside, face)] == "w", "a hidden passage you found sells as a plain wall")
 	var survey = MapManager._npc_survey(p, EX_LOC, 1)
-	check(String(survey.paint)[MapManager.idx(f, door)] != "f", "Guild surveys never chart hidden passages")
+	var charted := false
+	for c in f.secret_cells:
+		if String(survey.paint)[MapManager.idx(f, c)] == "f":
+			charted = true
+	check(not charted, "Guild surveys never chart hidden passages")
 	check(String(survey.get("edges", "")).count("w") > 10, "Guild surveys draw walls on the lines")
-	# shortcuts: find a world floor that has one
-	var cut_floor := {}
-	for fl in range(1, 12):
-		var g = FloorGen.generate(4242 + fl, EX_LOC, fl)
-		if not g.shortcuts.is_empty():
-			cut_floor = g
-			break
-	check(not cut_floor.is_empty(), "floors have shortcuts")
-	if not cut_floor.is_empty():
-		var cell: Vector2i = cut_floor.shortcuts.keys()[0]
-		var cut: Dictionary = cut_floor.shortcuts[cell]
-		check(not FloorGen.is_path(cut_floor, cell) and FloorGen.is_path(cut_floor, cut.from) and FloorGen.is_path(cut_floor, cut.to), "a shortcut is a wall between two paths")
-	# shortcut on this player's floor, through MapManager
+	# shortcuts: an edge between two open tiles far apart by foot
 	var any_cut := false
 	for fl in range(1, 10):
 		var g2 = MapManager.layout(p, EX_LOC, fl)
 		if g2.shortcuts.is_empty():
 			continue
 		any_cut = true
-		var cell2: Vector2i = g2.shortcuts.keys()[0]
-		var c2: Dictionary = g2.shortcuts[cell2]
-		var dir_from := FloorGen.DIRS.find(cell2 - c2.from)
-		var dir_to := FloorGen.DIRS.find(cell2 - c2.to)
-		check(not MapManager.can_walk(p, EX_LOC, fl, cell2), "a shortcut starts closed")
-		check(MapManager.shortcut_ahead(p, EX_LOC, fl, c2.to, dir_to) == Vector2i(-2, -2), "a shortcut can't be cleared from the near side")
-		check(MapManager.shortcut_ahead(p, EX_LOC, fl, c2.from, dir_from) == cell2, "a shortcut can be cleared from the deep side")
-		MapManager.open_shortcut(p, EX_LOC, fl, cell2)
-		check(MapManager.can_walk(p, EX_LOC, fl, cell2) and MapManager.looks_open(p, EX_LOC, fl, cell2), "a cleared shortcut stays open")
+		var ck2: Vector3i = g2.shortcuts.keys()[0]
+		var c2: Dictionary = g2.shortcuts[ck2]
+		var dir_from := FloorGen.DIRS.find(c2.to - c2.from)
+		var dir_to := (dir_from + 2) % 4
+		check(dir_from >= 0 and FloorGen.ekey(c2.from, dir_from) == ck2 and FloorGen.is_path(g2, c2.from) and FloorGen.is_path(g2, c2.to), "a shortcut is the line between two open tiles")
+		check(MapManager.blocked_by(p, EX_LOC, fl, c2.from, dir_from) == "shortcut" and MapManager.sees_wall(p, EX_LOC, fl, c2.to, dir_to), "a shortcut starts closed")
+		check(MapManager.shortcut_ahead(p, EX_LOC, fl, c2.to, dir_to) == Vector3i(-2, -2, -2), "a shortcut can't be cleared from the near side")
+		check(MapManager.shortcut_ahead(p, EX_LOC, fl, c2.from, dir_from) == ck2, "a shortcut can be cleared from the deep side")
+		MapManager.open_shortcut(p, EX_LOC, fl, ck2)
+		check(MapManager.can_pass(p, EX_LOC, fl, c2.to, dir_to) and not MapManager.sees_wall(p, EX_LOC, fl, c2.from, dir_from), "a cleared shortcut stays open, both ways")
+		check(not FloorGen.monster_cross(g2, c2.from, dir_from), "Elites never use shortcuts, even cleared")
 		break
 	check(any_cut, "some floor in this world has a shortcut")
 	# doors hide what's beyond
@@ -250,18 +251,16 @@ func _explore_secret_checks() -> void:
 	p2.name = "Door Watcher"
 	p2.town_state["world_id"] = "smoke_secret_world"
 	MapManager.start_run(p2, EX_LOC, 1)
-	var checked := false
-	for dcell in f.doors:
-		for i in range(4):
-			var before: Vector2i = dcell - FloorGen.DIRS[i]
-			var after: Vector2i = dcell + FloorGen.DIRS[i]
-			if FloorGen.is_path(f, before) and FloorGen.is_path(f, after) and not checked:
-				var m2 = MapManager.state(p2, EX_LOC, 1)
-				m2["seen"] = "0".repeat(String(m2.seen).length())
-				MapManager.reveal(p2, EX_LOC, 1, before, i, false, false)
-				check(MapManager.is_seen(m2, f, dcell) and not MapManager.is_seen(m2, f, after), "you can't see past a closed door")
-				checked = true
-	check(checked, "found a door to look at")
+	var dk: Vector3i = f.doors.keys()[0]
+	var dt := Vector2i(dk.x, dk.y)
+	var dd := 0 if dk.z == 0 else 3
+	var before: Vector2i = dt
+	var after: Vector2i = dt + FloorGen.DIRS[dd]
+	var m2 = MapManager.state(p2, EX_LOC, 1)
+	m2["seen"] = "0".repeat(String(m2.seen).length())
+	MapManager.reveal(p2, EX_LOC, 1, before, dd, false, false)
+	check(MapManager.can_pass(p2, EX_LOC, 1, before, dd) and MapManager.is_door(p2, EX_LOC, 1, before, dd) and MapManager.is_door(p2, EX_LOC, 1, after, (dd + 2) % 4), "a door sits on the line between two tiles and you can walk through")
+	check(MapManager.is_seen(m2, f, before) and not MapManager.is_seen(m2, f, after), "you can't see past a closed door")
 	MapManager.run = {}
 
 ## Elites that move (FOE-style).
@@ -291,7 +290,7 @@ func _explore_elite_checks() -> void:
 		var c: Vector2i = queue.pop_front()
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
-			if FloorGen.is_path(f, nb) and FloorGen.step_ok(f, c, nb) and not dist.has(nb) and not f.secret_cells.has(nb) and f.features.get(nb, {}).is_empty():
+			if FloorGen.monster_cross(f, c, FloorGen.DIRS.find(d)) and not dist.has(nb) and not f.secret_cells.has(nb) and f.features.get(nb, {}).is_empty():
 				dist[nb] = int(dist[c]) + 1
 				queue.append(nb)
 				if int(dist[nb]) == 3:
@@ -327,7 +326,7 @@ func _explore_elite_checks() -> void:
 	check(not stepped_on_safe, "Elites never walk onto campfires, chests, exits or into secret areas")
 	MapManager.run = {}
 
-## One-way ledges: never trap you, block climbing back, and Elites obey them.
+## One-way ledges (on edges): never trap you, block climbing back, and Elites obey them.
 func _explore_ledge_checks() -> void:
 	var total := 0
 	var all_ok := true
@@ -336,17 +335,15 @@ func _explore_ledge_checks() -> void:
 		var f = FloorGen.generate(4242, EX_LOC, fl_i)
 		var ow: Dictionary = f.get("one_ways", {})
 		total += ow.size()
-		var paths := 0
-		for i in range(f.grid.size()):
-			if f.grid[i] == FloorGen.PATH:
-				paths += 1
-		if not FloorGen._connected_both_ways(f.grid, int(f.w), int(f.h), f.start, ow, paths):
+		if not _edge_both_ways(f):
 			all_ok = false
-		for c in ow:
-			if f.features.has(c) or f.doors.has(c) or f.secret_cells.has(c):
+		for lk in ow:
+			var t := Vector2i(lk.x, lk.y)
+			var o: Vector2i = t + FloorGen.DIRS[0 if lk.z == 0 else 3]
+			if f.doors.has(lk) or f.shortcuts.has(lk) or f.secret_cells.has(t) or f.secret_cells.has(o) or FloorGen.wall_between(f, t, 0 if lk.z == 0 else 3):
 				all_ok = false
 			if sample.is_empty():
-				sample = {"floor": fl_i, "cell": c, "dir": int(ow[c])}
+				sample = {"floor": fl_i}
 	check(total >= 6, "floors get one-way ledges (%d on 12 floors)" % total)
 	check(all_ok, "with its ledges, every floor is still walkable both ways (from the entrance and back)")
 	if sample.is_empty():
@@ -360,14 +357,18 @@ func _explore_ledge_checks() -> void:
 	if ow.is_empty():
 		check(false, "the player's world has a ledge on floor %d" % fl)
 		return
-	var c: Vector2i = ow.keys()[0]
-	var k := int(ow[c])
-	var up: Vector2i = c - FloorGen.DIRS[k]
-	var down: Vector2i = c + FloorGen.DIRS[k]
-	check(MapManager.can_step(p, EX_LOC, fl, up, c) and MapManager.can_step(p, EX_LOC, fl, c, down), "you can go down a ledge")
-	check(not MapManager.can_step(p, EX_LOC, fl, down, c) and not MapManager.can_step(p, EX_LOC, fl, c, up), "you can't climb back up it")
-	check(MapManager.one_way_dir(p, EX_LOC, fl, c) == k and MapManager.one_way_dir(p, EX_LOC, fl, up) == -1, "one_way_dir names the way down")
-	check(not MapManager._elite_can_enter(f, down, c, "x"), "Elites can't climb a ledge either")
+	var lk0: Vector3i = ow.keys()[0]
+	var k := int(ow[lk0])
+	var a_t := Vector2i(lk0.x, lk0.y)
+	var a_d := 0 if lk0.z == 0 else 3
+	var up: Vector2i = a_t if k == a_d else a_t + FloorGen.DIRS[a_d]
+	var c: Vector2i = up + FloorGen.DIRS[k]   # the tile below it
+	var down: Vector2i = c
+	check(MapManager.can_step(p, EX_LOC, fl, up, c), "you can go down a ledge")
+	check(not MapManager.can_step(p, EX_LOC, fl, c, up) and MapManager.blocked_by(p, EX_LOC, fl, c, (k + 2) % 4) == "ledge", "you can't climb back up it")
+	check(MapManager.ledge_dir(p, EX_LOC, fl, up, k) == k and MapManager.ledge_dir(p, EX_LOC, fl, c, (k + 2) % 4) == k and MapManager.ledge_dir(p, EX_LOC, fl, up, (k + 1) % 4) == -1, "ledge_dir names the way down, from either side")
+	check(FloorGen.ledge_near(f, up) == k, "the map's one-way icon can find it")
+	check(not MapManager._elite_can_enter(f, c, up, "x"), "Elites can't climb a ledge either")
 	# in the scene: walking up it bumps, walking down slides
 	p.unlock_floor(EX_LOC, fl)
 	DungeonStateManager.start_dungeon(p, fl, EX_LOC)
@@ -509,8 +510,9 @@ func _explore_stalker_checks() -> void:
 			camp = c
 	if camp.x >= 0:
 		var nb := Vector2i(-1, -1)
-		for dv in FloorGen.DIRS:
-			if FloorGen.is_path(f, camp + dv) and f.features.get(camp + dv, {}).is_empty() and FloorGen.step_ok(f, camp + dv, camp):
+		for i in range(4):
+			var dv: Vector2i = FloorGen.DIRS[i]
+			if FloorGen.is_path(f, camp + dv) and f.features.get(camp + dv, {}).is_empty() and FloorGen.can_cross(f, camp + dv, (i + 2) % 4):
 				nb = camp + dv
 		if nb.x >= 0:
 			MapManager.run.elites[MapManager.STALKER]["pos"] = nb
@@ -550,11 +552,7 @@ func _explore_handmade_checks() -> void:
 		types[String(a.features[c].type)] = int(types.get(String(a.features[c].type), 0)) + 1
 	check(int(types.get("exit", 0)) == 1 and int(types.get("stairs", 0)) == 1, "one entrance, one stairs")
 	# everything the generator promises still holds: reachable both ways
-	var total := 0
-	for i in range(a.grid.size()):
-		if a.grid[i] == FloorGen.PATH:
-			total += 1
-	check(FloorGen._connected_both_ways(a.grid, int(a.w), int(a.h), a.start, a.one_ways, total), "every tile can be reached and left (ledges included)")
+	check(_edge_both_ways(a), "every tile can be reached and left (ledges included)")
 	var rows: Array = fd.rows
 	var count := func(ch: String) -> int:
 		var n := 0
@@ -761,41 +759,66 @@ func _explore_edge_wall_checks() -> void:
 		for sd in [111, 222]:
 			for fl in [1, 5, 12]:
 				floors.append(FloorGen.generate(sd, String(lc), fl))
-	var edges_ok := true
 	var solid_ok := true
-	var step_same := true
 	var both_sides := true
+	var border_ok := true
+	var reach_ok := true
+	var objects_ok := true
+	var features_ok := true
 	var bad := ""
 	for f in floors:
-		var cuts_all: Dictionary = f.get("shortcuts", {})
-		for y in range(int(f.h)):
-			for x in range(int(f.w)):
+		var w := int(f.w)
+		var h := int(f.h)
+		for y in range(h):
+			for x in range(w):
 				var a := Vector2i(x, y)
 				if not FloorGen.open_tile(f, a):
-					solid_ok = solid_ok and FloorGen.walls(f)[y * int(f.w) + x] == FloorGen.SOLID
+					solid_ok = solid_ok and FloorGen.walls(f)[y * w + x] == FloorGen.SOLID
 					continue
 				for i in range(4):
 					var b: Vector2i = a + FloorGen.DIRS[i]
 					var wall := FloorGen.wall_between(f, a, i)
-					if wall != (not FloorGen.open_tile(f, b)):
-						edges_ok = false
-						bad = "%s %s side %d" % [f.location, a, i]
-					if FloorGen.open_tile(f, b) and wall != FloorGen.wall_between(f, b, (i + 2) % 4):
+					if b.x < 0 or b.y < 0 or b.x >= w or b.y >= h:
+						border_ok = border_ok and wall
+					elif wall != FloorGen.wall_between(f, b, (i + 2) % 4):
 						both_sides = false
-					if not FloorGen.is_path(f, a):
-						continue
-					# the old tile rule vs the edge rule, with shortcuts closed and open
-					for opened in [false, true]:
-						var old_ok: bool = (opened if cuts_all.has(b) else FloorGen.is_path(f, b)) and FloorGen.step_ok(f, a, b)
-						var new_ok: bool = FloorGen.can_cross(f, a, i) and (opened if cuts_all.has(b) else true)
-						if old_ok != new_ok:
-							step_same = false
-							bad = "%s %s -> %s" % [f.location, a, b]
-	check(edges_ok, "an edge is a wall exactly where the next tile is solid %s" % bad)
+		if not _edge_both_ways(f):
+			reach_ok = false
+			bad = "%s f%d" % [f.location, int(f.floor)]
+		# doors, shortcuts, hidden passages and ledges sit on open lines between two tiles, one per line
+		var used := {}
+		for kind in ["doors", "shortcuts", "secret_doors", "one_ways"]:
+			for k in f.get(kind, {}):
+				var t := Vector2i(k.x, k.y)
+				var d := 0 if k.z == 0 else 3
+				if used.has(k) or not FloorGen.open_tile(f, t) or not FloorGen.open_tile(f, t + FloorGen.DIRS[d]) or FloorGen.wall_between(f, t, d):
+					objects_ok = false
+					bad = "%s f%d %s %s" % [f.location, int(f.floor), kind, k]
+				used[k] = true
+		for c in f.features:
+			features_ok = features_ok and FloorGen.open_tile(f, c)
 	check(solid_ok, "solid tiles have a wall on every side")
 	check(both_sides, "both sides of an edge agree")
-	check(step_same, "edge movement matches tile movement on %d floors %s" % [floors.size(), bad])
+	check(border_ok, "the floor's rim is walled")
+	check(reach_ok, "every tile of %d floors can be reached and left, ledges and closed shortcuts included %s" % [floors.size(), bad])
+	check(objects_ok, "doors, shortcuts, hidden passages and ledges sit on open lines between two tiles %s" % bad)
+	check(features_ok, "features stand on open tiles")
 	check(FloorGen.wall_between(floors[0], Vector2i(-1, 0), 1) and FloorGen.wall_between(floors[0], Vector2i(0, 0), 3), "off the floor is wall")
+	check(FloorGen.ekey(Vector2i(2, 3), 1) == FloorGen.ekey(Vector2i(3, 3), 3) and FloorGen.ekey(Vector2i(2, 3), 2) == FloorGen.ekey(Vector2i(2, 4), 0), "both tiles of a line give the same key")
+	# obstacles: solid tiles in a thin-walled maze, never cutting it apart
+	var ob := 0
+	var whole := true
+	for sd in range(1, 6):
+		var g := FloorGen._generate_edges(sd, EX_LOC, 12)
+		for i in range(g.grid.size()):
+			if g.grid[i] == FloorGen.WALL:
+				ob += 1
+		whole = whole and _edge_both_ways(g)
+	check(whole, "with obstacles, every floor is still in one piece")
+	check(int(FloorGen.settings(EX_LOC).get("obstacles", 0)) == 0 or ob > 0, "places with obstacles get solid tiles (%d on 5 floors)" % ob)
+	# tile-wall places still work, turned into edges
+	var tf := FloorGen._generate_tiles(111, EX_LOC, 5)
+	check(not bool(tf.get("edge_maze", false)) and _edge_both_ways(tf) and tf.doors.size() >= 1, "a tile-wall maze becomes edges and stays walkable")
 	# the player's rules (shortcuts you cleared, hidden passages) on a real run
 	var p = make_player()
 	p.name = "Edgewalker"
@@ -804,7 +827,7 @@ func _explore_edge_wall_checks() -> void:
 	MapManager.start_run(p, EX_LOC, fl)
 	var f = MapManager.layout(p, EX_LOC, fl)
 	var same := true
-	var view_same := true
+	var view_ok := true
 	for y in range(int(f.h)):
 		for x in range(int(f.w)):
 			var a := Vector2i(x, y)
@@ -812,19 +835,26 @@ func _explore_edge_wall_checks() -> void:
 				continue
 			for i in range(4):
 				var b: Vector2i = a + FloorGen.DIRS[i]
-				var old_ok: bool = MapManager.can_walk(p, EX_LOC, fl, b) and FloorGen.step_ok(f, a, b)
-				same = same and MapManager.can_step(p, EX_LOC, fl, a, b) == old_ok
-				same = same and (MapManager.blocked_by(p, EX_LOC, fl, a, i) == "") == old_ok
-				view_same = view_same and MapManager.sees_wall(p, EX_LOC, fl, a, i) == (not MapManager.looks_open(p, EX_LOC, fl, b))
-	check(same, "your steps and the reason you're blocked follow the edge rules")
-	check(view_same, "the view sees a wall where the old view saw a closed tile")
-	for c in f.get("shortcuts", {}):
-		var cut: Dictionary = f.shortcuts[c]
-		var dir := FloorGen.DIRS.find(c - cut.from)
-		if dir >= 0:
-			check(MapManager.blocked_by(p, EX_LOC, fl, cut.from, dir) == "shortcut", "a closed shortcut blocks as a shortcut, not a wall")
-		break
+				same = same and MapManager.can_step(p, EX_LOC, fl, a, b) == (MapManager.blocked_by(p, EX_LOC, fl, a, i) == "")
+				if FloorGen.wall_between(f, a, i):
+					view_ok = view_ok and MapManager.sees_wall(p, EX_LOC, fl, a, i)
+				elif not FloorGen.secret_at(f, a, i) and FloorGen.shortcut_at(f, a, i).is_empty():
+					view_ok = view_ok and not MapManager.sees_wall(p, EX_LOC, fl, a, i)
+	check(same, "your steps and the reason you're blocked agree")
+	check(view_ok, "the view sees walls exactly on walls (plus closed shortcuts and unfound passages)")
 	_leave_explore()
+	# maps drawn for the old tile layouts are dropped, with a news line
+	var old = make_player()
+	old.name = "Old Cartographer"
+	old.town_state["maps"] = {MapManager.key(EX_LOC, 1): {"paint": "f".repeat(225), "seen": "1".repeat(225)}}
+	old.town_state["map_guild"] = {MapManager.key(EX_LOC, 2): {"by": "Someone", "paint": "f".repeat(225), "routes": 1.0}}
+	var news_before: int = WorldClock.get_news(old, 99).size()
+	check(not MapManager.has_map(old, EX_LOC, 1) and old.town_state.map_guild.is_empty(), "maps from the old layouts are dropped (yours and the Guild's)")
+	check(WorldClock.get_news(old, 99).size() == news_before + 1, "and the town news says why")
+	var nm = MapManager.state(old, EX_LOC, 1)
+	check(int(nm.get("layout", 0)) == FloorGen.LAYOUT_VERSION and MapManager.has_map(old, EX_LOC, 1), "a new map carries the layout it was drawn for")
+	MapManager.has_map(old, EX_LOC, 1)
+	check(WorldClock.get_news(old, 99).size() == news_before + 1, "the check runs once")
 
 
 ## Edge walls, phase 3: walls on the lines between tiles on your map.
@@ -894,3 +924,28 @@ func _explore_edge_map_checks(scene, f: Dictionary) -> void:
 		matches = matches and MapManager.has_edge_wall(m, f, here, i) == MapManager.sees_wall(p, EX_LOC, 1, here, i)
 	check(matches and String(m.paint) == paint_now, "auto-walls draws the walls round you on the lines")
 	scene._close_map()
+
+## Tiles reachable from `from` over open edges, with ledges, not through closed
+## shortcuts (hidden passages let you through: walking in finds them).
+func _edge_reach(f: Dictionary, from: Vector2i, backward := false) -> Dictionary:
+	var seen := {from: true}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for i in range(4):
+			var nb: Vector2i = c + FloorGen.DIRS[i]
+			if seen.has(nb) or f.shortcuts.has(FloorGen.ekey(c, i)) or FloorGen.wall_between(f, c, i):
+				continue
+			var ok: bool = FloorGen.step_ok(f, nb, c) if backward else FloorGen.step_ok(f, c, nb)
+			if ok:
+				seen[nb] = true
+				queue.append(nb)
+	return seen
+
+## Every open tile reachable from the entrance and able to get back to it.
+func _edge_both_ways(f: Dictionary) -> bool:
+	var total := 0
+	for i in range(f.grid.size()):
+		if f.grid[i] == FloorGen.PATH:
+			total += 1
+	return _edge_reach(f, f.start).size() == total and _edge_reach(f, f.start, true).size() == total

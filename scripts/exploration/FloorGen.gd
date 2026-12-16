@@ -1,15 +1,15 @@
 # res://scripts/exploration/FloorGen.gd
-# Builds one exploration floor from a seed: a grid maze with loops and
-# clearings, an exit back to town, the boss guarding the stairs down, chests,
-# gathering spots, campfires, Elite foes (each with its own way of moving),
+# Builds one exploration floor from a seed: a thin-walled maze (walls on the
+# lines between tiles) with loops, clearings and a few solid obstacles, an exit
+# back to town, the boss guarding the stairs down, chests, gathering spots,
+# campfires, Elite foes (each with its own way of moving), and on the lines:
 # doors, shortcuts (cleared from the deep side), one-way ledges (slide down,
-# can't climb back) and secret areas behind hidden passages. The same seed
-# always gives the
-# same floor, so a world (one seed) keeps its layouts and every character in
-# it walks the same ones.
+# can't climb back) and hidden passages into secret areas. The same seed always
+# gives the same floor, so a world (one seed) keeps its layouts and every
+# character in it walks the same ones. See "EDGE WALLS" below.
 #
 #   var f := FloorGen.generate(seed, "goblin_forest", 3)
-#   f.grid[y * f.w + x] == FloorGen.PATH
+#   FloorGen.wall_between(f, Vector2i(2, 3), 1)   # a wall east of tile (2, 3)?
 class_name FloorGen
 extends RefCounted
 
@@ -47,12 +47,29 @@ static func size_for(location_id: String, floor_num: int) -> int:
 static func floor_seed(world_seed: int, location_id: String, floor_num: int) -> int:
 	return hash("%d|%s|%d" % [world_seed, location_id, floor_num])
 
+## Edge-wall floors are smaller than tile mazes for the same walk: the size
+## for tile walls times "edge_scale" (a 15-tile maze becomes 11 tiles across,
+## about the same walk: every tile of a thin-walled maze is ground).
+static func edge_size(location_id: String, floor_num: int) -> int:
+	var s = settings(location_id)
+	return max(5, int(round(size_for(location_id, floor_num) * float(s.get("edge_scale", 0.7)))))
+
+## Does this location build tile-wall mazes ("walls": "tile") instead of edge walls?
+static func tile_walls(location_id: String) -> bool:
+	return String(settings(location_id).get("walls", "edge")) == "tile"
+
 static func generate(world_seed: int, location_id: String, floor_num: int) -> Dictionary:
 	var hm := handmade(location_id, floor_num)
 	if not hm.is_empty():
 		var built := build_handmade(hm, location_id, floor_num)
 		if not built.is_empty():
 			return built
+	if tile_walls(location_id):
+		return _generate_tiles(world_seed, location_id, floor_num)
+	return _generate_edges(world_seed, location_id, floor_num)
+
+## A tile-wall maze (walls are whole tiles), turned into the edge model.
+static func _generate_tiles(world_seed: int, location_id: String, floor_num: int) -> Dictionary:
 	var s = settings(location_id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = floor_seed(world_seed, location_id, floor_num)
@@ -352,30 +369,53 @@ static func generate(world_seed: int, location_id: String, floor_num: int) -> Di
 		if _is_path(grid, w, h, start + DIRS[i]):
 			facing = i
 			break
-	return {"w": w, "h": h, "grid": grid, "start": start, "facing": facing, "features": features,
+	return _tile_to_edges({"w": w, "h": h, "grid": grid, "start": start, "facing": facing, "features": features,
 		"walkable": walkable, "location": location_id, "floor": floor_num,
-		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells}
+		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells})
 
 ## Can you step from `a` to the next tile `b`? Not up a one-way ledge.
-## (one_ways: {cell: direction index you may cross it in})
+## (one_ways: {edge key: the direction index it may be crossed in})
 static func _step_ok(one_ways: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 	if one_ways.is_empty():
 		return true
 	var k := DIRS.find(b - a)
 	if k < 0:
 		return true
-	var against := (k + 2) % 4
-	if one_ways.has(b) and int(one_ways[b]) == against:
-		return false
-	if one_ways.has(a) and int(one_ways[a]) == against:
-		return false
-	return true
+	var l := int(one_ways.get(ekey(a, k), -1))
+	return l < 0 or l == k
 
 static func step_ok(f: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 	return _step_ok(f.get("one_ways", {}), a, b)
 
-## Every path tile reachable from the entrance, and the entrance reachable from
-## every path tile, with the one-way rules applied.
+## Every open tile reachable from the entrance, and the entrance reachable from
+## every open tile, over open edges (not `blocked` ones) with the ledge rules.
+static func _edges_connected(wl: PackedByteArray, w: int, h: int, start: Vector2i, one_ways: Dictionary, blocked: Dictionary, total: int) -> bool:
+	for backward in [false, true]:
+		var seen := {start: true}
+		var queue: Array[Vector2i] = [start]
+		while not queue.is_empty():
+			var c: Vector2i = queue.pop_back()
+			for i in range(4):
+				var nb: Vector2i = c + DIRS[i]
+				if seen.has(nb) or (wl[c.y * w + c.x] & (1 << i)) != 0 or blocked.has(ekey(c, i)):
+					continue
+				var ok := _step_ok(one_ways, nb, c) if backward else _step_ok(one_ways, c, nb)
+				if ok:
+					seen[nb] = true
+					queue.append(nb)
+		if seen.size() != total:
+			return false
+	return true
+
+## Tile-maze ledges (before they become edges): one_ways is {tile: direction
+## it may be crossed in}; you can't enter or leave that tile against it.
+static func _tile_step_ok(one_ways: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	var k := DIRS.find(b - a)
+	if one_ways.is_empty() or k < 0:
+		return true
+	var against := (k + 2) % 4
+	return not ((one_ways.has(b) and int(one_ways[b]) == against) or (one_ways.has(a) and int(one_ways[a]) == against))
+
 static func _connected_both_ways(grid: PackedByteArray, w: int, h: int, start: Vector2i, one_ways: Dictionary, total: int) -> bool:
 	for backward in [false, true]:
 		var seen := {start: true}
@@ -386,7 +426,7 @@ static func _connected_both_ways(grid: PackedByteArray, w: int, h: int, start: V
 				var nb: Vector2i = c + d
 				if seen.has(nb) or not _is_path(grid, w, h, nb):
 					continue
-				var ok := _step_ok(one_ways, nb, c) if backward else _step_ok(one_ways, c, nb)
+				var ok := _tile_step_ok(one_ways, nb, c) if backward else _tile_step_ok(one_ways, c, nb)
 				if ok:
 					seen[nb] = true
 					queue.append(nb)
@@ -520,7 +560,7 @@ static func build_handmade(hm: Dictionary, location_id: String, floor_num: int) 
 		var c: Vector2i = queue.pop_front()
 		for d in DIRS:
 			var nb: Vector2i = c + d
-			if not dist.has(nb) and _is_path(grid, w, h, nb) and _step_ok(one_ways, c, nb):
+			if not dist.has(nb) and _is_path(grid, w, h, nb) and _tile_step_ok(one_ways, c, nb):
 				dist[nb] = int(dist[c]) + 1
 				queue.append(nb)
 	var shortcuts := {}
@@ -566,47 +606,92 @@ static func build_handmade(hm: Dictionary, location_id: String, floor_num: int) 
 		if _is_path(grid, w, h, start + DIRS[i]):
 			facing = i
 			break
-	return {"w": w, "h": h, "grid": grid, "start": start, "facing": facing, "features": features,
+	return _tile_to_edges({"w": w, "h": h, "grid": grid, "start": start, "facing": facing, "features": features,
 		"walkable": walkable, "location": location_id, "floor": floor_num,
 		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells,
 		"handmade": String(hm.get("id", "")), "name": String(hm.get("name", "")), "intro": String(hm.get("intro", "")),
-		"guardian_name": String(hm.get("guardian_name", ""))}
+		"guardian_name": String(hm.get("guardian_name", ""))})
 
 # === EDGE WALLS ===
 # Walls live on the edges between tiles (docs/design/EDGE_WALLS_PLAN.md). Each
 # tile has 4 bits, one per side in DIRS order (N=1, E=2, S=4, W=8); a solid
-# tile has all four. Today's floors are tile mazes, so the walls are worked out
-# from the grid: an edge is a wall when either side is solid. A shortcut's
-# tile counts as open ground here; whether it is cleared is a rule on top
-# (MapManager), like doors, hidden passages and ledges.
-# Everything that moves or looks asks wall_between / can_cross, never the grid.
+# tile (an obstacle: a thicket, a boulder) has all four. Every floor carries
+# its bits in f.walls: thin-walled mazes are built that way, and tile mazes
+# (handmade floors, "walls": "tile" places) are turned into it.
+# Doors, shortcuts, hidden passages and one-way ledges are edge objects, kept
+# by edge key (ekey): f.doors {key: true}, f.shortcuts {key: {from, to}},
+# f.secret_doors {key: true}, f.one_ways {key: the direction it may be crossed
+# in}. Their edges have no wall bit; whether you get through is a rule on top
+# (MapManager). Everything that moves or looks asks wall_between / can_cross.
 
 const SOLID := 15
 
-## A tile the walls are drawn around: a path, or a shortcut's tile.
-static func open_tile(f: Dictionary, c: Vector2i) -> bool:
-	return is_path(f, c) or f.get("shortcuts", {}).has(c)
+## Bump when generated layouts change for existing worlds: maps drawn for an
+## older layout are dropped (MapManager._check_layouts). 1 = tile mazes,
+## 2 = thin-walled mazes with edge doors, shortcuts, passages and ledges.
+const LAYOUT_VERSION := 2
 
-## The floor's wall bits, one byte per tile (built once, kept on the floor).
-static func walls(f: Dictionary) -> PackedByteArray:
-	var wl = f.get("walls", null)
-	if wl is PackedByteArray and wl.size() == int(f.w) * int(f.h):
-		return wl
-	var w := int(f.w)
-	var h := int(f.h)
+## The key of side `dir` of tile `c`: a tile's north line is (x, y, 0) and its
+## west line (x, y, 1), so both tiles of an edge give the same key.
+static func ekey(c: Vector2i, dir: int) -> Vector3i:
+	match dir:
+		0: return Vector3i(c.x, c.y, 0)
+		1: return Vector3i(c.x + 1, c.y, 1)
+		2: return Vector3i(c.x, c.y + 1, 0)
+	return Vector3i(c.x, c.y, 1)
+
+## An edge key as text, for saves ("x,y,k").
+static func ek_str(k: Vector3i) -> String:
+	return "%d,%d,%d" % [k.x, k.y, k.z]
+
+static func door_at(f: Dictionary, c: Vector2i, dir: int) -> bool:
+	return f.get("doors", {}).has(ekey(c, dir))
+
+## The shortcut on side `dir` of `c` ({from, to}: cleared from `from`), or {}.
+static func shortcut_at(f: Dictionary, c: Vector2i, dir: int) -> Dictionary:
+	return f.get("shortcuts", {}).get(ekey(c, dir), {})
+
+static func secret_at(f: Dictionary, c: Vector2i, dir: int) -> bool:
+	return f.get("secret_doors", {}).has(ekey(c, dir))
+
+## The way a ledge on side `dir` of `c` may be crossed (0..3), or -1.
+static func ledge_at(f: Dictionary, c: Vector2i, dir: int) -> int:
+	return int(f.get("one_ways", {}).get(ekey(c, dir), -1))
+
+## A ledge on any side of `c`: the way it may be crossed, or -1.
+static func ledge_near(f: Dictionary, c: Vector2i) -> int:
+	for i in range(4):
+		var l := ledge_at(f, c, i)
+		if l >= 0:
+			return l
+	return -1
+
+## A tile you can stand on (not solid, on the floor).
+static func open_tile(f: Dictionary, c: Vector2i) -> bool:
+	return is_path(f, c)
+
+static func _walls_from_grid(grid: PackedByteArray, w: int, h: int) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(w * h)
 	for y in range(h):
 		for x in range(w):
 			var c := Vector2i(x, y)
-			if not open_tile(f, c):
+			if not _is_path(grid, w, h, c):
 				out[y * w + x] = SOLID
 				continue
 			var bits := 0
 			for i in range(4):
-				if not open_tile(f, c + DIRS[i]):
+				if not _is_path(grid, w, h, c + DIRS[i]):
 					bits |= 1 << i
 			out[y * w + x] = bits
+	return out
+
+## The floor's wall bits, one byte per tile.
+static func walls(f: Dictionary) -> PackedByteArray:
+	var wl = f.get("walls", null)
+	if wl is PackedByteArray and wl.size() == int(f.w) * int(f.h):
+		return wl
+	var out := _walls_from_grid(f.grid, int(f.w), int(f.h))
 	f["walls"] = out
 	return out
 
@@ -621,6 +706,419 @@ static func wall_between(f: Dictionary, a: Vector2i, dir: int) -> bool:
 ## MapManager's rules on top.)
 static func can_cross(f: Dictionary, a: Vector2i, dir: int) -> bool:
 	return not wall_between(f, a, dir) and step_ok(f, a, a + DIRS[dir])
+
+## Can a monster (an Elite, the Stalker) cross? Not through shortcuts (even
+## cleared ones) or hidden passages.
+static func monster_cross(f: Dictionary, a: Vector2i, dir: int) -> bool:
+	if not can_cross(f, a, dir):
+		return false
+	var k := ekey(a, dir)
+	return not f.get("shortcuts", {}).has(k) and not f.get("secret_doors", {}).has(k)
+
+static func _open_edge(wl: PackedByteArray, w: int, c: Vector2i, i: int) -> void:
+	var b: Vector2i = c + DIRS[i]
+	wl[c.y * w + c.x] &= ~(1 << i)
+	wl[b.y * w + b.x] &= ~(1 << ((i + 2) % 4))
+
+## A tile maze (walls are tiles; doors, shortcuts, hidden passages and ledges
+## sit on tiles) turned into the edge model. A shortcut's tile becomes ground
+## with the shortcut on its near side; a door goes on the deeper side of its
+## corridor tile; a hidden passage on the side toward the open floor; a ledge
+## on the side it drops toward.
+static func _tile_to_edges(f: Dictionary) -> Dictionary:
+	var w := int(f.w)
+	var h := int(f.h)
+	var grid: PackedByteArray = f.grid.duplicate()
+	var t_cuts: Dictionary = f.get("shortcuts", {})
+	for c in t_cuts:
+		grid[c.y * w + c.x] = PATH
+	f["grid"] = grid
+	f["walls"] = _walls_from_grid(grid, w, h)
+	var dist := {f.start: 0}
+	var queue: Array[Vector2i] = [f.start]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for d in DIRS:
+			if not dist.has(c + d) and _is_path(grid, w, h, c + d):
+				dist[c + d] = int(dist[c]) + 1
+				queue.append(c + d)
+	var shortcuts := {}
+	for c in t_cuts:
+		var to: Vector2i = t_cuts[c].to
+		var i := DIRS.find(to - c)
+		if i >= 0:
+			shortcuts[ekey(c, i)] = {"from": c, "to": to}
+	var doors := {}
+	for c in f.get("doors", {}):
+		var best := -1
+		for i in range(4):
+			var nb: Vector2i = c + DIRS[i]
+			if _is_path(grid, w, h, nb) and (best < 0 or int(dist.get(nb, -1)) > int(dist.get(c + DIRS[best], -1))):
+				best = i
+		if best >= 0:
+			doors[ekey(c, best)] = true
+	var hidden: Dictionary = f.get("secret_cells", {})
+	var secrets := {}
+	for c in f.get("secret_doors", {}):
+		for i in range(4):
+			var nb: Vector2i = c + DIRS[i]
+			if _is_path(grid, w, h, nb) and not hidden.has(nb):
+				secrets[ekey(c, i)] = true
+				break
+	var one_ways := {}
+	var t_ways: Dictionary = f.get("one_ways", {})
+	for c in t_ways:
+		var i := int(t_ways[c])
+		if _is_path(grid, w, h, c + DIRS[i]):
+			one_ways[ekey(c, i)] = i
+	var walkable := 0
+	for i in range(grid.size()):
+		if grid[i] == PATH and not hidden.has(Vector2i(i % w, i / w)):
+			walkable += 1
+	f["shortcuts"] = shortcuts
+	f["doors"] = doors
+	f["secret_doors"] = secrets
+	f["one_ways"] = one_ways
+	f["walkable"] = walkable
+	return f
+
+## A thin-walled maze: every tile is ground, walls are lines between them.
+## Same recipe as the tile maze (backtracker, loops, clearings) and the same
+## feature rules, with doors, shortcuts, hidden passages and ledges on edges.
+static func _generate_edges(world_seed: int, location_id: String, floor_num: int) -> Dictionary:
+	var s = settings(location_id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = floor_seed(world_seed, location_id, floor_num)
+	var n := edge_size(location_id, floor_num)
+	var w := n
+	var h := n
+	var grid := PackedByteArray()
+	grid.resize(w * h)
+	grid.fill(PATH)
+	var wl := PackedByteArray()
+	wl.resize(w * h)
+	wl.fill(SOLID)
+	var start := Vector2i(rng.randi_range(0, w - 1), h - 1)
+
+	# 0. Obstacles: a few solid tiles (thickets, boulders), never touching
+	# each other, so the floor stays in one piece
+	var want_ob := int(s.get("obstacles", 0)) + int((floor_num - 1) / max(1, int(s.get("obstacles_per_floors", 99))))
+	var solid := {}
+	for t in range(want_ob * 20):
+		if solid.size() >= want_ob:
+			break
+		var c := Vector2i(rng.randi_range(1, w - 2), rng.randi_range(1, h - 3))
+		var clash := false
+		for yy in range(-1, 2):
+			for xx in range(-1, 2):
+				if solid.has(c + Vector2i(xx, yy)):
+					clash = true
+		if not clash:
+			solid[c] = true
+			grid[c.y * w + c.x] = WALL
+	var ground := func(c: Vector2i) -> bool: return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h and grid[c.y * w + c.x] == PATH
+
+	# 1. Maze: a backtracker over tiles, knocking out the walls between them
+	var seen := {start: true}
+	var stack: Array[Vector2i] = [start]
+	while not stack.is_empty():
+		var c: Vector2i = stack.back()
+		var options: Array[int] = []
+		for i in range(4):
+			var nb: Vector2i = c + DIRS[i]
+			if ground.call(nb) and not seen.has(nb):
+				options.append(i)
+		if options.is_empty():
+			stack.pop_back()
+			continue
+		var pick: int = options[rng.randi() % options.size()]
+		_open_edge(wl, w, c, pick)
+		seen[c + DIRS[pick]] = true
+		stack.append(c + DIRS[pick])
+
+	# 2. Loops: knock out some more walls
+	var loop_chance := float(s.get("loop_chance", 0.12))
+	for y in range(h):
+		for x in range(w):
+			var c := Vector2i(x, y)
+			if not ground.call(c):
+				continue
+			for i in [1, 2]:
+				if ground.call(c + DIRS[i]) and (wl[y * w + x] & (1 << i)) != 0 and rng.randf() < loop_chance:
+					_open_edge(wl, w, c, i)
+
+	# 3. Clearings: every wall inside a block comes down
+	var cs := int(s.get("clearing_size", 2))
+	for k in range(int(s.get("clearings", 2))):
+		var cx := rng.randi_range(0, max(0, w - cs))
+		var cy := rng.randi_range(0, max(0, h - cs - 1))
+		for yy in range(cy, min(h, cy + cs)):
+			for xx in range(cx, min(w, cx + cs)):
+				var c := Vector2i(xx, yy)
+				for i in [1, 2]:
+					var nb: Vector2i = c + DIRS[i]
+					if ground.call(c) and ground.call(nb) and nb.x < cx + cs and nb.y < cy + cs:
+						_open_edge(wl, w, c, i)
+
+	var opn := func(c: Vector2i, i: int) -> bool: return (wl[c.y * w + c.x] & (1 << i)) == 0
+	var nbcount := func(c: Vector2i) -> int:
+		var cnt := 0
+		for i in range(4):
+			if (wl[c.y * w + c.x] & (1 << i)) == 0:
+				cnt += 1
+		return cnt
+	var key_order := func(a: Vector2i, b: Vector2i) -> bool: return (a.y * w + a.x) < (b.y * w + b.x)
+
+	# 4. Distances from the entrance
+	var dist := {start: 0}
+	var queue: Array[Vector2i] = [start]
+	var far := start
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		if dist[c] > dist[far]:
+			far = c
+		for i in range(4):
+			var nb: Vector2i = c + DIRS[i]
+			if opn.call(c, i) and not dist.has(nb):
+				dist[nb] = dist[c] + 1
+				queue.append(nb)
+	var max_d: int = max(1, int(dist[far]))
+
+	var features := {}
+	features[start] = {"type": "exit"}
+	features[far] = {"type": "stairs"}   # the floor boss guards it
+
+	var dead_ends: Array[Vector2i] = []
+	for c in dist:
+		if not features.has(c) and nbcount.call(c) == 1:
+			dead_ends.append(c)
+	dead_ends.sort_custom(func(a, b): return dist[a] > dist[b] or (dist[a] == dist[b] and (a.y * w + a.x) < (b.y * w + b.x)))
+
+	# 5. Secret areas: a dead-end branch behind a hidden passage (an edge that
+	# looks like a wall). The branch holds a richer chest.
+	var secret_cells := {}
+	var secret_doors := {}
+	var want_secrets := int(s.get("secrets", 1)) + int((floor_num - 1) / max(1, int(s.get("secrets_per_floors", 6))))
+	var candidates := dead_ends.duplicate()
+	_shuffle(candidates, rng)
+	for de in candidates:
+		if secret_doors.size() >= want_secrets:
+			break
+		var branch: Array[Vector2i] = [de]
+		var prev: Vector2i = de
+		var cur: Vector2i = de
+		var junction := Vector2i(-1, -1)
+		var jdir := -1
+		while true:
+			var nxt := Vector2i(-1, -1)
+			var ndir := -1
+			for i in range(4):
+				var nb: Vector2i = cur + DIRS[i]
+				if nb != prev and opn.call(cur, i):
+					nxt = nb
+					ndir = i
+					break
+			if nxt.x < 0:
+				break
+			if nbcount.call(nxt) >= 3:
+				junction = nxt
+				jdir = ndir
+				break
+			prev = cur
+			cur = nxt
+			branch.append(cur)
+			if branch.size() > 6:
+				break
+		if junction.x < 0 or branch.size() > 6:
+			continue
+		var clash := false
+		for c in branch:
+			if features.has(c) or secret_cells.has(c) or secret_cells.has(junction):
+				clash = true
+		if clash:
+			continue
+		for c in branch:
+			secret_cells[c] = true
+		secret_doors[ekey(branch.back(), jdir)] = true
+		features[de] = {"type": "chest", "secret": true}
+
+	# Normal chests in the remaining dead ends
+	var open_dead: Array[Vector2i] = []
+	for c in dead_ends:
+		if not secret_cells.has(c):
+			open_dead.append(c)
+	var chests := int(s.get("chests", 3))
+	for i in range(min(chests, open_dead.size())):
+		features[open_dead[i]] = {"type": "chest"}
+	var spare: Array[Vector2i] = []
+	for i in range(chests, open_dead.size()):
+		spare.append(open_dead[i])
+
+	var straight := func(c: Vector2i) -> int:
+		# the axis (0 N-S, 1 E-W) of a corridor tile, or -1
+		if nbcount.call(c) != 2:
+			return -1
+		if opn.call(c, 0) and opn.call(c, 2):
+			return 0
+		if opn.call(c, 1) and opn.call(c, 3):
+			return 1
+		return -1
+	var corridors: Array[Vector2i] = []
+	for c in dist:
+		if not features.has(c) and not secret_cells.has(c) and nbcount.call(c) == 2:
+			corridors.append(c)
+	corridors.sort_custom(key_order)
+	var shuffled := corridors.duplicate()
+	_shuffle(shuffled, rng)
+
+	# Gathering spots: leftover dead ends, then corridors
+	var gather_pool: Array[Vector2i] = spare.duplicate()
+	gather_pool.append_array(shuffled)
+	var placed := 0
+	for c in gather_pool:
+		if placed >= int(s.get("gather_spots", 3)):
+			break
+		if features.has(c) or int(dist[c]) < 3:
+			continue
+		features[c] = {"type": "gather"}
+		placed += 1
+
+	# Campfires about halfway in
+	var mid_tiles: Array[Vector2i] = []
+	for c in dist:
+		var fr := float(dist[c]) / max_d
+		if fr > 0.4 and fr < 0.65 and not features.has(c) and not secret_cells.has(c):
+			mid_tiles.append(c)
+	mid_tiles.sort_custom(key_order)
+	_shuffle(mid_tiles, rng)
+	for i in range(min(int(s.get("campfires", 1)), mid_tiles.size())):
+		features[mid_tiles[i]] = {"type": "campfire"}
+
+	# tiles with a door, shortcut or ledge on a side (keep those apart)
+	var busy := {}
+	var mark_busy := func(c: Vector2i, i: int) -> void:
+		busy[c] = true
+		busy[c + DIRS[i]] = true
+
+	# 6. Shortcuts: a wall between two tiles far apart by foot. It can only be
+	# cleared from the deeper side, and then it stays open.
+	var shortcuts := {}
+	var want_cuts := int(s.get("shortcuts", 1)) + int((floor_num - 1) / max(1, int(s.get("shortcuts_per_floors", 8))))
+	var cut_options: Array = []
+	for y in range(h):
+		for x in range(w):
+			var c := Vector2i(x, y)
+			for i in [1, 2]:
+				var nb: Vector2i = c + DIRS[i]
+				if not dist.has(c) or not dist.has(nb) or opn.call(c, i) or secret_cells.has(c) or secret_cells.has(nb):
+					continue
+				var gap = abs(int(dist[c]) - int(dist[nb]))
+				if gap >= max(6, int(max_d * 0.4)):
+					var deep: Vector2i = c if int(dist[c]) > int(dist[nb]) else nb
+					cut_options.append({"key": ekey(c, i), "at": c, "dir": i, "gap": gap, "from": deep, "to": nb if deep == c else c})
+	cut_options.sort_custom(func(p, q): return p.gap > q.gap or (p.gap == q.gap and (p.at.y * w + p.at.x) < (q.at.y * w + q.at.x)))
+	for o in cut_options:
+		if shortcuts.size() >= want_cuts:
+			break
+		var too_close := false
+		for k in shortcuts:
+			if (Vector2i(k.x, k.y) - o.at).length() < 3:
+				too_close = true
+		if not too_close and not features.has(o.from) and not features.has(o.to):
+			shortcuts[o.key] = {"from": o.from, "to": o.to, "at": o.at, "dir": o.dir}
+			mark_busy.call(o.at, int(o.dir))
+
+	# 7. Doors in straight corridors, on the deeper side: they hide what lies beyond
+	var doors := {}
+	for c in shuffled:
+		if doors.size() >= int(s.get("doors", 3)):
+			break
+		var axis: int = straight.call(c)
+		if axis < 0 or features.has(c) or int(dist[c]) < 3 or _near_feature(features, c) or busy.has(c):
+			continue
+		var di: int = axis if int(dist[c + DIRS[axis]]) > int(dist[c + DIRS[axis + 2]]) else axis + 2
+		if busy.has(c + DIRS[di]):
+			continue
+		doors[ekey(c, di)] = true
+		mark_busy.call(c, di)
+
+	# 8. One-way ledges: an edge you can only cross one way (toward the
+	# entrance: a quick way back). Only where the floor stays connected both
+	# ways, so a ledge never traps you.
+	var one_ways := {}
+	var want_ledges := int(s.get("one_ways", 1)) + int((floor_num - 1) / max(1, int(s.get("one_ways_per_floors", 5))))
+	if want_ledges > 0:
+		var total := w * h - solid.size()
+		for c in shuffled:
+			if one_ways.size() >= want_ledges:
+				break
+			var axis: int = straight.call(c)
+			if axis < 0 or features.has(c) or int(dist[c]) < 3 or _near_feature(features, c) or busy.has(c):
+				continue
+			var di: int = axis if int(dist[c + DIRS[axis]]) < int(dist[c + DIRS[axis + 2]]) else axis + 2
+			if busy.has(c + DIRS[di]):
+				continue
+			var k := ekey(c, di)
+			one_ways[k] = di
+			if _edges_connected(wl, w, h, start, one_ways, shortcuts, total):
+				mark_busy.call(c, di)
+			else:
+				one_ways.erase(k)
+
+	# 9. Elites on corridors, not too close to the entrance. Each one moves its
+	# own way: stands guard, patrols, wanders, or chases you on sight.
+	var elites := int(s.get("elites", 1)) + int((floor_num - 1) / max(1, int(s.get("elites_per_floors", 4))))
+	var moves: Dictionary = s.get("elite_moves", {"still": 1, "patrol": 2, "wander": 1, "chase": 1})
+	var placed_elites := 0
+	for c in shuffled:
+		if placed_elites >= elites:
+			break
+		var fr := float(dist[c]) / max_d
+		if fr <= 0.3 or features.has(c) or busy.has(c) or _near_feature(features, c):
+			continue
+		var mv := _pick_weighted(moves, rng)
+		var route: Array = [c]
+		if mv == "patrol":
+			var cur: Vector2i = c
+			var dir := -1
+			for i in range(int(s.get("patrol_length", 5)) - 1):
+				var step := Vector2i(-1, -1)
+				var order: Array = [dir] if dir >= 0 else []
+				for k in range(4):
+					if k != dir:
+						order.append(k)
+				for k in order:
+					var nb: Vector2i = cur + DIRS[k]
+					var ek := ekey(cur, k)
+					if opn.call(cur, k) and not route.has(nb) and not features.has(nb) and not secret_cells.has(nb) \
+							and not one_ways.has(ek) and not shortcuts.has(ek) and not secret_doors.has(ek):
+						step = nb
+						dir = k
+						break
+				if step.x < 0:
+					break
+				route.append(step)
+				cur = step
+		features[c] = {"type": "elite", "move": mv, "route": route}
+		placed_elites += 1
+
+	# the shortcuts' edges are ground; clearing them is MapManager's rule
+	for k in shortcuts:
+		_open_edge(wl, w, shortcuts[k].at, int(shortcuts[k].dir))
+		shortcuts[k].erase("at")
+		shortcuts[k].erase("dir")
+	var walkable := 0
+	for i in range(grid.size()):
+		if grid[i] == PATH and not secret_cells.has(Vector2i(i % w, i / w)):
+			walkable += 1
+	var facing := 0
+	for i in range(4):
+		if (wl[start.y * w + start.x] & (1 << i)) == 0 and not shortcuts.has(ekey(start, i)):
+			facing = i
+			break
+	return {"w": w, "h": h, "grid": grid, "walls": wl, "start": start, "facing": facing, "features": features,
+		"walkable": walkable, "location": location_id, "floor": floor_num, "edge_maze": true,
+		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells}
 
 static func _is_path(grid: PackedByteArray, w: int, h: int, c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h and grid[c.y * w + c.x] == PATH

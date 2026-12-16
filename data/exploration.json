@@ -4,8 +4,13 @@
 		"size_base": 15,
 		"size_per_floors": 3,
 		"size_max": 31,
+		"walls": "edge",
+		"edge_scale": 0.7,
 		"loop_chance": 0.12,
 		"clearings": 2,
+		"clearing_size": 2,
+		"obstacles": 1,
+		"obstacles_per_floors": 6,
 		"chests": 3,
 		"gather_spots": 3,
 		"elites": 1,
@@ -44,6 +49,7 @@
 		"goblin_forest": {
 			"theme": {"sky": "#24363a", "ground": "#3b3122", "wall": "#1f3d24", "wall_edge": "#3f6e44"},
 			"wall_name": "thicket",
+			"obstacles": 2,
 			"stalker_name": "the Thornhound",
 			"gather_name": "Herb patch",
 			"chests": 3,
@@ -61,6 +67,7 @@
 		"orc_plains": {
 			"theme": {"sky": "#4a5a6a", "ground": "#5a5030", "wall": "#5d4a2c", "wall_edge": "#9a7b45"},
 			"wall_name": "rock ridge",
+			"obstacles": 2,
 			"stalker_name": "the Dust Warg",
 			"ledge_name": "rocky drop",
 			"gather_name": "Scrap pile",
@@ -96,6 +103,7 @@
 	"maps": {
 		"_doc": "Selling and buying maps at the Guild. Value = base x floor scale x (completion^2). You can sell again after improving a map; you are paid the difference.",
 		"base_value": 220,
+		"layout_news": "The wilds have shifted. Old maps no longer fit the paths, and the Guild has cleared its map table.",
 		"min_routes_to_sell": 0.5,
 		"buy_markup": 1.4,
 		"npc_route_min": 0.55,

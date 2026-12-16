@@ -96,14 +96,13 @@ var pos := Vector2i.ZERO
 var facing := 0
 var depth := 3
 var theme_colors: Dictionary = {}
-## Questions about tiles, each (tile: Vector2i) -> bool:
-##   open (looks open), door, shortcut (an uncleared one), hidden (an unfound
-##   passage), elite (an Elite stands there), alert (that Elite is chasing),
-##   done (the feature there is used up); and oneway (tile) -> int: the
-##   direction a one-way ledge may be crossed in, or -1. And
-##   wall (tile, side 0..3) -> bool: does a wall face show on that side of the
-##   tile? Walls sit on the edges between tiles (FloorGen "EDGE WALLS"); without
-##   this question the view uses the floor's real walls.
+## Questions about tiles, each (tile: Vector2i) -> bool: elite (an Elite
+##   stands there), alert (that Elite is chasing), stalker, done (the feature
+##   there is used up).
+## Questions about edges, each (tile, side 0..3): wall -> bool (does a wall
+##   face show there? without it the view uses the floor's real walls), door,
+##   shortcut (an uncleared one), hidden (an unfound passage) -> bool, and
+##   ledge -> int: the way a one-way ledge there may be crossed, or -1.
 var q: Dictionary = {}
 var bump_t := 0.0
 
@@ -129,9 +128,13 @@ func _wall(a: Vector2i, dir: int) -> bool:
 		return FloorGen.wall_between(floor_data, a, dir)
 	return bool(fn.call(a, dir))
 
-func _ask_i(what: String, c: Vector2i) -> int:
+func _ask_e(what: String, c: Vector2i, dir: int) -> bool:
 	var fn: Callable = q.get(what, Callable())
-	return int(fn.call(c)) if fn.is_valid() else -1
+	return bool(fn.call(c, dir)) if fn.is_valid() else false
+
+func _ask_ei(what: String, c: Vector2i, dir: int) -> int:
+	var fn: Callable = q.get(what, Callable())
+	return int(fn.call(c, dir)) if fn.is_valid() else -1
 
 func bump() -> void:
 	bump_t = 1.0
@@ -174,24 +177,24 @@ func _draw() -> void:
 	var end := depth + 1
 	for d in range(1, depth + 2):
 		var c: Vector2i = pos + fwd * d
-		if _wall(c - fwd, facing) or _ask("door", c):
+		if _wall(c - fwd, facing) or _ask_e("door", c - fwd, facing):
 			end = d
 			break
 	# the wall, door (or darkness) that ends the view
 	var er := _rect(end)
-	var ec: Vector2i = pos + fwd * end
+	var ea: Vector2i = pos + fwd * (end - 1)   # the last tile before it
 	if end <= depth:
-		if _ask("door", ec):
+		if _ask_e("door", ea, facing):
 			_door_face(er, end)
 		else:
 			_wall_face(er, end)
-			if _ask("shortcut", ec):
+			if _ask_e("shortcut", ea, facing):
 				var tt := prop_tex("tangle")
 				if tt:
 					draw_texture_rect(tt, er, false, _fog(Color.WHITE, end))
 				else:
 					_tangle(er, end)
-			elif _ask("hidden", ec) and end <= 2:
+			elif _ask_e("hidden", ea, facing) and end <= 2:
 				_draft(er, end)
 	else:
 		# beyond sight: the scenery fades into the dark
@@ -213,9 +216,10 @@ func _draw() -> void:
 		# ground tile edges (a faint grid helps judge distance)
 		if gt == null:
 			draw_line(Vector2(near.position.x, near.end.y), Vector2(near.end.x, near.end.y), _fog(ground.lightened(0.15), d), 1.0)
-		var ow := _ask_i("oneway", c)
-		if ow >= 0 and d >= 1:
-			_ledge(near, far, d, (ow - facing + 4) % 4)
+		var ow := _ask_ei("ledge", c, facing)
+		if ow >= 0:
+			# a ledge on the far side of this tile
+			_ledge(_rect(d), _rect(d + 1), d, (ow - facing + 4) % 4)
 		if d >= 1:
 			_prop(c, near, far, d)
 			if _ask("elite", c):

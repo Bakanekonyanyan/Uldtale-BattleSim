@@ -1,4 +1,4 @@
-# Edge walls: plan (Phases 1-3 built)
+# Edge walls: plan (Phases 1-4 and 6 built)
 
 Etrian Odyssey's mazes have thin walls drawn on the **edges between tiles**: a
 corridor is one tile wide, and a wall costs no floor space. Ours has **tile
@@ -139,9 +139,48 @@ has_edge_wall`.
 - Old maps keep the wall tiles they have; new walls go on the lines.
 - Tool keys: 1 Pen, 2 Edge, 3 Line, 4 Box, 5 Fill, 6 Note, 7 Pick.
 
-Still tile-based until Phase 4: doors, shortcuts, hidden passages and ledges
-are tile objects; `reveal` marks the side tiles seen without checking walls;
-the generator and the Guild surveys work on the grid.
+**Phase 4 (built).** Generated floors are thin-walled mazes
+(`FloorGen._generate_edges`): a backtracker over tiles that knocks out the walls
+between them, loops (more walls knocked out, `loop_chance`), clearings (every
+wall inside a `clearing_size` block) and a few solid **obstacle** tiles
+(`obstacles`, `obstacles_per_floors`; never touching, so the floor stays in one
+piece). Every floor carries its wall bits in `f.walls`.
+- **Size:** `edge_scale` (0.7) times the tile size. Every tile of a thin-walled
+  maze is ground, so 0.7 walks about the same as before (floor 1: 11 tiles
+  across, about 110 tiles of ground, as the old 15-tile maze had). Danger,
+  Stalker and view settings are unchanged for that reason; a first plan of half
+  the size walked about 30% shorter.
+- **Edge objects:** doors, shortcuts, hidden passages and ledges are keyed by
+  edge (`FloorGen.ekey(tile, side)`: a tile's north line is (x, y, 0), its west
+  line (x, y, 1)). `f.doors {key: true}`, `f.shortcuts {key: {from, to}}`,
+  `f.secret_doors {key: true}`, `f.one_ways {key: the way it may be crossed}`.
+  Their edges have no wall bit; the rules sit on top: `MapManager.can_pass /
+  blocked_by / sees_wall / edge_looks_open`, `is_door / is_shortcut /
+  is_hidden / ledge_dir (tile, side)`, `FloorGen.monster_cross` (Elites and
+  the Stalker never use shortcuts or hidden passages).
+- **Placement keeps the old rules:** chests in dead ends (farthest first), a
+  secret area is a dead-end branch behind a hidden passage, shortcuts join
+  tiles far apart by foot (cleared from the deep side), doors on the deeper
+  side of straight corridors, ledges point toward the entrance and are only
+  kept where the floor stays walkable both ways, no feature next to another.
+- **Tile mazes still exist:** handmade floors and any place set to
+  `"walls": "tile"` are built as before, then turned into the edge model
+  (`_tile_to_edges`: a shortcut's tile becomes ground with the shortcut on its
+  near side, a door goes on the deeper side of its tile, a hidden passage on
+  the side toward the open floor, a ledge on the side it drops toward). So the
+  rest of the game only knows one model. The Warchief's Hollow plays this way
+  until Phase 5 redraws it with edges.
+- **What you see:** `reveal` no longer marks tiles behind walls as seen (solid
+  obstacles still show). The first-person view draws doors, tangles, drafts and
+  ledges on the line ahead; a ledge is drawn at the far side of its tile.
+- Saved `secrets` / `cuts` are edge keys ("x,y,k"). Sold maps show a hidden
+  passage you mapped as a plain wall; Guild surveys draw walls (and closed
+  shortcuts and passages) on the lines.
+
+**Phase 6 (built, with Phase 4).** `FloorGen.LAYOUT_VERSION` (2). Map records
+and the Guild's copies carry `layout`; once per character, records from an older
+layout are dropped (`MapManager._check_layouts`) and the town news says why
+(`maps.layout_news` in data/exploration.json, a draft line to edit).
 
 ## Questions we settled (kept for reference)
 

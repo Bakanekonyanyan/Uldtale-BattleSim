@@ -161,7 +161,7 @@ static func shown_dir(m: Dictionary, f: Dictionary, cell: Vector2i, ic: String) 
 	if d >= 0:
 		return d
 	if ic == "oneway" and MapManager.is_seen(m, f, cell):
-		return max(0, int(f.get("one_ways", {}).get(cell, 0)))
+		return max(0, FloorGen.ledge_near(f, cell))
 	return 0
 
 func cell_at(local: Vector2) -> Vector2i:

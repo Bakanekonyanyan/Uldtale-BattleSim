@@ -216,11 +216,11 @@ func _refresh() -> void:
 	var s = FloorGen.settings(loc)
 	view.show_tile(f, pos, face, int(s.get("view_depth", 3)), s.get("theme", {}), {
 		"wall": func(c, dir): return MapManager.sees_wall(player, loc, fl, c, dir),
-		"door": func(c): return MapManager.is_door(player, loc, fl, c),
-		"shortcut": func(c): return MapManager.is_shortcut(player, loc, fl, c) and not MapManager.looks_open(player, loc, fl, c),
-		"hidden": func(c): return MapManager.is_hidden(player, loc, fl, c),
+		"door": func(c, dir): return MapManager.is_door(player, loc, fl, c, dir),
+		"shortcut": func(c, dir): return MapManager.is_shortcut(player, loc, fl, c, dir),
+		"hidden": func(c, dir): return MapManager.is_hidden(player, loc, fl, c, dir),
 		"elite": func(c): return MapManager.elite_at(c) != "",
-		"oneway": func(c): return MapManager.one_way_dir(player, loc, fl, c),
+		"ledge": func(c, dir): return MapManager.ledge_dir(player, loc, fl, c, dir),
 		"stalker": func(c): return MapManager.elite_at(c) == MapManager.STALKER,
 		"alert": func(c): return MapManager.elite_at(c) != "" and bool(MapManager.run.elites[MapManager.elite_at(c)].get("alert", false)),
 		"done": func(c): return MapManager.is_done(player, loc, fl, c)})
@@ -335,7 +335,8 @@ func _describe_ground() -> void:
 			"gather": _say("%s.%s" % [String(s.get("gather_name", "A gathering spot")), "" if not done else " [color=#a89cb0]Picked clean for today.[/color]"])
 		return
 	var ahead: Vector2i = pos + FloorGen.DIRS[face]
-	if MapManager.elite_at(ahead) != "":
+	var clear := not MapManager.sees_wall(player, loc, fl, pos, face)
+	if clear and MapManager.elite_at(ahead) != "":
 		_say("[color=#f0956f]Something big blocks the path ahead.[/color] Step forward to fight it.")
 		return
 	var cut = MapManager.shortcut_ahead(player, loc, fl, pos, face)
@@ -345,20 +346,20 @@ func _describe_ground() -> void:
 	if cut.x == -2:
 		_say("[color=#a89cb0]Tangled branches. They look loose from the other side.[/color]")
 		return
-	if MapManager.is_hidden(player, loc, fl, ahead) and RandomManager.randf() < 0.35:
+	if MapManager.is_hidden(player, loc, fl, pos, face) and RandomManager.randf() < 0.35:
 		_say("[color=#9fd3c7]You feel a faint draft through the %s ahead.[/color]" % String(s.get("wall_name", "wall")))
 		return
-	if MapManager.is_door(player, loc, fl, ahead):
+	if MapManager.is_door(player, loc, fl, pos, face):
 		_say("A door.")
 		return
-	var ow := MapManager.one_way_dir(player, loc, fl, ahead)
+	var ow := MapManager.ledge_dir(player, loc, fl, pos, face)
 	if ow == face:
 		_say("The ground drops away ahead: a %s. [color=#a89cb0]You can slide down, but not climb back.[/color]" % _ledge_name())
 		return
 	if ow == (face + 2) % 4:
 		_say("[color=#a89cb0]A %s rises ahead, too steep to climb from this side.[/color]" % _ledge_name())
 		return
-	var ft = MapManager.feature_at(player, loc, fl, ahead)
+	var ft = MapManager.feature_at(player, loc, fl, ahead) if clear and not MapManager.is_door(player, loc, fl, pos, face) else {}
 	if not ft.is_empty() and not MapManager.is_done(player, loc, fl, ahead):
 		match String(ft.type):
 			"stairs": _say("[color=#c77dff]The floor's guardian waits by the stairs down.[/color]")
@@ -459,7 +460,7 @@ func _move(rel: int) -> void:
 			_:
 				_say("[color=#a89cb0]A %s blocks the way.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
 		return
-	var slid := MapManager.one_way_dir(player, loc, fl, to) >= 0
+	var slid := MapManager.ledge_dir(player, loc, fl, pos, dir) >= 0
 	var elite_key := MapManager.elite_at(to)
 	if elite_key == MapManager.STALKER:
 		_fight("stalker", Vector2i(-1, -1), "[color=#c77dff][b]You walk straight into %s![/b][/color]" % MapManager.stalker_name(loc))
@@ -468,8 +469,8 @@ func _move(rel: int) -> void:
 		_fight("elite", MapManager.parse_ck(elite_key), "[color=#f0956f]An Elite bars the way![/color]")
 		return
 	var found_secret := false
-	if MapManager.is_hidden(player, loc, fl, to):
-		MapManager.find_secret(player, loc, fl, to)
+	if MapManager.is_hidden(player, loc, fl, pos, dir):
+		MapManager.find_secret(player, loc, fl, pos, dir)
 		found_secret = true
 	var ft = MapManager.feature_at(player, loc, fl, to)
 	if not ft.is_empty() and not MapManager.is_done(player, loc, fl, to):

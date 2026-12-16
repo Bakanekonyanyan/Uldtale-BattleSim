@@ -75,7 +75,26 @@ func layout(player: CharacterData, location_id: String, floor_num: int) -> Dicti
 func _maps(player: CharacterData) -> Dictionary:
 	if not player.town_state.has("maps"):
 		player.town_state["maps"] = {}
+	_check_layouts(player)
 	return player.town_state["maps"]
+
+## Maps drawn for an older floor layout (FloorGen.LAYOUT_VERSION) no longer
+## fit the floor, so they are dropped: yours, and the Guild's copies. Once per
+## character per layout change, with a line in the town news if any went.
+func _check_layouts(player: CharacterData) -> void:
+	var ts: Dictionary = player.town_state
+	if int(ts.get("maps_layout", 1)) == FloorGen.LAYOUT_VERSION:
+		return
+	ts["maps_layout"] = FloorGen.LAYOUT_VERSION
+	var dropped := 0
+	for store in ["maps", "map_guild"]:
+		var d: Dictionary = ts.get(store, {})
+		for k in d.keys():
+			if int(d[k].get("layout", 1)) != FloorGen.LAYOUT_VERSION:
+				d.erase(k)
+				dropped += 1
+	if dropped > 0:
+		WorldClock.add_news(player, String(cfg().get("maps", {}).get("layout_news", "The wilds have shifted: old maps no longer fit, and the Guild has cleared its map table.")), "info")
 
 func has_map(player: CharacterData, location_id: String, floor_num: int) -> bool:
 	return _maps(player).has(key(location_id, floor_num))
@@ -87,7 +106,7 @@ func state(player: CharacterData, location_id: String, floor_num: int) -> Dictio
 	var f = layout(player, location_id, floor_num)
 	var n = int(f.w) * int(f.h)
 	if not maps.has(k):
-		maps[k] = {"paint": PAINT_BLANK.repeat(n), "seen": "0".repeat(n), "icons": {}, "opened": [],
+		maps[k] = {"layout": FloorGen.LAYOUT_VERSION, "paint": PAINT_BLANK.repeat(n), "seen": "0".repeat(n), "icons": {}, "opened": [],
 			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": "", "secrets": [], "cuts": [], "notes": {}, "tint": "0".repeat(n)}
 	var m: Dictionary = maps[k]
 	# a layout change (new data) must not break an old save
@@ -219,25 +238,20 @@ func icon_dir_at(m: Dictionary, c: Vector2i) -> int:
 
 # === WHAT'S OPEN ===
 
-## Does this tile look open (for the view and line of sight)? Hidden passages
-## look like walls until found; shortcuts are walls until cleared.
-func looks_open(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
+## Does side `dir` of tile `a` look open (for the view and line of sight)?
+## Walls don't; hidden passages look like walls until found, and shortcuts
+## until cleared.
+func edge_looks_open(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> bool:
 	var f = layout(player, location_id, floor_num)
-	if f.get("shortcuts", {}).has(c):
-		return state(player, location_id, floor_num).cuts.has(ck(c))
-	if not FloorGen.is_path(f, c):
+	if FloorGen.wall_between(f, a, dir):
 		return false
-	if f.get("secret_doors", {}).has(c):
-		return state(player, location_id, floor_num).secrets.has(ck(c))
+	var k := FloorGen.ekey(a, dir)
+	var m = state(player, location_id, floor_num)
+	if f.get("shortcuts", {}).has(k) and not m.cuts.has(FloorGen.ek_str(k)):
+		return false
+	if f.get("secret_doors", {}).has(k) and not m.secrets.has(FloorGen.ek_str(k)):
+		return false
 	return true
-
-## Can you step onto this tile? (A hidden passage can be walked into - that's
-## how you find it.)
-func can_walk(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
-	var f = layout(player, location_id, floor_num)
-	if f.get("shortcuts", {}).has(c):
-		return state(player, location_id, floor_num).cuts.has(ck(c))
-	return FloorGen.is_path(f, c)
 
 ## Can you step from `from` to the next tile `to`? (Walls, uncleared shortcuts
 ## and going up a one-way ledge say no.)
@@ -246,26 +260,20 @@ func can_step(player: CharacterData, location_id: String, floor_num: int, from: 
 	return dir >= 0 and can_pass(player, location_id, floor_num, from, dir)
 
 ## The one movement question for you: can you leave `from` over side `dir`?
-## The wall there, an uncleared shortcut beyond it, or climbing a ledge say no.
+## A wall, an uncleared shortcut, or climbing a ledge say no. (A hidden
+## passage lets you through: that's how you find it.)
 func can_pass(player: CharacterData, location_id: String, floor_num: int, from: Vector2i, dir: int) -> bool:
-	var f = layout(player, location_id, floor_num)
-	if not FloorGen.can_cross(f, from, dir):
-		return false
-	var to: Vector2i = from + FloorGen.DIRS[dir]
-	if f.get("shortcuts", {}).has(to):
-		return state(player, location_id, floor_num).cuts.has(ck(to))
-	return true
+	return blocked_by(player, location_id, floor_num, from, dir) == ""
 
 ## Why you can't leave `from` over side `dir`: "" (you can), "wall",
 ## "shortcut" (an uncleared one) or "ledge" (it can't be climbed from here).
 func blocked_by(player: CharacterData, location_id: String, floor_num: int, from: Vector2i, dir: int) -> String:
 	var f = layout(player, location_id, floor_num)
-	var to: Vector2i = from + FloorGen.DIRS[dir]
 	if FloorGen.wall_between(f, from, dir):
 		return "wall"
-	if f.get("shortcuts", {}).has(to) and not state(player, location_id, floor_num).cuts.has(ck(to)):
+	if is_shortcut(player, location_id, floor_num, from, dir):
 		return "shortcut"
-	if not FloorGen.step_ok(f, from, to):
+	if not FloorGen.step_ok(f, from, from + FloorGen.DIRS[dir]):
 		return "ledge"
 	return ""
 
@@ -273,40 +281,43 @@ func blocked_by(player: CharacterData, location_id: String, floor_num: int, from
 ## plus uncleared shortcuts and hidden passages you haven't found, which look
 ## like walls.
 func sees_wall(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> bool:
-	return FloorGen.wall_between(layout(player, location_id, floor_num), a, dir) or not looks_open(player, location_id, floor_num, a + FloorGen.DIRS[dir])
+	return not edge_looks_open(player, location_id, floor_num, a, dir)
 
-## The direction you may cross this tile in, or -1 if it isn't a one-way ledge.
-func one_way_dir(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> int:
-	return int(layout(player, location_id, floor_num).get("one_ways", {}).get(c, -1))
+## The way a ledge on side `dir` of `a` may be crossed, or -1 if there's none.
+func ledge_dir(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> int:
+	return FloorGen.ledge_at(layout(player, location_id, floor_num), a, dir)
 
-func is_door(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
-	return layout(player, location_id, floor_num).get("doors", {}).has(c)
+func is_door(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> bool:
+	return FloorGen.door_at(layout(player, location_id, floor_num), a, dir)
 
-func is_shortcut(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
-	return layout(player, location_id, floor_num).get("shortcuts", {}).has(c)
+## An uncleared shortcut on side `dir` of `a`.
+func is_shortcut(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> bool:
+	var k := FloorGen.ekey(a, dir)
+	return layout(player, location_id, floor_num).get("shortcuts", {}).has(k) and not state(player, location_id, floor_num).cuts.has(FloorGen.ek_str(k))
 
-## A hidden passage you haven't found yet.
-func is_hidden(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> bool:
-	return layout(player, location_id, floor_num).get("secret_doors", {}).has(c) and not state(player, location_id, floor_num).secrets.has(ck(c))
+## A hidden passage you haven't found yet, on side `dir` of `a`.
+func is_hidden(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> bool:
+	var k := FloorGen.ekey(a, dir)
+	return layout(player, location_id, floor_num).get("secret_doors", {}).has(k) and not state(player, location_id, floor_num).secrets.has(FloorGen.ek_str(k))
 
-func find_secret(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> void:
+func find_secret(player: CharacterData, location_id: String, floor_num: int, a: Vector2i, dir: int) -> void:
 	var m = state(player, location_id, floor_num)
-	if not m.secrets.has(ck(c)):
-		m.secrets.append(ck(c))
+	var k := FloorGen.ek_str(FloorGen.ekey(a, dir))
+	if not m.secrets.has(k):
+		m.secrets.append(k)
 
-## The shortcut you are facing, if you can clear it from here: the cell, or (-1,-1).
-func shortcut_ahead(player: CharacterData, location_id: String, floor_num: int, pos: Vector2i, facing: int) -> Vector2i:
-	var f = layout(player, location_id, floor_num)
-	var c: Vector2i = pos + FloorGen.DIRS[facing]
-	var cut: Dictionary = f.get("shortcuts", {}).get(c, {})
-	if cut.is_empty() or state(player, location_id, floor_num).cuts.has(ck(c)):
-		return Vector2i(-1, -1)
-	return c if cut.from == pos else Vector2i(-2, -2)
+## The shortcut you are facing, if you can clear it from here: its edge key;
+## (-1,-1,-1) if there's none, (-2,-2,-2) if it clears from the other side.
+func shortcut_ahead(player: CharacterData, location_id: String, floor_num: int, pos: Vector2i, facing: int) -> Vector3i:
+	if not is_shortcut(player, location_id, floor_num, pos, facing):
+		return Vector3i(-1, -1, -1)
+	var cut := FloorGen.shortcut_at(layout(player, location_id, floor_num), pos, facing)
+	return FloorGen.ekey(pos, facing) if cut.from == pos else Vector3i(-2, -2, -2)
 
-func open_shortcut(player: CharacterData, location_id: String, floor_num: int, c: Vector2i) -> void:
+func open_shortcut(player: CharacterData, location_id: String, floor_num: int, k: Vector3i) -> void:
 	var m = state(player, location_id, floor_num)
-	if not m.cuts.has(ck(c)):
-		m.cuts.append(ck(c))
+	if not m.cuts.has(FloorGen.ek_str(k)):
+		m.cuts.append(FloorGen.ek_str(k))
 
 ## Clear the fog around `pos` looking `facing`: the tile, its sides, and the
 ## line ahead until a wall (view_depth tiles).
@@ -316,19 +327,25 @@ func reveal(player: CharacterData, location_id: String, floor_num: int, pos: Vec
 	var s: String = m.seen
 	var depth = int(FloorGen.settings(location_id).get("view_depth", 3))
 	var fwd: Vector2i = FloorGen.DIRS[facing]
+	# a tile counts as seen if no wall or closed door stands between you and
+	# it (solid obstacles show from any side)
 	var cells: Array[Vector2i] = [pos]
-	for d in FloorGen.DIRS:
-		cells.append(pos + d)
+	var look_side := func(at: Vector2i, i: int) -> void:
+		var nb: Vector2i = at + FloorGen.DIRS[i]
+		if not FloorGen.open_tile(f, nb) or not (sees_wall(player, location_id, floor_num, at, i) or FloorGen.door_at(f, at, i)):
+			cells.append(nb)
+	for i in range(4):
+		look_side.call(pos, i)
 	var c := pos
 	var looked: Array[Vector2i] = [pos]   # open tiles you looked along
 	for i in range(depth):
+		if sees_wall(player, location_id, floor_num, c, facing) or FloorGen.door_at(f, c, facing):
+			break   # walls and closed doors end the view
 		c += fwd
 		cells.append(c)
-		if sees_wall(player, location_id, floor_num, c - fwd, facing) or f.get("doors", {}).has(c):
-			break   # walls and closed doors end the view
 		looked.append(c)
-		cells.append(c + FloorGen.DIRS[(facing + 1) % 4])
-		cells.append(c + FloorGen.DIRS[(facing + 3) % 4])
+		look_side.call(c, (facing + 1) % 4)
+		look_side.call(c, (facing + 3) % 4)
 	for cell in cells:
 		if in_bounds(f, cell):
 			var i = idx(f, cell)
@@ -510,10 +527,10 @@ func elite_at(c: Vector2i) -> String:
 
 func _elite_can_enter(f: Dictionary, from: Vector2i, c: Vector2i, me: String) -> bool:
 	var dir := FloorGen.DIRS.find(c - from)
-	if dir < 0 or not FloorGen.can_cross(f, from, dir):
-		return false
+	if dir < 0 or not FloorGen.monster_cross(f, from, dir):
+		return false   # Elites keep off shortcuts (even cleared) and hidden passages
 	if not FloorGen.is_path(f, c) or f.get("secret_cells", {}).has(c):
-		return false   # Elites keep off shortcuts (even cleared) and secret areas
+		return false   # ... and out of secret areas
 	var ft: Dictionary = f.features.get(c, {})
 	if not ft.is_empty() and String(ft.type) != "elite":
 		return false
@@ -589,7 +606,7 @@ func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String, r
 			continue
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
-			if not prev.has(nb) and ((nb == target and FloorGen.can_cross(f, c, FloorGen.DIRS.find(d))) or _elite_can_enter(f, c, nb, me)):
+			if not prev.has(nb) and ((nb == target and FloorGen.monster_cross(f, c, FloorGen.DIRS.find(d))) or _elite_can_enter(f, c, nb, me)):
 				prev[nb] = c
 				queue.append(nb)
 	return from
@@ -638,7 +655,7 @@ func stalker_distance(player: CharacterData, pos: Vector2i) -> int:
 			return int(dist[c])
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
-			if not dist.has(nb) and ((nb == pos and FloorGen.can_cross(f, c, FloorGen.DIRS.find(d))) or _elite_can_enter(f, c, nb, STALKER)):
+			if not dist.has(nb) and ((nb == pos and FloorGen.monster_cross(f, c, FloorGen.DIRS.find(d))) or _elite_can_enter(f, c, nb, STALKER)):
 				dist[nb] = int(dist[c]) + 1
 				queue.append(nb)
 	return -1
@@ -745,6 +762,7 @@ func set_setting(player: CharacterData, k: String, v: bool) -> void:
 func _market(player: CharacterData) -> Dictionary:
 	if not player.town_state.has("map_guild"):
 		player.town_state["map_guild"] = {}
+	_check_layouts(player)
 	return player.town_state["map_guild"]
 
 func _mcfg() -> Dictionary:
@@ -777,22 +795,26 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 	var have: Dictionary = market.get(k, {})
 	if have.is_empty() or float(c.routes) >= float(have.get("routes", 0.0)):
 		# secrets stay secret: the Guild's copy never shows hidden passages or what's behind them
-		var hidden: Dictionary = layout(player, location_id, floor_num).get("secret_cells", {})
-		var fw := int(layout(player, location_id, floor_num).w)
+		var lf = layout(player, location_id, floor_num)
+		var hidden: Dictionary = lf.get("secret_cells", {})
+		var fw := int(lf.w)
 		var own := ""
 		var paint: String = m.paint
 		for i in range(paint.length()):
 			var ch := paint[i]
 			if hidden.has(Vector2i(i % fw, i / fw)):
-				ch = "w" if layout(player, location_id, floor_num).get("secret_doors", {}).has(Vector2i(i % fw, i / fw)) else PAINT_BLANK
+				ch = PAINT_BLANK
 			own += ch if ch in ["f", "w"] else PAINT_BLANK
 		var edges := ""
 		var mine_e: String = m.get("edges", "")
 		for i in range(mine_e.length()):
-			var se: Array = slot_edge(layout(player, location_id, floor_num), i)
+			var se: Array = slot_edge(lf, i)
 			var t0: Vector2i = se[0]
 			var t1: Vector2i = t0 + FloorGen.DIRS[int(se[1])]
-			edges += "w" if mine_e[i] == "w" and not hidden.has(t0) and not hidden.has(t1) else PAINT_BLANK
+			if FloorGen.secret_at(lf, t0, int(se[1])) and mine_e[i] != PAINT_BLANK:
+				edges += "w"   # a hidden passage you mapped sells as plain wall
+			else:
+				edges += "w" if mine_e[i] == "w" and not hidden.has(t0) and not hidden.has(t1) else PAINT_BLANK
 		var icons := {}
 		var dirs := {}
 		for ik in m.icons:
@@ -804,7 +826,7 @@ func sell(player: CharacterData, location_id: String, floor_num: int) -> int:
 		for nk in m.get("notes", {}):
 			if not hidden.has(parse_ck(String(nk))):
 				notes[nk] = m.notes[nk]
-		market[k] = {"by": player.name, "paint": own, "edges": edges, "icons": icons, "icon_dirs": dirs, "notes": notes, "routes": float(c.routes),
+		market[k] = {"layout": FloorGen.LAYOUT_VERSION, "by": player.name, "paint": own, "edges": edges, "icons": icons, "icon_dirs": dirs, "notes": notes, "routes": float(c.routes),
 			"total": float(c.total), "day": WorldClock.day(player)}
 	return int(q.pay)
 
@@ -917,7 +939,7 @@ func _npc_survey(player: CharacterData, location_id: String, floor_num: int) -> 
 				notes[ck(c)] = line
 		for di in range(4):
 			var nb: Vector2i = c + FloorGen.DIRS[di]
-			if not FloorGen.is_path(f, nb) or f.get("secret_doors", {}).has(nb):
+			if FloorGen.wall_between(f, c, di) or FloorGen.secret_at(f, c, di) or not FloorGen.shortcut_at(f, c, di).is_empty():
 				var es := edge_slot(f, c, di)   # surveyors draw walls on the edges
 				if es >= 0:
 					edges[es] = "w"
