@@ -45,10 +45,10 @@ func setup(p_ui) -> void:
 func _build_top() -> void:
 	var chip := PanelContainer.new()
 	location_chip = chip
-	chip.add_theme_stylebox_override("panel", HudStyle.slant(HudStyle.ACCENT, HudStyle.SKEW, 18))
-	chip.position = Vector2(14, 10)
+	chip.add_theme_stylebox_override("panel", HudStyle.hard_shadow(HudStyle.slant(HudStyle.GOLD, HudStyle.SKEW, 18), HudStyle.PURPLE, Vector2(5, 4)))
+	chip.position = Vector2(14, 8)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	location_label = HudStyle.label("", 16, Color.WHITE, 3)
+	location_label = HudStyle.label_in(HudStyle.F_DRIP, "", 19, HudStyle.INK)
 	chip.add_child(location_label)
 	add_child(chip)
 	turn_row = HBoxContainer.new()
@@ -131,7 +131,9 @@ func rebuild_plates() -> void:
 	for i in range(ui.enemies.size()):
 		var e: CharacterData = ui.enemies[i]
 		var root := PanelContainer.new()
-		root.add_theme_stylebox_override("panel", HudStyle.frame(HudStyle.PANEL_SOFT, HudStyle.GOLD_DIM, 1, 0.0, 3))
+		var plate_sb := HudStyle.frame(HudStyle.PANEL, HudStyle.GOLD_DIM, 1, 0.0, 0)
+		plate_sb.border_width_left = 6
+		root.add_theme_stylebox_override("panel", plate_sb)
 		root.custom_minimum_size = Vector2(150, 0)
 		root.mouse_filter = Control.MOUSE_FILTER_STOP
 		root.gui_input.connect(_plate_clicked.bind(e))
@@ -141,7 +143,7 @@ func rebuild_plates() -> void:
 		root.add_child(v)
 		var top := HBoxContainer.new()
 		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var name := HudStyle.label("", 13, HudStyle.TEXT, 2)
+		var name := HudStyle.label_in(HudStyle.F_BLOCK, "", 19, HudStyle.TEXT, 2)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.clip_text = true
 		top.add_child(name)
@@ -160,7 +162,7 @@ func rebuild_plates() -> void:
 		var brk := HudStyle.label("", 11, HudStyle.GOLD)
 		row.add_child(brk)
 		v.add_child(row)
-		var intent := HudStyle.label("", 11, HudStyle.TEXT)
+		var intent := HudStyle.label_in(HudStyle.F_TYPE, "", 11, HudStyle.TEXT)
 		intent.clip_text = true
 		intent.custom_minimum_size = Vector2(130, 0)
 		v.add_child(intent)
@@ -211,8 +213,9 @@ func _refresh_plates() -> void:
 		p.tags.text = ", ".join(tags)
 		p.tags.visible = not tags.is_empty()
 		var sb: StyleBoxFlat = p.root.get_theme_stylebox("panel")
-		sb.border_color = HudStyle.ACCENT if e in picking else (HudStyle.GOLD if elite else HudStyle.GOLD_DIM)
+		sb.border_color = HudStyle.ACID if e in picking else (HudStyle.GOLD if elite else HudStyle.ACCENT)
 		sb.set_border_width_all(2 if e in picking else 1)
+		sb.border_width_left = 6
 		p.root.tooltip_text = "Click to target" if e in picking else ""
 
 func _process(_delta: float) -> void:
@@ -239,7 +242,7 @@ func _build_party() -> void:
 	link_bar = HudStyle.bar(300, 8, HudStyle.LINK)
 	link_bar.position = Vector2(110, CARDS_Y - 22)
 	add_child(link_bar)
-	link_label = HudStyle.label("LINK", 13, HudStyle.LINK, 3)
+	link_label = HudStyle.label_in(HudStyle.F_MARKER, "LINK", 15, HudStyle.LINK, 3)
 	link_label.position = Vector2(18, CARDS_Y - 30)
 	add_child(link_label)
 	cards_box = Control.new()
@@ -256,15 +259,15 @@ func rebuild_cards() -> void:
 		var root := PanelContainer.new()
 		root.custom_minimum_size = Vector2(CARD_W, CARD_H)
 		root.position = Vector2(i * (CARD_W + 10), 0)
-		root.add_theme_stylebox_override("panel", HudStyle.frame(HudStyle.PANEL, HudStyle.GOLD_DIM, 2, 0.0, 4))
+		root.add_theme_stylebox_override("panel", HudStyle.hard_shadow(HudStyle.frame(HudStyle.PANEL, HudStyle.BRUISE, 2, 0.0, 0), Color(0, 0, 0, 0.6)))
 		root.mouse_filter = Control.MOUSE_FILTER_PASS
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 3)
 		root.add_child(v)
 		var header := PanelContainer.new()
-		header.add_theme_stylebox_override("panel", HudStyle.slant(Color(0.16, 0.15, 0.2), HudStyle.SKEW, 10))
+		header.add_theme_stylebox_override("panel", HudStyle.slant(HudStyle.BRUISE, HudStyle.SKEW, 10))
 		var hrow := HBoxContainer.new()
-		var name := HudStyle.label("", 16, Color.WHITE, 2)
+		var name := HudStyle.label_in(HudStyle.F_MARKER, "", 16, HudStyle.TEXT, 3)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hrow.add_child(name)
 		var auto: CheckBox = null
@@ -327,10 +330,13 @@ func _refresh_cards() -> void:
 		c.status.text = "  ·  ".join(bits)
 		c.root.modulate = Color(0.5, 0.5, 0.5) if ko else Color.WHITE
 		var frame: StyleBoxFlat = c.root.get_theme_stylebox("panel")
-		frame.border_color = HudStyle.ACCENT if active else HudStyle.GOLD_DIM
+		frame.border_color = HudStyle.GOLD if active else HudStyle.BRUISE
 		frame.set_border_width_all(3 if active else 2)
+		frame.shadow_color = HudStyle.ACCENT if active else Color(0, 0, 0, 0.6)
+		frame.shadow_offset = Vector2(7, 7) if active else Vector2(5, 5)
 		var head: StyleBoxFlat = c.header.get_theme_stylebox("panel")
-		head.bg_color = HudStyle.ACCENT if active else Color(0.16, 0.15, 0.2)
+		head.bg_color = HudStyle.ACCENT if active else HudStyle.BRUISE
+		c.name.add_theme_color_override("font_color", HudStyle.GOLD if active else HudStyle.TEXT)
 		c.root.position.y = -10.0 if active else 0.0
 		if c.auto:
 			c.auto.set_pressed_no_signal(bool(h.get_meta("auto", false)))
@@ -351,20 +357,28 @@ func card_control(h: CharacterData) -> Control:
 # ------------------------------------------------------------------ commands / log
 
 func _build_commands_header() -> void:
-	turn_header = HudStyle.label("", 18, Color.WHITE, 3)
-	turn_header.position = Vector2(RIGHT_X + 6, 392)
+	turn_header = HudStyle.label_in(HudStyle.F_GRAFFITI, "", 30, HudStyle.GOLD, 7)
+	turn_header.add_theme_color_override("font_shadow_color", HudStyle.PURPLE)
+	turn_header.add_theme_constant_override("shadow_offset_x", 3)
+	turn_header.add_theme_constant_override("shadow_offset_y", 3)
+	turn_header.rotation = -0.05
+	turn_header.position = Vector2(RIGHT_X + 4, 428)
 	add_child(turn_header)
 
 ## Style and place the active hero's command buttons.
 func style_commands(box: Control) -> void:
 	if box == null:
 		return
-	box.position = Vector2(RIGHT_X, 420)
 	box.add_theme_constant_override("separation", 3)
+	var tall := 0.0
 	for b in box.get_children():
-		if b is Button:
+		if b is Button and not b.is_queued_for_deletion():
 			HudStyle.command_button(b)
-	turn_header.text = "%s'S TURN" % ui.player.name.get_slice(" ", 0).to_upper() if ui.player else ""
+			tall += b.get_combined_minimum_size().y + 3.0
+	# below the log when it fits; a long menu (duo techs, Unison) climbs higher
+	box.position = Vector2(RIGHT_X, minf(474.0, 708.0 - tall * 1.12))
+	turn_header.position = Vector2(RIGHT_X + 4, box.position.y - 46)
+	turn_header.text = "%s's turn" % ui.player.name.get_slice(" ", 0) if ui.player else ""
 
 func _build_log_toggle() -> void:
 	log_toggle = Button.new()

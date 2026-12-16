@@ -230,7 +230,12 @@ body{font-family:Rajdhani,sans-serif;color:#dff6ff;font-weight:500}
 
 .skills{top:372px}.sk{padding:3px 8px}
 ''')
+STYLES['d_punk_edge']=('PUNK EDGE', open(os.path.join(HERE,'punk_style.css')).read())
+EXTRA={'d_punk_edge': open(os.path.join(HERE,'punk_extra.html')).read()}
 for key,(name,css) in STYLES.items():
-    html=f'<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><style>{BASE}{css}</style></head><body>{BODY.replace("STYLE_NAME",name)}</body></html>'
+    body=BODY.replace("STYLE_NAME",name)
+    if key in EXTRA:
+        body=body.replace('<div class="bgfx"></div>','<div class="bgfx"></div>'+EXTRA[key]).replace('<div class="tag-style">','<div class="grime"></div><div class="tag-style">')
+    html=f'<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><style>{BASE}{css}</style></head><body>{body}</body></html>'
     open(os.path.join(HERE,key+'.html'),'w').write(html)
 print('ok')

@@ -46,7 +46,7 @@ func show_inventory(p_player: CharacterData, p_enemies: Array[CharacterData] = [
 	enemies = p_enemies
 	selected_item = null
 	if tip_label:
-		tip_label.text = "[color=#a99f90]Select an item to see what it does. Items don't end your turn (one per turn).[/color]"
+		tip_label.text = "[color=#a89cb0]Select an item to see what it does. Items don't end your turn (one per turn).[/color]"
 	
 	_populate_item_list()
 	

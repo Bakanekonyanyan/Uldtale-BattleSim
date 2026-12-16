@@ -51,5 +51,5 @@ static func describe(item: Item, quantity: int = -1) -> String:
 	if line != "":
 		t += "[color=#9fd8ff]%s[/color]\n" % line
 	if item.description != "":
-		t += "[color=#a99f90]%s[/color]" % item.description
+		t += "[color=#a89cb0]%s[/color]" % item.description
 	return t

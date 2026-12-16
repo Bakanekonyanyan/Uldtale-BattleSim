@@ -74,7 +74,7 @@ static func log_tag(mult: float, t: int) -> String:
 	if mult >= 1.1:
 		return " [color=#8fd46a](%s - weak spot!)[/color]" % type_name(t)
 	if mult <= 0.9:
-		return " [color=#a99f90](%s - resisted)[/color]" % type_name(t)
+		return " [color=#a89cb0](%s - resisted)[/color]" % type_name(t)
 	return ""
 
 ## Short description of an affinity dict for UI: "weak to Blunt, resists Slash"

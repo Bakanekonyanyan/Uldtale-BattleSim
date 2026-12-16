@@ -45,7 +45,7 @@ func show_location_selection_dialog():
 	var update_description = func():
 		var loc = LocationManager.get_location(selected[0])
 		var races = LocationManager.get_races(selected[0], EnemyFactory.races["non_playable"].keys())
-		description.text = "[b]%s[/b]\n%s\n[color=#e5c34a]%s[/color]\n[color=gray]Enemies: %s  |  Highest floor unlocked: %d[/color]" % [
+		description.text = "[b]%s[/b]\n%s\n[color=#dfa226]%s[/color]\n[color=gray]Enemies: %s  |  Highest floor unlocked: %d[/color]" % [
 			loc.get("name", selected[0]),
 			loc.get("description", ""),
 			LocationManager.where_text(selected[0]),

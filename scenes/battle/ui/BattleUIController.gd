@@ -249,7 +249,7 @@ func _create_skill_button(skill: Skill, cooldown: int, can_use: bool) -> HBoxCon
 	var combo_hint = _combo_hint(skill)
 	if combo_hint != "":
 		btn.text += "  - COMBO: " + combo_hint
-		btn.add_theme_color_override("font_color", Color("e5c34a"))
+		btn.add_theme_color_override("font_color", Color("dfa226"))
 		btn.tooltip_text = "Hits a target with a set-up status for bonus damage (see data/combos.json)."
 	
 	if rules and rules.link_cost(skill) > 0:

@@ -11,7 +11,7 @@ signal changed
 signal note_requested(cell: Vector2i)
 ## The hovered tile changed (for showing its note).
 signal hovered(cell: Vector2i)
-const NOTE := Color("#e5c34a")
+const NOTE := Color("#dfa226")
 
 const FOG := Color("#0b0c10")
 const BLANK := Color("#1b2838")
@@ -19,7 +19,7 @@ const GRID := Color("#2a3c50")
 const PATH := Color("#d9c79a")
 const WALL := Color("#5a4630")
 const ICON_COLORS := {"exit": Color("#7fd18a"), "stairs": Color("#c8c8d4"), "campfire": Color("#ff9a3c"),
-	"chest": Color("#e5c34a"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "door": Color("#b08050"), "shortcut": Color("#d8c060"), "oneway": Color("#9fd3c7"), "mark": Color("#f1e9dc"),
+	"chest": Color("#dfa226"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "door": Color("#b08050"), "shortcut": Color("#d8c060"), "oneway": Color("#9fd3c7"), "mark": Color("#e8dfc9"),
 	"danger": Color("#ff5a4a"), "star": Color("#7fc8ff")}
 ## Floor colours you can paint with (index 0 is the plain path colour).
 const TINT_COLORS := [Color("#d9c79a"), Color("#e08a7a"), Color("#86b6e8"), Color("#9ad08a"), Color("#c3a0e8"), Color("#a8a49c")]

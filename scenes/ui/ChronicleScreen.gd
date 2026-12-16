@@ -104,7 +104,7 @@ static func timeline_text(p: CharacterData, per_year := 25) -> String:
 		top.sort_custom(func(a, b): return int(a.day) < int(b.day))
 		t += "[b][font_size=20][color=#ffd166]Year %d[/color][/font_size][/b]\n" % y
 		for e in top:
-			var col = "#ffd166" if int(e.imp) >= 9 else ("#e6dccb" if int(e.imp) >= 5 else "#a99f90")
+			var col = "#ffd166" if int(e.imp) >= 9 else ("#e6dccb" if int(e.imp) >= 5 else "#a89cb0")
 			t += "[color=gray]%s[/color]  [color=%s]%s[/color]\n" % [ChronicleManager.date_for(int(e.day)).get_slice(",", 0), col, e.text]
 		t += "\n"
 	return t

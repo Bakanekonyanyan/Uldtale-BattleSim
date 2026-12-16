@@ -77,7 +77,7 @@ func show_dialog(character: CharacterData, xp: int, allies: Array = []):
 	var wave_text = "boss defeated" if dsm.is_boss_fight else "wave %d of %d" % [dsm.current_wave, dsm.waves_per_floor]
 	var next_text = "[color=#e07a5f]Next: the floor's boss.[/color]" if not dsm.is_boss_fight and dsm.current_wave >= dsm.waves_per_floor else ("Next: floor %d." % (dsm.current_floor + 1) if dsm.is_boss_fight else "Next: wave %d." % (dsm.current_wave + 1))
 	var need = LevelSystem.calculate_xp_for_level(character.level)
-	var lvl = "  [color=#e5c34a]Level up![/color]" if character.xp + xp >= need else "  [color=#a99f90](%d / %d to level %d)[/color]" % [character.xp + xp, need, character.level + 1]
+	var lvl = "  [color=#dfa226]Level up![/color]" if character.xp + xp >= need else "  [color=#a89cb0](%d / %d to level %d)[/color]" % [character.xp + xp, need, character.level + 1]
 	sub_label.text = "%s, floor %d - %s.   %s\n[color=#8fd46a]+%d XP[/color]%s" % [where, dsm.current_floor, wave_text, next_text, xp, lvl]
 	party_text.text = _party_text()
 	stakes_text.text = _stakes_text()
@@ -118,7 +118,7 @@ func _stakes_text() -> String:
 	var omen: Array = RunState.omens.map(func(id): return String(RunState.all_omens().get(id, {}).get("name", id)))
 	if not omen.is_empty():
 		t += "Omens: [color=#c9b8ff]%s[/color]\n" % ", ".join(omen)
-	t += "\n[color=#a99f90]What's in the bag stays a mystery until you stop to look.[/color]"
+	t += "\n[color=#a89cb0]What's in the bag stays a mystery until you stop to look.[/color]"
 	return t
 
 func _on_press_on():

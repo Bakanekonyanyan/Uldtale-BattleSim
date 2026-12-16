@@ -155,7 +155,7 @@ func display_rewards():
 	
 	# Auto-rewards label
 	if auto_rewards_label:
-		var auto_text = "[b][color=#e5c34a]Rewards[/color][/b]\n"
+		var auto_text = "[b][color=#dfa226]Rewards[/color][/b]\n"
 		if xp_gained > 0:
 			auto_text += "[color=#88FF88]+%d XP[/color]\n" % xp_gained
 		if rewards.has("currency"):
@@ -528,8 +528,8 @@ func _show_collection_prompt(action: String):
 ## The rest, the party's condition, and a line or two from companions.
 func _camp_text() -> String:
 	var c = player_character
-	var t = "[b][color=#e5c34a]Around the fire[/color][/b]\n"
-	t += "[color=#a99f90]You rest: HP, MP and SP are restored when you move on.[/color]\n\n"
+	var t = "[b][color=#dfa226]Around the fire[/color][/b]\n"
+	t += "[color=#a89cb0]You rest: HP, MP and SP are restored when you move on.[/color]\n\n"
 	t += "%s  HP %d/%d\n" % [c.name, c.current_hp, c.max_hp]
 	var members = PartyManager.members(c)
 	if camp_lines.is_empty():
@@ -540,16 +540,16 @@ func _camp_text() -> String:
 		camp_lines.shuffle()
 		camp_lines = camp_lines.slice(0, 2)
 	for n in members:
-		t += "%s  [color=#a99f90]%s[/color]\n" % [String(n.name), PersonalityManager.archetype_name(n)]
+		t += "%s  [color=#a89cb0]%s[/color]\n" % [String(n.name), PersonalityManager.archetype_name(n)]
 	if not camp_lines.is_empty():
 		t += "\n"
 		for l in camp_lines:
 			t += "[i]%s[/i]\n" % l
 	elif members.is_empty():
-		t += "\n[i][color=#a99f90]The fire crackles. It's quiet, alone.[/color][/i]\n"
+		t += "\n[i][color=#a89cb0]The fire crackles. It's quiet, alone.[/color][/i]\n"
 	if DungeonStateManager.exploring:
-		t += "\n[color=#a99f90]%s[/color]" % MapManager.completion_text(c, DungeonStateManager.current_location, DungeonStateManager.current_floor, false)
+		t += "\n[color=#a89cb0]%s[/color]" % MapManager.completion_text(c, DungeonStateManager.current_location, DungeonStateManager.current_floor, false)
 		return t
 	var next = "floor %d" % (current_floor + 1) if is_boss_fight else ("the floor's boss" if current_wave >= DungeonStateManager.waves_per_floor else "wave %d" % (current_wave + 1))
-	t += "\n[color=#a99f90]Next: %s.[/color]" % next
+	t += "\n[color=#a89cb0]Next: %s.[/color]" % next
 	return t

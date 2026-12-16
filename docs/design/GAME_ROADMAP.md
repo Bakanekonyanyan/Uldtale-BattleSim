@@ -537,6 +537,24 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 
 **Not yet:** hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
 
+## 8b. UI look: Punk Edge (built)
+
+Chosen from four mockups (`docs/mockups/ui_style/`): Crimson Edge's slanted slabs, restyled
+punk / graffiti in dingy colours. Applied through the shared style kit and theme, so every
+screen picks it up. Palette, fonts and the grit layer: `docs/ART_PIPELINE.md` ("UI look").
+- Battle: mustard drip-paint location chip, graffiti "X's turn" header, Bebas command slabs
+  (blood red on hover), marker hero names on bruise-purple cards (the active hero gets a red
+  header, mustard edge and red offset shadow), red-edged enemy plates with typewriter intents
+  (acid green when targeting), drip-paint damage numbers, graffiti VICTORY / DEFEATED banners,
+  bone-paper speech bubbles in marker.
+- Everywhere: condensed body type, slanted buttons (red hover, acid green when toggled),
+  mustard tabs, drip-paint screen titles, square frames with hard shadows, a grain overlay and
+  dingy-tinted backgrounds (Settings > Look > Grit overlay).
+- Fix: speech bubbles no longer log a "bubble_for" meta error.
+
+**Not yet:** hand-made grime, tape and sticker art; per-screen layouts that lean into the
+style more (torn-paper edges, tilted cards), which needs art or custom drawing.
+
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)
 
 **Goal:** be the Guild's Champion, in a world that lives and changes on its own, and is different every playthrough.

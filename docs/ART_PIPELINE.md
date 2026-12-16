@@ -27,6 +27,40 @@ so layers line up without manual placement.
 **Templates:** `art_templates/` has a layered Krita template (OpenRaster) for
 every asset type above, with guides and pre-named layers - see its README.
 
+## UI look: "Punk Edge"
+
+The whole UI follows one direction (mockup: `docs/mockups/ui_style/d_punk_edge.png`):
+slanted slabs with hard offset shadows, big bold type, graffiti and drip lettering
+for the big moments, in dingy colours.
+
+| Colour | Hex | Used for |
+|---|---|---|
+| Soot / ink | `#0c0a0d` | backgrounds, outlines, dark text on bright slabs |
+| Bruise purple | `#3a2148` / `#6b3a7d` | frames, card headers, hard shadows, MP |
+| Acid / moss green | `#94b83a` / `#4d6a1f` | selection, toggled buttons, HP, Link, targets |
+| Blood red | `#b3262d` / `#5e1218` | hover, the active hero, enemy plates, danger |
+| Mustard | `#dfa226` | titles, location chip, money, highlights, SP |
+| Bone | `#e8dfc9` | body text, speech bubbles |
+
+| Font | Role |
+|---|---|
+| Barlow Condensed SemiBold / ExtraBold | body text / buttons (default theme) |
+| Bebas Neue | tall caps: enemy names, battle commands |
+| Rubik Wet Paint | dripping paint: screen titles, location chips, damage numbers |
+| Sedgwick Ave Display | graffiti: "X's turn", VICTORY / DEFEATED banners |
+| Permanent Marker | marker: hero names, Link, speech bubbles, tags |
+| Special Elite | typewriter: enemy intents, flavour lines |
+
+All are free to ship (SIL Open Font License, Special Elite and Permanent Marker:
+Apache 2.0); licences sit beside the files in `assets/fonts/`.
+
+- Colours and fonts live in `ui/HudStyle.gd`; the project-wide theme is generated
+  by `tools/build_default_theme.gd` (re-run it after changing colours).
+- **Grit:** `scripts/autoload/Grit.gd` lays `assets/Images/ui/grit.png` (made by
+  `tools/art/make_grit.py`) over every screen and tints background pictures
+  (`assets/Images/backgrounds/`) a dingy purple-grey. Settings > Look > Grit overlay
+  turns both off. Hand-made grime, stickers or tape art can replace the PNG.
+
 ## Generated inspiration art (placeholders)
 
 `tools/art/make_inspiration_art.py` writes vector placeholder pieces for the

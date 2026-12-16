@@ -237,10 +237,10 @@ func _refresh() -> void:
 	next_button.disabled = step == STEPS.size() - 1 and (choice.name == "" or SaveManager.save_exists(choice.name))
 
 func _drop() -> String:
-	return "[i][color=#a99f90]%s[/color][/i]\n\n" % drop_line if drop_line != "" else ""
+	return "[i][color=#a89cb0]%s[/color][/i]\n\n" % drop_line if drop_line != "" else ""
 
 func _title(t: String) -> String:
-	return "[font_size=26][b][color=#e5c34a]%s[/color][/b][/font_size]\n" % t
+	return "[font_size=26][b][color=#dfa226]%s[/color][/b][/font_size]\n" % t
 
 func _detail_text() -> String:
 	match step:
@@ -255,7 +255,7 @@ func _race_text() -> String:
 	var r = choice.race
 	var rl: Dictionary = lore.get("races", {}).get(r, {})
 	var t = _title(r)
-	t += "[color=#a99f90]%s[/color]\n\n" % rl.get("summary", "")
+	t += "[color=#a89cb0]%s[/color]\n\n" % rl.get("summary", "")
 	t += _drop() + "%s\n\n" % rl.get("lore", "")
 	var homes: Array = Regions.cfg().get("race_homelands", {}).get(r, []).map(func(x): return Regions.region_name(String(x)))
 	if not homes.is_empty():
@@ -295,7 +295,7 @@ func _class_text() -> String:
 	var cl: Dictionary = lore.get("classes", {}).get(c, {})
 	var cd: Dictionary = classes.get(c, {})
 	var t = _title(c)
-	t += "[color=#a99f90]%s  ·  %s  ·  %s[/color]\n" % [cl.get("category", ""), cl.get("order", ""), cl.get("patrons", "")]
+	t += "[color=#a89cb0]%s  ·  %s  ·  %s[/color]\n" % [cl.get("category", ""), cl.get("order", ""), cl.get("patrons", "")]
 	var diff = int(cl.get("difficulty", 1))
 	t += "[b]Role:[/b] %s     [b]Difficulty:[/b] %s[color=#555555]%s[/color]\n\n" % [cl.get("role", ""), "★".repeat(diff), "★".repeat(3 - diff)]
 	t += _drop() + "%s\n" % cl.get("blurb", "")
@@ -323,7 +323,7 @@ func _birthplace_text() -> String:
 	var r = Regions.region_of(b)
 	var reg: Dictionary = Regions.cfg().get("regions", {}).get(r, {})
 	var t = _title(b)
-	t += "[color=#a99f90]%s  ·  held by %s[/color]\n\n" % [reg.get("name", ""), reg.get("god", "?")]
+	t += "[color=#a89cb0]%s  ·  held by %s[/color]\n\n" % [reg.get("name", ""), reg.get("god", "?")]
 	t += _drop() + "%s\n\n" % reg.get("description", "")
 	var home: Array = Regions.cfg().get("race_homelands", {}).get(choice.race, [])
 	if r in home:
@@ -373,11 +373,11 @@ func _world_text() -> String:
 	var w := _world(choice.world)
 	t = _title(String(w.get("name", "A shared world")))
 	var pcs: Array = w.get("pcs", [])
-	t += "[color=#a99f90]Day %d  ·  %d adventurers%s[/color]\n\n" % [int(w.get("day", 1)), int(w.get("adventurers", 0)), ("  ·  home of " + ", ".join(pcs)) if not pcs.is_empty() else ""]
+	t += "[color=#a89cb0]Day %d  ·  %d adventurers%s[/color]\n\n" % [int(w.get("day", 1)), int(w.get("adventurers", 0)), ("  ·  home of " + ", ".join(pcs)) if not pcs.is_empty() else ""]
 	t += _drop()
 	t += "Live in the same world as your other characters: the same Guild, the same people with their bonds and feuds, one Ledger, one Chronicle.\n\n"
 	t += "It's shared for real. When any of you plays, the world moves on for all of you - come back as someone else and days have passed, people have risen or fallen, and your other characters stand on the Ledger beside you.\n\n"
-	t += "[color=#a99f90]Everyone meets you fresh: what they feel about your other characters stays with them.[/color]"
+	t += "[color=#a89cb0]Everyone meets you fresh: what they feel about your other characters stays with them.[/color]"
 	return t
 
 func _world(id: String) -> Dictionary:
@@ -394,16 +394,16 @@ func _mode_text() -> String:
 	if choice.permadeath:
 		t += "One life. If you fall and no one who owes you drags you out, you die: your Legend is written and the save is gone.\n\n"
 	else:
-		t += "[color=#a99f90]Off: a defeat costs you gear, money and time to heal, but you live to try again.[/color]\n\n"
-	t += "[color=#a99f90]Check the summary, then Create.[/color]"
+		t += "[color=#a89cb0]Off: a defeat costs you gear, money and time to heal, but you live to try again.[/color]\n\n"
+	t += "[color=#a89cb0]Check the summary, then Create.[/color]"
 	return t
 
 ## Every choice so far, and stats from a character built from them.
 func _summary_text() -> String:
 	var c = _preview()
-	var t = "[b][color=#e5c34a]%s[/color][/b]\n" % (choice.name if choice.name != "" else "Unnamed")
+	var t = "[b][color=#dfa226]%s[/color][/b]\n" % (choice.name if choice.name != "" else "Unnamed")
 	t += "%s %s\n" % [choice.race, choice["class"]]
-	t += "[color=#a99f90]Born in %s\n%s\n%s%s[/color]\n\n" % [Regions.describe(choice.birthplace), Backgrounds.get_bg(choice.background).get("name", ""),
+	t += "[color=#a89cb0]Born in %s\n%s\n%s%s[/color]\n\n" % [Regions.describe(choice.birthplace), Backgrounds.get_bg(choice.background).get("name", ""),
 		"A new world" if choice.world == "" else "Joining %s" % _world(choice.world).get("name", "a world"), "  ·  Permadeath" if choice.permadeath else ""]
 	t += "HP [b]%d[/b]   MP [b]%d[/b]   SP [b]%d[/b]\n" % [c.max_hp, c.max_mp, c.max_sp]
 	t += "Attack [b]%d[/b]   Spell [b]%d[/b]\n" % [int(BattleFormulas.physical_offense(c)), int(BattleFormulas.magical_offense(c))]

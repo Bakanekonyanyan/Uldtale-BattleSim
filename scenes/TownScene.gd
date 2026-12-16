@@ -120,7 +120,7 @@ func _build_barks(parent: Control) -> void:
 	parent.add_child(card)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.1, 0.09, 0.12, 0.9)
-	sb.border_color = Color("#e5c34a")
+	sb.border_color = Color("#dfa226")
 	sb.border_width_left = 4
 	sb.set_corner_radius_all(4)
 	card.add_theme_stylebox_override("normal", sb)
@@ -155,15 +155,15 @@ func _refresh_barks() -> void:
 
 func _next_bark() -> void:
 	if _bark_queue.is_empty():
-		bark_label.text = "[color=#a99f90][i]The streets of Nexus are quiet today.[/i][/color]"
+		bark_label.text = "[color=#a89cb0][i]The streets of Nexus are quiet today.[/i][/color]"
 		return
 	var n: Dictionary = _bark_queue.pop_front()
 	_bark_queue.append(n)
 	var line := PersonalityManager.line(n, "chat" if randf() < 0.6 else "greeting", current_character)
 	if line == "":
 		line = "..."
-	var who := "%s  [color=#a99f90][font_size=13]%s %s · %s[/font_size][/color]" % [String(n.name), String(n.get("race", "")), String(n.get("cls", "")), String(n.get("rank", "?")) + "-Rank"]
-	bark_label.text = "[color=#e5c34a][font_size=12]AROUND TOWN[/font_size][/color]\n[b]%s[/b]\n[i]“%s”[/i]" % [who, line]
+	var who := "%s  [color=#a89cb0][font_size=13]%s %s · %s[/font_size][/color]" % [String(n.name), String(n.get("race", "")), String(n.get("cls", "")), String(n.get("rank", "?")) + "-Rank"]
+	bark_label.text = "[color=#dfa226][font_size=12]AROUND TOWN[/font_size][/color]\n[b]%s[/b]\n[i]“%s”[/i]" % [who, line]
 	bark_label.modulate.a = 0.0
 	create_tween().tween_property(bark_label, "modulate:a", 1.0, 0.35)
 

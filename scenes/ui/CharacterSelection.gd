@@ -96,15 +96,15 @@ func _set_tab(i: int) -> void:
 func _refresh() -> void:
 	chrome.set_info("%d character%s" % [character_list.size(), "" if character_list.size() == 1 else "s"])
 	if tab == 1:
-		var t = "[font_size=24][b][color=#e5c34a]Hall of Legends[/color][/b][/font_size]\n[color=#a99f90]Every hero who retired or fell, in any world. The bards remember them, and their names turn up in later worlds.[/color]\n\n"
+		var t = "[font_size=24][b][color=#dfa226]Hall of Legends[/color][/b][/font_size]\n[color=#a89cb0]Every hero who retired or fell, in any world. The bards remember them, and their names turn up in later worlds.[/color]\n\n"
 		var lt = LegendManager.legends_text()
-		detail.text = t + (lt if lt.strip_edges() != "" else "[i][color=#a99f90]No legends yet.[/color][/i]")
+		detail.text = t + (lt if lt.strip_edges() != "" else "[i][color=#a89cb0]No legends yet.[/color][/i]")
 		return
 	var c = selected_character
 	continue_button.disabled = c == null or _status(c) != ""
 	new_world_button.disabled = c == null
 	delete_button.disabled = c == null
-	detail.text = _detail_text(c) if c else "[color=#a99f90]No characters yet. Create one to begin.[/color]"
+	detail.text = _detail_text(c) if c else "[color=#a89cb0]No characters yet. Create one to begin.[/color]"
 	for card in cards_box.get_children():
 		card.set_pressed_no_signal(card.get_meta("who") == (c.name if c else ""))
 
@@ -166,8 +166,8 @@ func _select(c: CharacterData) -> void:
 # === DETAIL ===
 
 func _detail_text(c: CharacterData) -> String:
-	var t = "[font_size=24][b][color=#e5c34a]%s[/color][/b][/font_size]\n" % c.name
-	t += "[color=#a99f90]Lv %d %s %s  ·  %s" % [c.level, c.race, c.character_class, RankManager.display(RankManager.get_rank(c))]
+	var t = "[font_size=24][b][color=#dfa226]%s[/color][/b][/font_size]\n" % c.name
+	t += "[color=#a89cb0]Lv %d %s %s  ·  %s" % [c.level, c.race, c.character_class, RankManager.display(RankManager.get_rank(c))]
 	var bg = Backgrounds.of(c)
 	if not bg.is_empty():
 		t += "  ·  %s" % bg.get("name", "")
@@ -200,7 +200,7 @@ func _detail_text(c: CharacterData) -> String:
 			any = true
 			t += "  %s: [color=%s]%s[/color]\n" % [ScreenChrome.slot_name(slot), ScreenChrome.rarity_color(item).to_html(false), item.display_name]
 	if not any:
-		t += "  [color=#a99f90]Nothing equipped[/color]\n"
+		t += "  [color=#a89cb0]Nothing equipped[/color]\n"
 	if c.skills and c.skills.size() > 0:
 		t += "\n[b]Skills[/b]  %s\n" % ", ".join(c.skills.map(func(s): return String(s)))
 	return t

@@ -20,6 +20,8 @@ static func open(parent: Node) -> AcceptDialog:
 	_heading(box, "Comfort")
 	_toggle(box, "screen_shake", "Screen shake", "The screen shakes on heavy hits.")
 	_toggle(box, "hit_pause", "Hit pause", "A split-second freeze on crits and Breaks.")
+	_heading(box, "Look")
+	_toggle(box, "grit", "Grit overlay", "A grimy grain over the screen. Turn off for a cleaner look.")
 	var d := UiKit.info(parent, "Settings", "", 460)
 	for c in d.get_children():
 		if c is RichTextLabel:
@@ -31,7 +33,7 @@ static func open(parent: Node) -> AcceptDialog:
 static func _heading(box: VBoxContainer, text: String) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_color_override("font_color", Color("#e5c34a"))
+	l.add_theme_color_override("font_color", HudStyle.GOLD)
 	box.add_child(l)
 
 static func _slider(box: VBoxContainer, bus: String, label: String) -> void:
@@ -65,5 +67,8 @@ static func _toggle(box: VBoxContainer, key: String, label: String, tip: String)
 	c.text = label
 	c.tooltip_text = tip
 	c.button_pressed = Sound.setting(key, true)
-	c.toggled.connect(func(on): Sound.set_setting(key, on))
+	c.toggled.connect(func(on):
+		Sound.set_setting(key, on)
+		if key == "grit":
+			Grit.refresh())
 	box.add_child(c)

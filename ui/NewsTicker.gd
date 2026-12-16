@@ -24,7 +24,7 @@ func _init() -> void:
 	tag.add_theme_color_override("font_color", Color(0.08, 0.06, 0.05))
 	var tag_bg := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#e5c34a")
+	sb.bg_color = Color("#dfa226")
 	sb.skew = Vector2(0.25, 0)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 14

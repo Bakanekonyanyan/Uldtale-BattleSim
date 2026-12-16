@@ -3,54 +3,66 @@
 # (set in project.godot under [gui] theme/custom). Edit the constants below and
 # re-run:   godot --headless --script res://tools/build_default_theme.gd
 #
-# Look: Persona-like slanted, high-contrast buttons and tabs (red on hover /
-# selected) on Etrian Odyssey-like dark panels with a gold trim. The colours
-# match the battle HUD (ui/HudStyle.gd). Art can replace this file later.
+# Look ("Punk Edge"): slanted slabs with hard offset shadows, in dingy colours
+# (soot black, bruise purple, acid green, blood red, mustard), condensed body
+# type and a dripping-paint font for screen titles. The colours match the
+# battle HUD (ui/HudStyle.gd). Art can replace this file later.
 extends SceneTree
 
-const INK := Color(0.045, 0.04, 0.06)
-const BG := Color(0.07, 0.065, 0.09, 0.94)          # panels / lists
-const BG_SOFT := Color(0.08, 0.075, 0.1, 0.86)      # detail text panels
-const BUTTON := Color(0.1, 0.09, 0.13, 0.96)
-const BUTTON_HOVER := Color("e0383e")               # Persona red
-const BUTTON_PRESSED := Color("7a1a1f")
-const GOLD := Color("e5c34a")                       # Etrian gold trim
-const GOLD_DIM := Color("8a7430")
+const INK := Color("0c0a0d")
+const BG := Color(0.085, 0.07, 0.095, 0.95)         # panels / lists
+const BG_SOFT := Color(0.09, 0.075, 0.1, 0.86)      # detail text panels
+const BUTTON := Color(0.1, 0.08, 0.11, 0.96)
+const BUTTON_HOVER := Color("b3262d")               # blood red
+const BUTTON_PRESSED := Color("94b83a")             # acid green (toggled / selected)
+const GOLD := Color("dfa226")                       # mustard
+const GOLD_DIM := Color("7a5a1c")
+const PURPLE := Color("6b3a7d")
+const BRUISE := Color("3a2148")
+const EDGE := Color("2c2430")                       # dark panel edge
 const ACCENT := GOLD
-const TEXT := Color("f1e9dc")
-const TEXT_MUTED := Color("a99f90")
-const TEXT_DARK := Color("0b0a0d")
-const SELECT_BG := Color("e0383e")
+const TEXT := Color("e8dfc9")
+const TEXT_MUTED := Color("a89cb0")
+const TEXT_DARK := Color("0c0a0d")
+const SELECT_BG := Color("6b3a7d")
 const SKEW := 0.18                                  # slant of buttons and tabs
-const FONT_SIZE := 16
+const FONT_SIZE := 17
 const TITLE_SIZE := 30
 
 func _init():
 	var t := Theme.new()
 	t.default_font_size = FONT_SIZE
+	var body = load("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
+	var bold = load("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
+	if body:
+		t.default_font = body
 
 	# --- Buttons: slanted plates, red on hover (also OptionButton / MenuButton) ---
 	for type in ["Button", "OptionButton", "MenuButton"]:
-		t.set_stylebox("normal", type, _slant(BUTTON, GOLD_DIM, 12, 6))
-		t.set_stylebox("hover", type, _slant(BUTTON_HOVER, BUTTON_HOVER.lightened(0.2), 12, 6))
-		t.set_stylebox("pressed", type, _slant(BUTTON_PRESSED, BUTTON_HOVER, 12, 6))
-		t.set_stylebox("hover_pressed", type, _slant(BUTTON_HOVER.lightened(0.1), GOLD, 12, 6))
-		t.set_stylebox("disabled", type, _slant(Color(0.06, 0.06, 0.08, 0.75), Color(0.2, 0.19, 0.22), 12, 6))
+		var normal := _slant(BUTTON, BRUISE, 12, 6)
+		normal.border_width_bottom = 4
+		t.set_stylebox("normal", type, normal)
+		t.set_stylebox("hover", type, _hard(_slant(BUTTON_HOVER, GOLD, 12, 6), INK))
+		t.set_stylebox("pressed", type, _hard(_slant(BUTTON_PRESSED, GOLD, 12, 6), PURPLE))
+		t.set_stylebox("hover_pressed", type, _hard(_slant(BUTTON_PRESSED.lightened(0.15), GOLD, 12, 6), PURPLE))
+		t.set_stylebox("disabled", type, _slant(Color(0.06, 0.05, 0.07, 0.75), EDGE, 12, 6))
 		t.set_stylebox("focus", type, _slant(Color(0, 0, 0, 0), GOLD, 12, 6))
+		if bold:
+			t.set_font("font", type, bold)
 		t.set_color("font_color", type, TEXT)
 		t.set_color("font_hover_color", type, Color.WHITE)
-		t.set_color("font_pressed_color", type, Color.WHITE)
-		t.set_color("font_hover_pressed_color", type, Color.WHITE)
+		t.set_color("font_pressed_color", type, TEXT_DARK)
+		t.set_color("font_hover_pressed_color", type, TEXT_DARK)
 		t.set_color("font_focus_color", type, TEXT)
 		t.set_color("font_disabled_color", type, TEXT_MUTED.darkened(0.35))
 
 	# --- Panels, lists, rich text: dark with a gold trim and a soft shadow ---
-	t.set_stylebox("panel", "Panel", _frame(BG, GOLD_DIM, 2, 12, 10))
-	t.set_stylebox("panel", "PanelContainer", _frame(BG, GOLD_DIM, 2, 12, 10))
-	t.set_stylebox("panel", "ItemList", _frame(BG, GOLD_DIM, 2, 8, 8))
+	t.set_stylebox("panel", "Panel", _frame(BG, BRUISE, 2, 12, 10))
+	t.set_stylebox("panel", "PanelContainer", _frame(BG, BRUISE, 2, 12, 10))
+	t.set_stylebox("panel", "ItemList", _frame(BG, BRUISE, 2, 8, 8))
 	t.set_stylebox("focus", "ItemList", _box(Color(0, 0, 0, 0), GOLD, 2, 8, 8))
 	t.set_stylebox("selected", "ItemList", _slant(SELECT_BG, SELECT_BG, 6, 2))
-	t.set_stylebox("selected_focus", "ItemList", _slant(SELECT_BG, GOLD, 6, 2))
+	t.set_stylebox("selected_focus", "ItemList", _slant(SELECT_BG, BUTTON_PRESSED, 6, 2))
 	t.set_stylebox("hovered", "ItemList", _slant(Color(1, 1, 1, 0.06), Color(0, 0, 0, 0), 6, 2))
 	t.set_stylebox("cursor", "ItemList", StyleBoxEmpty.new())
 	t.set_stylebox("cursor_unfocused", "ItemList", StyleBoxEmpty.new())
@@ -65,8 +77,8 @@ func _init():
 
 	# --- Inputs ---
 	for type in ["LineEdit", "SpinBox"]:
-		t.set_stylebox("normal", type, _box(INK, GOLD_DIM, 2, 8, 4))
-		t.set_stylebox("focus", type, _box(INK, BUTTON_HOVER, 2, 8, 4))
+		t.set_stylebox("normal", type, _box(INK, BRUISE, 2, 8, 4))
+		t.set_stylebox("focus", type, _box(INK, BUTTON_PRESSED, 2, 8, 4))
 		t.set_color("font_color", type, TEXT)
 	t.set_color("font_color", "CheckBox", TEXT)
 	t.set_color("font_hover_color", "CheckBox", Color.WHITE)
@@ -81,13 +93,15 @@ func _init():
 	t.set_stylebox("fill", "ProgressBar", pb_fill)
 
 	# --- Tabs, popups, dialogs, scrollbars ---
-	t.set_stylebox("tab_selected", "TabBar", _slant(BUTTON_HOVER, BUTTON_HOVER, 14, 6))
-	t.set_stylebox("tab_unselected", "TabBar", _slant(BUTTON, GOLD_DIM, 14, 6))
-	t.set_stylebox("tab_hovered", "TabBar", _slant(BUTTON_PRESSED, BUTTON_HOVER, 14, 6))
-	t.set_color("font_selected_color", "TabBar", Color.WHITE)
+	t.set_stylebox("tab_selected", "TabBar", _hard(_slant(GOLD, GOLD, 14, 6), PURPLE))
+	t.set_stylebox("tab_unselected", "TabBar", _slant(BUTTON, BRUISE, 14, 6))
+	t.set_stylebox("tab_hovered", "TabBar", _slant(BUTTON_HOVER, BUTTON_HOVER, 14, 6))
+	if bold:
+		t.set_font("font", "TabBar", bold)
+	t.set_color("font_selected_color", "TabBar", TEXT_DARK)
 	t.set_color("font_unselected_color", "TabBar", TEXT)
 	t.set_color("font_hovered_color", "TabBar", Color.WHITE)
-	t.set_stylebox("panel", "PopupMenu", _frame(BG, GOLD_DIM, 2, 8, 6))
+	t.set_stylebox("panel", "PopupMenu", _frame(BG, EDGE, 2, 8, 6))
 	t.set_stylebox("hover", "PopupMenu", _slant(SELECT_BG, SELECT_BG, 6, 2))
 	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
 	t.set_stylebox("panel", "AcceptDialog", _box(Color(0.07, 0.065, 0.085, 1), Color(0, 0, 0, 0), 0, 14, 12))
@@ -101,23 +115,26 @@ func _init():
 	t.set_stylebox("embedded_unfocused_border", "Window", frame)
 	t.set_color("title_color", "Window", TEXT_DARK)
 	t.set_stylebox("scroll", "VScrollBar", _box(Color(0, 0, 0, 0.3), Color(0, 0, 0, 0), 0, 4, 4))
-	t.set_stylebox("grabber", "VScrollBar", _box(GOLD_DIM, Color(0, 0, 0, 0), 0, 4, 4))
+	t.set_stylebox("grabber", "VScrollBar", _box(PURPLE, Color(0, 0, 0, 0), 0, 4, 4))
 	t.set_stylebox("grabber_highlight", "VScrollBar", _box(BUTTON_HOVER, Color(0, 0, 0, 0), 0, 4, 4))
 	t.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, Color(0, 0, 0, 0), 0, 4, 4))
 
 	# --- Type variations used by ScreenChrome ---
-	var marker = load("res://assets/fonts/PermanentMarker.woff2")
+	var drip = load("res://assets/fonts/RubikWetPaint-Regular.ttf")
 	t.set_type_variation("ScreenTitle", "Label")
-	if marker:
-		t.set_font("font", "ScreenTitle", marker)
-	t.set_font_size("font_size", "ScreenTitle", TITLE_SIZE)
-	t.set_color("font_color", "ScreenTitle", Color.WHITE)
-	t.set_color("font_outline_color", "ScreenTitle", BUTTON_HOVER)
-	t.set_constant("outline_size", "ScreenTitle", 6)
+	if drip:
+		t.set_font("font", "ScreenTitle", drip)
+	t.set_font_size("font_size", "ScreenTitle", TITLE_SIZE + 4)
+	t.set_color("font_color", "ScreenTitle", GOLD)
+	t.set_color("font_outline_color", "ScreenTitle", INK)
+	t.set_constant("outline_size", "ScreenTitle", 8)
+	t.set_color("font_shadow_color", "ScreenTitle", PURPLE)
+	t.set_constant("shadow_offset_x", "ScreenTitle", 4)
+	t.set_constant("shadow_offset_y", "ScreenTitle", 4)
 	t.set_type_variation("HeaderInfo", "Label")
 	t.set_color("font_color", "HeaderInfo", GOLD)
 	t.set_type_variation("HeaderBar", "Panel")
-	var head := _box(Color(0.045, 0.04, 0.06, 0.96), BUTTON_HOVER, 0, 0, 0, 4)
+	var head := _box(Color(0.05, 0.04, 0.055, 0.96), BUTTON_HOVER, 0, 0, 0, 5)
 	head.shadow_color = Color(0, 0, 0, 0.5)
 	head.shadow_size = 6
 	t.set_stylebox("panel", "HeaderBar", head)
@@ -141,13 +158,19 @@ func _box(bg: Color, border: Color, border_w: int, pad_x: int, pad_y: int, botto
 	b.content_margin_bottom = pad_y
 	return b
 
-## A panel frame: gold trim, slight rounding and a soft drop shadow.
+## A panel frame: dark edge, a purple top stripe and a hard offset shadow.
 func _frame(bg: Color, border: Color, border_w: int, pad_x: int, pad_y: int) -> StyleBoxFlat:
 	var b := _box(bg, border, border_w, pad_x, pad_y)
-	b.set_corner_radius_all(4)
-	b.shadow_color = Color(0, 0, 0, 0.45)
-	b.shadow_size = 6
-	b.shadow_offset = Vector2(2, 3)
+	b.set_corner_radius_all(0)
+	b.border_width_top = 4
+	b.border_color = border
+	return _hard(b, Color(0, 0, 0, 0.55), Vector2(5, 5))
+
+## A hard offset shadow (sticker / slab look).
+func _hard(b: StyleBoxFlat, col: Color, offset := Vector2(4, 4)) -> StyleBoxFlat:
+	b.shadow_color = col
+	b.shadow_size = 1
+	b.shadow_offset = offset
 	return b
 
 ## A slanted plate (buttons, tabs, selections): thin border, bottom edge a touch heavier.

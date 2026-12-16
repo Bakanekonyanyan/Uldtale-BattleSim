@@ -178,8 +178,8 @@ func popup(c: CharacterData, text: String, color: Color, size: int = 28, tag: St
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	if tag != "":
-		box.add_child(_label(tag, color.lightened(0.3), 13))
-	box.add_child(_label(text, color, size))
+		box.add_child(_label(tag, color.lightened(0.3), 15, HudStyle.F_MARKER))
+	box.add_child(_label(text, color, size + 4, HudStyle.F_DRIP if size >= 24 else HudStyle.F_BOLD))
 	add_child(box)
 	box.reset_size()
 	box.pivot_offset = box.size * 0.5
@@ -198,8 +198,13 @@ func popup(c: CharacterData, text: String, color: Color, size: int = 28, tag: St
 	tw.tween_property(box, "modulate:a", 0.0, 0.35).set_delay(0.75)
 	tw.chain().tween_callback(box.queue_free)
 
-func _label(text: String, color: Color, size: int) -> Label:
+func _label(text: String, color: Color, size: int, font: Font = null) -> Label:
 	var l := Label.new()
+	if font:
+		l.add_theme_font_override("font", font)
+		l.add_theme_color_override("font_shadow_color", Color(HudStyle.PURPLE, 0.9))
+		l.add_theme_constant_override("shadow_offset_x", maxi(2, size / 14))
+		l.add_theme_constant_override("shadow_offset_y", maxi(2, size / 14))
 	l.text = text
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -266,9 +271,11 @@ func banner(title: String, color: Color, sub: String = "") -> void:
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(_label(title, color, 64))
+	var t := _label(title, color, 84, HudStyle.F_GRAFFITI)
+	t.rotation = -0.06
+	box.add_child(t)
 	if sub != "":
-		box.add_child(_label(sub, Color(0.95, 0.92, 0.85), 20))
+		box.add_child(_label(sub, HudStyle.TEXT, 24, HudStyle.F_MARKER))
 	add_child(box)
 	box.reset_size()
 	var vp := get_viewport().get_visible_rect().size
@@ -288,14 +295,16 @@ func bubble(c: CharacterData, line: String) -> void:
 	if not enabled:
 		return
 	for old in get_children():
-		if old.get_meta("bubble_for", null) == c:
+		if old.has_meta("bubble_for") and old.get_meta("bubble_for") == c:
 			old.queue_free()
 	var panel := PanelContainer.new()
 	panel.set_meta("bubble_for", c)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.96, 0.94, 0.88, 0.95)
-	sb.set_corner_radius_all(8)
+	sb.bg_color = Color(HudStyle.TEXT, 0.96)
+	sb.set_corner_radius_all(0)
+	sb.skew = Vector2(0.08, 0)
+	HudStyle.hard_shadow(sb, HudStyle.PURPLE, Vector2(4, 4))
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
 	sb.content_margin_top = 5
@@ -305,8 +314,9 @@ func bubble(c: CharacterData, line: String) -> void:
 	l.text = line
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.custom_minimum_size = Vector2(min(260, 16 + line.length() * 7), 0)
+	l.add_theme_font_override("font", HudStyle.F_MARKER)
 	l.add_theme_font_size_override("font_size", 14)
-	l.add_theme_color_override("font_color", Color(0.12, 0.1, 0.14))
+	l.add_theme_color_override("font_color", HudStyle.INK)
 	panel.add_child(l)
 	add_child(panel)
 	panel.reset_size()

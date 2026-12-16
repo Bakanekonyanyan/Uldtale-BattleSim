@@ -19,8 +19,8 @@ var status_label: Label
 var loadout_box: GridContainer
 var loadout_label: Label
 
-const MUTED := "#a99f90"
-const ACCENT := "#e5c34a"
+const MUTED := "#a89cb0"
+const ACCENT := "#dfa226"
 const GOOD := "#8fd46a"
 
 func _ready():

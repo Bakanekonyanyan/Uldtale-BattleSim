@@ -85,7 +85,7 @@ static func consume(target: CharacterData, combo: Dictionary) -> void:
 
 ## Combat-log line for a triggered combo.
 static func log_line(target: CharacterData, combo: Dictionary) -> String:
-	return "[color=#e5c34a]COMBO - %s on %s (x%.2f)[/color]" % [combo.name, target.name, combo.multiplier]
+	return "[color=#dfa226]COMBO - %s on %s (x%.2f)[/color]" % [combo.name, target.name, combo.multiplier]
 
 ## Which combo `skill` would trigger on `target` right now ({} = none). For AI and UI.
 static func preview(user: CharacterData, skill: Skill, target: CharacterData) -> Dictionary:

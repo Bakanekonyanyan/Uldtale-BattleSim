@@ -28,8 +28,8 @@ const BACK_RECT := Rect2(1008, 640, 160, 48)
 const LIST_RECT := Rect2(32, 116, 440, 508)       # list under a tab row
 const DETAIL_RECT := Rect2(496, 72, 672, 552)     # full-height detail panel
 const DIM_COLOR := Color(0.03, 0.025, 0.04, 0.55)
-const ACCENT := Color("e5c34a")
-const MUTED := Color("a99f90")
+const ACCENT := Color("dfa226")
+const MUTED := Color("a89cb0")
 
 const SLOT_NAMES := {
 	"main_hand": "Main Hand", "off_hand": "Off Hand", "head": "Head",

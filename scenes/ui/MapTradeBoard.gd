@@ -81,7 +81,7 @@ func _ready() -> void:
 	how.position = Vector2(540, 372)
 	how.size = Vector2(520, 200)
 	how.add_theme_font_size_override("normal_font_size", 13)
-	how.text = "[color=#a99f90]The Guild pays by completion (routes, landmarks, treasure, gathering, floor foes); a fuller map is worth far more. Improve a map and sell it again: you are paid the difference.\n\nA bought map fills in the blanks on yours (drawn darker). Only what you chart yourself counts toward your completion, so you can't resell it. Maps you sell go on the Guild's table for everyone in this world.[/color]"
+	how.text = "[color=#a89cb0]The Guild pays by completion (routes, landmarks, treasure, gathering, floor foes); a fuller map is worth far more. Improve a map and sell it again: you are paid the difference.\n\nA bought map fills in the blanks on yours (drawn darker). Only what you chart yourself counts toward your completion, so you can't resell it. Maps you sell go on the Guild's table for everyone in this world.[/color]"
 	panel.add_child(how)
 
 	action = Button.new()
@@ -118,9 +118,9 @@ func _show(id: String) -> void:
 		rows.append({"kind": "buy", "floor": int(o.floor), "offer": o})
 		list.add_item("For sale  ·  Floor %d  ·  routes %d%%  ·  %s   Buy: %s" % [int(o.floor), int(round(float(o.routes) * 100)), String(o.by), Currency.format_copper(int(o.price))])
 	if rows.is_empty():
-		details.text = "[color=#a99f90]You have no maps of %s yet, and nobody is selling one you could use. Set out and start drawing.[/color]" % LocationManager.get_display_name(loc)
+		details.text = "[color=#a89cb0]You have no maps of %s yet, and nobody is selling one you could use. Set out and start drawing.[/color]" % LocationManager.get_display_name(loc)
 	else:
-		details.text = "[color=#a99f90]Pick a map.[/color]"
+		details.text = "[color=#a89cb0]Pick a map.[/color]"
 	action.disabled = true
 	action.text = "Sell / Buy"
 	preview.visible = false
@@ -134,12 +134,12 @@ func _on_pick(i: int) -> void:
 	if r.kind == "sell":
 		var q: Dictionary = r.quote
 		details.text = "[b]Your map of floor %d[/b]\n\n%s\n\n" % [fl, MapManager.completion_text(player, loc, fl).replace("   ", "\n")]
-		details.text += ("[color=#e5c34a]The Guild pays %s.[/color]" % Currency.format_copper(int(q.pay))) if q.ok else "[color=#a99f90]%s[/color]" % String(q.reason)
+		details.text += ("[color=#dfa226]The Guild pays %s.[/color]" % Currency.format_copper(int(q.pay))) if q.ok else "[color=#a89cb0]%s[/color]" % String(q.reason)
 		action.text = "Sell map"
 		action.disabled = not q.ok
 	else:
 		var o: Dictionary = r.offer
-		details.text = "[b]Floor %d, charted by %s[/b]\n\nRoutes drawn: %d%%\nYour routes: %d%%\n\n[color=#e5c34a]Price: %s[/color]" % [fl, String(o.by), int(round(float(o.routes) * 100)),
+		details.text = "[b]Floor %d, charted by %s[/b]\n\nRoutes drawn: %d%%\nYour routes: %d%%\n\n[color=#dfa226]Price: %s[/color]" % [fl, String(o.by), int(round(float(o.routes) * 100)),
 			int(round(float(MapManager.completion(player, loc, fl).routes) * 100)), Currency.format_copper(int(o.price))]
 		action.text = "Buy map"
 		action.disabled = false
@@ -155,7 +155,7 @@ func _on_action() -> void:
 		var pay = MapManager.sell(player, loc, int(r.floor))
 		if pay > 0:
 			Sound.play("coin")
-			details.text = "[color=#e5c34a]Sold. The Guild paid %s.[/color]" % Currency.format_copper(pay)
+			details.text = "[color=#dfa226]Sold. The Guild paid %s.[/color]" % Currency.format_copper(pay)
 	else:
 		if MapManager.buy(player, loc, int(r.floor)):
 			Sound.play("loot")

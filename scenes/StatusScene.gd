@@ -27,8 +27,8 @@ const BAR_COLORS := {"HP": Color("c0443c"), "MP": Color("4a6fd0"), "SP": Color("
 
 const GOOD := "#8fd46a"
 const BAD := "#e07a5f"
-const MUTED := "#a99f90"
-const ACCENT := "#e5c34a"
+const MUTED := "#a89cb0"
+const ACCENT := "#dfa226"
 
 var current_character: CharacterData
 var chrome: ScreenChrome

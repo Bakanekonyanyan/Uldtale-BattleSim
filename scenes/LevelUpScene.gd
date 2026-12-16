@@ -133,11 +133,11 @@ func update_ui() -> void:
 			g += "[color=#8fd46a]New skill: %s![/color] " % ", ".join(character.get_meta("learned_skills"))
 		var nxt = character.next_class_skill()
 		if not nxt.is_empty():
-			g += "[color=#a99f90](Next skill at level %d.)[/color] " % int(nxt.level)
+			g += "[color=#a89cb0](Next skill at level %d.)[/color] " % int(nxt.level)
 		var tp = character.talents.available_points() if character.talents else 0
 		if tp > 0:
-			g += "[color=#e5c34a]%d talent point%s waiting[/color] (Character > Talents). " % [tp, "" if tp == 1 else "s"]
-	g += "[color=#a99f90]★ marks what your class leans on.[/color]"
+			g += "[color=#dfa226]%d talent point%s waiting[/color] (Character > Talents). " % [tp, "" if tp == 1 else "s"]
+	g += "[color=#a89cb0]★ marks what your class leans on.[/color]"
 	gains_label.text = g
 	points_label.text = "Points to spend: %d" % character.attribute_points
 	var keys = _key_attributes()

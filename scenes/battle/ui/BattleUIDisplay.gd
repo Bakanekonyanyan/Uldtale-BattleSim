@@ -290,7 +290,7 @@ func update_player_info():
 	]
 	if rules:
 		var weak = BattleRules.weaknesses(player)
-		player_info.text += "\n[color=#a99f90]Weak:[/color] %s" % (", ".join(weak) if not weak.is_empty() else "[color=#666666]none[/color]")
+		player_info.text += "\n[color=#a89cb0]Weak:[/color] %s" % (", ".join(weak) if not weak.is_empty() else "[color=#666666]none[/color]")
 
 ## Break meter as pips: "Break ◆◇◇" or "BROKEN" (BBCode, or plain for Labels).
 func _break_text(c: CharacterData, bbcode: bool) -> String:
@@ -344,9 +344,9 @@ func update_enemies_info():
 			var bn = int(enemy.get_meta("break_meter", 0))
 			t += "Break [color=#ffd166]%s[/color][color=#555555]%s[/color]\n" % ["◆".repeat(bn), "◇".repeat(max(0, bm - bn))]
 		var weak = Bestiary.shown_weaknesses(battle_context.player if battle_context else null, enemy)
-		t += "[color=#a99f90]Weak:[/color] %s\n" % (", ".join(weak) if not weak.is_empty() else "[color=#666666]none[/color]")
+		t += "[color=#a89cb0]Weak:[/color] %s\n" % (", ".join(weak) if not weak.is_empty() else "[color=#666666]none[/color]")
 		var intent = BattleRules.describe_intent(enemy, battle_context.intents if battle_context else {})
-		t += "[color=#a99f90]Next:[/color] %s" % (intent if intent != "" else "[color=#666666]?[/color]")
+		t += "[color=#a89cb0]Next:[/color] %s" % (intent if intent != "" else "[color=#666666]?[/color]")
 		var tags: Array = []
 		if enemy.status_manager:
 			for k in enemy.status_manager.get_active_effects().keys():

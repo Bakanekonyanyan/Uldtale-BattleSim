@@ -153,7 +153,7 @@ static func _thresholds() -> String:
 		if String(p.attribute) != cur:
 			cur = String(p.attribute)
 			t += "\n[b]%s[/b]\n" % cur.capitalize()
-		t += "  %d  [color=#e5c34a]%s[/color] - %s\n" % [int(p.at), p.name, "; ".join(TalentManager.describe_effects(p, 1))]
+		t += "  %d  [color=#dfa226]%s[/color] - %s\n" % [int(p.at), p.name, "; ".join(TalentManager.describe_effects(p, 1))]
 	return t
 
 static func _list(name: String) -> String:
