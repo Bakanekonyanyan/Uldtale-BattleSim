@@ -156,32 +156,42 @@ male and female of each race; `npc_sheet.png` shows 16 randomly rolled NPCs).
 
 ### Class outfits and poses (anime/manga direction)
 
-Hero art follows an anime/manga face style: big glossy eyes with two
-highlights, thin high brows, a small nose tick, a small mouth and a pointed
-chin. Muzzled races (Ursari, Lycan) keep their animal heads. The bodies,
-inking and cel shading are the same as the enemy sketches.
+Hero art uses an anime/manga face: big glossy eyes with two highlights, thin
+high brows, a small nose tick, a small mouth and a pointed chin. Muzzled races
+(Ursari, Lycan) keep their animal heads. Second-pass proportions, set in
+`make_race_art.py` (`HEAD_SCALE`, `HAND_SIZE`, `FOOT_L`): heads about 15%
+bigger, hands and feet slightly oversized. Limbs stay angular and the race
+frames still vary height and bulk.
 
-Each class has one signature pose (a skeleton in the 600x800 base space,
-rescaled by the race frame) and an outfit built from layered pieces (top,
-sleeves, sash, belt, pauldrons, tabard, cape, robe, kilt, mantle) plus a
-weapon. Because the pose and outfit sit on the race skeleton, the same class
-fits any race and sex. The race and sex used for each sketch is only an
-example.
+References:
+- **Armour:** Dungeon Meshi and Goblin Slayer for practical layering
+  (quilted gambeson, then mail, then plate, with straps, belts, pouches,
+  bedrolls and mismatched scavenged pieces). Etrian Odyssey and Log Horizon
+  for the bigger, cleaner class silhouettes (large pauldrons, capes, coats).
+- **Poses:** Gachiakuta, My Hero Academia, Bleach and Naruto. Each pose has a
+  clear line of action, weight thrown onto one leg, a foreshortened hand
+  toward the viewer, and cloth and hair trailing the motion. Effect shapes do
+  the staging: slash arcs, speed lines, impact bursts, rune circles.
 
-| Class | Pose | Outfit | Weapon |
+Each class has one signature pose (a skeleton in the 600x800 base space that
+the race frame rescales) and an outfit built from layered pieces. Because both
+sit on the race skeleton, any class fits any race and sex. The race shown for
+each class is only an example.
+
+| Class | Pose | Armour / outfit | Weapon |
 |---|---|---|---|
-| Paladin | guard stance, sword raised | plate, sun tabard, red cape | sword + kite shield |
-| Samurai | low iai crouch, hand on hilt | gi, hakama, haori panel, headband | sheathed katana |
-| Berserker | axe hoisted overhead | war paint, fur mantle, studded kilt | great axe |
-| Monk | crane stance, open palm | gi, sash, prayer beads, wraps | fists |
-| Shinobi | low crouch, reverse grip | dark suit, mask, red scarf | daggers |
-| Myrmidon | sword on shoulder | studded brigandine, iron gauntlet | greatsword, spear |
-| Druid | staff planted, hand raised | leaf tunic and mantle, cape | leafy staff |
-| Cleric | mace raised, relic out | mail, sun tabard, gold pauldrons | mace + relic |
-| Kannagi | talismans fanned | white wide sleeves, red hakama | gohei + talismans |
-| Elementalist | arms flung wide | patched long coat, goggles | the four elements |
-| Beastmaster | hunting crouch | pelt cloak, bone charms | spear |
-| Necromancer | tome and green flame | high-collared long coat | tome |
+| Paladin | shield-first charge, sword cocked back | full plate over a padded coat, mail skirt, plate skirt, sun breastplate, cape | sword + kite shield |
+| Samurai | lunge follow-through after the cut | laced lamellar chest + skirt, sode, haori trailing | katana, scabbard pulled back |
+| Berserker | arched wind-up, axe overhead, roaring | mail scrap, harness, spiked pauldron on straps, fur, bandages | great axe |
+| Monk | straight punch at the viewer (huge fist) | sleeveless gi, forearm guards, knee pads, beads | fists |
+| Shinobi | the ninja run, arms trailing | padded vest with pouches, plated forehead guard, holster, shin guards, scarf | kunai |
+| Myrmidon | greatsword planted, hands on the guard | gambeson, mail, strapped breastplate, plate skirt, pouches, bedroll, iron gauntlet | greatsword, spear on the back |
+| Druid | staff out, hand thrown up in a leaf whirl | leaf tunic, laced bark bodice, bark pauldron, leaf cape | leafy staff |
+| Cleric | relic raised in light, mace low | quilted sleeves, mail hauberk, sun surcoat, gilded pauldrons, chained prayer book | mace + relic |
+| Kannagi | kagura dance turn, leg lifted | white haori with wide sleeves, chest guard, red hakama, bell cord | gohei + talismans |
+| Elementalist | casting at the viewer through a rune circle | patched long coat, goggles, satchel | the four elements |
+| Beastmaster | javelin throw, free hand sighting | hide, bone-strip chest piece, skull pauldron, pelt cape, charms | spear |
+| Necromancer | calm, palm-up flame, tome on a chain | dark long coat with silver trim, spiked pauldron | tome + flame |
 
 Sketches: `art_source/classes/sketches` (generator:
 `tools/art/make_class_art.py`). They are paint-over bases, not game art.

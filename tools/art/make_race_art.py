@@ -27,6 +27,11 @@ LINEN = "#d8d0bc"
 WRAP = "#bfb59c"
 E.W = 700   # wide enough for tails and the large frame (drawing is shifted right 50)
 E.H = 880   # headroom for tall frames and horns (drawing is shifted down 80)
+# Proportions (second pass): bigger anime heads, slightly oversized hands and
+# feet; limbs stay angular. Applied in options() so every sketch shares them.
+HEAD_SCALE = 1.15
+HAND_SIZE = 74      # default hand size (was 64)
+FOOT_L = 146        # default foot length (was 128)
 
 # ------------------------------------------------------------------ base pose (standard frame)
 BASE = {
@@ -315,7 +320,7 @@ def hero(name, o):
     limb_col = o.get("limb_col", sk)
     lw = 30 * F.sx * F.limb
     aw = 19 * F.sx * F.limb
-    hr = o.get("hand", 64) * F.sx
+    hr = o.get("hand", HAND_SIZE) * F.sx
     hc = F.p(BASE["head"])
     hc = (hc[0] + o.get("head_dx", 0), hc[1] + o.get("head_dy", 0))
     if o.get("hair_back"):
@@ -333,7 +338,7 @@ def hero(name, o):
         for i in range(3):
             s.line("M%g %g q%g %g %g %g" % (F.p((250 + i * 30, 520 + i * 50)) + (30, 20, 70, 0)), 3, darker(o["smoke"], 0.6))
     else:
-        L = 128 * F.sx
+        L = o.get("foot_L", FOOT_L) * F.sx
         for side in ("l", "r"):
             hip, kn, an = F.p(BASE["hip_" + side]), F.p(BASE["kn_" + side]), F.p(BASE["an_" + side])
             an = (an[0], GROUND - 0.36 * L)
@@ -542,6 +547,11 @@ def options(race, sex, look=None):
     o["build_sx"], o["build_limb"] = bsx, blimb
     o.update(extra)
     o["height"] = HEIGHTS[look.get("height", "average")]
+    k0 = o.get("head_k", 1.15)
+    o["head_k"] = k0 * HEAD_SCALE
+    o["head_dy"] = o.get("head_dy", 0) - 60 * (o["head_k"] - k0)   # keep the chin on the neck
+    o["hand"] = o.get("hand", 64) * HAND_SIZE / 64.0
+    o["foot_L"] = FOOT_L
     return o
 
 
