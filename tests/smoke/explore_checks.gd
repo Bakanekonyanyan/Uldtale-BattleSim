@@ -155,6 +155,7 @@ func _explore_checks() -> void:
 	_explore_elite_checks()
 	_explore_ledge_checks()
 	_explore_warp_checks()
+	_explore_stalker_checks()
 
 ## Hidden passages, secret areas, shortcuts and doors.
 func _explore_secret_checks() -> void:
@@ -306,6 +307,8 @@ func _explore_elite_checks() -> void:
 	for i in range(80):
 		MapManager.move_elites(p, Vector2i(-9, -9))
 		for kk in MapManager.run.elites:
+			if kk == MapManager.STALKER:
+				continue   # it enters on the entrance tile, then never steps onto a safe one
 			var at: Vector2i = MapManager.run.elites[kk].pos
 			var ft: Dictionary = f.features.get(at, {})
 			if not ft.is_empty() and String(ft.type) != "elite":
@@ -451,3 +454,69 @@ func _leave_explore() -> void:
 	DungeonStateManager.exploring = false
 	DungeonStateManager.current_floor = 1
 	MapManager.run = {}
+
+## The Stalker: enters after a while, hunts you from anywhere, not onto safe tiles.
+func _explore_stalker_checks() -> void:
+	var p = make_player()
+	p.name = "Hunted"
+	var fl := 3
+	p.unlock_floor(EX_LOC, fl)
+	check(not MapManager.stalker_floor(EX_LOC, 1) and MapManager.stalker_floor(EX_LOC, fl), "Stalkers start on floor %d" % int(FloorGen.settings(EX_LOC).get("stalker_from_floor", 0)))
+	var f = MapManager.layout(p, EX_LOC, fl)
+	DungeonStateManager.start_dungeon(p, fl, EX_LOC)
+	MapManager.start_run(p, EX_LOC, fl)
+	MapManager.run["elites"] = {}
+	# stand somewhere far from the entrance (and not on a feature)
+	var far := Vector2i(-1, -1)
+	var best := 0
+	for y in range(int(f.h)):
+		for x in range(int(f.w)):
+			var c := Vector2i(x, y)
+			if FloorGen.is_path(f, c) and f.features.get(c, {}).is_empty() and not f.get("secret_cells", {}).has(c):
+				var dd: int = abs(c.x - f.start.x) + abs(c.y - f.start.y)
+				if dd > best:
+					best = dd
+					far = c
+	var after := int(FloorGen.settings(EX_LOC).get("stalker_after_steps", 30))
+	MapManager.run["steps"] = after - 5
+	MapManager.move_elites(p, far)
+	check(not MapManager.has_stalker(), "no Stalker before %d steps" % after)
+	MapManager.run["steps"] = after - 1
+	MapManager.move_elites(p, far)
+	check(MapManager.has_stalker() and bool(MapManager.run.get("stalker_arrived", false)), "then it enters at the entrance")
+	var d0 := MapManager.stalker_distance(p, far)
+	check(d0 > 4, "and it can find you from anywhere (%d steps)" % d0)
+	var caught := ""
+	var steps := 0
+	while caught == "" and steps < d0 * 3 + 6:
+		caught = MapManager.move_elites(p, far)
+		steps += 1
+	check(caught == MapManager.STALKER, "it hunts you down if you stand still (%d steps)" % steps)
+	check(steps >= d0, "at about half your speed (%d steps for %d tiles)" % [steps, d0])
+	# a safe tile: it comes up beside you but can't step on
+	var camp := Vector2i(-1, -1)
+	for c in f.features:
+		if String(f.features[c].type) == "campfire":
+			camp = c
+	if camp.x >= 0:
+		var nb := Vector2i(-1, -1)
+		for dv in FloorGen.DIRS:
+			if FloorGen.is_path(f, camp + dv) and f.features.get(camp + dv, {}).is_empty() and FloorGen.step_ok(f, camp + dv, camp):
+				nb = camp + dv
+		if nb.x >= 0:
+			MapManager.run.elites[MapManager.STALKER]["pos"] = nb
+			var got := ""
+			for i in range(4):
+				got = MapManager.move_elites(p, camp)
+			check(got == "" and MapManager.run.elites[MapManager.STALKER].pos != camp, "it can't reach you on a campfire")
+	# the fight
+	DungeonStateManager.explore_battle("stalker")
+	var lead: CharacterData = DungeonStateManager.active_enemies[0]
+	check(lead.has_meta("stalker") and String(lead.name) == MapManager.stalker_name(EX_LOC).capitalize(), "the fight's lead is the Stalker (%s)" % lead.name)
+	MapManager.mark_stalker_beaten()
+	MapManager.run["steps"] = after * 3
+	MapManager.move_elites(p, far)
+	check(not MapManager.has_stalker(), "beaten, it stays gone for the rest of the visit")
+	MapManager.start_run(p, EX_LOC, fl)
+	check(not MapManager.run.get("stalker_beaten", false), "a new visit brings it back")
+	_leave_explore()

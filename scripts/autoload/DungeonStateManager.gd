@@ -87,17 +87,27 @@ func explore_battle(kind: String, tile: Vector2i = Vector2i(-1, -1)) -> Dictiona
 	if is_boss_fight:
 		current_wave = waves_per_floor + 1
 		boss_spawned.emit()
-	elif kind == "elite":
+	elif kind == "elite" or kind == "stalker":
 		current_wave = waves_per_floor
 	else:
 		current_wave = RandomManager.randi_range(1, max(1, waves_per_floor - 1))
 	enemy_group = EnemyGroup.new()
 	enemy_group.initialize(current_floor, current_wave, is_boss_fight)
 	active_enemies = enemy_group.enemies.duplicate()
-	if kind == "elite" and not active_enemies.is_empty() and not active_enemies[0].has_meta("elite_affix"):
+	if (kind == "elite" or kind == "stalker") and not active_enemies.is_empty() and not active_enemies[0].has_meta("elite_affix"):
 		var affix = EliteAffixes.roll_affix()
 		if affix != "":
 			EliteAffixes.apply(active_enemies[0], affix)
+	if kind == "stalker" and not active_enemies.is_empty():
+		# the Stalker leads the pack: named, tougher, one level up per 0.3 power
+		var lead: CharacterData = active_enemies[0]
+		var pw := float(FloorGen.settings(current_location).get("stalker_power", 1.3))
+		lead.name = MapManager.stalker_name(current_location).capitalize()
+		lead.set_meta("stalker", true)
+		lead.hp_multiplier *= pw
+		lead.level += int(round((pw - 1.0) / 0.3))
+		lead.calculate_secondary_attributes()
+		lead.current_hp = lead.max_hp
 	return get_battle_data()
 
 func advance_floor() -> bool:

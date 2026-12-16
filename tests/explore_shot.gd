@@ -88,6 +88,12 @@ func _ready() -> void:
 				scene._refresh()
 				scene._describe_tile()
 				await _shot("elite")
+				# the Stalker in the same spot (and its HUD readout)
+				MapManager.run["elites"] = {MapManager.STALKER: {"pos": c, "move": "stalk", "route": [c], "ri": 0, "rd": 1, "alert": true}}
+				scene._refresh()
+				scene._say(scene._stalker_line())
+				await _shot("stalker")
+				MapManager.run["elites"] = {}
 				break
 		break
 	MapManager.run["pos"] = home

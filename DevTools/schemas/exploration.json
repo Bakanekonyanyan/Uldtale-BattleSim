@@ -145,6 +145,35 @@
      "help": "Steps away at which a chasing Elite notices you."
     },
     {
+     "name": "stalker_from_floor",
+     "type": "int",
+     "min": 0,
+     "help": "First floor with a Stalker (0 = never). It follows you in and hunts you from anywhere."
+    },
+    {
+     "name": "stalker_after_steps",
+     "type": "int",
+     "min": 1,
+     "help": "Steps on a floor before the Stalker enters at the entrance."
+    },
+    {
+     "name": "stalker_step_every",
+     "type": "int",
+     "min": 1,
+     "help": "The Stalker moves once every this many of your steps (2 = half your speed)."
+    },
+    {
+     "name": "stalker_power",
+     "type": "float",
+     "min": 1,
+     "help": "Stalker fight: the lead enemy's HP and level are scaled by this."
+    },
+    {
+     "name": "stalker_name",
+     "type": "str",
+     "help": "What the Stalker is called in messages and fights."
+    },
+    {
      "name": "encounter_min",
      "type": "int",
      "min": 1,
@@ -375,6 +404,40 @@
      "type": "int",
      "min": 1,
      "help": "Steps away at which a chasing Elite notices you.",
+     "optional": true
+    },
+    {
+     "name": "stalker_from_floor",
+     "type": "int",
+     "min": 0,
+     "help": "First floor with a Stalker (0 = never). It follows you in and hunts you from anywhere.",
+     "optional": true
+    },
+    {
+     "name": "stalker_after_steps",
+     "type": "int",
+     "min": 1,
+     "help": "Steps on a floor before the Stalker enters at the entrance.",
+     "optional": true
+    },
+    {
+     "name": "stalker_step_every",
+     "type": "int",
+     "min": 1,
+     "help": "The Stalker moves once every this many of your steps (2 = half your speed).",
+     "optional": true
+    },
+    {
+     "name": "stalker_power",
+     "type": "float",
+     "min": 1,
+     "help": "Stalker fight: the lead enemy's HP and level are scaled by this.",
+     "optional": true
+    },
+    {
+     "name": "stalker_name",
+     "type": "str",
+     "help": "What the Stalker is called in messages and fights.",
      "optional": true
     },
     {

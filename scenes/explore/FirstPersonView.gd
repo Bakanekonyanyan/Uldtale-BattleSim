@@ -214,7 +214,10 @@ func _draw() -> void:
 				var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
 				var u := 120.0 * (near.size.y + far.size.y) * 0.5 / size.y
 				var alert := _ask("alert", c)
-				if not _sprite("elite_alert" if alert else "elite", base, 0.5, (near.size.x + far.size.x) * 0.5, d):
+				if _ask("stalker", c):
+					if not _sprite("stalker", base, 0.62, (near.size.x + far.size.x) * 0.5, d):
+						_figure(base, u * 1.25, Color("#7a3fb0"), d, false)
+				elif not _sprite("elite_alert" if alert else "elite", base, 0.5, (near.size.x + far.size.x) * 0.5, d):
 					_figure(base, u * 1.1, Color("#e0603c") if alert else Color("#a0302c"), d, false)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(full, HudStyle.GOLD_DIM, false, 2.0)

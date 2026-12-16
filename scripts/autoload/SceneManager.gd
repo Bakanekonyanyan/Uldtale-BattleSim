@@ -388,6 +388,7 @@ func _on_battle_completed(player_won: bool, xp_gained: int) -> void:
 		var fl = DungeonStateManager.current_floor
 		match DungeonStateManager.explore_kind:
 			"elite": MapManager.mark_elite_beaten(hero, loc, fl, DungeonStateManager.explore_tile)
+			"stalker": MapManager.mark_stalker_beaten()
 			"boss":
 				MapManager.mark_boss_beaten(hero, loc, fl)
 				BondManager.react_to_news(hero, "boss_win")

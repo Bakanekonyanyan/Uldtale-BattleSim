@@ -21,6 +21,11 @@
 		"elite_moves": {"still": 1, "patrol": 2, "wander": 1, "chase": 1},
 		"patrol_length": 5,
 		"chase_range": 4,
+		"stalker_from_floor": 3,
+		"stalker_after_steps": 30,
+		"stalker_step_every": 2,
+		"stalker_power": 1.3,
+		"stalker_name": "the Stalker",
 		"encounter_min": 8,
 		"encounter_max": 16,
 		"danger_per_step_min": 1,
@@ -39,6 +44,7 @@
 		"goblin_forest": {
 			"theme": {"sky": "#24363a", "ground": "#3b3122", "wall": "#1f3d24", "wall_edge": "#3f6e44"},
 			"wall_name": "thicket",
+			"stalker_name": "the Thornhound",
 			"gather_name": "Herb patch",
 			"chests": 3,
 			"gather_spots": 4
@@ -46,6 +52,7 @@
 		"troll_caves": {
 			"theme": {"sky": "#1a2230", "ground": "#3a3f48", "wall": "#4c5868", "wall_edge": "#8fa3b8"},
 			"wall_name": "ice wall",
+			"stalker_name": "the Rime Walker",
 			"ledge_name": "frozen slope",
 			"gather_name": "Ore vein",
 			"loop_chance": 0.08,
@@ -54,6 +61,7 @@
 		"orc_plains": {
 			"theme": {"sky": "#4a5a6a", "ground": "#5a5030", "wall": "#5d4a2c", "wall_edge": "#9a7b45"},
 			"wall_name": "rock ridge",
+			"stalker_name": "the Dust Warg",
 			"ledge_name": "rocky drop",
 			"gather_name": "Scrap pile",
 			"loop_chance": 0.2,
@@ -62,6 +70,7 @@
 		"fairy_circles": {
 			"theme": {"sky": "#2e2448", "ground": "#2f3a2a", "wall": "#3a2c5a", "wall_edge": "#9b7fd0"},
 			"wall_name": "mushroom ring",
+			"stalker_name": "the Hollow Moth",
 			"gather_name": "Glowcap cluster",
 			"gather_spots": 4
 		}

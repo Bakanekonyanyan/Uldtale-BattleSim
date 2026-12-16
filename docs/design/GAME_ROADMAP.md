@@ -520,6 +520,11 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - **Map notes:** the map's **Note** tool writes up to 80 characters on a tile; right-click removes it. Notes show as a gold corner on the map and minimap, hovering shows the text, and stepping onto a noted tile shows it in the message box. Notes don't count toward completion. Sold maps carry your notes, except on secret tiles; a bought map adds notes where you have none. Guild surveys write a note on each campfire and on the stairs (`maps.survey_note_campfire` / `survey_note_stairs`, drafts to edit). The old "Note" icon is now "Mark (!)".
 - Fixes: opening a chest raised a script error (item names); the battle skill and item menus now draw above the enemy plates; plates sit a gap above each enemy's head.
 
+**v1.5: the Stalker**
+- From floor 3 (`stalker_from_floor`), after 30 steps on a floor (`stalker_after_steps`) a Stalker enters at the entrance and hunts you from anywhere, one step for every two of yours (`stalker_step_every`). Each location names its own (drafts: the Thornhound, the Rime Walker, the Dust Warg, the Hollow Moth; `stalker_name`).
+- It always shows on your map as a purple diamond, the HUD shows how many steps away it is, and messages warn you when it is within 8 steps. It can't step onto safe tiles (campfires, chests, gathering spots, the exit or stairs) and can't climb ledges, so you can lose it or wait it out.
+- If it reaches you, you fight a pack led by it (an Elite affix plus `stalker_power` x HP and levels). Beat it and it's gone until your next visit to the floor.
+
 **Not yet:** hand-drawn art, handmade boss floors, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)

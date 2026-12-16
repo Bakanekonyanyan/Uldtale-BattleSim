@@ -379,7 +379,10 @@ func mark_elite_beaten(player: CharacterData, location_id: String, floor_num: in
 # They never enter campfires, exits, stairs, chests or gathering spots, so
 # those tiles are safe. Run into one, or let one reach you, and you fight it.
 
-## The Elite on this tile (its spawn key), or "".
+## The Stalker's key in run.elites (it moves like an Elite, with move "stalk").
+const STALKER := "stalker"
+
+## The Elite on this tile (its spawn key, or STALKER), or "".
 func elite_at(c: Vector2i) -> String:
 	for k in run.get("elites", {}):
 		if run.elites[k].pos == c:
@@ -404,6 +407,8 @@ func move_elites(player: CharacterData, player_pos: Vector2i) -> String:
 	var f = layout(player, loc, fl)
 	var s = FloorGen.settings(loc)
 	var caught := ""
+	run["steps"] = int(run.get("steps", 0)) + 1
+	_maybe_spawn_stalker(player, f, s, player_pos)
 	for k in run.get("elites", {}).keys():
 		var e: Dictionary = run.elites[k]
 		var here: Vector2i = e.pos
@@ -429,6 +434,12 @@ func move_elites(player: CharacterData, player_pos: Vector2i) -> String:
 					to = _step_toward(f, here, player_pos, String(k))
 				elif RandomManager.randf() < 0.35:
 					to = _random_step(f, here, String(k))
+			"stalk":
+				e["alert"] = true
+				if int(run.steps) % max(1, int(s.get("stalker_step_every", 2))) == 0:
+					to = _step_toward(f, here, player_pos, String(k), 9999)
+					if to == player_pos and not f.features.get(player_pos, {}).is_empty() and String(f.features[player_pos].type) != "elite":
+						to = here   # you're on a safe tile: it circles, but can't reach you
 		e["pos"] = to
 		if to == player_pos and caught == "":
 			caught = String(k)
@@ -441,8 +452,8 @@ func _random_step(f: Dictionary, from: Vector2i, me: String) -> Vector2i:
 			opts.append(from + d)
 	return opts[RandomManager.randi() % opts.size()] if not opts.is_empty() else from
 
-## First step on the shortest path to `target` (within 12 steps), or stay put.
-func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String) -> Vector2i:
+## First step on the shortest path to `target` (within `reach` steps), or stay put.
+func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String, reach := 12) -> Vector2i:
 	var prev := {from: from}
 	var queue: Array[Vector2i] = [from]
 	while not queue.is_empty():
@@ -452,7 +463,7 @@ func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String) -
 			while prev[step] != from:
 				step = prev[step]
 			return step
-		if abs(c.x - from.x) + abs(c.y - from.y) > 12:
+		if abs(c.x - from.x) + abs(c.y - from.y) > reach:
 			continue
 		for d in FloorGen.DIRS:
 			var nb: Vector2i = c + d
@@ -460,6 +471,59 @@ func _step_toward(f: Dictionary, from: Vector2i, target: Vector2i, me: String) -
 				prev[nb] = c
 				queue.append(nb)
 	return from
+
+# === THE STALKER ===
+# On deeper floors something follows you in. After `stalker_after_steps` steps
+# it enters at the floor's entrance and hunts you from anywhere, one step for
+# every `stalker_step_every` of yours. It can't enter safe tiles (campfires,
+# chests, gathering spots, the exit or stairs), and it can't climb ledges, so
+# you can lose it. Beat it and it's gone until you next come to this floor.
+
+## Does this floor get a Stalker? (and is it still to come or hunting)
+func stalker_floor(location_id: String, floor_num: int) -> bool:
+	var s = FloorGen.settings(location_id)
+	var from := int(s.get("stalker_from_floor", 0))
+	return from > 0 and floor_num >= from
+
+func stalker_name(location_id: String) -> String:
+	return String(FloorGen.settings(location_id).get("stalker_name", "the Stalker"))
+
+func has_stalker() -> bool:
+	return run.get("elites", {}).has(STALKER)
+
+func _maybe_spawn_stalker(player: CharacterData, f: Dictionary, s: Dictionary, player_pos: Vector2i) -> void:
+	if has_stalker() or bool(run.get("stalker_beaten", false)):
+		return
+	if not stalker_floor(String(run.location), int(run.floor)) or int(run.steps) < int(s.get("stalker_after_steps", 25)):
+		return
+	var at: Vector2i = f.start
+	if abs(at.x - player_pos.x) + abs(at.y - player_pos.y) < 4:
+		return   # not right on top of you: it waits until you've moved on
+	run.elites[STALKER] = {"pos": at, "move": "stalk", "route": [at], "ri": 0, "rd": 1, "alert": true}
+	run["stalker_arrived"] = true
+
+## Steps the Stalker needs to reach `pos` (-1 if it isn't here or can't).
+func stalker_distance(player: CharacterData, pos: Vector2i) -> int:
+	if not has_stalker():
+		return -1
+	var f = layout(player, String(run.location), int(run.floor))
+	var from: Vector2i = run.elites[STALKER].pos
+	var dist := {from: 0}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		if c == pos:
+			return int(dist[c])
+		for d in FloorGen.DIRS:
+			var nb: Vector2i = c + d
+			if not dist.has(nb) and ((nb == pos and FloorGen.step_ok(f, c, nb)) or _elite_can_enter(f, c, nb, STALKER)):
+				dist[nb] = int(dist[c]) + 1
+				queue.append(nb)
+	return -1
+
+func mark_stalker_beaten() -> void:
+	run.get("elites", {}).erase(STALKER)
+	run["stalker_beaten"] = true
 
 ## Elites within `r` steps you can't see (for "footsteps nearby").
 func elites_near(pos: Vector2i, r: int) -> int:

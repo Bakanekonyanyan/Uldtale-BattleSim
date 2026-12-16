@@ -109,6 +109,12 @@ func _draw() -> void:
 			for k in MapManager.run.get("elites", {}):
 				var e: Dictionary = MapManager.run.elites[k]
 				var at: Vector2i = e.pos
+				if String(k) == MapManager.STALKER:
+					# the Stalker always shows: you can feel where it is
+					var sc: Vector2 = o + (Vector2(at) + Vector2(0.5, 0.5)) * c
+					draw_circle(sc, c * 0.42, Color("#c77dff", 0.35))
+					_diamond(sc, c, Color("#c77dff"))
+					continue
 				if MapManager.is_seen(m, f, at):
 					_diamond(o + (Vector2(at) + Vector2(0.5, 0.5)) * c, c, Color("#ff8a3c") if bool(e.get("alert", false)) else Color("#e0503c"))
 	# you

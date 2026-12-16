@@ -192,6 +192,7 @@ func _refresh() -> void:
 		"hidden": func(c): return MapManager.is_hidden(player, loc, fl, c),
 		"elite": func(c): return MapManager.elite_at(c) != "",
 		"oneway": func(c): return MapManager.one_way_dir(player, loc, fl, c),
+		"stalker": func(c): return MapManager.elite_at(c) == MapManager.STALKER,
 		"alert": func(c): return MapManager.elite_at(c) != "" and bool(MapManager.run.elites[MapManager.elite_at(c)].get("alert", false)),
 		"done": func(c): return MapManager.is_done(player, loc, fl, c)})
 	minimap.setup(player, loc, fl)
@@ -205,6 +206,12 @@ func _refresh() -> void:
 		n_items += int(bank.items[k])
 	n_items += bank.get("equipment_instances", []).size()
 	carry_label.text = "Carrying %s, %d item%s  ·  Momentum %d" % [Currency.format_copper(int(bank.get("currency", 0))), n_items, "" if n_items == 1 else "s", MomentumSystem.get_momentum()]
+	var sd := MapManager.stalker_distance(player, pos)
+	if MapManager.has_stalker():
+		carry_label.text += "\n%s: %s" % [MapManager.stalker_name(loc).capitalize(), ("%d steps away" % sd) if sd >= 0 else "can't reach you"]
+		carry_label.add_theme_color_override("font_color", Color("#c77dff") if sd >= 0 and sd <= 8 else HudStyle.TEXT)
+	else:
+		carry_label.remove_theme_color_override("font_color")
 	_refresh_party()
 	_refresh_action()
 
@@ -328,6 +335,8 @@ func _describe_ground() -> void:
 		return
 	if not MapManager.looks_open(player, loc, fl, ahead):
 		_say("[color=#a99f90]A %s blocks the way.[/color]" % String(s.get("wall_name", "wall")))
+	elif _stalker_line() != "":
+		_say(_stalker_line())
 	elif MapManager.elites_near(pos, 3) > 0:
 		_say("[color=#f0956f]Heavy footsteps, close by...[/color]")
 	else:
@@ -390,6 +399,9 @@ func _move(rel: int) -> void:
 		return
 	var slid := MapManager.one_way_dir(player, loc, fl, to) >= 0
 	var elite_key := MapManager.elite_at(to)
+	if elite_key == MapManager.STALKER:
+		_fight("stalker", Vector2i(-1, -1), "[color=#c77dff][b]You walk straight into %s![/b][/color]" % MapManager.stalker_name(loc))
+		return
 	if elite_key != "":
 		_fight("elite", MapManager.parse_ck(elite_key), "[color=#f0956f]An Elite bars the way![/color]")
 		return
@@ -411,6 +423,10 @@ func _move(rel: int) -> void:
 		SaveManager.save_game(player)
 	# the Elites move when you do
 	var caught := MapManager.move_elites(player, to)
+	if caught == MapManager.STALKER:
+		_refresh()
+		_fight("stalker", Vector2i(-1, -1), "[color=#c77dff][b]%s catches you![/b][/color]" % MapManager.stalker_name(loc).capitalize())
+		return
 	if caught != "":
 		_refresh()
 		_fight("elite", MapManager.parse_ck(caught), "[color=#f0956f]An Elite catches up with you![/color]")
@@ -423,11 +439,24 @@ func _move(rel: int) -> void:
 		return
 	_refresh()
 	_describe_tile()
+	if MapManager.run.get("stalker_arrived", false):
+		MapManager.run.erase("stalker_arrived")
+		Sound.play("turn")
+		_say("[color=#c77dff][b]You feel watched.[/b] %s has followed you in, and it is hunting you.[/color] [color=#a99f90]It can't reach you on a safe tile.[/color]" % MapManager.stalker_name(loc).capitalize())
 	if slid and not found_secret:
 		_say("You slide down the %s. [color=#a99f90]No climbing back up this way.[/color]" % _ledge_name())
 	if found_secret:
 		Sound.play("link")
 		_say("[color=#9fd3c7][b]The %s gives way: a hidden path![/b][/color] [color=#a99f90]Secrets never show on maps the Guild sells.[/color]" % String(FloorGen.settings(loc).get("wall_name", "wall")))
+
+## A warning while the Stalker is near ("" when it isn't close).
+func _stalker_line() -> String:
+	var d := MapManager.stalker_distance(player, MapManager.run.pos)
+	if d < 0 or d > 8:
+		return ""
+	if d <= 3:
+		return "[color=#c77dff][b]%s is almost on you.[/b][/color]" % MapManager.stalker_name(loc).capitalize()
+	return "[color=#c77dff]Something is following you.[/color]"
 
 func _ledge_name() -> String:
 	return String(FloorGen.settings(loc).get("ledge_name", "steep bank"))

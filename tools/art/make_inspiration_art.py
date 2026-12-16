@@ -360,6 +360,49 @@ def brute(horned=False, alert=False):
     return svg(w, h, "".join(out), defs)
 
 
+def stalker():
+    """640 x 896: the Stalker - a gaunt, long-limbed hunter wrapped in smoke,
+    low head pushed forward, a cluster of eyes. Purple, so it never reads as
+    an ordinary Elite."""
+    w, h = 640, 896
+    defs = COMMON_DEFS + lin("sbod", [(0, "#2a1838", None), (1, "#07040c", None)]) + \
+        rad("saura", [(0, "#a050e0", 0.4), (0.5, "#5a2090", 0.12), (1, "#5a2090", 0)]) + \
+        rad("seye", [(0, "#f0c0ff", None), (1, "#c77dff", 0)]) + blur("smoke", 18)
+    out = [shadow(320, 880, 250, 26, 0.6),
+           '<ellipse cx="320" cy="520" rx="300" ry="380" fill="url(#saura)"/>']
+    # smoke trailing behind and around the legs
+    rng = random.Random(7)
+    for i in range(14):
+        cx, cy = rng.uniform(120, 520), rng.uniform(560, 860)
+        out.append(f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="{rng.uniform(40, 90):.0f}" fill="#1a0f26" opacity="0.55" filter="url(#smoke)"/>')
+    # four long legs, jointed backwards
+    for x0, x1, x2 in ((170, 120, 150), (250, 230, 260), (390, 410, 380), (470, 520, 490)):
+        out.append(f'<path d="M{x0} 520 L{x1} 700 L{x2} 878" stroke="{INK}" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+        out.append(f'<path d="M{x0} 520 L{x1} 700 L{x2} 878" stroke="url(#sbod)" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+        out.append(f'<path d="M{x2 - 22} 878 l-14 10 M{x2} 880 l0 14 M{x2 + 22} 878 l14 10" stroke="#d8c8e8" stroke-width="5" stroke-linecap="round"/>')
+    # body: a hunched, ribbed barrel
+    out.append(f'<path d="M130 560 C120 440 200 360 320 350 C440 360 520 440 510 560 C470 600 170 600 130 560 Z" fill="url(#sbod)" stroke="{INK}" stroke-width="{LINE}"/>')
+    for i in range(5):
+        x = 210 + i * 55
+        out.append(f'<path d="M{x} 400 Q{x + 20} 480 {x} 570" stroke="#4a3060" stroke-width="6" fill="none" opacity="0.8"/>')
+    # neck and low head pushed forward
+    out.append(f'<path d="M260 380 C250 300 270 240 320 230 C370 240 390 300 380 380 Z" fill="url(#sbod)" stroke="{INK}" stroke-width="{LINE}"/>')
+    out.append(f'<path d="M220 250 C220 170 420 170 420 250 C420 320 380 350 320 350 C260 350 220 320 220 250 Z" fill="url(#sbod)" stroke="{INK}" stroke-width="{LINE}"/>')
+    # jaw and teeth
+    out.append(f'<path d="M250 300 Q320 360 390 300" stroke="{INK}" stroke-width="5" fill="#0a0510"/>')
+    for i in range(7):
+        x = 262 + i * 19
+        out.append(f'<path d="M{x} 306 l7 {16 if i % 2 else 22} l7 -{16 if i % 2 else 22}" fill="#e8e0f0" stroke="{INK}" stroke-width="2"/>')
+    # the eyes: a cluster
+    for ex, ey, r in ((280, 232, 16), (360, 232, 16), (300, 200, 10), (340, 200, 10), (320, 252, 8), (252, 256, 8), (388, 256, 8)):
+        out.append(f'<circle cx="{ex}" cy="{ey}" r="{r * 2.2:.0f}" fill="url(#seye)" filter="url(#glow_s)"/>')
+        out.append(f'<circle cx="{ex}" cy="{ey}" r="{r * 0.6:.0f}" fill="#fff"/>')
+    # rim light
+    out.append('<path d="M130 560 C120 440 200 360 320 350" stroke="#c77dff" stroke-width="5" fill="none" opacity="0.75"/>')
+    out.append('<path d="M220 250 C220 170 420 170 420 250" stroke="#c77dff" stroke-width="4" fill="none" opacity="0.6"/>')
+    return svg(w, h, "".join(out), defs)
+
+
 # === EXIT ===================================================================
 
 def exit_gate():
@@ -464,6 +507,7 @@ PIECES = {
     "props/elite": lambda: brute(False, False),
     "props/elite_alert": lambda: brute(False, True),
     "props/guardian": lambda: brute(True, False),
+    "props/stalker": stalker,
     "props/exit": exit_gate,
     "props/ledge": ledge,
     # item icons (assets/Images/explore/items)
