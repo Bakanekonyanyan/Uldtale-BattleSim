@@ -678,6 +678,17 @@ func _explore_map_tools_v18(scene, p: CharacterData, f: Dictionary, m: Dictionar
 	MapManager.set_icon(m, Vector2i(9, 6), "door", 1)
 	MapManager.set_icon(m, Vector2i(9, 6), "star")
 	check(MapManager.icon_dir_at(m, Vector2i(9, 6)) == -1, "only one-ways and doors keep a way")
+	# the extra icons: each has a name and a colour; the route arrow turns
+	var named := true
+	for ic in ["arrow", "trap", "warp", "key", "event", "skull"]:
+		named = named and MapManager.ICONS.has(ic) and MapManager.ICON_NAMES.has(ic) and MapView.ICON_COLORS.has(ic)
+	check(named, "trap, warp, key, event, skull and arrow icons exist")
+	check(scene.icon_buttons.size() == MapManager.ICONS.size(), "every icon has a palette button")
+	MapManager.set_icon(m, Vector2i(9, 6), "arrow", 3)
+	check(MapManager.icon_dir_at(m, Vector2i(9, 6)) == 3, "the route arrow keeps its way")
+	var ht: String = scene._hover_text(Vector2i(9, 6))
+	check(ht.contains("Tile 9, 6") and ht.contains("Arrow") and ht.contains("west"), "hovering names the tile and its icon (%s)" % ht)
+	check(scene._hover_text(Vector2i(-1, -1)) == "", "hovering off the map shows nothing")
 	# zoom keeps the tile under the mouse in place
 	mv.reset_view()
 	var at := Vector2(320, 320)

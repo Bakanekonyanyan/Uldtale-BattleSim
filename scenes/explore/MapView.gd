@@ -22,7 +22,8 @@ const PATH := Color("#d9c79a")
 const WALL := Color("#5a4630")
 const ICON_COLORS := {"exit": Color("#7fd18a"), "stairs": Color("#c8c8d4"), "campfire": Color("#ff9a3c"),
 	"chest": Color("#dfa226"), "gather": Color("#6fc46a"), "elite": Color("#e0503c"), "door": Color("#b08050"), "shortcut": Color("#d8c060"), "oneway": Color("#9fd3c7"), "mark": Color("#e8dfc9"),
-	"danger": Color("#ff5a4a"), "star": Color("#7fc8ff")}
+	"danger": Color("#ff5a4a"), "star": Color("#7fc8ff"),
+	"arrow": Color("#f2e6c8"), "trap": Color("#e07a3c"), "warp": Color("#5ad1e8"), "key": Color("#f0d060"), "event": Color("#e8dfc9"), "skull": Color("#d8d0c0")}
 ## Floor colours you can paint with (index 0 is the plain path colour).
 const TINT_COLORS := [Color("#d9c79a"), Color("#e08a7a"), Color("#86b6e8"), Color("#9ad08a"), Color("#c3a0e8"), Color("#a8a49c")]
 const UNDO_MAX := 60
@@ -295,6 +296,44 @@ static func draw_icon(ci: CanvasItem, icon: String, ctr: Vector2, c: float, dir 
 			ci.draw_colored_polygon(tri, col)
 			ci.draw_line(ctr + Vector2(0, -r * 0.45), ctr + Vector2(0, r * 0.2), FOG, max(1.5, r * 0.22))
 			ci.draw_circle(ctr + Vector2(0, r * 0.52), max(1.0, r * 0.12), FOG)
+		"arrow":
+			# a plain route arrow: a long shaft and an open head
+			var v := Vector2(FloorGen.DIRS[dir])
+			var sd := Vector2(-v.y, v.x)
+			var wd: float = maxf(1.5, r * 0.22)
+			ci.draw_line(ctr - v * r, ctr + v * r * 0.9, col, wd)
+			ci.draw_line(ctr + v * r, ctr + v * r * 0.25 + sd * r * 0.6, col, wd)
+			ci.draw_line(ctr + v * r, ctr + v * r * 0.25 - sd * r * 0.6, col, wd)
+		"trap":
+			# a row of spikes on a base
+			ci.draw_rect(Rect2(ctr + Vector2(-r, r * 0.55), Vector2(r * 2, r * 0.4)), col)
+			for i in range(3):
+				var x0: float = -r + i * r * 2.0 / 3.0
+				ci.draw_colored_polygon(PackedVector2Array([ctr + Vector2(x0, r * 0.6), ctr + Vector2(x0 + r / 3.0, -r), ctr + Vector2(x0 + r * 2.0 / 3.0, r * 0.6)]), col)
+		"warp":
+			ci.draw_arc(ctr, r, 0, TAU, 20, col, maxf(1.5, r * 0.22))
+			ci.draw_arc(ctr, r * 0.5, 0, TAU, 14, col, maxf(1.0, r * 0.18))
+			ci.draw_circle(ctr, maxf(1.0, r * 0.14), col)
+		"key":
+			var bow := ctr + Vector2(-r * 0.5, 0)
+			ci.draw_circle(bow, r * 0.45, col)
+			ci.draw_circle(bow, maxf(1.0, r * 0.18), FOG)
+			var wk: float = maxf(1.5, r * 0.25)
+			ci.draw_line(bow + Vector2(r * 0.4, 0), ctr + Vector2(r, 0), col, wk)
+			ci.draw_line(ctr + Vector2(r * 0.85, 0), ctr + Vector2(r * 0.85, r * 0.45), col, wk)
+			ci.draw_line(ctr + Vector2(r * 0.5, 0), ctr + Vector2(r * 0.5, r * 0.35), col, wk)
+		"event":
+			# a speech bubble with three dots
+			ci.draw_rect(Rect2(ctr + Vector2(-r, -r * 0.8), Vector2(r * 2, r * 1.3)), col)
+			ci.draw_colored_polygon(PackedVector2Array([ctr + Vector2(-r * 0.5, r * 0.45), ctr + Vector2(-r * 0.6, r), ctr + Vector2(0, r * 0.45)]), col)
+			for i in range(3):
+				ci.draw_circle(ctr + Vector2((i - 1) * r * 0.55, -r * 0.15), maxf(1.0, r * 0.14), FOG)
+		"skull":
+			ci.draw_circle(ctr + Vector2(0, -r * 0.15), r * 0.8, col)
+			ci.draw_rect(Rect2(ctr + Vector2(-r * 0.45, r * 0.35), Vector2(r * 0.9, r * 0.55)), col)
+			ci.draw_circle(ctr + Vector2(-r * 0.32, -r * 0.15), maxf(1.0, r * 0.22), FOG)
+			ci.draw_circle(ctr + Vector2(r * 0.32, -r * 0.15), maxf(1.0, r * 0.22), FOG)
+			ci.draw_line(ctr + Vector2(0, r * 0.45), ctr + Vector2(0, r * 0.9), FOG, 1.0)
 		"star":
 			var pts := PackedVector2Array()
 			for i in range(10):

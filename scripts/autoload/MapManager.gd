@@ -18,13 +18,15 @@
 extends Node
 
 const PAINT_BLANK := "."
-const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "oneway", "mark", "danger", "star"]
+const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "oneway", "mark", "danger", "star",
+	"arrow", "trap", "warp", "key", "event", "skull"]
 const ICON_NAMES := {"exit": "Exit", "stairs": "Stairs down", "campfire": "Campfire", "chest": "Chest",
-	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Mark (!)", "danger": "Danger", "star": "Point of interest"}
+	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Mark (!)", "danger": "Danger", "star": "Point of interest",
+	"arrow": "Arrow (route)", "trap": "Trap / damage floor", "warp": "Warp / pit", "key": "Key or switch", "event": "Event / person", "skull": "Deadly foe"}
 ## Floor colours you can paint paths with (Etrian-style map colouring). 0 is plain.
 const TINTS := 6
 ## Icons you can turn to face a way (R on the map, or click them again).
-const DIR_ICONS := ["oneway", "door"]
+const DIR_ICONS := ["oneway", "door", "arrow"]
 ## Longest note you can write on a map tile.
 const NOTE_MAX := 80
 const CATEGORIES := ["routes", "landmarks", "chests", "gather", "elites", "secrets"]

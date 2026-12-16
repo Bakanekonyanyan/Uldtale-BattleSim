@@ -793,7 +793,7 @@ func _build_map() -> void:
 		brush_buttons.append(b)
 	y += 38
 	# icons: pick one, then click tiles
-	head.call("Icons  (R turns one-ways and doors)", y)
+	head.call("Icons  (R turns arrows and doors)", y)
 	y += 24
 	var per_row := 6
 	for i in range(MapManager.ICONS.size()):
@@ -936,9 +936,27 @@ func _close_note() -> void:
 		note_edit.release_focus()
 	note_cell = Vector2i(-1, -1)
 
+## The bar under the map: the tile under the mouse, its icon and its note.
 func _show_hover_note(cell: Vector2i) -> void:
-	var n := MapManager.note_at(MapManager.state(player, loc, big_map.floor_num), cell)
-	hover_note.text = ("[color=#dfa226]Note:[/color] " + _bb_safe(n)) if n != "" else ""
+	hover_note.text = _hover_text(cell)
+
+func _hover_text(cell: Vector2i) -> String:
+	var hf := MapManager.layout(player, loc, big_map.floor_num)
+	if not MapManager.in_bounds(hf, cell):
+		return ""
+	var m = MapManager.state(player, loc, big_map.floor_num)
+	var t := "[color=#a89cb0]Tile %d, %d[/color]" % [cell.x, cell.y]
+	var ic := String(m.icons.get(MapManager.ck(cell), ""))
+	if ic != "":
+		t += "  ·  " + String(MapManager.ICON_NAMES.get(ic, ic))
+		if ic in MapManager.DIR_ICONS:
+			t += " (" + ["north", "east", "south", "west"][MapView.shown_dir(m, hf, cell, ic)] + ")"
+	if big_map.on_floor() and cell == MapManager.run.pos:
+		t += "  ·  [color=#dfa226]you are here[/color]"
+	var n := MapManager.note_at(m, cell)
+	if n != "":
+		t += "  ·  [color=#dfa226]Note:[/color] " + _bb_safe(n)
+	return t
 
 const MAP_TOOL_TIPS := {"pen": "Pen: paint tiles as you drag.", "line": "Line: drag from one tile to another.",
 	"box": "Box: drag a rectangle to draw a room's outline.", "fill": "Fill: flood an area of matching tiles.",
