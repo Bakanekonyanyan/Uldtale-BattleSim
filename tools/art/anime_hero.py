@@ -35,56 +35,104 @@ def mix(a, b, t):
     return "#%02x%02x%02x" % tuple(int(x + (y - x) * t) for x, y in zip(ca, cb))
 
 
+LW = 0.72                 # global outline weight (references use thin, even ink)
+SHADE_TINT = "#5a4a86"    # cel shadows lean cool/violet instead of plain darker
+
+
+def shade_of(c, k=0.84):
+    return mix(darker(c, k + 0.04), SHADE_TINT, 0.14)
+
+
 class Svg:
+    """SVG builder. Between merge_begin() and merge_end() every shape's outline
+    is drawn as a halo behind all the fills, so overlapping parts (limbs and
+    torso, hair locks) read as one silhouette with a single thin outline."""
+
     def __init__(self, w=W, h=H):
         self.parts, self.defs, self.n, self.w, self.h = [], [], 0, w, h
+        self.mstack = []
+        self.texture = True
 
     def _id(self):
         self.n += 1
         return "k%d" % self.n
 
+    def _out(self, x):
+        if self.mstack:
+            self.mstack[-1][2].append(x)
+        else:
+            self.parts.append(x)
+
+    def merge_begin(self):
+        self.mstack.append(([], [], []))
+
+    def merge_end(self):
+        halos, fills, overs = self.mstack.pop()
+        self._out("".join(halos) + "".join(fills) + "".join(overs))
+
     def shape(self, d, fill, sw=2.6, shade=True, off=(-6, -4), shade_col=None, lines=""):
         """Fill + hard cel shade (lit from the upper left) + ink outline."""
+        sw *= LW
         if shade:
             cid = self._id()
             self.defs.append('<clipPath id="%s"><path d="%s"/></clipPath>' % (cid, d))
-            self.parts.append('<g clip-path="url(#%s)"><path d="%s" fill="%s"/><path d="%s" fill="%s" transform="translate(%g %g)"/>%s</g>'
-                              % (cid, d, shade_col or darker(fill, 0.84), d, fill, off[0], off[1], lines))
+            body = ('<g clip-path="url(#%s)"><path d="%s" fill="%s"/><path d="%s" fill="%s" transform="translate(%g %g)"/>%s</g>'
+                    % (cid, d, shade_col or shade_of(fill), d, fill, off[0], off[1], lines))
         else:
-            self.parts.append('<path d="%s" fill="%s"/>' % (d, fill))
+            body = '<path d="%s" fill="%s"/>' % (d, fill)
+        if self.mstack:
+            if sw:
+                self.mstack[-1][0].append('<path d="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (d, INK, INK, 2 * sw))
+            self.mstack[-1][1].append(body)
+            return
+        self.parts.append(body)
         if sw:
             self.parts.append('<path d="%s" fill="none" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>' % (d, INK, sw))
 
     def flat(self, d, fill, sw=2.0, op=1.0):
-        self.parts.append('<path d="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"%s/>'
-                          % (d, fill, INK if sw else "none", sw, (' opacity="%g"' % op) if op < 1 else ""))
+        sw *= LW
+        self._out('<path d="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"%s/>'
+                  % (d, fill, INK if sw else "none", sw, (' opacity="%g"' % op) if op < 1 else ""))
 
     def fill(self, d, fill, op=1.0):
-        self.parts.append('<path d="%s" fill="%s"%s/>' % (d, fill, (' opacity="%g"' % op) if op < 1 else ""))
+        self._out('<path d="%s" fill="%s"%s/>' % (d, fill, (' opacity="%g"' % op) if op < 1 else ""))
 
     def line(self, d, sw=2.0, col=INK, op=1.0, dash=None):
-        self.parts.append('<path d="%s" fill="none" stroke="%s" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"%s%s/>'
-                          % (d, col, sw, (' opacity="%g"' % op) if op < 1 else "", (' stroke-dasharray="%s"' % dash) if dash else ""))
+        sw *= 0.8
+        self._out('<path d="%s" fill="none" stroke="%s" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"%s%s/>'
+                  % (d, col, sw, (' opacity="%g"' % op) if op < 1 else "", (' stroke-dasharray="%s"' % dash) if dash else ""))
 
     def raw(self, x):
-        self.parts.append(x)
+        self._out(x)
 
     def clip_begin(self, d):
         cid = self._id()
         self.defs.append('<clipPath id="%s"><path d="%s"/></clipPath>' % (cid, d))
-        self.parts.append('<g clip-path="url(#%s)">' % cid)
+        self._out('<g clip-path="url(#%s)">' % cid)
 
     def group(self, tf):
-        self.parts.append('<g transform="%s">' % tf)
+        self._out('<g transform="%s">' % tf)
 
     def end(self):
-        self.parts.append("</g>")
+        self._out("</g>")
 
     def svg(self, pad=0):
         """pad widens the canvas on every side (for poses that reach past it)."""
         W, H = self.w + 2 * pad, self.h + 2 * pad
-        return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><defs>%s</defs><g transform="translate(%d %d)">%s</g></svg>'
-                % (W, H, W, H, "".join(self.defs), pad, pad, "".join(self.parts)))
+        flt, use = "", ""
+        if self.texture:   # paper grain + soft watercolour blotching, clipped to the figure
+            flt = ('<filter id="paper" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">'
+                   '<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="g"/>'
+                   '<feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="9" result="b"/>'
+                   '<feComposite in="g" in2="b" operator="arithmetic" k1="0" k2="0.5" k3="0.5" k4="0" result="n"/>'
+                   '<feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="m"/>'
+                   '<feComponentTransfer in="m" result="t"><feFuncR type="linear" slope="0.22" intercept="0.86"/>'
+                   '<feFuncG type="linear" slope="0.22" intercept="0.86"/><feFuncB type="linear" slope="0.22" intercept="0.87"/></feComponentTransfer>'
+                   '<feBlend in="SourceGraphic" in2="t" mode="multiply" result="x"/>'
+                   '<feComposite in="x" in2="SourceGraphic" operator="in"/></filter>')
+            use = ' filter="url(#paper)"'
+        return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><defs>%s%s</defs><g%s><g transform="translate(%d %d)">%s</g></g></svg>'
+                % (W, H, W, H, flt, "".join(self.defs), use, pad, pad, "".join(self.parts)))
 
 
 # ------------------------------------------------------------------ geometry
@@ -156,20 +204,27 @@ def curve(pts):
 
 def limb_pts(spine, widths, caps=(True, True), per=5):
     """Outline points around a polyline with per-joint half-widths."""
-    sp, ws = [], []
+    # a width may be a pair (right-side, left-side) for asymmetric contours
+    widths = [w if isinstance(w, tuple) else (w, w) for w in widths]
+    sp, wr_, wl_ = [], [], []
     for i in range(len(spine) - 1):
         for k in range(per):
-            sp.append(lerp(spine[i], spine[i + 1], k / per))
-            ws.append(widths[i] + (widths[i + 1] - widths[i]) * k / per)
+            t = k / per
+            t2 = t * t * (3 - 2 * t)   # ease, so bulges read as curves not facets
+            sp.append(lerp(spine[i], spine[i + 1], t))
+            wr_.append(widths[i][0] + (widths[i + 1][0] - widths[i][0]) * t2)
+            wl_.append(widths[i][1] + (widths[i + 1][1] - widths[i][1]) * t2)
     sp.append(spine[-1])
-    ws.append(widths[-1])
+    wr_.append(widths[-1][0])
+    wl_.append(widths[-1][1])
+    ws = [(x + y) / 2 for x, y in zip(wr_, wl_)]
     n = len(sp)
     L, R = [], []
     for i in range(n):
         a, b = sp[max(0, i - 2)], sp[min(n - 1, i + 2)]
         nx, ny = perp(unit(sub(b, a)))
-        L.append((sp[i][0] - nx * ws[i], sp[i][1] - ny * ws[i]))
-        R.append((sp[i][0] + nx * ws[i], sp[i][1] + ny * ws[i]))
+        L.append((sp[i][0] - nx * wl_[i], sp[i][1] - ny * wl_[i]))
+        R.append((sp[i][0] + nx * wr_[i], sp[i][1] + ny * wr_[i]))
 
     def cap(c, w, frm, d0):
         # half circle around c from the point `frm`, bulging along d0
@@ -201,6 +256,18 @@ def lock(root, tip, w, bend=0.0, root2=None):
     ca = add(m, n, w * 0.55)
     cb = add(m, n, -w * 0.45)
     return "M%.1f %.1f Q%.1f %.1f %.1f %.1f Q%.1f %.1f %.1f %.1f Z" % (a + ca + tip + cb + b)
+
+
+def lock_edge(root, tip, w, bend=0.0, side=1, t0=0.4, t1=0.96):
+    """Points along one edge of a lock(), from t0 to near the tip (for strand lines)."""
+    d = sub(tip, root)
+    L = math.hypot(*d) or 1
+    n = perp(unit(d))
+    a = add(root, n, side * w / 2)
+    m = add(add(root, d, 0.5), n, bend * L * 0.3)
+    c = add(m, n, w * (0.55 if side > 0 else -0.45))
+    q = lambda t: ((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * tip[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * tip[1])
+    return [q(t0 + (t1 - t0) * k / 5) for k in range(6)]
 
 
 def tufts(a, b, n, depth, out_dir, seed=1):
@@ -353,27 +420,44 @@ def torso_outline(B, J):
     for sg, s in ((1, "r"), (-1, "l")):
         sh = J["sh_" + s]
         seq = [T(J, t, sg * x) for t, x in side]
-        seq += [add(add(sh, J["up"], 0.13 * U), J["R"], -sg * 0.07 * U), add(add(sh, J["R"], sg * 0.02 * U), J["down"], 0.1 * U)]
+        seq += [add(add(sh, J["up"], 0.09 * U), J["R"], -sg * 0.1 * U), add(add(sh, J["R"], sg * 0.02 * U), J["down"], 0.1 * U)]
         seq += [T(J, t, sg * x) for t, x in mid]
         pts.append(seq)
     right, left = pts
     return right + [T(J, 1.03, 0)] + left[::-1]
 
 
+def _outer_is_right(J, a, b):
+    """True if the +perp side of segment a->b faces away from the body's centre line."""
+    n = perp(unit(sub(b, a)))
+    cx = (J["N"][0] + J["C"][0]) / 2
+    return (a[0] - cx) * n[0] >= 0 if abs(a[0] - cx) > 2 else n[0] > 0
+
+
+def _pairs(ws, outer_right):
+    return [(o, i) if outer_right else (i, o) for o, i in ws]
+
+
 def leg_shape(B, J, s, skin_override=None):
+    """Thigh, knee and calf with different outer and inner profiles:
+    outer calf peaks high, inner calf low; inner knee bulges above the joint."""
     hp, kn, an = J["hip_" + s], J["kn_" + s], J["an_" + s]
     top = add(hp, unit(sub(hp, kn)), 0.22 * U)
-    sp = [top, hp, lerp(hp, kn, 0.5), lerp(hp, kn, 0.86), kn, lerp(kn, an, 0.28), lerp(kn, an, 0.62), an]
-    ws = [B["thigh"] * 1.02, B["thigh"], B["thigh"] * 0.84, B["knee"] * 1.18, B["knee"], B["calf"], B["calf"] * 0.74, B["ankle"]]
-    return sp, [w * U for w in ws]
+    sp = [top, hp, lerp(hp, kn, 0.45), lerp(hp, kn, 0.82), kn, lerp(kn, an, 0.24), lerp(kn, an, 0.44), lerp(kn, an, 0.78), an]
+    th, k, c, a = B["thigh"], B["knee"], B["calf"], B["ankle"]
+    ws = [(th * 1.04, th * 1.02), (th * 1.04, th * 0.96), (th * 0.9, th * 0.8), (k * 1.16, k * 1.3), (k * 1.02, k * 0.98),
+          (c * 1.12, c * 0.94), (c * 0.94, c * 1.04), (c * 0.62, c * 0.66), (a, a * 1.04)]
+    return sp, [(o * U, i * U) for o, i in _pairs(ws, _outer_is_right(J, hp, kn))]
 
 
 def arm_shape(B, J, s):
+    """Deltoid cap and biceps on the upper arm, brachioradialis swell below the elbow."""
     sh, el, wr = J["sh_" + s], J["el_" + s], J["wr_" + s]
-    top = sh
-    sp = [top, lerp(sh, el, 0.12), lerp(sh, el, 0.5), lerp(sh, el, 0.88), el, lerp(el, wr, 0.3), lerp(el, wr, 0.75), wr]
-    ws = [B["ua"] * 1.12, B["ua"] * 1.14, B["ua"] * (1.0 + 0.04 * B["md"]), B["ua"] * 0.84, B["ua"] * 0.78, B["fa"], B["fa"] * 0.78, B["wrist"]]
-    return sp, [w * U for w in ws]
+    sp = [sh, lerp(sh, el, 0.16), lerp(sh, el, 0.5), lerp(sh, el, 0.86), el, lerp(el, wr, 0.24), lerp(el, wr, 0.68), wr]
+    ua, fa, wq, md = B["ua"], B["fa"], B["wrist"], B["md"]
+    ws = [(ua * 1.12, ua * 1.0), (ua * (1.16 + 0.04 * md), ua * 0.98), (ua * 0.96, ua * (1.0 + 0.05 * md)), (ua * 0.84, ua * 0.84),
+          (ua * 0.8, ua * 0.76), (fa * (1.1 + 0.03 * md), fa * 1.0), (fa * 0.84, fa * 0.78), (wq, wq)]
+    return sp, [(o * U, i * U) for o, i in _pairs(ws, _outer_is_right(J, sh, el))]
 
 
 # hands: x along the hand (wrist -> fingertips), y across; units of hand length
@@ -403,7 +487,30 @@ def hand(s, wr, ang, kind, Lh, col, thumb=1, claws=None, paw=False):
         s.shape(smooth(palm), col, sw=sw, off=(-4, -3))
         s.shape(limb([Q(0.1, 0.14), Q(0.3, 0.3), Q(0.44, 0.42)], [0.07 * Lh, 0.058 * Lh, 0.042 * Lh]), col, sw=2.0, off=(-3, -2))
         return
-    pts = HAND["fist" if kind in ("fist", "grip") else "relaxed"]
+    if kind not in ("fist", "grip"):
+        # relaxed: palm, three visible fingers curling a little toward the thumb, thumb
+        palm = [Q(0, -0.12), Q(0.2, -0.15), Q(0.5, -0.15), Q(0.56, 0.0), Q(0.5, 0.13), Q(0.2, 0.15), Q(0, 0.12)]
+        s.shape(smooth(palm), col, sw=sw, off=(-4, -3))
+        fingers = ((-0.1, 0.44), (-0.03, 0.5), (0.045, 0.45), (0.1, 0.36))
+        for i, (yy, ln) in enumerate(fingers):
+            k0 = Q(0.46, yy)
+            m = Q(0.46 + ln * 0.5, yy + 0.03)
+            t = Q(0.46 + ln * 0.9, yy + 0.09)
+            s.shape(limb([k0, m, t], [0.052 * Lh, 0.046 * Lh, 0.036 * Lh]), col, sw=2.0, off=(-3, -2))
+        for yy in (-0.065, 0.008, 0.075):   # gaps between the fingers
+            s.line(curve([Q(0.62, yy + 0.01), Q(0.78, yy + 0.04), Q(0.88, yy + 0.08)]), 1.2, INK, 0.75)
+        s.shape(limb([Q(0.1, 0.12), Q(0.3, 0.22), Q(0.5, 0.24), Q(0.6, 0.2)], [0.07 * Lh, 0.062 * Lh, 0.05 * Lh, 0.038 * Lh]), col, sw=2.0, off=(-3, -2))
+        s.line(curve([Q(0.32, 0.17), Q(0.46, 0.18)]), 1.1, INK, 0.6)
+        tips = [Q(0.86, -0.02), Q(0.92, 0.06), Q(0.85, 0.13)]
+        if paw:
+            for p in tips[:2]:
+                s.line(curve([lerp(p, Q(0.5, 0), 0.35), p]), 1.4)
+        if claws:
+            for p in tips:
+                cd = unit(sub(p, Q(0.4, 0)))
+                s.flat(poly([add(p, perp(cd), 0.035 * Lh), add(p, cd, 0.13 * Lh), add(p, perp(cd), -0.035 * Lh)]), claws, 1.4)
+        return
+    pts = HAND["fist"]
     s.shape(smooth([Q(x, y) for x, y in pts]), col, sw=sw, off=(-4, -3))
     if kind in ("fist", "grip"):
         for yy in (-0.12, 0.0, 0.12):
@@ -426,23 +533,23 @@ def hand(s, wr, ang, kind, Lh, col, thumb=1, claws=None, paw=False):
 
 
 def foot_front(s, an, B, J, side, col, out_deg=8, paw=False, claws=None):
-    """Foot seen from the front, turned out a little."""
+    """Foot seen from the front, turned out a little; the big toe faces inward."""
     L = J["L"]
     sz = B["foot"] * U
     h = L["sole"] * U
     aw = B["ankle"] * U
-    pts = [(-aw * 1.02, -0.02 * U), (-aw * 1.25, 0.36 * h), (-0.12 * sz, 0.7 * h), (-0.135 * sz, 0.92 * h), (-0.1 * sz, h), (0.1 * sz, h),
-           (0.135 * sz, 0.92 * h), (0.12 * sz, 0.7 * h), (aw * 1.25, 0.36 * h), (aw * 1.02, -0.02 * U)]
-    tf = lambda p: rot(add(an, p), an, -out_deg * 0.5 * (1 if side == "l" else -1))
-    w = [tf(p) for p in pts]
-    s.shape(smooth(w), col, sw=2.4, off=(-4, -3))
+    m = 1 if side == "l" else -1          # +x local = toward the body's centre
+    pts = [(-aw * 1.0, -0.04 * U), (-aw * 1.2, 0.32 * h), (-aw * 1.05, 0.5 * h), (-0.13 * sz, 0.76 * h), (-0.15 * sz, 0.92 * h),
+           (-0.11 * sz, h), (0.03 * sz, h + 1), (0.13 * sz, h), (0.17 * sz, 0.9 * h), (0.14 * sz, 0.72 * h), (aw * 1.25, 0.26 * h), (aw * 1.0, -0.04 * U)]
+    tf = lambda p: rot(add(an, (p[0] * m, p[1])), an, -out_deg * 0.5 * m)
+    s.shape(smooth([tf(p) for p in pts]), col, sw=2.4, off=(-4, -3))
     if paw:
         for x in (-0.05, 0.05):
-            s.line(curve([tf((x * sz, 0.78 * h)), tf((x * sz, 0.98 * h))]), 1.5)
+            s.line(curve([tf((x * sz, 0.78 * h)), tf((x * sz, 0.98 * h))]), 1.4)
     else:
-        for x in (-0.07, -0.025, 0.02, 0.06):
-            s.line(curve([tf((x * sz, 0.86 * h)), tf((x * sz, 0.97 * h))]), 1.3)
-        s.line(curve([tf((-aw * 0.9, 0.06 * h)), tf((-aw * 1.15, 0.22 * h))]), 1.3)
+        for x, y0 in ((0.07, 0.8), (-0.0, 0.86), (-0.06, 0.88)):
+            s.line(curve([tf((x * sz, y0 * h)), tf((x * sz + 1, 0.99 * h))]), 1.1, INK, 0.8)
+        s.line(curve([tf((aw * 0.7, 0.12 * h)), tf((aw * 1.05, 0.3 * h))]), 1.1, INK, 0.6)   # inner ankle bone
     if claws:
         for x in (-0.07, 0.0, 0.07):
             p = tf((x * sz, h))
@@ -660,7 +767,7 @@ def h_sidelocks(y_tip, w=0.17, x=0.43, out=0.05, seed=4, n=2, curl=0.0):
     for sg in (-1, 1):
         for k in range(n):
             root = (sg * (x - 0.06 * k), 0.3 + 0.05 * k)
-            ops.append(("lock", root, (sg * (x + out + 0.03 * k) + _j(r, 0.02), y_tip - 0.08 * k + _j(r, 0.04)), w, sg * curl))
+            ops.append(("lock", root, (sg * (x + out + 0.03 * k) + _j(r, 0.02), y_tip - 0.08 * k + _j(r, 0.04)), w * 1.3, sg * curl + sg * 0.25))
     return ops
 
 
@@ -685,7 +792,7 @@ def h_curls(cx, cy, n, r_, ring, seed=7, y_from=-0.2):
     r = random.Random(seed)
     ops = []
     for i in range(n):
-        a = -170 + 340 * i / max(1, n - 1)
+        a = -128 + 256 * i / max(1, n - 1)   # stay above the jaw
         p = crown(a, ring)
         if p[1] < y_from:
             continue
@@ -767,12 +874,20 @@ HAIR_F = ["long_straight", "hime", "bob", "pixie", "high_tail", "twin_tails", "o
 
 
 def draw_hair(s, HP, ops, col, skin, hu):
-    sh = darker(col, 0.72)
+    """All ops of one layer merge into one silhouette; thin strand lines then
+    split it into clumps (instead of every lock carrying a full outline)."""
+    sh = shade_of(col, 0.72)
+    strand = mix(darker(col, 0.45), INK, 0.5)
+    s.merge_begin()
+    n_lock = 0
     for op in ops:
         k = op[0]
         if k == "lock":
             _, r0, t0, w, b = op
-            s.shape(lock(HP(*r0), HP(*t0), w * hu, b), col, sw=1.9, off=(-3, -2), shade_col=sh)
+            s.shape(lock(HP(*r0), HP(*t0), w * hu, b), col, sw=2.6, off=(-3, -2), shade_col=sh)
+            n_lock += 1
+            side = 1 if n_lock % 2 else -1
+            s.line(curve(lock_edge(HP(*r0), HP(*t0), w * hu, b, side, 0.35 + 0.1 * (n_lock % 3))), 1.5, strand, 0.9)
         elif k == "mass":
             s.shape(smooth([HP(*p) for p in op[1]]), col, sw=2.2, off=(-4, -3), shade_col=sh)
         elif k == "cap":
@@ -782,7 +897,7 @@ def draw_hair(s, HP, ops, col, skin, hu):
             s.shape(smooth([HP(*p) for p in outer + inner]), col, sw=2.2, off=(-4, -3), shade_col=sh)
             for i, x in enumerate((-0.26, -0.12, 0.02, 0.16)):   # angel-ring shine
                 a, b = HP(x, 0.08 + abs(x) * 0.15), HP(x + 0.05, 0.16 + abs(x) * 0.15)
-                s.fill(lock(a, b, 0.05 * hu, 0.1), mix(col, "#ffffff", 0.45), 0.8)
+                s.fill(lock(a, b, 0.045 * hu, 0.1), mix(col, "#ffffff", 0.35), 0.55)
         elif k == "stubble":
             pts = [crown(a, 1.0) for a in range(op[1], op[2] + 1, 10)] + [(0.46, 0.4), (0.0, 0.2), (-0.46, 0.4)]
             s.fill(smooth([HP(*p) for p in pts]), col, 0.45)
@@ -832,6 +947,7 @@ def draw_hair(s, HP, ops, col, skin, hu):
         elif k == "comb":
             for x in (-0.25, -0.1, 0.05, 0.2):
                 s.line(curve([HP(x, op[1] + 0.02), HP(x * 1.1, 0.1), HP(x * 1.3, -0.02)]), 1.2, darker(col, 0.6))
+    s.merge_end()
 
 
 # ------------------------------------------------------------------ beast heads (males of the beast races)
@@ -845,7 +961,10 @@ def beast_head(s, HP, kind, look, hu):
     fur, muz, iris = look["skin"], look["muzzle"], look["iris"]
     dark = darker(fur, 0.6)
     X = lambda x, y: HP(x, y)
-    tuft = lambda a, b, w, bend=0.2: s.shape(lock(X(*a), X(*b), w * hu, bend), fur, sw=2.0, off=(-3, -2))
+    def tuft(a, b, w, bend=0.2):
+        s.shape(lock(X(*a), X(*b), w * hu, bend), fur, sw=2.0, off=(-3, -2))
+        s.line(curve(lock_edge(X(*a), X(*b), w * hu, bend, 1, 0.45)), 1.2, INK, 0.7)
+    s.merge_begin()   # ears, cheek fluff, skull and muzzle read as one head
     if kind == "bear":
         animal_ears(s, HP, "bear", fur, muz)
         for sg in (-1, 1):
@@ -913,6 +1032,7 @@ def beast_head(s, HP, kind, look, hu):
             s.flat(poly([X(sg * 0.2, 0.9), X(sg * 0.17, 0.98), X(sg * 0.14, 0.92)]), "#ffffff", 1.2)
         s.line(curve([X(-0.22, 0.88), X(-0.1, 0.94), X(0, 0.96), X(0.1, 0.94), X(0.22, 0.88)]), 1.8)
         ey, ew, est, slit = 0.5, 0.19, "fierce", True
+    s.merge_end()
     for sg in (-1, 1):
         eye(s, X(sg * 0.21, ey), ew * hu, est, iris, sg, slit)
         brow(s, X(sg * 0.21, ey - 0.12 - (0.04 if kind == "dragon" else 0)), ew * hu * 1.1, "thick", dark, sg)
@@ -1129,9 +1249,61 @@ def figure(look, pose=None, guides=False, bust=False):
     if o.get("tail"):
         tail(s, J, o["tail"], o["fur"], None, 1.0 if beast else 0.85)
 
-    # 2. legs (or the djinn smoke tail) and feet
+    # props sit behind the body; hands are drawn over them as a grip
+    for pr in pose.get("props", []):
+        _prop(s, J, pr)
+
     if o.get("smoke"):
         s.raw('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#000" opacity="0.22"/>' % (J["P"][0], GY - 4, 0.9 * U, 0.1 * U))
+    overlay = bool(o.get("fur_limbs") or o.get("scale_limbs"))
+    cxm = (J["N"][0] + J["C"][0]) / 2
+
+    def crosses(sd):   # does this arm pass in front of the torso?
+        el, wr = J["el_" + sd], J["wr_" + sd]
+        for p in (el, lerp(el, wr, 0.5), wr):
+            if J["N"][1] + 0.15 * U < p[1] < J["C"][1] + 0.2 * U and abs(p[0] - cxm) < (max(B["chest"], B["hw"]) + B["fa"] * 0.4) * U:
+                return True
+        return False
+    hand_kind = lambda sd: pose.get(sd + "_hand", ("relaxed", 0))
+
+    def draw_hand(sd):
+        el, wr = J["el_" + sd], J["wr_" + sd]
+        kind, rel = hand_kind(sd)
+        a = math.degrees(math.atan2(wr[0] - el[0], wr[1] - el[1])) + rel
+        hand(s, wr, a, kind, B["hand"] * U, o["fur"] if overlay else limbcol, 1 if sd == "l" else -1, claws, paw=paws)
+
+    def draw_arm(sd):
+        sp, ws = arm_shape(B, J, sd)
+        s.shape(limb(sp, ws), limbcol, sw=2.6)
+        sh, el, wr = J["sh_" + sd], J["el_" + sd], J["wr_" + sd]
+        n = perp(unit(sub(wr, el)))
+        if beast and not overlay:
+            sgn = -1 if sd == "l" else 1
+            s.shape(lock(add(el, n, sgn * B["ua"] * 0.5 * U), add(add(el, n, sgn * B["ua"] * 1.2 * U), unit(sub(wr, el)), 0.12 * U), 0.12 * U, 0.3), skin, sw=1.8)
+        # elbow crease
+        s.line(curve([add(el, n, -B["ua"] * 0.3 * U), add(add(el, n, -B["ua"] * 0.05 * U), unit(sub(wr, el)), 0.03 * U)]), 1.3, INK, 0.6)
+
+    def arm_overlay(sd):
+        sh, el, wr = J["sh_" + sd], J["el_" + sd], J["wr_" + sd]
+        _limb_overlay(s, [lerp(sh, el, 0.8), el, lerp(el, wr, 0.3), lerp(el, wr, 0.75), wr],
+                      [B["ua"] * 0.95 * U, B["ua"] * 0.88 * U, B["fa"] * 1.1 * U, B["fa"] * 0.88 * U, B["wrist"] * 1.2 * U],
+                      o["fur"], unit(sub(sh, el)), 41 if sd == "l" else 42, bool(o.get("scale_limbs")))
+
+    def draw_foot(sd, col):
+        ft = pose.get(sd + "_foot", ("front", -1 if sd == "l" else 1, 8))
+        an = J["an_" + sd]
+        if ft[0] == "front":
+            foot_front(s, an, B, J, sd, col, abs(ft[2]), paw=paws, claws=claws)
+        else:
+            foot_side(s, an, B, J, ft[1], col, ft[2] if len(ft) > 2 else 0, paw=paws, claws=claws)
+
+    # 2. the body as one silhouette: legs, feet, torso, neck, arms beside it
+    N, nt = J["N"], J["neck_top"]
+    nw = B["nw"] * U * (1.35 if beast else 1.0)
+    nd = unit(sub(nt, N))
+    nn = perp(nd)
+    s.merge_begin()
+    if o.get("smoke"):
         P, R, dn = J["P"], J["R"], J["down"]
         Q = lambda x, y: add(add(P, R, x * U), dn, y * U)
         sm = [T(J, 0.8, B["hw"] * 1.02), Q(B["hw"] * 1.0, 0.9), Q(0.36, 1.9), Q(-0.05, 2.75), Q(0.22, 3.3), Q(-0.3, 2.7), Q(-0.52, 1.8), Q(-B["hw"] * 1.04, 0.9), T(J, 0.8, -B["hw"] * 1.02)]
@@ -1143,90 +1315,114 @@ def figure(look, pose=None, guides=False, bust=False):
             sp, ws = leg_shape(B, J, sd)
             s.shape(limb(sp, ws, caps=(True, True)), limbcol, sw=2.6)
             kn, an, hp = J["kn_" + sd], J["an_" + sd], J["hip_" + sd]
-            fcol = limbcol
-            if o.get("fur_limbs") or o.get("scale_limbs"):
-                fcol = o["fur"]
-                st = lerp(hp, kn, 0.8)
-                _limb_overlay(s, [st, kn, lerp(kn, an, 0.28), lerp(kn, an, 0.62), an],
-                              [B["knee"] * 1.3 * U, B["knee"] * 1.12 * U, B["calf"] * 1.08 * U, B["calf"] * 0.82 * U, B["ankle"] * 1.25 * U],
-                              fcol, unit(sub(hp, kn)), 31 if sd == "l" else 32, bool(o.get("scale_limbs")))
-            elif beast:
+            dd = unit(sub(an, kn))
+            n = perp(dd)
+            kw = B["knee"] * U
+            # kneecap: a soft lower edge and an inner dimple, like the references
+            s.line(curve([add(add(kn, n, -kw * 0.5), dd, kw * 0.35), add(kn, dd, kw * 0.75), add(add(kn, n, kw * 0.5), dd, kw * 0.35)]), 1.2, INK, 0.5)
+            if beast and not overlay:
                 for k in (0.3, 0.6):   # calf tufts
                     c = lerp(kn, an, k)
-                    n = perp(unit(sub(an, kn)))
                     sgn = -1 if sd == "l" else 1
-                    s.shape(lock(add(c, n, sgn * B["calf"] * U * 0.6), add(add(c, n, sgn * B["calf"] * U * 1.15), unit(sub(an, kn)), 0.08 * U), 0.1 * U, 0.3), fcol, sw=1.8)
-            ft = pose.get(sd + "_foot", ("front", -1 if sd == "l" else 1, 8))
-            if ft[0] == "front":
-                foot_front(s, an, B, J, sd, fcol, abs(ft[2]), paw=paws, claws=claws)
-            else:
-                foot_side(s, an, B, J, ft[1], fcol, ft[2] if len(ft) > 2 else 0, paw=paws, claws=claws)
-        # shorts: leg tubes under the pelvis panel
-        under = o.get("under", LINEN)
-        for sd in ("l", "r"):
-            sp, ws = leg_shape(B, J, sd)
-            hp, kn = J["hip_" + sd], J["kn_" + sd]
-            if o["sex"] == "m":
-                s.shape(limb([sp[0], hp, lerp(hp, kn, 0.3)], [ws[0] * 1.06, ws[1] * 1.06, ws[1] * 0.98], caps=(False, False)), under, sw=2.2)
-
-    # 3. torso + marks
+                    s.shape(lock(add(c, n, sgn * B["calf"] * U * 0.6), add(add(c, n, sgn * B["calf"] * U * 1.15), dd, 0.08 * U), 0.1 * U, 0.3), limbcol, sw=1.8)
+            if not overlay:
+                draw_foot(sd, limbcol)
     s.shape(smooth(torso_outline(B, J)), skin, sw=2.8)
+    s.shape(smooth([add(add(N, nn, nw * 1.25), nd, -0.1 * U), add(lerp(N, nt, 0.5), nn, nw * 0.98), add(nt, nn, nw * 0.92),
+                    add(nt, nn, -nw * 0.92), add(lerp(N, nt, 0.5), nn, -nw * 0.98), add(add(N, nn, -nw * 1.25), nd, -0.1 * U)]),
+            skin, sw=2.4, shade_col=shade_of(skin, 0.78), off=(0, 0.16 * U))
+    for sg in (-1, 1):   # neck muscles (sternocleidomastoid) to the pit of the neck
+        s.line(curve([add(lerp(nt, N, 0.25), nn, sg * nw * 0.72), add(lerp(nt, N, 0.65), nn, sg * nw * 0.4), add(add(N, nn, sg * 0.035 * U), nd, -0.02 * U)]), 1.0, INK, 0.3)
+    for sd in ("l", "r"):
+        if not crosses(sd):
+            draw_arm(sd)
+            if not overlay:
+                draw_hand(sd)
     md = B["md"] + (1 if beast else 0)
     ink = lambda pts, w=1.6, op=0.85: s.line(curve(pts), w, INK, op)
     if beast:
         bel = [T(J, 0.06, -0.2), T(J, 0.06, 0.2), T(J, 0.3, B["chest"] * 0.55), T(J, 0.6, B["ww"] * 0.6), T(J, 0.84, 0.22), T(J, 0.92, 0), T(J, 0.84, -0.22), T(J, 0.6, -B["ww"] * 0.6), T(J, 0.3, -B["chest"] * 0.55)]
-        s.shape(smooth(bel), o["belly"], sw=0, off=(-4, -3))
+        s.fill(smooth(bel), o["belly"])
         if beast == "dragon":
             for t in (0.36, 0.46, 0.56, 0.66, 0.76):
                 ink([T(J, t, -B["ww"] * 0.5), T(J, t + 0.012, 0), T(J, t, B["ww"] * 0.5)], 1.4, 0.7)
-        else:
-            s.shape(poly(tufts(T(J, 0.02, -0.24), T(J, 0.02, 0.24), 4, 0.16 * U, J["down"], 9)), o["belly"], sw=1.6)
     for sg in (-1, 1):   # clavicles
-        ink([T(J, 0.06, sg * 0.05), T(J, 0.08, sg * B["shw"] * 0.4), T(J, 0.05, sg * B["shw"] * 0.8)], 1.5, 0.7)
+        ink([T(J, 0.06, sg * 0.05), T(J, 0.08, sg * B["shw"] * 0.4), T(J, 0.05, sg * B["shw"] * 0.8)], 1.3, 0.6)
     if o["sex"] == "m" or beast:
         if md >= 1:
             for sg in (-1, 1):
-                ink([T(J, 0.27, sg * 0.03), T(J, 0.31, sg * B["chest"] * 0.45), T(J, 0.22, sg * B["chest"] * 0.86)], 1.7 + 0.2 * md)
+                ink([T(J, 0.27, sg * 0.03), T(J, 0.31, sg * B["chest"] * 0.45), T(J, 0.22, sg * B["chest"] * 0.86)], 1.4 + 0.15 * md, 0.75)
         if md >= 2:
-            ink([T(J, 0.36, 0), T(J, 0.72, 0)], 1.4, 0.7)
+            ink([T(J, 0.36, 0), T(J, 0.72, 0)], 1.2, 0.55)
             rows = (0.44, 0.54) if md == 2 else (0.43, 0.52, 0.61)
             for t in rows:
                 for sg in (-1, 1):
-                    ink([T(J, t, sg * 0.03), T(J, t + 0.01, sg * 0.12), T(J, t - 0.005, sg * 0.2)], 1.3, 0.7)
+                    ink([T(J, t, sg * 0.03), T(J, t + 0.01, sg * 0.12), T(J, t - 0.005, sg * 0.2)], 1.1, 0.55)
             for sg in (-1, 1):
-                ink([T(J, 0.74, sg * B["ww"] * 0.9), T(J, 0.86, sg * 0.22), T(J, 0.95, sg * 0.1)], 1.4, 0.7)
+                ink([T(J, 0.74, sg * B["ww"] * 0.9), T(J, 0.86, sg * 0.22), T(J, 0.95, sg * 0.1)], 1.2, 0.6)
         if md >= 4:
             for sg in (-1, 1):
                 for k in range(3):
-                    ink([T(J, 0.3 + k * 0.05, sg * B["chest"] * 0.84), T(J, 0.32 + k * 0.05, sg * B["chest"] * 0.72)], 1.3, 0.7)
+                    ink([T(J, 0.3 + k * 0.05, sg * B["chest"] * 0.84), T(J, 0.32 + k * 0.05, sg * B["chest"] * 0.72)], 1.1, 0.6)
         if B["ribs"]:
             for sg in (-1, 1):
                 for k in range(3):
-                    ink([T(J, 0.3 + k * 0.05, sg * B["chest"] * 0.92), T(J, 0.33 + k * 0.05, sg * B["chest"] * 0.68)], 1.2, 0.55)
+                    ink([T(J, 0.3 + k * 0.05, sg * B["chest"] * 0.92), T(J, 0.33 + k * 0.05, sg * B["chest"] * 0.68)], 1.0, 0.5)
         if B["bust"] > 0:
             for sg in (-1, 1):
-                ink([T(J, 0.24, sg * 0.08), T(J, 0.34, sg * B["chest"] * 0.45), T(J, 0.27, sg * B["chest"] * 0.88)], 1.7)
+                ink([T(J, 0.24, sg * 0.08), T(J, 0.34, sg * B["chest"] * 0.45), T(J, 0.27, sg * B["chest"] * 0.88)], 1.5)
     else:
         if B["md"] >= 2:
-            ink([T(J, 0.42, 0), T(J, 0.66, 0)], 1.2, 0.6)
+            ink([T(J, 0.42, 0), T(J, 0.66, 0)], 1.1, 0.5)
             for sg in (-1, 1):
-                ink([T(J, 0.5, sg * 0.04), T(J, 0.51, sg * 0.14)], 1.2, 0.6)
+                ink([T(J, 0.5, sg * 0.04), T(J, 0.51, sg * 0.14)], 1.1, 0.5)
         for sg in (-1, 1):
-            ink([T(J, 0.76, sg * B["hw"] * 0.72), T(J, 0.88, sg * 0.24)], 1.3, 0.55)
+            ink([T(J, 0.76, sg * B["hw"] * 0.72), T(J, 0.88, sg * 0.24)], 1.1, 0.5)
     if B["belly"] > 0.15:
-        ink([T(J, 0.7, -B["ww"] * 0.6), T(J, 0.8, 0), T(J, 0.7, B["ww"] * 0.6)], 1.6, 0.8)
+        ink([T(J, 0.7, -B["ww"] * 0.6), T(J, 0.8, 0), T(J, 0.7, B["ww"] * 0.6)], 1.4, 0.7)
     nv = T(J, 0.6 if o["sex"] == "f" else 0.66, 0)
-    s.line("M%.1f %.1f l0 %.1f" % (nv[0], nv[1] - 3, 7), 1.8)
-    # undergarments
+    s.line("M%.1f %.1f l0 %.1f" % (nv[0], nv[1] - 3, 7), 1.6)
+    if beast and beast != "dragon":   # chest fluff: a colour edge only, no outline inside the body
+        s.shape(poly(tufts(T(J, 0.0, -0.3), T(J, 0.0, 0.3), 5, 0.22 * U, J["down"], 9) + [T(J, -0.05, 0.2), T(J, -0.05, -0.2)]), o["belly"], sw=1.6, off=(-3, -2))
+    if beast == "wolf" or beast == "cat":   # ruff around the neck
+        s.shape(poly(tufts(add(N, nn, -nw * 1.7), add(N, nn, nw * 1.7), 6, 0.16 * U, J["down"], 17) + [add(nt, nn, nw), add(nt, nn, -nw)]), skin, sw=1.8)
+    s.merge_end()
+
+    # 3. fur / scale overlays from mid-limb down, merged with the paw or foot
+    if overlay and not o.get("smoke"):
+        for sd in ("l", "r"):
+            kn, an, hp = J["kn_" + sd], J["an_" + sd], J["hip_" + sd]
+            s.merge_begin()
+            _limb_overlay(s, [lerp(hp, kn, 0.8), kn, lerp(kn, an, 0.28), lerp(kn, an, 0.62), an],
+                          [B["knee"] * 1.3 * U, B["knee"] * 1.12 * U, B["calf"] * 1.08 * U, B["calf"] * 0.82 * U, B["ankle"] * 1.25 * U],
+                          o["fur"], unit(sub(hp, kn)), 31 if sd == "l" else 32, bool(o.get("scale_limbs")))
+            draw_foot(sd, o["fur"])
+            s.merge_end()
+        for sd in ("l", "r"):
+            if not crosses(sd):
+                s.merge_begin()
+                arm_overlay(sd)
+                draw_hand(sd)
+                s.merge_end()
+
+    # 4. undergarments
     under = o.get("under", LINEN)
     if not o.get("smoke"):
         hw = B["hw"]
+        s.merge_begin()
         if o["sex"] == "f":
             br = [T(J, 0.79, -hw * 0.98), T(J, 0.79, hw * 0.98), T(J, 0.9, hw * 0.93), T(J, 0.97, 0.2), T(J, 1.04, 0.07), T(J, 1.04, -0.07), T(J, 0.97, -0.2), T(J, 0.9, -hw * 0.93)]
         else:
+            for sd in ("l", "r"):   # short legs of the shorts
+                sp, ws = leg_shape(B, J, sd)
+                hp, kn = J["hip_" + sd], J["kn_" + sd]
+                w0, w1 = sum(ws[0]) / 2, sum(ws[1]) / 2
+                s.shape(limb([sp[0], hp, lerp(hp, kn, 0.2)], [w0 * 1.03, w1 * 1.03, w1 * 0.97], caps=(False, False)), under, sw=2.2)
+            s.line(curve([T(J, 1.0, 0), lerp(T(J, 1.0, 0), lerp(lerp(J["hip_l"], J["kn_l"], 0.2), lerp(J["hip_r"], J["kn_r"], 0.2), 0.5), 0.9)]), 1.3, INK, 0.8)   # inseam
             br = [T(J, 0.77, -hw * 1.02), T(J, 0.77, hw * 1.02), T(J, 0.95, hw * 1.0), T(J, 1.06, 0.06), T(J, 1.06, -0.06), T(J, 0.95, -hw * 1.0)]
         s.shape(smooth(br, corners=(0, 1)), under, sw=2.2)
-        ink([T(J, 0.82, -hw * 0.97), T(J, 0.825, 0), T(J, 0.82, hw * 0.97)], 1.3, 0.7)
+        s.line(curve([T(J, 0.82, -hw * 0.97), T(J, 0.825, 0), T(J, 0.82, hw * 0.97)]), 1.2, INK, 0.6)
+        s.merge_end()
     else:
         s.shape(limb([T(J, 0.78, -B["hw"] * 1.05), T(J, 0.8, 0), T(J, 0.78, B["hw"] * 1.05)], [0.07 * U] * 3, caps=(False, False)), "#c9a227", sw=2.0)
     if o["sex"] == "f":
@@ -1235,46 +1431,28 @@ def figure(look, pose=None, guides=False, bust=False):
                T(J, tb + 0.03, ch * 0.5), T(J, tb, 0.05), T(J, tb - 0.02, 0), T(J, tb, -0.05), T(J, tb + 0.03, -ch * 0.5), T(J, tb, -ch * 0.95)]
         s.shape(smooth(top, corners=(0, 4, 5, 11)), under, sw=2.2)
         for sg in (-1, 1):
-            ink([T(J, 0.215, sg * 0.03), T(J, tb - 0.04, sg * ch * 0.22), T(J, tb - 0.01, sg * ch * 0.6)], 1.3, 0.6)
+            s.line(curve([T(J, 0.215, sg * 0.03), T(J, tb - 0.04, sg * ch * 0.22), T(J, tb - 0.01, sg * ch * 0.6)]), 1.2, INK, 0.5)
 
-    # 4. arms, props, hands
+    # 5. arms in front of the torso, each one merged with its hand
     for sd in ("l", "r"):
-        sp, ws = arm_shape(B, J, sd)
-        s.shape(limb(sp, ws), limbcol, sw=2.6)
-        sh, el, wr = J["sh_" + sd], J["el_" + sd], J["wr_" + sd]
-        if o.get("fur_limbs") or o.get("scale_limbs"):
-            st = lerp(sh, el, 0.8)
-            _limb_overlay(s, [st, el, lerp(el, wr, 0.3), lerp(el, wr, 0.75), wr],
-                          [B["ua"] * 0.95 * U, B["ua"] * 0.88 * U, B["fa"] * 1.1 * U, B["fa"] * 0.88 * U, B["wrist"] * 1.2 * U],
-                          o["fur"], unit(sub(sh, el)), 41 if sd == "l" else 42, bool(o.get("scale_limbs")))
-        elif beast:
-            n = perp(unit(sub(wr, el)))
-            sgn = -1 if sd == "l" else 1
-            s.shape(lock(add(el, n, sgn * B["ua"] * 0.5 * U), add(add(el, n, sgn * B["ua"] * 1.2 * U), unit(sub(wr, el)), 0.12 * U), 0.12 * U, 0.3), skin, sw=1.8)
-        if o.get("cuffs"):
+        if crosses(sd):
+            s.merge_begin()
+            draw_arm(sd)
+            if overlay:
+                arm_overlay(sd)
+            draw_hand(sd)
+            s.merge_end()
+    if o.get("cuffs"):
+        for sd in ("l", "r"):
+            el, wr = J["el_" + sd], J["wr_" + sd]
             s.shape(limb([lerp(el, wr, 0.78), wr], [B["wrist"] * 1.35 * U, B["wrist"] * 1.3 * U], caps=(False, False)), "#c9a227", sw=2.0)
-    for pr in pose.get("props", []):
-        _prop(s, J, pr)
-    for sd, th in (("l", 1), ("r", -1)):
-        el, wr = J["el_" + sd], J["wr_" + sd]
-        kind, rel = pose.get(sd + "_hand", ("relaxed", 0))
-        a = math.degrees(math.atan2(wr[0] - el[0], wr[1] - el[1])) + rel
-        hcol = o["fur"] if (o.get("fur_limbs") or o.get("scale_limbs")) else limbcol
-        hand(s, wr, a, kind, B["hand"] * U, hcol, th, claws, paw=paws)
 
-    # 5. neck + head
-    N, nt = J["N"], J["neck_top"]
-    nw = B["nw"] * U * (1.35 if beast else 1.0)
-    nd = unit(sub(nt, N))
-    nn = perp(nd)
-    s.shape(smooth([add(add(N, nn, nw * 1.12), nd, -0.06 * U), add(nt, nn, nw * 0.92), add(nt, nn, -nw * 0.92), add(add(N, nn, -nw * 1.12), nd, -0.06 * U)], corners=(0, 3)),
-            skin, sw=2.4, shade_col=darker(skin, 0.8), off=(0, 0.12 * U))
-    if beast == "wolf" or beast == "cat":   # ruff
-        s.shape(poly(tufts(add(N, nn, -nw * 1.6), add(N, nn, nw * 1.6), 5, 0.2 * U, J["down"], 17)), o["belly"], sw=1.8)
+    # 6. head
     s.group(rot_head)
     if beast:
         beast_head(s, HP, beast, o, hu)
     else:
+        s.merge_begin()
         human_ears(s, HP, o["ears"], skin)
         cw, jw, jy, chw, cy = FACES[o.get("face", "oval")]
         if o["sex"] == "m":
@@ -1282,7 +1460,8 @@ def figure(look, pose=None, guides=False, bust=False):
         face = [(0, 0), (0.28, 0.03), (0.42, 0.16), (0.47, 0.34), (0.46, 0.48), (cw, 0.62), (jw, jy), (chw, cy - 0.03), (0, cy)]
         face = face + [(-x, y) for x, y in face[-2:0:-1]]
         s.shape(smooth([HP(*p) for p in face]), skin, sw=2.4, off=(-5, -3))
-        ew = (0.255 if o["sex"] == "f" else 0.235) * hu
+        s.merge_end()
+        ew = (0.24 if o["sex"] == "f" else 0.22) * hu
         if o.get("shadow"):
             for sg in (-1, 1):
                 s.fill(smooth(_circle(HP(sg * 0.2, 0.64), ew * 0.62, ew * 0.4, 10)), "#5a3a5a", 0.35)
@@ -1296,7 +1475,7 @@ def figure(look, pose=None, guides=False, bust=False):
             for sg in (-1, 1):
                 for k in range(3):
                     s.line("M%.1f %.1f l-5 6" % HP(sg * (0.22 + k * 0.035), 0.73), 1.2, "#d86a6a", 0.7)
-        s.line(curve([HP(0.0, 0.73), HP(0.03, 0.76), HP(0.0, 0.77)]), 1.5)
+        s.line(curve([HP(0.025, 0.7), HP(0.035, 0.75), HP(0.01, 0.77)]), 1.3, INK, 0.75)   # nose: one shadow-side stroke
         mouth(s, HP(0, 0.86), 0.14 * hu, o.get("mouth", "smile"), o.get("fang", False))
         if o.get("beard"):
             bd = [(-0.46, 0.5), (-0.4, 0.72), (-0.2, 0.86), (-0.08, 0.8), (0.08, 0.8), (0.2, 0.86), (0.4, 0.72), (0.46, 0.5), (0.48, 0.9), (0.3, 1.3), (0.14, 1.25), (0.06, 1.6), (0, 1.5), (-0.06, 1.6), (-0.14, 1.25), (-0.3, 1.3), (-0.48, 0.9)]

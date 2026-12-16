@@ -236,6 +236,14 @@ How it works:
   Races scale widths and height on top of the body type.
 - Poses are forward kinematics: each limb is an absolute angle (0 is straight
   down). A pose is a small dict, so adding one is a line in `POSES`.
+- Rendering follows the style references (Gachiakuta, Dungeon Meshi): thin,
+  even ink; parts of one mass (legs, torso, neck and arms at the sides; the
+  locks of one hair layer; a beast head) merge into one silhouette with a
+  single outline, and thin interior lines (strands, kneecaps, elbows, neck
+  muscles, finger gaps) do the rest. Shadows lean cool violet, and a faint
+  paper grain with soft watercolour blotching sits over the fills. Limbs have
+  different inner and outer contours (deltoid, biceps, forearm swell, inner
+  knee, high outer calf and low inner calf).
 - Faces are built from a face shape, eye style, brow, mouth and ears.
   Hair is a list of drawing ops (locks, masses, tails, buns, braids, curls).
 - Regenerate:
