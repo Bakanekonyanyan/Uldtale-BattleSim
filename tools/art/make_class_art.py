@@ -19,6 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_enemy_art as E  # noqa: E402
 from make_enemy_art import P, INK, darker, lerp, local, limb_path, capsule, scratches, bbox, hem, seg, leg, hand  # noqa: E402
 import make_race_art as R  # noqa: E402
+import anime_style as A  # noqa: E402
+A.install(globals())
 
 GROUND = E.GROUND
 E.W, E.H = 800, 960      # drawing is shifted (100, 130) for weapons, capes and effects
@@ -170,7 +172,7 @@ def neck_and_head(s, J, o, F):
     hc = J["head"]
     nb = add(mid(J["sh_l"], J["sh_r"]), 0, -14)
     nw = 20 * F.sx * o.get("neck", 1.0)
-    s.shape(P([(hc[0] - nw * 0.8, hc[1] + 30), (hc[0] + nw * 0.8, hc[1] + 30), (nb[0] + nw * 1.2, nb[1] + 10), (nb[0] - nw * 1.3, nb[1] + 10)]), o.get("fur", o["skin"]))
+    s.shape(P([(hc[0] - nw * 0.8, hc[1] + 30), (hc[0] + nw * 0.8, hc[1] + 30), (nb[0] + nw * 1.2, nb[1] + 10), (nb[0] - nw * 1.3, nb[1] + 10)]), o.get("fur", o["skin"]) if o.get("muzzle") else o["skin"])
 
 
 def head(s, J, o):

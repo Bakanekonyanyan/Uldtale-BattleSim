@@ -264,6 +264,9 @@ def hero_head(s, c, k, o):
             s.flat(P([(x + bx * k - 6 * k, y + 108 * k), (x + bx * k + 6 * k, y + 108 * k), (x + bx * k + 6 * k, y + 118 * k), (x + bx * k - 6 * k, y + 118 * k)]), "#c9a227", 2.5)
     if o.get("hair_front"):
         s.shape(P([(x + a * k, y + b * k) for a, b in o["hair_front"]]), o["hair"], lines=scratches((x - 70 * k, y - 120 * k, x + 70 * k, y - 20 * k), 12, 6, darker(o["hair"], 0.55), 2.2, 14))
+        # anime shine: a broken band of light across the crown
+        s.parts.append('<path d="M%.1f %.1f Q%.1f %.1f %.1f %.1f" fill="none" stroke="%s" stroke-width="%.1f" stroke-dasharray="%.1f %.1f" stroke-linecap="round" opacity="0.8"/>'
+                       % (x - 34 * k, y - 50 * k, x - 4 * k, y - 66 * k, x + 30 * k, y - 54 * k, darker(o["hair"], 1.6) if o["hair"] > "#3" else "#6a6a7a", 5 * k, 16 * k, 7 * k))
     if o.get("goggles"):
         for sd in (-1, 1):
             s.parts.append('<circle cx="%g" cy="%g" r="%g" fill="#7fb0b8" stroke="%s" stroke-width="5"/>' % (x + sd * 20 * k, y - 50 * k, 15 * k, "#3a3030"))
@@ -381,7 +384,7 @@ def hero(name, o):
     # neck
     nb = F.p(BASE["neck"])
     nw = 20 * F.sx * o.get("neck", 1.0)
-    s.shape(P([(hc[0] - nw * 0.8, hc[1] + 30), (hc[0] + nw * 0.8, hc[1] + 30), (nb[0] + nw * 1.2, nb[1] + 10), (nb[0] - nw * 1.3, nb[1] + 10)]), fur)
+    s.shape(P([(hc[0] - nw * 0.8, hc[1] + 30), (hc[0] + nw * 0.8, hc[1] + 30), (nb[0] + nw * 1.2, nb[1] + 10), (nb[0] - nw * 1.3, nb[1] + 10)]), fur if o.get("muzzle") else sk)
     if o.get("choker"):
         s.shape(limb_path([(nb[0] - nw * 1.1, nb[1] - 18), (nb[0], nb[1] - 12), (nb[0] + nw * 1.1, nb[1] - 18)], [6, 6, 6], cap=False), "#2a2226")
         s.flat(P([(nb[0] - 6, nb[1] - 8), (nb[0] + 6, nb[1] - 8), (nb[0], nb[1] + 6)]), "#b3262d", 2.5)
@@ -501,6 +504,14 @@ RACES = {
                     skins=["#dcd6e2", "#c8c0d0", "#b8a8b0", "#8a7a86"], hairs=["#1e1a24", "#e8e8f0", "#6a1a2a", "#4a3a5a"],
                     irises=["#b3262d", "#c9a227", "#8a5ab0"], styles=["bangs_long", "slick", "long", "bob", "undercut"]),
 }
+
+
+# Anime render layer: smooth flesh, bowed edges, slender limbs, anime hands
+# and feet, finer ink (tools/art/anime_style.py). Enemies keep the blocky style.
+import anime_style as A  # noqa: E402
+A.install(vars(E))
+A.install(globals())
+foot_hero = A.foot
 
 
 def lighter(c, k=1.4):

@@ -163,6 +163,14 @@ high brows, a small nose tick, a small mouth and a pointed chin. Muzzled races
 bigger, hands and feet slightly oversized. Limbs stay angular and the race
 frames still vary height and bulk.
 
+Hero line art goes through `tools/art/anime_style.py`; the enemy sketches keep
+their blocky, straight-sided style. The layer gives smooth curved flesh
+(Catmull-Rom outlines), slender tapered limbs with soft elbows and knees, anime
+hands (separate fingers, or a rounded fist with crease lines) and smooth feet.
+Cloth, hair and armour keep their sharp tips but their edges bow gently. Ink is
+about two thirds the enemy weight, the cel shade is tighter, hatching is
+sparse, and the hair has a shine band.
+
 References:
 - **Armour:** Dungeon Meshi and Goblin Slayer for practical layering
   (quilted gambeson, then mail, then plate, with straps, belts, pouches,
