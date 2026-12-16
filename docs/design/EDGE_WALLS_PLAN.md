@@ -1,4 +1,4 @@
-# Edge walls: plan (Phases 1-4 and 6 built)
+# Edge walls: plan (all phases built)
 
 Etrian Odyssey's mazes have thin walls drawn on the **edges between tiles**: a
 corridor is one tile wide, and a wall costs no floor space. Ours has **tile
@@ -176,6 +176,23 @@ piece). Every floor carries its wall bits in `f.walls`.
 - Saved `secrets` / `cuts` are edge keys ("x,y,k"). Sold maps show a hidden
   passage you mapped as a plain wall; Guild surveys draw walls (and closed
   shortcuts and passages) on the lines.
+
+**Phase 5 (built).** Handmade floors have an edge format: a floor of W x H tiles
+is 2H+1 rows of 2W+1 characters, `+` on the corners, lines between them (`-` /
+`|` wall, space open, `D` door, `T` shortcut, `H` hidden passage, `^ v > <`
+ledge) and tiles in between (`.` ground, `#` solid, `S B C F G h $ E P W X`).
+`FloorGen.is_edge_rows / _check_edge_rows / _build_edge_rows` read it; the old
+`#` format is still read (and turned into edges as before). In the content
+manager the grid editor draws edge floors with walls on the lines: a Tiles
+palette and a Lines palette (a line brush paints the side of the tile nearest
+the mouse), **Convert to edge walls** for old floors, and **New blank floor**
+makes an edge floor unless **Edge walls** is unticked. `cm/floorgrid.py` checks
+the same rules for both formats (reachability both ways with ledges, the
+stairs in reach, secret ground only behind a hidden passage, shortcuts with
+ground on both sides). **The Warchief's Hollow** is redrawn as an 11 x 9
+thin-walled floor: the chaser on the top path, the guardian's chamber behind a
+door with a shortcut out the back, a secret pocket behind a hidden passage,
+thickets, a drop on the right-hand path and a patrol on the middle one.
 
 **Phase 6 (built, with Phase 4).** `FloorGen.LAYOUT_VERSION` (2). Map records
 and the Guild's copies carry `layout`; once per character, records from an older

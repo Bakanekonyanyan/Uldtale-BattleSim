@@ -547,7 +547,7 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - Six more icons, none counted toward completion: **Arrow** (a route marker that turns like one-ways and doors), **Trap / damage floor**, **Warp / pit**, **Key or switch**, **Event / person** and **Deadly foe** (skull). The palette is three rows of six.
 - The bar under the map names the tile under the mouse (its coordinates), its icon and the way it faces, "you are here", and its note.
 
-**Edge walls (Phases 1-4, 6):** generated floors are thin-walled mazes, Etrian style, with doors, shortcuts, hidden passages and ledges on the lines between tiles, a few solid obstacles, and maps from the old layouts reset with a town news line (`docs/design/EDGE_WALLS_PLAN.md`). **Not yet:** the handmade edge format and content manager edge editing (Phase 5; The Warchief's Hollow still plays as a tile maze), hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
+**Edge walls (all phases):** generated floors are thin-walled mazes, Etrian style, with doors, shortcuts, hidden passages and ledges on the lines between tiles, a few solid obstacles, and maps from the old layouts reset with a town news line; handmade floors have an edge format and the content manager draws walls on the lines (The Warchief's Hollow is redrawn that way) (`docs/design/EDGE_WALLS_PLAN.md`). **Not yet:** hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 8b. UI look: Punk Edge (built)
 

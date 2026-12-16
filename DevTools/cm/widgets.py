@@ -663,10 +663,16 @@ class ObjectListEditor(Editor):
 
 class TileGridEditor(Editor):
     """`tile_grid`: a floor drawn as rows of characters (data/explore_floors.json).
-    Pick a tile in the palette, left-click / drag to paint, right-click / drag
-    paints wall. One brush stroke is one undo step. Problems show underneath."""
+    Two formats (cm/floorgrid.py): edge walls (walls on the lines between
+    tiles) and the old tile walls. Pick a brush in the palette and paint with
+    the left button; one stroke is one undo step. Edge floors: a tile brush
+    paints the tile under the mouse, a line brush paints the side of the tile
+    nearest the mouse; the right button paints ground (tile brush) or clears
+    the line (line brush). Tile floors: the right button paints wall.
+    Problems show underneath."""
 
     CELL = 22
+    ECELL = 28
 
     def __init__(self, master, field, choices, on_change):
         super().__init__(master, field, choices, on_change)
@@ -677,26 +683,35 @@ class TileGridEditor(Editor):
         self._stroke = False
         top = ttk.Frame(self, style="Form.TFrame")
         top.pack(fill="x")
-        pal = ttk.Frame(top, style="Form.TFrame")
-        pal.pack(side="left", anchor="n")
-        for i, (ch, (label, col)) in enumerate(floorgrid.LEGEND.items()):
-            cell = tk.Frame(pal, bg=COLORS["panel"])
-            cell.grid(row=i % 10, column=i // 10, sticky="w", padx=(0, 10))
-            sw = tk.Label(cell, text=ch, width=2, bg=col, fg="#111" if ch not in "#" else "#ddd", font=("TkFixedFont", 10, "bold"))
-            sw.pack(side="left")
-            ttk.Radiobutton(cell, text=label, value=ch, variable=self.brush).pack(side="left", padx=(4, 0))
+        self.pal_tile = ttk.Frame(top, style="Form.TFrame")
+        self.pal_edge = ttk.Frame(top, style="Form.TFrame")
+        self._palette(self.pal_tile, floorgrid.LEGEND.items(), "")
+        tiles = ttk.Frame(self.pal_edge, style="Form.TFrame")
+        tiles.pack(side="left", anchor="n")
+        ttk.Label(tiles, text="Tiles", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        self._palette(tiles, floorgrid.EDGE_TILES.items(), "", row0=1)
+        lines = ttk.Frame(self.pal_edge, style="Form.TFrame")
+        lines.pack(side="left", anchor="n", padx=(12, 0))
+        ttk.Label(lines, text="Lines (click near a tile's side)", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        self._palette(lines, floorgrid.EDGE_LINES.items(), "line:", row0=1)
+        self.pal_edge.pack(side="left", anchor="n")
         size = ttk.Frame(top, style="Form.TFrame")
-        size.pack(side="left", anchor="n", padx=(16, 0))
+        size.pack(side="right", anchor="n", padx=(16, 0))
+        self.size_frame = size
         ttk.Label(size, text="Width").grid(row=0, column=0, sticky="e")
         ttk.Label(size, text="Height").grid(row=1, column=0, sticky="e")
-        self.w_var = tk.IntVar(value=21)
-        self.h_var = tk.IntVar(value=17)
-        ttk.Spinbox(size, from_=5, to=41, width=4, textvariable=self.w_var).grid(row=0, column=1, padx=4)
-        ttk.Spinbox(size, from_=5, to=41, width=4, textvariable=self.h_var).grid(row=1, column=1, padx=4)
+        self.w_var = tk.IntVar(value=11)
+        self.h_var = tk.IntVar(value=9)
+        ttk.Spinbox(size, from_=3, to=41, width=4, textvariable=self.w_var).grid(row=0, column=1, padx=4)
+        ttk.Spinbox(size, from_=3, to=41, width=4, textvariable=self.h_var).grid(row=1, column=1, padx=4)
         ttk.Button(size, text="Resize", command=self._resize).grid(row=2, column=0, columnspan=2, sticky="we", pady=(4, 0))
-        ttk.Button(size, text="New blank floor", command=self._blank).grid(row=3, column=0, columnspan=2, sticky="we", pady=(4, 0))
-        self.hover = ttk.Label(size, text="", style="Muted.TLabel")
-        self.hover.grid(row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        self.edge_new = tk.BooleanVar(value=True)
+        ttk.Checkbutton(size, text="Edge walls", variable=self.edge_new).grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Button(size, text="New blank floor", command=self._blank).grid(row=4, column=0, columnspan=2, sticky="we", pady=(4, 0))
+        self.convert_btn = ttk.Button(size, text="Convert to edge walls", command=self._convert)
+        self.convert_btn.grid(row=5, column=0, columnspan=2, sticky="we", pady=(4, 0))
+        self.hover = ttk.Label(size, text="", style="Muted.TLabel", wraplength=180)
+        self.hover.grid(row=6, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.canvas = tk.Canvas(self, bg=COLORS["field"], highlightthickness=1, highlightbackground=COLORS["border"])
         self.canvas.pack(anchor="w", pady=(8, 4))
         self.canvas.bind("<Button-1>", lambda e: self._paint(e, None, True))
@@ -709,21 +724,72 @@ class TileGridEditor(Editor):
         self.status = ttk.Label(self, text="", style="Muted.TLabel", justify="left", wraplength=640)
         self.status.pack(anchor="w")
 
+    def _palette(self, frame, items, prefix, row0=0):
+        for i, (ch, (label, col)) in enumerate(items):
+            cell = tk.Frame(frame, bg=COLORS["panel"])
+            cell.grid(row=row0 + i % 10, column=i // 10, sticky="w", padx=(0, 10))
+            glyph = ch if len(ch) == 1 else ""
+            sw = tk.Label(cell, text=glyph, width=2, bg=col, fg="#ddd" if ch in ("#", "wall") else "#111", font=("TkFixedFont", 10, "bold"))
+            sw.pack(side="left")
+            ttk.Radiobutton(cell, text=label, value=prefix + ch, variable=self.brush).pack(side="left", padx=(4, 0))
+
+    # --- format
+    def edge(self) -> bool:
+        return self.fg.is_edge(self.rows)
+
+    def _show_palette(self):
+        want_edge = self.edge() or not self.rows
+        self.pal_tile.pack_forget()
+        self.pal_edge.pack_forget()
+        (self.pal_edge if want_edge else self.pal_tile).pack(side="left", anchor="n")
+        if self.rows and not self.edge():
+            self.convert_btn.grid()
+        else:
+            self.convert_btn.grid_remove()
+        b = self.brush.get()
+        if want_edge and not (b.startswith("line:") or b in self.fg.EDGE_TILES):
+            self.brush.set(".")
+        if not want_edge and b not in self.fg.LEGEND:
+            self.brush.set(".")
+
+    # --- where the mouse is
     def _cell_at(self, e):
-        x, y = e.x // self.CELL, e.y // self.CELL
-        if 0 <= y < len(self.rows) and 0 <= x < len(self.rows[0] if self.rows else ""):
+        n = self.ECELL if self.edge() else self.CELL
+        w, h = self.fg.size_of(self.rows) if self.rows else (0, 0)
+        x, y = e.x // n, e.y // n
+        if 0 <= y < h and 0 <= x < w:
             return x, y
         return None
 
+    def _side_at(self, e, c):
+        """The side of tile c nearest the mouse (0 N, 1 E, 2 S, 3 W)."""
+        n = self.ECELL
+        fx, fy = e.x - c[0] * n, e.y - c[1] * n
+        dists = [fy, n - fx, n - fy, fx]
+        return dists.index(min(dists))
+
     def _hover(self, e):
         c = self._cell_at(e)
-        if c:
+        if not c:
+            return
+        if self.edge():
+            ch = self.fg.tile_at(self.rows, *c)
+            d = self._side_at(e, c)
+            line = self.fg.line_at(self.rows, c[0], c[1], d)
+            names = self.fg.ACROSS if d in (0, 2) else self.fg.UPDOWN
+            side = ("north", "east", "south", "west")[d]
+            self.hover.configure(text=f"tile {c[0] + 1}, {c[1] + 1}: {self.fg.EDGE_TILES.get(ch, ('?',))[0]}; {side} side: {names.get(line, '?')}")
+        else:
             ch = self.rows[c[1]][c[0]]
             self.hover.configure(text=f"row {c[1] + 1}, col {c[0] + 1}: {self.fg.LEGEND.get(ch, ('?',))[0]}")
 
+    # --- painting
     def _paint(self, e, forced, first):
         c = self._cell_at(e)
         if c is None:
+            return
+        if self.edge():
+            self._paint_edge(e, c, forced is not None)
             return
         x, y = c
         ch = forced or self.brush.get()
@@ -739,6 +805,25 @@ class TileGridEditor(Editor):
         self._stroke = True
         self._draw()
 
+    def _paint_edge(self, e, c, right):
+        x, y = c
+        b = self.brush.get()
+        before = list(self.rows)
+        if b.startswith("line:"):
+            self.fg.set_line(self.rows, x, y, self._side_at(e, c), "open" if right else b[5:])
+        else:
+            ch = "." if right else b
+            if ch in "SB":
+                w, h = self.fg.size_of(self.rows)
+                for yy in range(h):
+                    for xx in range(w):
+                        if self.fg.tile_at(self.rows, xx, yy) == ch:
+                            self.fg.set_tile(self.rows, xx, yy, ".")
+            self.fg.set_tile(self.rows, x, y, ch)
+        if self.rows != before:
+            self._stroke = True
+            self._draw()
+
     def _end_stroke(self, _e=None):
         if self._stroke:
             self._stroke = False
@@ -746,47 +831,95 @@ class TileGridEditor(Editor):
 
     def _resize(self):
         try:
-            w, h = max(5, int(self.w_var.get())), max(5, int(self.h_var.get()))
+            w, h = max(3, int(self.w_var.get())), max(3, int(self.h_var.get()))
         except (tk.TclError, ValueError):
             return
-        self.rows = self.fg.resize(self.rows or self.fg.blank(w, h), w, h)
+        if self.edge():
+            self.rows = self.fg.resize_edges(self.rows, w, h)
+        else:
+            w, h = max(5, w), max(5, h)
+            self.rows = self.fg.resize(self.rows or self.fg.blank(w, h), w, h)
         self._draw()
         self.changed()
 
     def _blank(self):
         try:
-            w, h = max(5, int(self.w_var.get())), max(5, int(self.h_var.get()))
+            w, h = max(3, int(self.w_var.get())), max(3, int(self.h_var.get()))
         except (tk.TclError, ValueError):
             return
-        self.rows = self.fg.blank(w, h)
+        self.rows = self.fg.blank_edges(w, h) if self.edge_new.get() else self.fg.blank(max(5, w), max(5, h))
         self._draw()
         self.changed()
 
+    def _convert(self):
+        if self.rows and not self.edge():
+            self.rows = self.fg.tiles_to_edges(self.rows)
+            self._draw()
+            self.changed()
+
+    # --- drawing
     def _draw(self):
         cv = self.canvas
         cv.delete("all")
+        self._show_palette()
         if not self.rows:
             cv.configure(width=200, height=40)
             cv.create_text(8, 20, anchor="w", text="Empty: set a size and press New blank floor.", fill=COLORS["muted"])
             self.status.configure(text="")
             return
-        n = self.CELL
-        h, w = len(self.rows), max(len(r) for r in self.rows)
-        cv.configure(width=w * n + 1, height=h * n + 1)
-        for y, r in enumerate(self.rows):
-            for x, ch in enumerate(r):
-                label, col = self.fg.LEGEND.get(ch, ("?", "#ff00ff"))
-                cv.create_rectangle(x * n, y * n, x * n + n, y * n + n, fill=col, outline="#2a2620")
-                if ch not in "#.":
-                    cv.create_text(x * n + n / 2, y * n + n / 2, text=ch, fill="#111", font=("TkFixedFont", 11, "bold"))
+        w, h = self.fg.size_of(self.rows)
+        if self.edge():
+            self._draw_edges(w, h)
+        else:
+            n = self.CELL
+            cv.configure(width=w * n + 1, height=h * n + 1)
+            for y, r in enumerate(self.rows):
+                for x, ch in enumerate(r):
+                    label, col = self.fg.LEGEND.get(ch, ("?", "#ff00ff"))
+                    cv.create_rectangle(x * n, y * n, x * n + n, y * n + n, fill=col, outline="#2a2620")
+                    if ch not in "#.":
+                        cv.create_text(x * n + n / 2, y * n + n / 2, text=ch, fill="#111", font=("TkFixedFont", 11, "bold"))
         errors, warnings, stats = self.fg.check(self.rows)
         lines = [self.fg.summary(stats)] if stats else []
         lines += ["Error: " + m for m in errors[:4]] + ["Warning: " + m for m in warnings[:4]]
         if not errors and not warnings:
             lines.append("No problems: the game will use this floor.")
+        if not self.edge():
+            lines.append("Old tile-wall format. Convert to edge walls to draw walls on the lines between tiles.")
         self.status.configure(text="\n".join(lines))
         self.w_var.set(w)
         self.h_var.set(h)
+
+    def _draw_edges(self, w, h):
+        cv = self.canvas
+        n = self.ECELL
+        fg = self.fg
+        cv.configure(width=w * n + 3, height=h * n + 3)
+        o = 1
+        for y in range(h):
+            for x in range(w):
+                ch = fg.tile_at(self.rows, x, y)
+                label, col = fg.EDGE_TILES.get(ch if ch != " " else ".", ("?", "#ff00ff"))
+                cv.create_rectangle(o + x * n, o + y * n, o + x * n + n, o + y * n + n, fill=col, outline="#bfae86")
+                if ch not in "#. ":
+                    cv.create_text(o + x * n + n / 2, o + y * n + n / 2, text=ch, fill="#111", font=("TkFixedFont", 12, "bold"))
+        line_cols = {"D": "#b08050", "T": "#d8c060", "H": "#5aa89a"}
+        for y in range(h):
+            for x in range(w):
+                for d in (0, 3) + ((1,) if x == w - 1 else ()) + ((2,) if y == h - 1 else ()):
+                    ch = fg.line_at(self.rows, x, y, d)
+                    x0, y0 = o + x * n, o + y * n
+                    seg = {0: (x0, y0, x0 + n, y0), 1: (x0 + n, y0, x0 + n, y0 + n), 2: (x0, y0 + n, x0 + n, y0 + n), 3: (x0, y0, x0, y0 + n)}[d]
+                    if ch in "-|":
+                        cv.create_line(*seg, fill=fg.EDGE_LINES["wall"][1], width=4)
+                    elif ch in line_cols:
+                        cv.create_line(*seg, fill=line_cols[ch], width=6)
+                        cv.create_text((seg[0] + seg[2]) / 2, (seg[1] + seg[3]) / 2, text=ch, fill="#111", font=("TkFixedFont", 8, "bold"))
+                    elif ch in fg.LEDGE_DIR:
+                        cv.create_line(*seg, fill="#9fd3c7", width=4, dash=(3, 2))
+                        mx, my = (seg[0] + seg[2]) / 2, (seg[1] + seg[3]) / 2
+                        dx, dy = fg.DIRS[fg.LEDGE_DIR[ch]]
+                        cv.create_line(mx - dx * 7, my - dy * 7, mx + dx * 7, my + dy * 7, fill="#2a6a60", width=2, arrow="last")
 
     def set_value(self, value):
         self._loading = True

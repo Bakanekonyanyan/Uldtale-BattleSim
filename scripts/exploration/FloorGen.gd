@@ -482,6 +482,8 @@ static func handmade(location_id: String, floor_num: int) -> Dictionary:
 ## Problems with a handmade floor's rows ([] when it's playable). The content
 ## manager checks the same rules (DevTools/cm/validate.py).
 static func check_rows(rows: Array) -> Array:
+	if is_edge_rows(rows):
+		return _check_edge_rows(rows)
 	var errs: Array = []
 	if rows.size() < 3:
 		return ["needs at least 3 rows"]
@@ -510,6 +512,8 @@ static func build_handmade(hm: Dictionary, location_id: String, floor_num: int) 
 	if not check_rows(rows).is_empty():
 		push_warning("FloorGen: handmade floor %s has problems: %s" % [String(hm.get("id", "")), ", ".join(check_rows(rows))])
 		return {}
+	if is_edge_rows(rows):
+		return _build_edge_rows(hm, location_id, floor_num)
 	var s = settings(location_id)
 	var h := rows.size()
 	var w := String(rows[0]).length()
@@ -611,6 +615,193 @@ static func build_handmade(hm: Dictionary, location_id: String, floor_num: int) 
 		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells,
 		"handmade": String(hm.get("id", "")), "name": String(hm.get("name", "")), "intro": String(hm.get("intro", "")),
 		"guardian_name": String(hm.get("guardian_name", ""))})
+
+# === HANDMADE FLOORS WITH EDGE WALLS ===
+# The edge format draws a floor of W x H tiles at double resolution: 2H+1 rows
+# of 2W+1 characters. "+" sits on every corner; between two corners is a line
+# (a wall or not), and in between four lines a tile:
+#
+#   +-+-+-+     line across (between a tile and the one above/below):
+#   |S  |B|       "-" wall, " " open, D door, T shortcut, H hidden passage,
+#   + +-+ +       ^ v ledge (the way you may cross it)
+#   |. . .|     line up and down (between a tile and its left/right one):
+#   +-+-+-+       "|" wall, " " open, D, T, H, < > ledge
+#               tile: "." or " " ground, "#" solid, and S B C F G h $ E P W X
+#                     as in LEGEND (h and $ are the secret area)
+# The rim must be walled. A shortcut is cleared from its deeper side.
+
+const EDGE_TILES := {".": "ground", " ": "ground", "#": "solid", "S": "entrance", "B": "stairs + guardian",
+	"C": "chest", "F": "campfire", "G": "gathering spot", "h": "secret ground", "$": "hidden chest",
+	"E": "Elite (still)", "P": "Elite (patrol)", "W": "Elite (wander)", "X": "Elite (chase)"}
+const EDGE_ACROSS := {"-": "wall", " ": "open", "D": "door", "T": "shortcut", "H": "hidden passage", "^": "ledge (cross north)", "v": "ledge (cross south)"}
+const EDGE_UPDOWN := {"|": "wall", " ": "open", "D": "door", "T": "shortcut", "H": "hidden passage", ">": "ledge (cross east)", "<": "ledge (cross west)"}
+
+## Are these rows in the edge format (they start on a corner)?
+static func is_edge_rows(rows: Array) -> bool:
+	return not rows.is_empty() and String(rows[0]).begins_with("+")
+
+## The character on side `dir` of tile `c` in edge rows.
+static func _edge_char(rows: Array, c: Vector2i, dir: int) -> String:
+	var x: int = 2 * c.x + 1 + int([0, 1, 0, -1][dir])
+	var y: int = 2 * c.y + 1 + int([-1, 0, 1, 0][dir])
+	return String(rows[y])[x]
+
+static func _check_edge_rows(rows: Array) -> Array:
+	var errs: Array = []
+	var rh := rows.size()
+	var rw := String(rows[0]).length()
+	if rh < 5 or rh % 2 == 0 or rw < 5 or rw % 2 == 0:
+		return ["an edge floor needs an odd number of rows and columns, at least 5 (2 x tiles + 1)"]
+	var counts := {}
+	for y in range(rh):
+		var r := String(rows[y])
+		if r.length() != rw:
+			errs.append("row %d is %d wide, row 1 is %d" % [y + 1, r.length(), rw])
+			continue
+		for x in range(rw):
+			var ch := r[x]
+			var rim := y == 0 or y == rh - 1 or x == 0 or x == rw - 1
+			if y % 2 == 0 and x % 2 == 0:
+				if ch != "+":
+					errs.append("row %d, column %d: corners are +" % [y + 1, x + 1])
+			elif y % 2 == 0:
+				if not EDGE_ACROSS.has(ch):
+					errs.append("row %d, column %d: unknown line '%s'" % [y + 1, x + 1, ch])
+				elif rim and ch != "-":
+					errs.append("row %d, column %d: the rim must be wall (-)" % [y + 1, x + 1])
+			elif x % 2 == 0:
+				if not EDGE_UPDOWN.has(ch):
+					errs.append("row %d, column %d: unknown line '%s'" % [y + 1, x + 1, ch])
+				elif rim and ch != "|":
+					errs.append("row %d, column %d: the rim must be wall (|)" % [y + 1, x + 1])
+			else:
+				if not EDGE_TILES.has(ch):
+					errs.append("row %d, column %d: unknown tile '%s'" % [y + 1, x + 1, ch])
+				counts[ch] = int(counts.get(ch, 0)) + 1
+	if int(counts.get("S", 0)) != 1:
+		errs.append("needs exactly one entrance (S)")
+	if int(counts.get("B", 0)) != 1:
+		errs.append("needs exactly one stairs + guardian (B)")
+	return errs
+
+## Build the floor dictionary (same shape as generate()) from edge rows.
+static func _build_edge_rows(hm: Dictionary, location_id: String, floor_num: int) -> Dictionary:
+	var rows: Array = hm.get("rows", [])
+	var s = settings(location_id)
+	var w := (String(rows[0]).length() - 1) / 2
+	var h := (rows.size() - 1) / 2
+	var grid := PackedByteArray()
+	grid.resize(w * h)
+	grid.fill(PATH)
+	var wl := PackedByteArray()
+	wl.resize(w * h)
+	wl.fill(0)
+	var features := {}
+	var secret_cells := {}
+	var start := Vector2i(-1, -1)
+	for y in range(h):
+		for x in range(w):
+			var c := Vector2i(x, y)
+			var ch := String(rows[2 * y + 1])[2 * x + 1]
+			match ch:
+				"#": grid[y * w + x] = WALL
+				"S":
+					start = c
+					features[c] = {"type": "exit"}
+				"B": features[c] = {"type": "stairs"}
+				"C": features[c] = {"type": "chest"}
+				"F": features[c] = {"type": "campfire"}
+				"G": features[c] = {"type": "gather"}
+				"h": secret_cells[c] = true
+				"$":
+					secret_cells[c] = true
+					features[c] = {"type": "chest", "secret": true}
+			if _ELITE_CHARS.has(ch):
+				features[c] = {"type": "elite", "move": String(_ELITE_CHARS[ch]), "route": [c]}
+	var doors := {}
+	var cut_keys: Array[Vector3i] = []
+	var secret_doors := {}
+	var one_ways := {}
+	for y in range(h):
+		for x in range(w):
+			var c := Vector2i(x, y)
+			var bits := 0
+			for i in range(4):
+				var ch := _edge_char(rows, c, i)
+				var nb: Vector2i = c + DIRS[i]
+				var solid := grid[y * w + x] == WALL or nb.x < 0 or nb.y < 0 or nb.x >= w or nb.y >= h or grid[nb.y * w + nb.x] == WALL
+				if solid or ch == "-" or ch == "|":
+					bits |= 1 << i
+					continue
+				var k := ekey(c, i)
+				match ch:
+					"D": doors[k] = true
+					"T":
+						if not cut_keys.has(k):
+							cut_keys.append(k)
+					"H": secret_doors[k] = true
+					"^": one_ways[k] = 0
+					">": one_ways[k] = 1
+					"v": one_ways[k] = 2
+					"<": one_ways[k] = 3
+			wl[y * w + x] = bits
+	# distances from the entrance (shortcuts closed) for the shortcuts' sides
+	var dist := {start: 0}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for i in range(4):
+			var nb: Vector2i = c + DIRS[i]
+			if (wl[c.y * w + c.x] & (1 << i)) == 0 and not dist.has(nb) and not cut_keys.has(ekey(c, i)) and _step_ok(one_ways, c, nb):
+				dist[nb] = int(dist[c]) + 1
+				queue.append(nb)
+	var shortcuts := {}
+	for k in cut_keys:
+		var a := Vector2i(k.x, k.y)
+		var b: Vector2i = a + DIRS[0 if k.z == 0 else 3]
+		var deep: Vector2i = a if int(dist.get(a, -1)) > int(dist.get(b, -1)) else b
+		shortcuts[k] = {"from": deep, "to": b if deep == a else a}
+	# patrol routes: along the corridor from the Elite, up to patrol_length
+	for c in features:
+		var ft: Dictionary = features[c]
+		if String(ft.type) != "elite" or String(ft.move) != "patrol":
+			continue
+		var route: Array = [c]
+		var cur: Vector2i = c
+		var dir := -1
+		for i in range(int(s.get("patrol_length", 5)) - 1):
+			var step := Vector2i(-1, -1)
+			var order: Array = [dir] if dir >= 0 else []
+			for k in range(4):
+				if k != dir:
+					order.append(k)
+			for k in order:
+				var nb: Vector2i = cur + DIRS[k]
+				var ek := ekey(cur, k)
+				if (wl[cur.y * w + cur.x] & (1 << k)) == 0 and not route.has(nb) and not features.has(nb) and not secret_cells.has(nb) \
+						and not one_ways.has(ek) and not shortcuts.has(ek) and not secret_doors.has(ek):
+					step = nb
+					dir = k
+					break
+			if step.x < 0:
+				break
+			route.append(step)
+			cur = step
+		ft["route"] = route
+	var walkable := 0
+	for i in range(grid.size()):
+		if grid[i] == PATH and not secret_cells.has(Vector2i(i % w, i / w)):
+			walkable += 1
+	var facing := 0
+	for i in range(4):
+		if (wl[start.y * w + start.x] & (1 << i)) == 0 and not shortcuts.has(ekey(start, i)):
+			facing = i
+			break
+	return {"w": w, "h": h, "grid": grid, "walls": wl, "start": start, "facing": facing, "features": features,
+		"walkable": walkable, "location": location_id, "floor": floor_num, "edge_maze": true,
+		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells,
+		"handmade": String(hm.get("id", "")), "name": String(hm.get("name", "")), "intro": String(hm.get("intro", "")),
+		"guardian_name": String(hm.get("guardian_name", ""))}
 
 # === EDGE WALLS ===
 # Walls live on the edges between tiles (docs/design/EDGE_WALLS_PLAN.md). Each
@@ -759,12 +950,19 @@ static func _tile_to_edges(f: Dictionary) -> Dictionary:
 			doors[ekey(c, best)] = true
 	var hidden: Dictionary = f.get("secret_cells", {})
 	var secrets := {}
+	var wl: PackedByteArray = f.walls
 	for c in f.get("secret_doors", {}):
+		var first := true
 		for i in range(4):
 			var nb: Vector2i = c + DIRS[i]
 			if _is_path(grid, w, h, nb) and not hidden.has(nb):
-				secrets[ekey(c, i)] = true
-				break
+				if first:
+					secrets[ekey(c, i)] = true
+					first = false
+				else:
+					# only one way in: the other sides into the open floor are walled
+					wl[c.y * w + c.x] |= 1 << i
+					wl[nb.y * w + nb.x] |= 1 << ((i + 2) % 4)
 	var one_ways := {}
 	var t_ways: Dictionary = f.get("one_ways", {})
 	for c in t_ways:

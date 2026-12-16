@@ -49,6 +49,55 @@ class FloorGridTest(unittest.TestCase):
         self.assertEqual(rows[0], "#" * 13)
         self.assertTrue(all(r[0] == "#" and r[-1] == "#" for r in rows))
 
+    def test_edge_blank_and_rules(self):
+        rows = floorgrid.blank_edges(5, 4)
+        self.assertTrue(floorgrid.is_edge(rows))
+        self.assertEqual(floorgrid.size_of(rows), (5, 4))
+        self.assertEqual(floorgrid.check(rows)[:2], ([], []))
+        # a hole in the rim is an error
+        bad = list(rows)
+        bad[0] = bad[0][:3] + " " + bad[0][4:]
+        self.assertTrue(any("rim" in m for m in floorgrid.check(bad)[0]))
+        # wall the stairs in: an error
+        boxed = list(rows)
+        for d in range(4):
+            floorgrid.set_line(boxed, 2, 0, d, "wall")
+        self.assertTrue(any("stairs" in m for m in floorgrid.check(boxed)[0]))
+        # a ledge you can't climb back over a dead end: no way back
+        trap = floorgrid.blank_edges(3, 3)
+        for y in range(3):
+            for x in range(3):
+                for d in (1, 2):
+                    if x + floorgrid.DIRS[d][0] < 3 and y + floorgrid.DIRS[d][1] < 3:
+                        floorgrid.set_line(trap, x, y, d, "wall")
+        floorgrid.set_line(trap, 1, 2, 0, "open")     # S up to the middle
+        floorgrid.set_line(trap, 1, 1, 0, "open")     # middle up to B
+        floorgrid.set_line(trap, 1, 1, 1, "ledge+")   # drop east into a dead end
+        e, _w, _s = floorgrid.check(trap)
+        self.assertTrue(any("no way back" in m for m in e), e)
+
+    def test_edge_lines(self):
+        rows = floorgrid.blank_edges(4, 3)
+        floorgrid.set_line(rows, 1, 1, 1, "D")
+        self.assertEqual(floorgrid.line_at(rows, 2, 1, 3), "D", "both tiles share the line")
+        floorgrid.set_line(rows, 1, 1, 2, "ledge+")
+        self.assertEqual(floorgrid.line_at(rows, 1, 1, 2), "v")
+        floorgrid.set_line(rows, 1, 1, 3, "ledge-")
+        self.assertEqual(floorgrid.line_at(rows, 1, 1, 3), "<")
+        floorgrid.set_line(rows, 0, 0, 0, "open")
+        self.assertEqual(floorgrid.line_at(rows, 0, 0, 0), "-", "the rim stays wall")
+
+    def test_convert_and_resize(self):
+        old = ["#########", "#...B...#", "#.##D##.#", "#.#...#.#", "#...S...#", "#########"]
+        self.assertEqual(floorgrid.check(old)[0], [])
+        new = floorgrid.tiles_to_edges(old)
+        self.assertEqual(floorgrid.size_of(new), (9, 6))
+        self.assertEqual(floorgrid.check(new)[0], [])
+        self.assertIn("D", "".join(new))
+        big = floorgrid.resize_edges(new, 11, 7)
+        self.assertEqual(floorgrid.size_of(big), (11, 7))
+        self.assertEqual(floorgrid.check(big)[0], [])
+
     def test_field_type(self):
         f = Field({"name": "rows", "type": "tile_grid"})
         self.assertEqual(f.default_value(), [])

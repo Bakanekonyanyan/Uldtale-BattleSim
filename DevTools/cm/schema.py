@@ -24,8 +24,9 @@ Each section lists its `fields`. Field types:
                `variant_key` + `variants` ({value: [fields]}) the fields depend on
                that key (e.g. an effect's "type"). `use` loads a shared spec from
                schemas/shared/<name>.json (e.g. "use": "effects").
-  tile_grid    list of equal-length strings, one character per tile, painted
-               on a grid (handmade floors; legend in cm/floorgrid.py)
+  tile_grid    list of equal-length strings: a floor painted on a grid, with
+               walls on the lines between tiles (edge format) or as tiles (old
+               format); handmade floors, legends in cm/floorgrid.py
   json         anything else, edited as raw JSON
 
 Common field options: label, help, default, optional (key may be absent),

@@ -158,11 +158,19 @@ fixed, seeded set of generated gear - run it before and after a change to compar
 **Expeditions > Handmade Floors** (`data/explore_floors.json`) draws exploration floors
 by hand. Each one replaces the generated floor for its location and floor, in every
 world (good for boss floors and set pieces).
-- Pick a tile in the palette, then left-click or drag on the grid to paint; right-click
-  or drag paints wall. One brush stroke is one undo step. Painting a second entrance (S)
-  or stairs (B) moves it. The edge always stays wall.
-- **Width / Height** + **Resize** grows or shrinks the floor (new space is wall);
-  **New blank floor** starts over with a walled box.
+- Floors have **edge walls** (Etrian style: walls on the lines between tiles). The palette
+  has **Tiles** (ground, solid obstacle, entrance, stairs, chests, Elites...) and **Lines**
+  (wall, open, door, shortcut, hidden passage, ledge). A tile brush paints the tile under
+  the mouse; a line brush paints the side of the tile nearest the mouse (the hover text
+  says which). Right-click clears: ground for a tile brush, no wall for a line brush.
+  One brush stroke is one undo step. Painting a second entrance (S) or stairs (B) moves
+  it. The rim always stays wall.
+- **Width / Height** + **Resize** grows or shrinks the floor (new tiles are open ground);
+  **New blank floor** starts over with an open walled room (untick **Edge walls** for
+  the old format).
+- Old floors drawn with wall tiles (`#`) still work and edit as before; **Convert to edge
+  walls** turns one into the edge format tile for tile (wall tiles become solid tiles;
+  doors, shortcuts, hidden passages and ledges move onto a side of their tile).
 - Under the grid: size, walkable tiles, how far the stairs are, chests, Elites and how
   many steps each shortcut saves, then any problems. Errors (no way back past a ledge,
   stairs out of reach, ragged rows...) make the game generate that floor instead;
@@ -172,7 +180,20 @@ world (good for boss floors and set pieces).
 - Optional: **intro** (shown on arrival), **guardian_name** (the boss fight's name),
   **disabled** (keep it in the file, generate the floor instead).
 
-Tiles: `#` wall, `.` path, `S` entrance, `B` stairs + guardian, `C` chest, `F` campfire,
+Edge format (in the file): a floor of W x H tiles is 2H+1 rows of 2W+1 characters,
+`+` on every corner, lines between corners, tiles in between:
+
+```
++-+-+-+    line across:  - wall, space open, D door, T shortcut, H hidden passage, ^ v ledge
+|S  |B|    line up/down: | wall, space open, D, T, H, > < ledge
++ +-+ +    tile: . ground, # solid, S B C F G, h secret ground, $ hidden chest, E P W X Elites
+|. .D.|
++-+-+-+
+```
+
+A shortcut is cleared from its deeper side; a ledge's character is the way you may cross it.
+
+Old format tiles: `#` wall, `.` path, `S` entrance, `B` stairs + guardian, `C` chest, `F` campfire,
 `G` gathering spot, `D` door, `T` shortcut (a wall cleared from the deeper side),
 `H` hidden passage, `h` secret path, `$` hidden chest, `E`/`P`/`W`/`X` Elite that stands
 guard / patrols / wanders / chases, `^ > v <` one-way ledge (the way you may cross it).

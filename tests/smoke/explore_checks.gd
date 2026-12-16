@@ -546,7 +546,11 @@ func _explore_handmade_checks() -> void:
 	var a := FloorGen.generate(111, loc, fl)
 	var b := FloorGen.generate(999, loc, fl)
 	check(String(a.get("handmade", "")) == id and a.grid == b.grid and a.start == b.start, "it replaces the generated floor, the same in every world")
-	check(int(a.w) == String(fd.rows[0]).length() and int(a.h) == fd.rows.size(), "at its drawn size (%d x %d)" % [int(a.w), int(a.h)])
+	var edge_fmt := FloorGen.is_edge_rows(fd.rows)
+	var dw: int = (String(fd.rows[0]).length() - 1) / 2 if edge_fmt else String(fd.rows[0]).length()
+	var dh: int = (fd.rows.size() - 1) / 2 if edge_fmt else fd.rows.size()
+	check(int(a.w) == dw and int(a.h) == dh, "at its drawn size (%d x %d)" % [int(a.w), int(a.h)])
+	check(edge_fmt and bool(a.get("edge_maze", false)), "%s is drawn with edge walls" % id)
 	var types := {}
 	for c in a.features:
 		types[String(a.features[c].type)] = int(types.get(String(a.features[c].type), 0)) + 1
@@ -569,6 +573,27 @@ func _explore_handmade_checks() -> void:
 	check(FloorGen.generate(111, loc, fl + 1).get("handmade", "") == "", "the next floor is generated as usual")
 	# broken rows fall back to a generated floor
 	check(FloorGen.build_handmade({"id": "broken", "rows": ["###", "#S#", "###"]}, loc, fl).is_empty(), "a broken drawing is refused (the game generates instead)")
+	check(FloorGen.build_handmade({"id": "broken", "rows": ["+-+-+", "|S B|", "+ + +", "|. .", "+-+-+"]}, loc, fl).is_empty(), "a broken edge drawing is refused")
+	check(not FloorGen.check_rows(["+-+-+", "|S B|", "+ +-+", "|. .|", "+ +-+"]).is_empty(), "the rim of an edge floor must be walled")
+	# the old tile format still loads, turned into edges
+	var old := FloorGen.build_handmade({"id": "old", "rows": ["#########", "#...B...#", "#.##D##.#", "#.#...#.#", "#...S...#", "#########"]}, loc, fl)
+	check(not old.is_empty() and old.doors.size() == 1 and _edge_both_ways(old) and not bool(old.get("edge_maze", false)), "an old tile-format drawing still works")
+	# edge objects come from the lines
+	var mini := FloorGen.build_handmade({"id": "mini", "rows": [
+		"+-+-+-+",
+		"|BD. .|",
+		"+ +-+v+",
+		"|.T.H$|",
+		"+ +-+-+",
+		"|S . .|",
+		"+-+-+-+"]}, loc, fl)
+	check(not mini.is_empty() and mini.w == 3 and mini.h == 3, "a small edge drawing builds (3 x 3)")
+	if not mini.is_empty():
+		check(FloorGen.door_at(mini, Vector2i(0, 0), 1) and FloorGen.ledge_at(mini, Vector2i(2, 0), 2) == 2 and FloorGen.secret_at(mini, Vector2i(1, 1), 1), "doors, ledges and hidden passages sit on the lines they're drawn on")
+		var cut: Dictionary = FloorGen.shortcut_at(mini, Vector2i(0, 1), 1)
+		check(not cut.is_empty() and cut.from == Vector2i(1, 1) and cut.to == Vector2i(0, 1), "a shortcut is cleared from its deeper side")
+		check(mini.secret_cells.has(Vector2i(2, 1)) and String(mini.features[Vector2i(2, 1)].type) == "chest", "secret ground and hidden chests come from the tiles")
+		check(FloorGen.wall_between(mini, Vector2i(0, 0), 2) == false and FloorGen.wall_between(mini, Vector2i(1, 0), 2), "walls are where the lines are drawn")
 	# the guardian keeps its handmade name
 	var p = make_player()
 	p.unlock_floor(loc, fl)

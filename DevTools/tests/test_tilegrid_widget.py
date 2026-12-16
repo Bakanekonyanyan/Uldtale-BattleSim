@@ -46,6 +46,32 @@ class TileGridWidgetTest(unittest.TestCase):
         ed._end_stroke()
         self.assertEqual(ed.value()[1][2][5], "#")
 
+    def test_edge_paint(self):
+        from cm import floorgrid
+        from cm.schema import Field
+        from cm.widgets import TileGridEditor
+        calls = []
+        ed = TileGridEditor(_root, Field({"name": "rows", "type": "tile_grid"}), lambda f: [], lambda: calls.append(1))
+        ed.set_value(floorgrid.blank_edges(5, 4))
+        n = ed.ECELL
+        ed.brush.set("line:wall")
+        ed._paint(_E(1 * n + n - 2, 1 * n + n // 2), None, True)   # near tile (1,1)'s east side
+        ed._end_stroke()
+        rows = ed.value()[1]
+        self.assertEqual(floorgrid.line_at(rows, 1, 1, 1), "|")
+        ed._paint(_E(1 * n + n - 2, 1 * n + n // 2), "#", True)    # right button clears it
+        ed._end_stroke()
+        self.assertEqual(floorgrid.line_at(ed.value()[1], 1, 1, 1), " ")
+        ed.brush.set("C")
+        ed._paint(_E(3 * n + n // 2, 2 * n + n // 2), None, True)
+        ed._end_stroke()
+        self.assertEqual(floorgrid.tile_at(ed.value()[1], 3, 2), "C")
+        self.assertEqual(len(calls), 3)
+        # converting an old floor
+        ed.set_value(floorgrid.blank(9, 7))
+        ed._convert()
+        self.assertTrue(floorgrid.is_edge(ed.value()[1]))
+
 
 if __name__ == "__main__":
     unittest.main()
