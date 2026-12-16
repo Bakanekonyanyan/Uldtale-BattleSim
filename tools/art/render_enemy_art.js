@@ -1,6 +1,6 @@
 // Render the enemy SVGs from tools/art/make_enemy_art.py to PNG (headless Chromium),
 // trimmed to the drawing, plus a contact sheet next to the goblins for comparison.
-//   node tools/art/render_enemy_art.js DIR [--sheet sheet.png]
+//   node tools/art/render_enemy_art.js DIR [--sheet sheet.png] [--scale 2]
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -10,14 +10,22 @@ const { chromium } = require('playwright');
   const sheetArg = process.argv.indexOf('--sheet');
   const sheet = sheetArg >= 0 ? process.argv[sheetArg + 1] : null;
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const scaleArg = process.argv.indexOf('--scale');
+  const scale = scaleArg >= 0 ? +process.argv[scaleArg + 1] : 1;   // 2 = double-size PNGs for painting over
+  const page = await browser.newPage({ deviceScaleFactor: scale });
   const names = fs.readdirSync(dir).filter(f => f.endsWith('.svg')).sort();
   for (const f of names) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
-    await page.setViewportSize({ width: 600, height: 800 });
+    const m = src.match(/width="(\d+)" height="(\d+)"/);
+    const w = +m[1], h = +m[2];
+    await page.setViewportSize({ width: w, height: h });
     await page.setContent(`<html><body style="margin:0;background:transparent">${src}</body></html>`);
+    // trim to the drawing (plus room for the outline stroke)
+    const b = await page.evaluate(() => { const r = document.querySelector('svg').getBBox(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    const x0 = Math.max(0, Math.floor(b.x - 8)), y0 = Math.max(0, Math.floor(b.y - 8));
+    const clip = { x: x0, y: y0, width: Math.min(w, Math.ceil(b.x + b.w + 8)) - x0, height: Math.min(h, Math.ceil(b.y + b.h + 8)) - y0 };
     const out = path.join(dir, f.replace('.svg', '.png'));
-    await page.screenshot({ path: out, omitBackground: true, clip: { x: 0, y: 0, width: 600, height: 800 } });
+    await page.screenshot({ path: out, omitBackground: true, clip });
     console.log('png', out);
   }
   if (sheet) {
