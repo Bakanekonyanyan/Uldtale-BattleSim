@@ -34,6 +34,11 @@ var map_overlay: Control
 var big_map: MapView
 var map_stats: RichTextLabel
 var tool_buttons: Array[Button] = []
+var brush_buttons: Array[Button] = []
+var icon_buttons: Array[Button] = []
+var undo_button: Button
+var redo_button: Button
+const MAP_TOOLS := [["pen", "Pen"], ["line", "Line"], ["box", "Box"], ["fill", "Fill"], ["note", "Note"]]
 var note_panel: PanelContainer
 var note_edit: LineEdit
 var note_cell := Vector2i(-1, -1)
@@ -361,6 +366,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode in [KEY_M, KEY_ESCAPE]:
 			_close_map()
 			get_viewport().set_input_as_handled()
+		elif event.ctrl_pressed and event.keycode == KEY_Z:
+			_map_undo(event.shift_pressed)
+			get_viewport().set_input_as_handled()
+		elif event.ctrl_pressed and event.keycode == KEY_Y:
+			_map_undo(true)
+			get_viewport().set_input_as_handled()
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_5:
+			_pick_tool(MAP_TOOLS[event.keycode - KEY_1][0])
+			get_viewport().set_input_as_handled()
 		return
 	match event.keycode:
 		KEY_W, KEY_UP: _move(0)
@@ -654,6 +668,8 @@ func _open_map() -> void:
 		_build_map()
 	big_map.setup(player, loc, fl)
 	big_map.set_player_pos(MapManager.run.pos, int(MapManager.run.facing))
+	big_map.clear_history()
+	_refresh_map_tools()
 	map_stats.text = _map_stats_text()
 	map_overlay.visible = true
 	Sound.play("ui_open")
@@ -682,7 +698,9 @@ func _build_map() -> void:
 	big_map.editable = true
 	big_map.position = Vector2(300, 44)
 	big_map.size = Vector2(640, 640)
-	big_map.changed.connect(func(): map_stats.text = _map_stats_text())
+	big_map.changed.connect(func():
+		map_stats.text = _map_stats_text()
+		_refresh_map_tools())
 	big_map.note_requested.connect(_edit_note)
 	big_map.hovered.connect(_show_hover_note)
 	map_overlay.add_child(big_map)
@@ -696,41 +714,81 @@ func _build_map() -> void:
 	hover_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_overlay.add_child(hover_note)
 
-	var tools := HudStyle.label("Tools", 15, HudStyle.GOLD)
-	tools.position = Vector2(24, 44)
-	map_overlay.add_child(tools)
-	var entries := [["path", "Path"], ["wall", "Wall"], ["erase", "Erase"], ["note", "Note (write text)"]]
-	for icon in MapManager.ICONS:
-		entries.append([icon, MapManager.ICON_NAMES[icon]])
-	var y := 72
-	for e in entries:
-		var b := Button.new()
-		b.text = String(e[1])
-		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.position = Vector2(24, y)
-		b.size = Vector2(250, 31)
-		b.add_theme_font_size_override("font_size", 13)
+	var lp := Panel.new()
+	lp.add_theme_stylebox_override("panel", HudStyle.frame())
+	lp.position = Vector2(16, 44)
+	lp.size = Vector2(270, 640)
+	map_overlay.add_child(lp)
+	var y := 52
+	var head := func(text: String, at_y: int) -> void:
+		var l := HudStyle.label(text, 14, HudStyle.GOLD)
+		l.position = Vector2(28, at_y)
+		map_overlay.add_child(l)
+	# tools (keys 1-5)
+	head.call("Tools  (keys 1-5)", y)
+	y += 24
+	for i in range(MAP_TOOLS.size()):
+		var e: Array = MAP_TOOLS[i]
+		var b := _map_button(String(e[1]), Vector2(28 + i * 49, y), Vector2(47, 34))
 		b.set_meta("tool", e[0])
+		b.tooltip_text = String(MAP_TOOL_TIPS.get(e[0], ""))
 		b.pressed.connect(func(): _pick_tool(String(e[0])))
-		map_overlay.add_child(b)
 		tool_buttons.append(b)
-		y += 33
-	_pick_tool("path")
-	y += 8
+	y += 44
+	# brush: six floor colours, wall, erase
+	head.call("Paint", y)
+	y += 24
+	for i in range(MapManager.TINTS + 2):
+		var key := "t%d" % i if i < MapManager.TINTS else ("wall" if i == MapManager.TINTS else "erase")
+		var b := _map_button("" if i < MapManager.TINTS + 1 else "X", Vector2(28 + i * 31, y), Vector2(29, 29))
+		var col: Color = MapView.TINT_COLORS[i] if i < MapManager.TINTS else (MapView.WALL if key == "wall" else MapView.BLANK)
+		for st in ["normal", "hover", "pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(st, HudStyle.frame(col, Color.WHITE if st.ends_with("pressed") else HudStyle.GOLD_DIM, 3 if st.ends_with("pressed") else 1, 0.0, 3))
+		b.set_meta("brush", key)
+		b.tooltip_text = "Floor colour %d" % (i + 1) if i < MapManager.TINTS else ("Wall" if key == "wall" else "Erase (or right-click with any tool)")
+		b.pressed.connect(func(): _pick_brush(key))
+		brush_buttons.append(b)
+	y += 38
+	# icons: pick one, then click tiles
+	head.call("Icons  (click a tile)", y)
+	y += 24
+	var per_row := 6
+	for i in range(MapManager.ICONS.size()):
+		var ic: String = MapManager.ICONS[i]
+		var b := _map_button("", Vector2(28 + (i % per_row) * 41, y + (i / per_row) * 41), Vector2(39, 39))
+		b.set_meta("icon", ic)
+		b.tooltip_text = String(MapManager.ICON_NAMES.get(ic, ic))
+		var glyph := Control.new()
+		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glyph.set_anchors_preset(Control.PRESET_FULL_RECT)
+		glyph.draw.connect(func(): MapView.draw_icon(glyph, ic, glyph.size * 0.5, 30.0, 1))
+		b.add_child(glyph)
+		b.pressed.connect(func(): _pick_tool(ic))
+		icon_buttons.append(b)
+	y += ((MapManager.ICONS.size() + per_row - 1) / per_row) * 41 + 8
+	# undo / redo
+	undo_button = _map_button("Undo (Ctrl+Z)", Vector2(28, y), Vector2(122, 32))
+	undo_button.pressed.connect(func(): _map_undo(false))
+	redo_button = _map_button("Redo (Ctrl+Y)", Vector2(152, y), Vector2(122, 32))
+	redo_button.pressed.connect(func(): _map_undo(true))
+	for b in [undo_button, redo_button]:
+		b.toggle_mode = false
+	y += 42
 	for opt in [["auto_path", "Auto-path: draw tiles you walk"], ["auto_walls", "Auto-walls: draw walls you see"]]:
 		var cb := CheckBox.new()
 		cb.text = String(opt[1])
 		cb.focus_mode = Control.FOCUS_NONE
 		cb.button_pressed = MapManager.auto_path(player) if opt[0] == "auto_path" else MapManager.auto_walls(player)
-		cb.position = Vector2(24, y)
+		cb.position = Vector2(28, y)
 		cb.add_theme_font_size_override("font_size", 13)
 		cb.toggled.connect(func(on): MapManager.set_setting(player, String(opt[0]), on))
 		map_overlay.add_child(cb)
-		y += 30
-	var tip := HudStyle.label("Left-drag paints. Right-drag erases.\nIcons and notes: click a tile; right-click\na note to remove it.", 12, HudStyle.MUTED)
-	tip.position = Vector2(24, y + 6)
+		y += 28
+	var tip := HudStyle.label("Left button paints, right button erases.\nLine and Box: drag, then let go.\nFill: click inside an area.\nIcons and notes: click a tile.", 12, HudStyle.MUTED)
+	tip.position = Vector2(28, y + 6)
 	map_overlay.add_child(tip)
+	_pick_tool("pen")
+	_pick_brush("t0")
 
 	var sp := Panel.new()
 	sp.add_theme_stylebox_override("panel", HudStyle.frame())
@@ -795,7 +853,11 @@ func _build_note_panel() -> void:
 func _save_note() -> void:
 	if note_cell.x < 0:
 		return
-	MapManager.set_note(MapManager.state(player, loc, fl), note_cell, note_edit.text)
+	var m = MapManager.state(player, loc, fl)
+	if MapManager.note_at(m, note_cell) != note_edit.text.strip_edges():
+		big_map.snapshot()
+	MapManager.set_note(m, note_cell, note_edit.text)
+	_refresh_map_tools()
 	big_map.queue_redraw()
 	_show_hover_note(note_cell)
 	_close_note()
@@ -814,10 +876,65 @@ func _show_hover_note(cell: Vector2i) -> void:
 	var n := MapManager.note_at(MapManager.state(player, loc, fl), cell)
 	hover_note.text = ("[color=#e5c34a]Note:[/color] " + _bb_safe(n)) if n != "" else ""
 
+const MAP_TOOL_TIPS := {"pen": "Pen: paint tiles as you drag.", "line": "Line: drag from one tile to another.",
+	"box": "Box: drag a rectangle to draw a room's outline.", "fill": "Fill: flood an area of matching tiles.",
+	"note": "Note: click a tile to write on it."}
+
+func _map_button(text: String, at: Vector2, sz: Vector2) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.position = at
+	b.size = sz
+	b.add_theme_font_size_override("font_size", 12)
+	map_overlay.add_child(b)
+	return b
+
+## Choose a tool. Also takes the old names: "path"/"wall"/"erase" (the pen with
+## that brush) and any icon id (the icon tool with that icon).
 func _pick_tool(t: String) -> void:
-	big_map.tool = t
+	if t in ["path", "wall", "erase"]:
+		big_map.tool = "pen"
+		_pick_brush({"path": "t%d" % big_map.tint, "wall": "wall", "erase": "erase"}[t])
+	elif t in MapManager.ICONS:
+		big_map.tool = "icon"
+		big_map.icon = t
+	else:
+		big_map.tool = t
+	_refresh_map_tools()
+
+## Choose what the pen/line/box/fill lay: "t0".."t5" (floor colours), "wall", "erase".
+func _pick_brush(k: String) -> void:
+	if k.begins_with("t"):
+		big_map.brush = "f"
+		big_map.tint = int(k.substr(1))
+	else:
+		big_map.brush = "w" if k == "wall" else "erase"
+	if big_map.tool in ["icon", "note"]:
+		big_map.tool = "pen"
+	_refresh_map_tools()
+
+func _refresh_map_tools() -> void:
+	if big_map == null:
+		return
 	for b in tool_buttons:
-		b.button_pressed = String(b.get_meta("tool")) == t
+		b.button_pressed = String(b.get_meta("tool")) == big_map.tool
+	var bk: String = ("t%d" % big_map.tint) if big_map.brush == "f" else ("wall" if big_map.brush == "w" else "erase")
+	for b in brush_buttons:
+		b.button_pressed = String(b.get_meta("brush")) == bk and big_map.tool not in ["icon", "note"]
+	for b in icon_buttons:
+		b.button_pressed = big_map.tool == "icon" and String(b.get_meta("icon")) == big_map.icon
+	if undo_button:
+		undo_button.disabled = not big_map.can_undo()
+		redo_button.disabled = not big_map.can_redo()
+
+func _map_undo(redo: bool) -> void:
+	if redo:
+		big_map.redo()
+	else:
+		big_map.undo()
+	_refresh_map_tools()
 
 func _map_stats_text() -> String:
 	var c = MapManager.completion(player, loc, fl)

@@ -529,6 +529,12 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - `data/explore_floors.json` holds floors drawn by hand. Each replaces the generated floor for its location and floor, the same in every world, with an optional name (shown in the header), arrival line and guardian name. The content manager draws them on a tile grid (Expeditions > Handmade Floors; see `DevTools/README.md`) and checks they're playable; a broken drawing makes the game generate the floor instead.
 - First one: **The Warchief's Hollow** (Goblin Forest floor 5, drafts to edit): a ring around a walled guardian chamber, 42 steps to the stairs, with a shortcut from the chamber back toward the entrance that saves 30.
 
+**v1.7: map tools**
+- The map screen has Etrian-style tools: **Pen** (drag), **Line** and **Box** (drag, then let go; Box draws a room's outline), **Fill** (floods an area of matching tiles; never spreads into unseen fog) and **Note**. Keys 1-5 pick them. Left button lays the paint, right button erases, with any tool.
+- **Paint:** six floor colours (to colour-code areas, routes or danger zones), Wall, and Erase. Colours are yours only: sold and bought maps arrive plain.
+- **Icons:** a palette of every map icon, drawn as it looks on the map, plus two new ones: **Danger** (red triangle) and **Point of interest** (blue star). Neither counts toward completion.
+- **Undo / Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z), up to 60 steps; each stroke, shape, fill, icon or note is one step. The list starts fresh each time you open the map.
+
 **Not yet:** hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 9. Endgame: become the top adventurer (design agreed, not built yet)

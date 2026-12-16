@@ -157,6 +157,7 @@ func _explore_checks() -> void:
 	_explore_warp_checks()
 	_explore_stalker_checks()
 	_explore_handmade_checks()
+	_explore_map_tool_checks()
 
 ## Hidden passages, secret areas, shortcuts and doors.
 func _explore_secret_checks() -> void:
@@ -570,4 +571,73 @@ func _explore_handmade_checks() -> void:
 	DungeonStateManager.explore_battle("boss")
 	if String(fd.get("guardian_name", "")) != "":
 		check(String(DungeonStateManager.active_enemies[0].name) == String(fd.guardian_name), "the guardian is %s" % fd.guardian_name)
+	_leave_explore()
+
+## Etrian-style map tools: line, box, fill, floor colours, icons, undo/redo.
+func _explore_map_tool_checks() -> void:
+	var line: Array = MapView.shape_cells("line", Vector2i(0, 0), Vector2i(4, 2))
+	check(line.size() == 5 and line[0] == Vector2i(0, 0) and line[-1] == Vector2i(4, 2), "a line runs corner to corner (%d tiles)" % line.size())
+	var box: Array = MapView.shape_cells("box", Vector2i(1, 1), Vector2i(4, 3))
+	check(box.size() == 10 and not box.has(Vector2i(2, 2)), "a box draws the outline only (%d tiles)" % box.size())
+	check(MapView.shape_cells("box", Vector2i(2, 2), Vector2i(2, 2)).size() == 1, "a one-tile box is one tile")
+	var p = make_player()
+	p.name = "Cartographer"
+	var fl := 1
+	DungeonStateManager.start_dungeon(p, fl, EX_LOC)
+	MapManager.start_run(p, EX_LOC, fl)
+	MapManager.run["elites"] = {}
+	var scene = load("res://scenes/explore/ExploreScene.tscn").instantiate()
+	add_child(scene)
+	scene.set_player(p)
+	scene._open_map()
+	var mv: MapView = scene.big_map
+	var f = MapManager.layout(p, EX_LOC, fl)
+	var m = MapManager.state(p, EX_LOC, fl)
+	check(scene.tool_buttons.size() == 5 and scene.brush_buttons.size() == MapManager.TINTS + 2 and scene.icon_buttons.size() == MapManager.ICONS.size(), "the map screen has tools, paints and every icon")
+	check(not mv.can_undo(), "opening the map starts a fresh undo list")
+	# a box in colour 3
+	scene._pick_tool("box")
+	scene._pick_brush("t3")
+	mv.snapshot()
+	mv.shape("box", Vector2i(1, 1), Vector2i(5, 4))
+	check(MapManager.paint_at(m, f, Vector2i(1, 1)) == "f" and MapManager.tint_at(m, f, Vector2i(5, 4)) == 3, "the box is painted in the chosen colour")
+	check(MapManager.paint_at(m, f, Vector2i(3, 2)) == MapManager.PAINT_BLANK, "its inside is left alone")
+	# fill the inside: it needs seen tiles (it won't spread into fog)
+	var seen: String = m.seen
+	for y in range(1, 5):
+		for x in range(1, 6):
+			var i = MapManager.idx(f, Vector2i(x, y))
+			seen = seen.substr(0, i) + "1" + seen.substr(i + 1)
+	m["seen"] = seen
+	scene._pick_tool("fill")
+	scene._pick_brush("t5")
+	mv.snapshot()
+	var n: int = mv.fill(Vector2i(3, 2))
+	check(n == 6 and MapManager.tint_at(m, f, Vector2i(3, 2)) == 5 and MapManager.tint_at(m, f, Vector2i(1, 1)) == 3, "fill floods only the box's inside (%d tiles)" % n)
+	check(mv.fill(Vector2i(int(f.w) - 2, int(f.h) - 2)) == 0 or MapManager.is_seen(m, f, Vector2i(int(f.w) - 2, int(f.h) - 2)), "fill does nothing in unseen fog")
+	# icons from the palette
+	scene._pick_tool("star")
+	check(mv.tool == "icon" and mv.icon == "star", "picking an icon arms the icon tool")
+	mv.snapshot()
+	mv._apply(Vector2i(3, 3), false, true)
+	check(String(m.icons.get(MapManager.ck(Vector2i(3, 3)), "")) == "star", "the star is placed")
+	# undo / redo
+	mv.undo()
+	check(not m.icons.has(MapManager.ck(Vector2i(3, 3))), "undo removes the icon")
+	mv.undo()
+	check(MapManager.tint_at(m, f, Vector2i(3, 2)) == 0 and MapManager.paint_at(m, f, Vector2i(3, 2)) == MapManager.PAINT_BLANK, "undo again removes the fill")
+	mv.redo()
+	check(MapManager.tint_at(m, f, Vector2i(3, 2)) == 5, "redo brings it back")
+	scene._map_undo(false)
+	scene._map_undo(false)
+	check(MapManager.paint_at(m, f, Vector2i(1, 1)) == MapManager.PAINT_BLANK and mv.can_redo(), "undo walks back to before the box")
+	# the old tool names still work
+	scene._pick_tool("wall")
+	check(mv.tool == "pen" and mv.brush == "w", "\"wall\" is the pen with the wall brush")
+	mv._apply(Vector2i(2, 2), false, true)
+	check(MapManager.paint_at(m, f, Vector2i(2, 2)) == "w", "the pen paints a wall")
+	mv._apply(Vector2i(2, 2), true, true)
+	check(MapManager.paint_at(m, f, Vector2i(2, 2)) == MapManager.PAINT_BLANK, "right button erases")
+	scene._close_map()
+	scene.queue_free()
 	_leave_explore()

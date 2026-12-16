@@ -17,9 +17,11 @@
 extends Node
 
 const PAINT_BLANK := "."
-const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "oneway", "mark"]
+const ICONS := ["exit", "stairs", "campfire", "chest", "gather", "elite", "door", "shortcut", "oneway", "mark", "danger", "star"]
 const ICON_NAMES := {"exit": "Exit", "stairs": "Stairs down", "campfire": "Campfire", "chest": "Chest",
-	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Mark (!)"}
+	"gather": "Gathering spot", "elite": "Elite foe", "door": "Door", "shortcut": "Shortcut", "oneway": "One-way", "mark": "Mark (!)", "danger": "Danger", "star": "Point of interest"}
+## Floor colours you can paint paths with (Etrian-style map colouring). 0 is plain.
+const TINTS := 6
 ## Longest note you can write on a map tile.
 const NOTE_MAX := 80
 const CATEGORIES := ["routes", "landmarks", "chests", "gather", "elites", "secrets"]
@@ -80,12 +82,14 @@ func state(player: CharacterData, location_id: String, floor_num: int) -> Dictio
 	var n = int(f.w) * int(f.h)
 	if not maps.has(k):
 		maps[k] = {"paint": PAINT_BLANK.repeat(n), "seen": "0".repeat(n), "icons": {}, "opened": [],
-			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": "", "secrets": [], "cuts": [], "notes": {}}
+			"gathered": {}, "elites": [], "boss": false, "sold": 0, "bought": "", "secrets": [], "cuts": [], "notes": {}, "tint": "0".repeat(n)}
 	var m: Dictionary = maps[k]
 	# a layout change (new data) must not break an old save
 	if String(m.get("paint", "")).length() != n:
 		m["paint"] = PAINT_BLANK.repeat(n)
 		m["seen"] = "0".repeat(n)
+	if String(m.get("tint", "")).length() != n:
+		m["tint"] = "0".repeat(n)
 	for fld in ["icons", "gathered", "notes"]:
 		if not m.has(fld):
 			m[fld] = {}
@@ -109,6 +113,17 @@ func set_paint(m: Dictionary, f: Dictionary, c: Vector2i, ch: String) -> void:
 	var p: String = m.paint
 	var i = idx(f, c)
 	m["paint"] = p.substr(0, i) + ch + p.substr(i + 1)
+
+## Floor colour of a tile on your map (0 = plain).
+func tint_at(m: Dictionary, f: Dictionary, c: Vector2i) -> int:
+	return int(String(m.get("tint", ""))[idx(f, c)]) if in_bounds(f, c) and String(m.get("tint", "")).length() > idx(f, c) else 0
+
+func set_tint(m: Dictionary, f: Dictionary, c: Vector2i, t: int) -> void:
+	if not in_bounds(f, c):
+		return
+	var s: String = m.get("tint", "0".repeat(int(f.w) * int(f.h)))
+	var i = idx(f, c)
+	m["tint"] = s.substr(0, i) + str(clampi(t, 0, TINTS - 1)) + s.substr(i + 1)
 
 func is_seen(m: Dictionary, f: Dictionary, c: Vector2i) -> bool:
 	return in_bounds(f, c) and String(m.seen)[idx(f, c)] == "1"

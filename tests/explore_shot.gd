@@ -161,6 +161,30 @@ func _ready() -> void:
 	scene._edit_note(here)
 	await _wait(0.2)
 	await _shot("map_note_edit")
+	# the map tools: colour-coded areas, warning and star icons, a box being dragged
+	scene._close_note()
+	var tm = MapManager.state(player, LOC, FL)
+	var tf = MapManager.layout(player, LOC, FL)
+	for i in range(int(tf.w) * int(tf.h)):
+		var tc := Vector2i(i % int(tf.w), i / int(tf.w))
+		if MapManager.paint_at(tm, tf, tc) in ["f", "F"]:
+			var zone := (1 if tc.x > int(tf.w) / 2 else 0) + (2 if tc.y > int(tf.h) / 2 else 0)
+			MapManager.set_tint(tm, tf, tc, [0, 2, 3, 4][zone])
+	var placed := 0
+	for tc in tf.features:
+		if placed < 3 and String(tf.features[tc].type) == "chest":
+			MapManager.set_icon(tm, tc + Vector2i(0, 0), "star")
+			placed += 1
+	for k in MapManager.run.get("elites", {}):
+		MapManager.set_icon(tm, MapManager.run.elites[k].pos, "danger")
+	scene._pick_tool("box")
+	scene._pick_brush("t1")
+	scene.big_map._drag_from = Vector2i(1, 1)
+	scene.big_map.hover = Vector2i(6, 4)
+	scene._refresh_map_tools()
+	scene.big_map.queue_redraw()
+	await _wait(0.3)
+	await _shot("map_tools")
 	print("SHOT DONE")
 	get_tree().quit()
 
