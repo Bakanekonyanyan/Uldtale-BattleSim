@@ -128,9 +128,11 @@ func _refresh() -> void:
 		tab_buttons[i].button_pressed = i == tab
 
 	if tab == Tab.LOST_FOUND or tab == Tab.INFIRMARY:
+		shown = []
 		_refresh_recovery()
 		return
 	if tab == Tab.RANK:
+		shown = []
 		_refresh_rank()
 		return
 	match tab:
@@ -341,6 +343,8 @@ func _on_bounty_selected(index: int) -> void:
 		lost_index = index
 		_refresh_recovery()
 		return
+	if tab == Tab.INFIRMARY:
+		return                      # injuries are treated together; nothing to pick
 	if tab == Tab.RANK:
 		rank_index = index
 		_refresh_rank()

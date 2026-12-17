@@ -700,6 +700,65 @@ func warp_camps(player: CharacterData, location_id: String, floor_num: int) -> A
 	out.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
 	return out
 
+# === RESTORATIVES (potions etc. from the Items button) ===
+# Consumables that heal, restore MP/SP or cure work outside battle too. A
+# single-target item (SELF or ALLY) can go to anyone in the party; ALL_ALLIES
+# items hit everyone. Knocked-out party members can't be dosed (the campfire
+# or town brings them round), and an item nobody needs is not spent.
+
+const FIELD_KINDS := [Item.ConsumableType.HEAL, Item.ConsumableType.RESTORE, Item.ConsumableType.CURE]
+
+## Restoratives you carry: [{id, name, count, all}] (all = hits the whole party).
+func field_consumables(player: CharacterData) -> Array:
+	var out: Array = []
+	for id in player.inventory.items:
+		var it = player.inventory.items[id].item
+		if it is Item and it.item_type == Item.ItemType.CONSUMABLE and String(it.field_use) == "" and it.consumable_type in FIELD_KINDS:
+			out.append({"id": String(id), "name": it.display_name, "count": int(player.inventory.items[id].quantity),
+				"all": it.target_type == Item.TargetType.ALL_ALLIES})
+	out.sort_custom(func(a, b): return String(a.name) < String(b.name))
+	return out
+
+## Would this item do anything for this character?
+func item_helps(it: Item, c: CharacterData) -> bool:
+	if c == null or not c.is_alive():
+		return false
+	match it.consumable_type:
+		Item.ConsumableType.HEAL:
+			return c.current_hp < c.max_hp
+		Item.ConsumableType.RESTORE:
+			var mp: bool = it.restore_resource in ["MP", "BOTH"] and c.current_mp < c.max_mp
+			var sp: bool = it.restore_resource in ["SP", "BOTH"] and c.current_sp < c.max_sp
+			return mp or sp
+		Item.ConsumableType.CURE:
+			var heals: bool = (it.effect_power > 0 or (it.is_percentage_based and it.effect_percent > 0)) and c.current_hp < c.max_hp
+			var fx: Dictionary = c.status_manager.active_effects if c.status_manager else {}
+			var cures: bool = (not fx.is_empty()) if it.status_effect == Skill.StatusEffect.NONE else fx.has(it.status_effect)
+			return heals or cures
+	return false
+
+## Use a restorative. target = index into crew for single-target items (ignored
+## for ALL_ALLIES). Returns {ok, reason}; on failure the item is kept.
+func use_consumable(player: CharacterData, crew: Array, item_id: String, target := 0) -> Dictionary:
+	var it = ItemManager.get_item(item_id)
+	if not (it is Item) or player.inventory.get_quantity(item_id) <= 0:
+		return {"ok": false, "reason": "You don't have that."}
+	if not (it.consumable_type in FIELD_KINDS) or String(it.field_use) != "":
+		return {"ok": false, "reason": "The %s is no use here." % it.display_name}
+	var targets: Array = []
+	if it.target_type == Item.TargetType.ALL_ALLIES:
+		targets = crew.filter(func(c): return item_helps(it, c))
+	elif target >= 0 and target < crew.size() and item_helps(it, crew[target]):
+		targets = [crew[target]]
+	if targets.is_empty():
+		var who: String = "Nobody" if it.target_type == Item.TargetType.ALL_ALLIES else (String(crew[target].name) if target >= 0 and target < crew.size() else "Nobody")
+		return {"ok": false, "reason": "%s needs the %s right now." % [who, it.display_name] if who == "Nobody" else "%s doesn't need the %s right now." % [who, it.display_name]}
+	var msg: String = it.use(player, targets)
+	player.inventory.remove_item(item_id, 1)
+	if targets.size() == 1 and it.target_type != Item.TargetType.ALL_ALLIES:
+		msg += " (%s)" % String(targets[0].name)
+	return {"ok": true, "reason": msg}
+
 ## Spend one field item. False if you don't have it.
 func spend_field_item(player: CharacterData, item_id: String) -> bool:
 	return player.inventory.remove_item(item_id, 1)

@@ -44,8 +44,9 @@ in dingy colours.
 
 | Font | Role |
 |---|---|
-| Most Wasted (graffiti tag) | every display role: titles, location tape, names, commands, skill names, tags, damage numbers, banners |
-| Barlow Condensed SemiBold / ExtraBold | body text (default theme), long status lines |
+| Most Wasted (graffiti tag) | big display text only: screen titles, location tape, the turn header, damage numbers, banners |
+| Barlow Condensed ExtraBold | buttons, tabs, dialog titles, names, commands, skill names, tags, small labels (`tag`, `block`, `caps` roles): the graffiti was hard to read at these sizes |
+| Barlow Condensed SemiBold | body text (default theme, 18 px), long status lines |
 | Special Elite | typewriter: enemy intents, the message box, skill hints |
 | Permanent Marker | speech bubbles |
 
@@ -59,7 +60,7 @@ role can be given another font later by putting its path first in that list.
   left stripe, top band, dashed border, tape strips). Plates, cards, chips, the
   turn slab, the skill menu and the command buttons all use it.
 - **Every screen:** the project theme (`tools/build_default_theme.gd`) uses the same
-  pieces: torn panels with a purple top band, buttons and tabs in Most Wasted that turn
+  pieces: torn panels with a purple top band, buttons and tabs in Barlow Condensed ExtraBold that turn
   into acid-green slabs on hover (mustard when pressed or toggled), purple selection
   slabs in lists and trees, blood-red dialog title bands. ScreenChrome titles and the
   exploration header sit on mustard tape (`HudStyle.tape()`); hand-built panels use

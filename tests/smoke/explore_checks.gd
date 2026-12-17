@@ -454,6 +454,29 @@ func _explore_warp_checks() -> void:
 		check(scene.use_field_item("waystone") and MapManager.run.pos == camp, "the Waystone takes you there")
 		check(p.inventory.get_quantity("waystone") == 1, "and is used up")
 		check(MapManager.is_seen(m, f, camp), "you can see where you landed")
+	# restoratives: potions work from the Items button too
+	var potion = ItemManager.get_item("health_potion")
+	var ether = ItemManager.get_item("mana_potion")
+	check(potion != null and ether != null, "potions exist")
+	if potion != null and ether != null:
+		p.inventory.add_item(potion, 2)
+		p.inventory.add_item(ether, 1)
+		var meds: Array = MapManager.field_consumables(p)
+		check(meds.size() == 2 and meds.all(func(x): return String(x.id) in ["health_potion", "mana_potion"]), "the Items button lists restoratives (not attack items)")
+		p.current_hp = p.max_hp
+		check(not scene.use_consumable("health_potion", 0) and p.inventory.get_quantity("health_potion") == 2, "a potion nobody needs is not used up")
+		p.current_hp = 1
+		check(scene.use_consumable("health_potion", 0) and p.current_hp > 1 and p.inventory.get_quantity("health_potion") == 1, "a Health Potion heals you while exploring (HP %d)" % p.current_hp)
+		p.current_mp = 0
+		check(scene.use_consumable("mana_potion", 0) and p.current_mp > 0 and p.inventory.get_quantity("mana_potion") == 0, "a Mana Potion restores MP while exploring")
+		var ally = make_player()
+		ally.name = "Pal"
+		ally.current_hp = 1
+		var r: Dictionary = MapManager.use_consumable(p, [p, ally], "health_potion", 1)
+		check(r.ok and ally.current_hp > 1 and String(r.reason).contains("Pal"), "a single-target potion can go to a party member")
+		var fallen = make_player()
+		fallen.current_hp = 0
+		check(not MapManager.item_helps(potion, fallen), "a knocked-out ally can't be dosed")
 	scene.queue_free()
 	_leave_explore()
 

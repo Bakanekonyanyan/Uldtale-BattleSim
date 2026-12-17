@@ -267,13 +267,13 @@ func _refresh_party() -> void:
 		if c == player:
 			csb.shadow_color = HudStyle.PURPLE
 		card.add_theme_stylebox_override("panel", csb)
-		var nm := HudStyle.label_in(HudStyle.font("title"), String(c.name), 18, HudStyle.GOLD if c == player else HudStyle.TEXT, 3)
+		var nm := HudStyle.label_in(HudStyle.font("tag"), String(c.name), 19, HudStyle.GOLD if c == player else HudStyle.TEXT, 3)
 		nm.position = Vector2(10, 6)
 		card.add_child(nm)
 		var rows := [["HP", c.current_hp, c.max_hp, HudStyle.HP], ["MP", c.current_mp, c.max_mp, HudStyle.MP], ["SP", c.current_sp, c.max_sp, HudStyle.SP]]
 		for i in range(rows.size()):
 			var r: Array = rows[i]
-			var l := HudStyle.label("%s %d/%d" % [r[0], int(r[1]), int(r[2])], 11, HudStyle.MUTED)
+			var l := HudStyle.label("%s %d/%d" % [r[0], int(r[1]), int(r[2])], 13, HudStyle.MUTED)
 			l.position = Vector2(10, 30 + i * 23)
 			card.add_child(l)
 			var bar := HudStyle.bar(80, 8, r[3])
@@ -580,18 +580,19 @@ func _act() -> void:
 			SaveManager.save_game(player)
 			_refresh()
 
-# === ITEMS (warps) ===
+# === ITEMS (warps and restoratives) ===
 
-## The Items button: warp items you carry, then the inventory.
+## The Items button: warp items, then restoratives (potions etc.), then the inventory.
 func _open_items(anchor: Control) -> void:
 	if busy or player == null:
 		return
 	var items := MapManager.field_items(player)
-	if items.is_empty():
+	var meds := MapManager.field_consumables(player)
+	if items.is_empty() and meds.is_empty():
 		_open_inventory()
 		return
 	var pm := PopupMenu.new()
-	pm.add_theme_font_size_override("font_size", 14)
+	pm.add_theme_font_size_override("font_size", 16)
 	pm.add_theme_constant_override("icon_max_width", 32)
 	for i in range(items.size()):
 		var it: Dictionary = items[i]
@@ -600,18 +601,66 @@ func _open_items(anchor: Control) -> void:
 			pm.add_icon_item(load(icon_path), "Use %s (x%d)" % [String(it.name), int(it.count)], i)
 		else:
 			pm.add_item("Use %s (x%d)" % [String(it.name), int(it.count)], i)
-		pm.set_item_tooltip(i, ItemTips.effect_line(ItemManager.get_item(String(it.id))))
+		pm.set_item_tooltip(pm.get_item_index(i), ItemTips.effect_line(ItemManager.get_item(String(it.id))))
+	if not meds.is_empty():
+		if not items.is_empty():
+			pm.add_separator()
+		for j in range(meds.size()):
+			var m: Dictionary = meds[j]
+			pm.add_item("%s (x%d)%s" % [String(m.name), int(m.count), "  - whole party" if m.all else ""], 500 + j)
+			pm.set_item_tooltip(pm.get_item_index(500 + j), ItemTips.effect_line(ItemManager.get_item(String(m.id))))
 	pm.add_separator()
 	pm.add_item("Inventory...", 999)
 	pm.id_pressed.connect(func(id: int):
 		if id == 999:
 			_open_inventory()
+		elif id >= 500 and id - 500 < meds.size():
+			_use_med(meds[id - 500])
 		elif id < items.size():
 			use_field_item(String(items[id].id)))
 	pm.popup_hide.connect(pm.queue_free)
 	add_child(pm)
 	pm.reset_size()
 	pm.popup(Rect2i(Vector2i(anchor.global_position) - Vector2i(0, pm.size.y + 4), Vector2i(int(anchor.size.x), 0)))
+
+func _crew() -> Array:
+	var crew: Array = [player]
+	crew.append_array(PartyManager.battle_allies())
+	return crew
+
+## A restorative: party-wide ones apply at once, single-target ones ask who
+## (straight away when you're on your own).
+func _use_med(m: Dictionary) -> void:
+	var crew := _crew()
+	if m.all or crew.size() == 1:
+		use_consumable(String(m.id), 0)
+		return
+	var it = ItemManager.get_item(String(m.id))
+	var pm := PopupMenu.new()
+	pm.add_theme_font_size_override("font_size", 16)
+	for i in range(crew.size()):
+		var c: CharacterData = crew[i]
+		pm.add_item("%s   HP %d/%d  MP %d/%d  SP %d/%d" % [c.name, c.current_hp, c.max_hp, c.current_mp, c.max_mp, c.current_sp, c.max_sp], i)
+		pm.set_item_disabled(i, not MapManager.item_helps(it, c))
+	pm.id_pressed.connect(func(id: int): use_consumable(String(m.id), id))
+	pm.popup_hide.connect(pm.queue_free)
+	add_child(pm)
+	pm.reset_size()
+	pm.popup(Rect2i(Vector2i(16, 588) - Vector2i(0, pm.size.y + 4), Vector2i(0, 0)))
+
+## Use a potion or other restorative on crew[target] (or everyone).
+func use_consumable(item_id: String, target := 0) -> bool:
+	if busy or player == null:
+		return false
+	var r := MapManager.use_consumable(player, _crew(), item_id, target)
+	if r.ok:
+		Sound.play("heal")
+		_say("[color=#9fe0a0]%s[/color]" % String(r.reason))
+		SaveManager.save_game(player)
+		_refresh()
+	else:
+		_say("[color=#a89cb0]%s[/color]" % String(r.reason))
+	return bool(r.ok)
 
 func _open_inventory() -> void:
 	SaveManager.save_game(player)

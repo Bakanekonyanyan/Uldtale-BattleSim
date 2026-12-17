@@ -11,7 +11,7 @@ extends CanvasLayer
 
 const TEX := "res://assets/Images/ui/grit.png"
 const BG_TINT := Color(0.62, 0.54, 0.66)
-const TITLE_MIN_SIZE := 24        # a label this big (font size override) is a heading
+const TITLE_MIN_SIZE := 30        # a label this big (font size override) is a heading (smaller ones stay readable)
 const BUTTON_LONG := 30           # a button with more characters than this reads as body text
 var rect: TextureRect
 

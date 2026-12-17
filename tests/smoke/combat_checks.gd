@@ -130,6 +130,23 @@ func _defeat_checks() -> void:
 	for id in ["short_sword", "buckler"]:
 		var it = ItemManager.create_equipment_for_floor(id, 1); boss.inventory.add_item(it, 1); boss.equip_item(it)
 	check(DefeatManager.apply_defeat(boss, true).items.size() == 2, "boss defeats cost two items")
+	# the Guild screen's Infirmary tab: clicking an injury in the list must not
+	# run the bounty code (it indexed a 3-entry array with the tab number)
+	DefeatManager.get_injuries(p).append({"id": "cracked_ribs", "remaining": 2})
+	var guild = load("res://scenes/town/GuildScene.tscn").instantiate()
+	guild.set_player(p)
+	add_child(guild)
+	guild._set_tab(guild.Tab.BOARD)
+	guild._set_tab(guild.Tab.INFIRMARY)
+	guild.bounty_list.select(0)
+	guild._on_bounty_selected(0)
+	check(guild.tab == guild.Tab.INFIRMARY and guild.shown.is_empty() and String(guild.details.text).contains("Infirmary") and guild.primary_button.text == "Treat all",
+		"selecting an injury in the Guild Infirmary keeps the Infirmary page")
+	guild._on_primary_pressed()
+	check(DefeatManager.get_injuries(p).is_empty(), "Treat all from the Guild screen cures it")
+	guild.queue_free()
+	DefeatManager.get_injuries(p).clear()
+	p.calculate_secondary_attributes()
 
 ## Enemy and boss archetypes (data/enemy_archetypes.json, EnemyArchetypes.gd)
 func _archetype_checks() -> void:

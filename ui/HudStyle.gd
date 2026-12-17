@@ -20,7 +20,7 @@ const BRUISE := Color("#3a2148")
 const ACID := Color("#94b83a")         # acid green: selection, HP, "yes"
 const MOSS := Color("#4d6a1f")
 const TEXT := Color("#e8dfc9")         # bone
-const MUTED := Color("#a89cb0")
+const MUTED := Color("#bfb4c6")
 const HERO := Color("#b5d65a")
 const ENEMY := Color("#e0703f")
 const HP := Color("#94b83a")
@@ -31,8 +31,8 @@ const SP := Color("#dfa226")
 const LINK := Color("#cfe35a")
 
 # Fonts. Body text is Barlow Condensed (the default theme); intents and hints
-# use the Special Elite typewriter. Every display role is Most Wasted, a
-# graffiti tag (free for commercial use, see assets/fonts/LICENSE-MostWasted.txt).
+# use the Special Elite typewriter. Big display roles (titles, banners, damage
+# numbers) are Most Wasted, a graffiti tag (free for commercial use, see assets/fonts/LICENSE-MostWasted.txt).
 # Roles stay separate so one can be trialled with another font by putting its
 # path first; the first file that exists wins.
 const F_BODY := preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
@@ -42,9 +42,11 @@ const F_TYPE := preload("res://assets/fonts/SpecialElite-Regular.ttf")          
 const WASTED := "res://assets/fonts/MostWasted.ttf"
 const FONT_ROLES := {
 	"title": [WASTED],      # location tape, screen titles, hero names, "X's Turn"
-	"tag": [WASTED],        # Wave, NEXT, LINK, Lv, menu headings
-	"block": [WASTED],      # commands, skill names, enemy names
-	"caps": [WASTED],       # small labels and numbers (bars, chips, cost tags)
+	# The roles below are read at small sizes, so they use Barlow Condensed
+	# ExtraBold (an empty list = F_BOLD): the graffiti tag was hard to read there.
+	"tag": [],              # Wave, NEXT, LINK, Lv, menu headings
+	"block": [],            # commands, skill names, enemy names
+	"caps": [],             # small labels and numbers (bars, chips, cost tags)
 	"drip": [WASTED],       # damage numbers
 	"banner": [WASTED],     # VICTORY / DEFEATED
 }

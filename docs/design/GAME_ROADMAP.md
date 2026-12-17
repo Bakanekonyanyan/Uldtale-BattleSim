@@ -547,6 +547,9 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 - Six more icons, none counted toward completion: **Arrow** (a route marker that turns like one-ways and doors), **Trap / damage floor**, **Warp / pit**, **Key or switch**, **Event / person** and **Deadly foe** (skull). The palette is three rows of six.
 - The bar under the map names the tile under the mouse (its coordinates), its icon and the way it faces, "you are here", and its note.
 
+**v1.10: potions while exploring**
+- The **Items** button also lists restoratives (anything that heals, restores MP/SP or cures): pick one and, with a party, who gets it (party-wide items like Healing Mist hit everyone). Knocked-out members can't be dosed, and an item nobody needs isn't used up (`MapManager.use_consumable`).
+
 **Edge walls (all phases):** generated floors are thin-walled mazes, Etrian style, with doors, shortcuts, hidden passages and ledges on the lines between tiles, a few solid obstacles, and maps from the old layouts reset with a town news line; handmade floors have an edge format and the content manager draws walls on the lines (The Warchief's Hollow is redrawn that way) (`docs/design/EDGE_WALLS_PLAN.md`). **Not yet:** hand-drawn art, and NPC adventurers drawing maps tile by tile in the world sim.
 
 ## 8b. UI look: Punk Edge (built)
@@ -563,7 +566,9 @@ screen picks it up. Palette, fonts and the grit layer: `docs/ART_PIPELINE.md` ("
   a Link bar with a percentage. The combat log starts closed (Log button).
 - Goblin art: hand-drawn brute, mage, minion and hexer sprites (`assets/Images/enemies/goblin/`,
   sources in `art_source/`), mapped by class in `BattleVisualManager.CLASS_ART`.
-- Fonts: Most Wasted for every display role (all fonts are free for commercial use).
+- Fonts: Most Wasted for big display text (screen titles, banners, damage numbers); buttons,
+  tabs, menu headings, names and small labels use Barlow Condensed ExtraBold, since the
+  graffiti was hard to read at UI sizes (all fonts are free for commercial use).
 - Fix: the battle UI is a CanvasLayer now. It used to ride the battle camera (offset 8 x 48 and
   shaking with screen shake), which also put floating numbers off their cards.
 - Everywhere: condensed body type, slanted buttons (red hover, acid green when toggled),

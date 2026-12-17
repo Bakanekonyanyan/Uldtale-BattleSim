@@ -28,7 +28,7 @@ const TEXT_MUTED := Color("a89cb0")
 const TEXT_DARK := Color("0c0a0d")
 const SELECT_BG := Color("6b3a7d")
 const SKEW := 0.18                                  # slant of buttons and tabs
-const FONT_SIZE := 17
+const FONT_SIZE := 18
 const TITLE_SIZE := 30
 
 func _init():
@@ -38,7 +38,9 @@ func _init():
 	if body:
 		t.default_font = body
 
-	var wasted = load(HudStyle.WASTED)
+	# Buttons, tabs and window titles use the bold body font: the graffiti tag
+	# was hard to read at UI sizes, so it is kept for big titles only.
+	var wasted = load("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
 
 	# --- Buttons: a dark slab on a purple stripe; acid green on hover, mustard when
 	# pressed or toggled, both with ink text (also OptionButton / MenuButton) ---
