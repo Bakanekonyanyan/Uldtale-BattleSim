@@ -1,0 +1,118 @@
+{
+	"_doc": "Exploration mode (Etrian Odyssey style). Locations with mode 'explore' in locations.json use these rules. Floors are generated from the world's seed, so every world has its own layouts, and every character in that world walks the same ones.",
+	"defaults": {
+		"size_base": 15,
+		"size_per_floors": 3,
+		"size_max": 31,
+		"walls": "tile",
+		"edge_scale": 0.7,
+		"loop_chance": 0.12,
+		"clearings": 2,
+		"clearing_size": 2,
+		"clearings_per_floors": 8,
+		"room_min": 3,
+		"room_max": 7,
+		"room_entrances": 3,
+		"obstacles": 1,
+		"obstacles_per_floors": 6,
+		"chests": 3,
+		"gather_spots": 3,
+		"elites": 1,
+		"elites_per_floors": 4,
+		"campfires": 1,
+		"doors": 3,
+		"one_ways": 1,
+		"one_ways_per_floors": 5,
+		"shortcuts": 1,
+		"shortcuts_per_floors": 8,
+		"secrets": 1,
+		"secrets_per_floors": 6,
+		"elite_moves": {"still": 1, "patrol": 2, "wander": 1, "chase": 1},
+		"patrol_length": 5,
+		"chase_range": 4,
+		"stalker_from_floor": 3,
+		"stalker_after_steps": 30,
+		"stalker_step_every": 2,
+		"stalker_power": 1.3,
+		"stalker_name": "the Stalker",
+		"encounter_min": 8,
+		"encounter_max": 16,
+		"danger_per_step_min": 1,
+		"danger_per_step_max": 2,
+		"view_depth": 3,
+		"gather_per_day": 1,
+		"theme": {
+			"sky": "#2b3a4a",
+			"ground": "#3d3326",
+			"wall": "#24402a",
+			"wall_edge": "#3c6b45",
+			"fog": "#0c0d12"
+		}
+	},
+	"locations": {
+		"goblin_forest": {
+			"theme": {"sky": "#24363a", "ground": "#3b3122", "wall": "#1f3d24", "wall_edge": "#3f6e44"},
+			"wall_name": "thicket",
+			"obstacles": 2,
+			"stalker_name": "the Thornhound",
+			"gather_name": "Herb patch",
+			"chests": 3,
+			"gather_spots": 4
+		},
+		"troll_caves": {
+			"theme": {"sky": "#1a2230", "ground": "#3a3f48", "wall": "#4c5868", "wall_edge": "#8fa3b8"},
+			"wall_name": "ice wall",
+			"stalker_name": "the Rime Walker",
+			"ledge_name": "frozen slope",
+			"gather_name": "Ore vein",
+			"loop_chance": 0.08,
+			"clearings": 3
+		},
+		"orc_plains": {
+			"theme": {"sky": "#4a5a6a", "ground": "#5a5030", "wall": "#5d4a2c", "wall_edge": "#9a7b45"},
+			"wall_name": "rock ridge",
+			"obstacles": 2,
+			"stalker_name": "the Dust Warg",
+			"ledge_name": "rocky drop",
+			"gather_name": "Scrap pile",
+			"loop_chance": 0.2,
+			"clearings": 4
+		},
+		"fairy_circles": {
+			"theme": {"sky": "#2e2448", "ground": "#2f3a2a", "wall": "#3a2c5a", "wall_edge": "#9b7fd0"},
+			"wall_name": "mushroom ring",
+			"stalker_name": "the Hollow Moth",
+			"gather_name": "Glowcap cluster",
+			"gather_spots": 4
+		}
+	},
+	"completion": {
+		"_doc": "Map completion: each category counts toward the total by its weight.",
+		"routes": {"weight": 50, "label": "Routes", "tip": "Path tiles you have drawn on your map (walk them with Auto-path on, or paint them)."},
+		"landmarks": {"weight": 10, "label": "Landmarks", "tip": "Stairs, exits and campfires marked on your map with the right icon."},
+		"chests": {"weight": 15, "label": "Treasure", "tip": "Chests opened."},
+		"gather": {"weight": 15, "label": "Gathering", "tip": "Gathering spots harvested at least once."},
+		"elites": {"weight": 10, "label": "Floor foes", "tip": "Elite foes on the floor defeated."},
+		"secrets": {"weight": 10, "label": "Secrets", "tip": "Hidden passages found. They look like walls, never show on bought maps, and lead to richer treasure."}
+	},
+	"rewards": {
+		"chest_gold": 90,
+		"chest_equipment_chance": 0.35,
+		"chest_consumable_chance": 0.8,
+		"secret_chest_mult": 2.5,
+		"warp_item_chance": 0.15,
+		"gather_min": 1,
+		"gather_max": 3
+	},
+	"maps": {
+		"_doc": "Selling and buying maps at the Guild. Value = base x floor scale x (completion^2). You can sell again after improving a map; you are paid the difference.",
+		"base_value": 220,
+		"layout_news": "The wilds have shifted again: the paths now run between solid rock, opening into wide halls. Old maps no longer fit, and the Guild has cleared its map table.",
+		"min_routes_to_sell": 0.5,
+		"buy_markup": 1.4,
+		"npc_route_min": 0.55,
+		"npc_route_max": 0.85,
+		"survey_note_campfire": "Safe to rest here. Mind the fire.",
+		"survey_note_stairs": "The guardian. Rest before you face it."
+	}
+}

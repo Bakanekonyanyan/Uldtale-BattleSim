@@ -1,0 +1,204 @@
+{
+ "tab": "Bounties",
+ "file": "data/bounties.json",
+ "order": 44,
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Board settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "board_size",
+     "type": "int",
+     "min": 1
+    },
+    {
+     "name": "max_active",
+     "type": "int",
+     "min": 1
+    },
+    {
+     "name": "deadline_days",
+     "type": "int",
+     "min": 1,
+     "help": "Days to finish an accepted bounty (WorldClock)."
+    },
+    {
+     "name": "fail_point_penalty",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Fraction of the bounty's points lost on failure."
+    },
+    {
+     "name": "abandon_fee_fraction",
+     "type": "float",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "reroll_fee_per_floor",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "name": "classes",
+     "type": "ref_list",
+     "source": "enemy_classes",
+     "help": "Enemy classes bounties can target."
+    },
+    {
+     "name": "board_refresh_days",
+     "type": "int",
+     "min": 1,
+     "help": "The board refreshes every this many days (adventurers may take bounties in between)."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Templates",
+   "path": [
+    "templates"
+   ],
+   "key_style": "snake",
+   "fields": [
+    {
+     "name": "title",
+     "type": "str",
+     "help": "Placeholders: {location_name} {class_plural} {race_plural} {count} {floor} {item_name}"
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "type",
+       "type": "str"
+      },
+      {
+       "name": "target",
+       "type": "object",
+       "fields": [
+        {
+         "name": "location",
+         "type": "str"
+        },
+        {
+         "name": "class",
+         "type": "str",
+         "optional": true
+        },
+        {
+         "name": "race",
+         "type": "str",
+         "optional": true
+        }
+       ],
+       "optional": true
+      },
+      {
+       "name": "count",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "allow_single": true,
+       "optional": true,
+       "help": "How many: one number, or two for a random range (min, max)."
+      },
+      {
+       "name": "floor",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "item",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "name": "objective",
+     "help": "{type: KILL|KILL_BOSS|CLEAR_FLOOR|WIN_STREAK|DELIVER, target: {location, race, class}, count: n or [min, max], floor, item}. Values may be placeholders like {any_location}."
+    },
+    {
+     "name": "min_floor",
+     "type": "int",
+     "min": 1,
+     "default": 1
+    },
+    {
+     "name": "min_rank",
+     "type": "ref",
+     "source": "ranks",
+     "optional": true,
+     "help": "Only posted from this Adventurer rank on."
+    },
+    {
+     "name": "weight",
+     "type": "int",
+     "min": 0,
+     "default": 5,
+     "help": "Relative chance to appear on the board."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "gold_per_count",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "materials",
+       "type": "object",
+       "fields": [
+        {
+         "name": "{location_material}",
+         "type": "list",
+         "item": {
+          "type": "int"
+         },
+         "labels": [
+          "min",
+          "max"
+         ]
+        }
+       ],
+       "optional": true
+      },
+      {
+       "name": "points",
+       "type": "int"
+      },
+      {
+       "name": "chance",
+       "type": "object",
+       "fields": [
+        {
+         "name": "monster_core",
+         "type": "float"
+        }
+       ],
+       "optional": true
+      },
+      {
+       "name": "gold_flat",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "recipe",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "name": "rewards",
+     "help": "{gold_flat, gold_per_count, points, materials: {id: [min,max]}, chance: {id: p}, recipe}"
+    }
+   ]
+  }
+ ]
+}

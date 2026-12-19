@@ -1,0 +1,81 @@
+{
+	"_comment": "Blacksmith tuning. See docs/design/TOWN_SERVICES.md section 5. Upgrade step (+8% damage/armor per level) is Equipment.UPGRADE_STEP.",
+	"max_level": { "common": 3, "uncommon": 4, "magic": 5, "rare": 6, "epic": 8, "legendary": 10 },
+	"success_chance": { "4": 0.9, "5": 0.8, "6": 0.7, "7": 0.6, "8": 0.5, "9": 0.4, "10": 0.3 },
+	"gold_per_level": 0.5,
+	"min_gold": 10,
+	"ore_by_target_level": [
+		{ "max_level": 3, "ore": "iron_ore" },
+		{ "max_level": 6, "ore": "mithril_ore" },
+		{ "max_level": 99, "ore": "adamant_ore" }
+	],
+	"weapon_extra_materials": { "wood": 1 },
+	"core_from_level": 6,
+	"reinforce_step_cost": 0.25,
+	"reinforce_step_bonus": 0.10,
+	"tempered_bonus": 0.05,
+	"downgrade_from_level": 7,
+	"salvage": {
+		"common":    { "ore": [1, 2], "core_chance": 0.0 },
+		"uncommon":  { "ore": [2, 3], "core_chance": 0.0 },
+		"magic":     { "ore": [3, 4], "core_chance": 0.25 },
+		"rare":      { "ore": [3, 4], "core_chance": 0.25 },
+		"epic":      { "ore": [4, 6], "core_chance": 1.0 },
+		"legendary": { "ore": [4, 6], "core_chance": 1.0 }
+	},
+	"salvage_ore_by_item_level": [
+		{ "max_item_level": 5, "ore": "iron_ore" },
+		{ "max_item_level": 11, "ore": "mithril_ore" },
+		{ "max_item_level": 999, "ore": "adamant_ore" }
+	],
+	"_armor_material_swap": "Cloth and leather armor use cloth/hide instead of ore: every ore id in the upgrade and salvage tiers is swapped for that armor type's material. Mail, plate and weapons keep ore.",
+	"armor_material_swap": {
+		"cloth": { "iron_ore": "linen_cloth", "mithril_ore": "silk_cloth", "adamant_ore": "spellweave_cloth" },
+		"leather": { "iron_ore": "rawhide", "mithril_ore": "thick_hide", "adamant_ore": "drake_hide" }
+	},
+ "_forge": "The Forge: named gear made from monster trophies (BlacksmithManager.forge). Each piece is its base item for the deepest floor you have unlocked, at least min_rarity, plus bonus attributes. Names, flavour and costs are drafts to edit.",
+ "forge": {
+  "goblin_cleaver": {
+   "base": "axe", "name": "Goblin-Ear Cleaver", "min_rarity": "uncommon",
+   "flavor": "A string of ears rattles on the haft. Goblins hear it coming.",
+   "bonus": {"AGILITY": 2, "STRENGTH": 1},
+   "ingredients": {"goblin_ear": 8, "iron_ore": 3, "wood": 1}, "fee": 80
+  },
+  "earstrung_jerkin": {
+   "base": "leather_armor", "name": "Earstrung Jerkin", "min_rarity": "uncommon",
+   "flavor": "Stitched from goblin hide and trimmed with what they were listening with.",
+   "bonus": {"AGILITY": 2, "ENDURANCE": 1},
+   "ingredients": {"goblin_ear": 10, "rawhide": 4}, "fee": 70
+  },
+  "snoutcrusher": {
+   "base": "great_hammer", "name": "Snoutcrusher", "min_rarity": "magic",
+   "flavor": "The head is banded with orc snouts boiled hard as horn.",
+   "bonus": {"STRENGTH": 3, "VITALITY": 1},
+   "ingredients": {"orc_snout": 6, "iron_ore": 4, "wood": 2}, "fee": 140
+  },
+  "trollfang_spear": {
+   "base": "spear", "name": "Trollfang Spear", "min_rarity": "magic",
+   "flavor": "The point is a single troll fang, set in iron. It bites like it remembers.",
+   "bonus": {"STRENGTH": 2, "VITALITY": 2},
+   "ingredients": {"troll_fang": 5, "iron_ore": 3, "wood": 2}, "fee": 160
+  },
+  "fang_buckler": {
+   "base": "buckler", "name": "Fang-Studded Buckler", "min_rarity": "magic",
+   "flavor": "Bash with it and the fangs do the arguing.",
+   "bonus": {"ENDURANCE": 2, "STRENGTH": 1},
+   "ingredients": {"troll_fang": 4, "iron_ore": 3}, "fee": 120
+  },
+  "wingglass_staff": {
+   "base": "staff", "name": "Wingglass Staff", "min_rarity": "magic",
+   "flavor": "Fairy wings fused in mindglass; it hums in a key only casters hear.",
+   "bonus": {"INTELLIGENCE": 3, "ARCANE": 1},
+   "ingredients": {"fairy_wing": 5, "mindglass_shard": 2, "wood": 2}, "fee": 150
+  },
+  "fang_and_feather": {
+   "base": "talisman", "name": "Fang-and-Feather Talisman", "min_rarity": "magic",
+   "flavor": "A troll fang wrapped in fairy wing: the strong and the strange, bound together.",
+   "bonus": {"FAITH": 2, "ARCANE": 2},
+   "ingredients": {"troll_fang": 2, "fairy_wing": 3}, "fee": 130
+  }
+ }
+}

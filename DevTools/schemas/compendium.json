@@ -1,0 +1,39 @@
+{
+ "tab": "Compendium",
+ "file": "data/compendium.json",
+ "order": 60,
+ "description": "The in-game Compendium. BBCode text; placeholders {pct:file:path} {num:file:path} {x:file:path} {list:name} pull live values.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Compendium",
+   "fields": [
+    {
+     "type": "object_list",
+     "item_label": "topic",
+     "fields": [
+      {
+       "name": "id",
+       "type": "str"
+      },
+      {
+       "name": "section",
+       "type": "str"
+      },
+      {
+       "name": "title",
+       "type": "str"
+      },
+      {
+       "name": "text",
+       "type": "text",
+       "help": "BBCode; {pct:file:path} etc. pull live numbers."
+      }
+     ],
+     "name": "topics",
+     "help": "[{id, section, title, text}]"
+    }
+   ]
+  }
+ ]
+}

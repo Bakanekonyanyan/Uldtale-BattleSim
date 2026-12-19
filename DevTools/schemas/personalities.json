@@ -1,0 +1,655 @@
+{
+ "tab": "Personalities",
+ "file": "data/personalities.json",
+ "order": 56,
+ "description": "Archetypes, drives, flaws, quirks and voices for every adventurer, and your own voice (PersonalityManager.gd).",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Personalities",
+   "fields": [
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "drive_after_chats",
+       "type": "int"
+      },
+      {
+       "name": "drive_at_rapport",
+       "type": "int"
+      },
+      {
+       "name": "flaw_at_rapport",
+       "type": "int"
+      }
+     ],
+     "name": "reveal"
+    },
+    {
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "name": "contexts",
+     "help": "voice contexts every archetype should cover"
+    },
+    {
+     "type": "list",
+     "item": {
+      "type": "text"
+     },
+     "name": "quirks"
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "threshold",
+       "type": "int"
+      },
+      {
+       "name": "lead",
+       "type": "int"
+      },
+      {
+       "name": "events",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "map",
+        "key": {
+         "type": "str"
+        },
+        "value": {
+         "type": "int"
+        }
+       }
+      }
+     ],
+     "name": "player_voice",
+     "help": "{threshold, lead, events {event: {archetype: points}}}"
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Archetypes",
+   "path": [
+    "archetypes"
+   ],
+   "key_label": "Id",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "summary",
+     "type": "text"
+    },
+    {
+     "name": "weight",
+     "type": "float"
+    },
+    {
+     "name": "trait_bias",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     }
+    },
+    {
+     "name": "mods",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "job_chance",
+       "type": "float",
+       "optional": true,
+       "help": "+ chance to take a job each day."
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "optional": true,
+       "help": "+ job success chance."
+      },
+      {
+       "name": "floor_bias",
+       "type": "int",
+       "optional": true,
+       "help": "+ floors deeper (or shallower) than their level suggests."
+      },
+      {
+       "name": "death",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x death chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "retire",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x retire chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "compete",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to take your bounties.",
+       "default": 1.0
+      },
+      {
+       "name": "drink",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "chat",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "gift",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "friend_bonus",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x rapport gains once rapport >= 20.",
+       "default": 1.0
+      },
+      {
+       "name": "likes",
+       "type": "map",
+       "optional": true,
+       "key": {
+        "type": "enum",
+        "options": [
+         "equipment",
+         "consumable",
+         "material"
+        ]
+       },
+       "value": {
+        "type": "float",
+        "min": 0
+       }
+      },
+      {
+       "name": "honor",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "heart",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "share",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x gold share as a companion.",
+       "default": 1.0
+      },
+      {
+       "name": "leave",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to leave an unhappy party.",
+       "default": 1.0
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "level_bonus",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "start_rapport",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "help": "Same keys as adventurer traits; tick the ones this one changes."
+    },
+    {
+     "name": "mood_offset",
+     "type": "int",
+     "optional": true
+    },
+    {
+     "name": "mood_offset_until_stage",
+     "type": "str",
+     "optional": true
+    },
+    {
+     "name": "voice",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "text"
+      }
+     }
+    },
+    {
+     "name": "arc",
+     "type": "object_list",
+     "fields": [
+      {
+       "name": "id",
+       "type": "str"
+      },
+      {
+       "name": "name",
+       "type": "str"
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "news",
+       "type": "text",
+       "optional": true
+      },
+      {
+       "name": "voice",
+       "type": "object",
+       "fields": [
+        {
+         "name": "greeting",
+         "type": "list",
+         "item": {
+          "type": "str"
+         },
+         "optional": true
+        },
+        {
+         "name": "join",
+         "type": "list",
+         "item": {
+          "type": "str"
+         },
+         "optional": true
+        }
+       ],
+       "optional": true
+      }
+     ]
+    }
+   ],
+   "name_field": "name",
+   "key_help": "id -> {name, summary, weight, trait_bias, mods, mood_offset, voice {context: [lines]}, arc [{id, name, rapport, news, voice}]}"
+  },
+  {
+   "kind": "collection",
+   "label": "Drives",
+   "path": [
+    "drives"
+   ],
+   "key_label": "Id",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "name": "mods",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "job_chance",
+       "type": "float",
+       "optional": true,
+       "help": "+ chance to take a job each day."
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "optional": true,
+       "help": "+ job success chance."
+      },
+      {
+       "name": "floor_bias",
+       "type": "int",
+       "optional": true,
+       "help": "+ floors deeper (or shallower) than their level suggests."
+      },
+      {
+       "name": "death",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x death chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "retire",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x retire chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "compete",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to take your bounties.",
+       "default": 1.0
+      },
+      {
+       "name": "drink",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "chat",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "gift",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "friend_bonus",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x rapport gains once rapport >= 20.",
+       "default": 1.0
+      },
+      {
+       "name": "likes",
+       "type": "map",
+       "optional": true,
+       "key": {
+        "type": "enum",
+        "options": [
+         "equipment",
+         "consumable",
+         "material"
+        ]
+       },
+       "value": {
+        "type": "float",
+        "min": 0
+       }
+      },
+      {
+       "name": "honor",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "heart",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "share",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x gold share as a companion.",
+       "default": 1.0
+      },
+      {
+       "name": "leave",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to leave an unhappy party.",
+       "default": 1.0
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "level_bonus",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "start_rapport",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "help": "Same keys as adventurer traits; tick the ones this one changes."
+    },
+    {
+     "name": "fulfil",
+     "type": "str",
+     "optional": true
+    }
+   ],
+   "name_field": "name"
+  },
+  {
+   "kind": "collection",
+   "label": "Flaws",
+   "path": [
+    "flaws"
+   ],
+   "key_label": "Id",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "str"
+    },
+    {
+     "name": "mods",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "job_chance",
+       "type": "float",
+       "optional": true,
+       "help": "+ chance to take a job each day."
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "optional": true,
+       "help": "+ job success chance."
+      },
+      {
+       "name": "floor_bias",
+       "type": "int",
+       "optional": true,
+       "help": "+ floors deeper (or shallower) than their level suggests."
+      },
+      {
+       "name": "death",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x death chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "retire",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x retire chance on failure.",
+       "default": 1.0
+      },
+      {
+       "name": "compete",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to take your bounties.",
+       "default": 1.0
+      },
+      {
+       "name": "drink",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "chat",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "gift",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "default": 1.0
+      },
+      {
+       "name": "friend_bonus",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x rapport gains once rapport >= 20.",
+       "default": 1.0
+      },
+      {
+       "name": "likes",
+       "type": "map",
+       "optional": true,
+       "key": {
+        "type": "enum",
+        "options": [
+         "equipment",
+         "consumable",
+         "material"
+        ]
+       },
+       "value": {
+        "type": "float",
+        "min": 0
+       }
+      },
+      {
+       "name": "honor",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "heart",
+       "type": "int",
+       "optional": true,
+       "min": -100,
+       "max": 100
+      },
+      {
+       "name": "share",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x gold share as a companion.",
+       "default": 1.0
+      },
+      {
+       "name": "leave",
+       "type": "float",
+       "optional": true,
+       "min": 0,
+       "help": "x chance to leave an unhappy party.",
+       "default": 1.0
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "level_bonus",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "start_rapport",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "help": "Same keys as adventurer traits; tick the ones this one changes."
+    },
+    {
+     "name": "avoid_place",
+     "type": "bool",
+     "optional": true
+    }
+   ],
+   "name_field": "name"
+  }
+ ]
+}

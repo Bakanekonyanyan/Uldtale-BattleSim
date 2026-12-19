@@ -1,0 +1,366 @@
+{
+  "label": "Effects",
+  "type": "object_list",
+  "item_label": "effect",
+  "variant_key": "type",
+  "variant_help": {
+    "stats": "flat or % stat bonuses",
+    "regen": "restore a fraction each turn",
+    "defense": "take less damage",
+    "damage": "deal more damage (optionally only when...)",
+    "status_chance": "more chance to inflict statuses",
+    "heal_bonus": "stronger heals",
+    "lifesteal": "heal from damage dealt",
+    "combo": "stronger combo payoff",
+    "skill": "tweak one skill's numbers",
+    "mutate": "turn a skill into a new version"
+  },
+  "variants": {
+    "stats": [
+      {
+        "name": "stats",
+        "type": "map",
+        "help": "Stat -> bonus. Attributes (agility, arcane...) are flat; *_pct, dodge, accuracy, critical_hit_rate... are fractions (0.05 = 5%).",
+        "key": {
+          "type": "str"
+        },
+        "value": {
+          "type": "float"
+        }
+      }
+    ],
+    "regen": [
+      {
+        "name": "hp",
+        "type": "float",
+        "optional": true,
+        "min": 0,
+        "max": 1,
+        "help": "Fraction of max HP per turn."
+      },
+      {
+        "name": "mp",
+        "type": "float",
+        "optional": true,
+        "min": 0,
+        "max": 1
+      },
+      {
+        "name": "sp",
+        "type": "float",
+        "optional": true,
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "defense": [
+      {
+        "name": "reduce",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "help": "Damage taken -x (0.05 = 5%)."
+      },
+      {
+        "name": "ability",
+        "type": "enum",
+        "source": "gd:AbilityType",
+        "optional": true,
+        "help": "Only against PHYSICAL or MAGICAL hits."
+      },
+      {
+        "name": "with",
+        "type": "enum",
+        "options": [
+          "shield",
+          "one_handed",
+          "two_handed"
+        ],
+        "optional": true,
+        "help": "Only while holding this."
+      },
+      {
+        "name": "user_hp_below",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Only while your HP is below this fraction."
+      }
+    ],
+    "damage": [
+      {
+        "name": "mult",
+        "type": "float",
+        "help": "Damage +x (0.05 = 5%)."
+      },
+      {
+        "name": "ability",
+        "type": "enum",
+        "source": "gd:AbilityType",
+        "optional": true,
+        "help": "Only PHYSICAL or MAGICAL hits."
+      },
+      {
+        "name": "skill",
+        "type": "ref",
+        "source": "skills",
+        "optional": true,
+        "help": "Only this skill."
+      },
+      {
+        "name": "element",
+        "type": "enum",
+        "source": "gd:Element",
+        "optional": true,
+        "help": "Only hits of this element."
+      },
+      {
+        "name": "elements",
+        "type": "enum_list",
+        "source": "gd:Element",
+        "optional": true,
+        "help": "Only hits of any of these elements."
+      },
+      {
+        "name": "damage_type",
+        "type": "enum",
+        "source": "gd:DamageType",
+        "optional": true,
+        "help": "Only SLASH / PIERCE / BLUNT hits."
+      },
+      {
+        "name": "with",
+        "type": "enum",
+        "options": [
+          "shield",
+          "one_handed",
+          "two_handed"
+        ],
+        "optional": true,
+        "help": "Only while holding this."
+      },
+      {
+        "name": "target_status",
+        "type": "enum",
+        "source": "gd:StatusEffect",
+        "optional": true,
+        "help": "Only against targets with this status."
+      },
+      {
+        "name": "target_hp_below",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Only against targets below this HP fraction."
+      },
+      {
+        "name": "user_hp_below",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Only while your HP is below this fraction."
+      },
+      {
+        "name": "weak_spot",
+        "type": "bool",
+        "optional": true,
+        "help": "Only hits on a weakness."
+      }
+    ],
+    "status_chance": [
+      {
+        "name": "chance",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "help": "Status chance +x (0.05 = 5 points)."
+      }
+    ],
+    "heal_bonus": [
+      {
+        "name": "mult",
+        "type": "float",
+        "help": "Healing +x (0.05 = 5%)."
+      }
+    ],
+    "lifesteal": [
+      {
+        "name": "fraction",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "help": "Heal this fraction of the damage dealt."
+      },
+      {
+        "name": "skill",
+        "type": "ref",
+        "source": "skills",
+        "optional": true,
+        "help": "Only with this skill."
+      },
+      {
+        "name": "ability",
+        "type": "enum",
+        "source": "gd:AbilityType",
+        "optional": true
+      }
+    ],
+    "combo": [
+      {
+        "name": "combo",
+        "type": "ref",
+        "source": "combos",
+        "help": "The combo (data/combos.json)."
+      },
+      {
+        "name": "bonus",
+        "type": "float",
+        "help": "Extra payoff multiplier (0.15 = +15%)."
+      }
+    ],
+    "skill": [
+      {
+        "name": "skill",
+        "type": "ref",
+        "source": "skills"
+      },
+      {
+        "name": "power",
+        "type": "int",
+        "optional": true,
+        "help": "Power +x."
+      },
+      {
+        "name": "duration",
+        "type": "int",
+        "optional": true,
+        "help": "Turns +x."
+      },
+      {
+        "name": "cooldown",
+        "type": "int",
+        "optional": true,
+        "help": "Cooldown +x (negative = shorter)."
+      },
+      {
+        "name": "mp_cost",
+        "type": "int",
+        "optional": true,
+        "help": "MP cost +x (negative = cheaper)."
+      },
+      {
+        "name": "sp_cost",
+        "type": "int",
+        "optional": true,
+        "help": "SP cost +x (negative = cheaper)."
+      }
+    ],
+    "mutate": [
+      {
+        "name": "skill",
+        "type": "ref",
+        "source": "skills",
+        "help": "The skill this replaces."
+      },
+      {
+        "name": "name",
+        "type": "str",
+        "help": "Name of the new version."
+      },
+      {
+        "name": "power_mult",
+        "type": "float",
+        "optional": true,
+        "help": "Power x this."
+      },
+      {
+        "name": "target",
+        "type": "enum",
+        "source": "gd:SkillTarget",
+        "optional": true,
+        "help": "New target type."
+      },
+      {
+        "name": "turn_delay",
+        "type": "int",
+        "optional": true,
+        "help": "Pushes the target's next turn by this many places (negative = hastes)."
+      },
+      {
+        "name": "add_status",
+        "type": "enum_list",
+        "source": "gd:StatusEffect",
+        "optional": true,
+        "help": "Statuses added to the skill."
+      },
+      {
+        "name": "set_status",
+        "type": "enum_list",
+        "source": "gd:StatusEffect",
+        "optional": true,
+        "help": "Replaces the skill's statuses."
+      },
+      {
+        "name": "add_element",
+        "type": "enum",
+        "source": "gd:Element",
+        "optional": true
+      },
+      {
+        "name": "hp_cost",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Costs this fraction of max HP."
+      },
+      {
+        "name": "after_use",
+        "type": "object",
+        "optional": true,
+        "help": "What happens after the skill is used.",
+        "fields": [
+          {
+            "name": "heal_pct",
+            "type": "float",
+            "optional": true,
+            "min": 0,
+            "max": 1,
+            "help": "Heal this fraction of max HP."
+          },
+          {
+            "name": "mp_pct",
+            "type": "float",
+            "optional": true,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "name": "sp_pct",
+            "type": "float",
+            "optional": true,
+            "min": 0,
+            "max": 1
+          },
+          {
+            "name": "self_status",
+            "type": "enum",
+            "source": "gd:StatusEffect",
+            "optional": true,
+            "help": "A status put on yourself."
+          },
+          {
+            "name": "self_turns",
+            "type": "int",
+            "optional": true,
+            "min": 1,
+            "help": "Turns of that status."
+          }
+        ]
+      }
+    ]
+  }
+}
