@@ -1,6 +1,7 @@
 # res://scripts/exploration/FloorGen.gd
-# Builds one exploration floor from a seed: a thin-walled maze (walls on the
-# lines between tiles) with loops, clearings and a few solid obstacles, an exit
+# Builds one exploration floor from a seed: by default a maze of corridors one
+# tile wide with a solid tile between them, some loops and a few wide rooms
+# ("walls": "edge" builds the older thin-walled maze instead), then an exit
 # back to town, the boss guarding the stairs down, chests, gathering spots,
 # campfires, Elite foes (each with its own way of moving), and on the lines:
 # doors, shortcuts (cleared from the deep side), one-way ledges (slide down,
@@ -56,7 +57,7 @@ static func edge_size(location_id: String, floor_num: int) -> int:
 
 ## Does this location build tile-wall mazes ("walls": "tile") instead of edge walls?
 static func tile_walls(location_id: String) -> bool:
-	return String(settings(location_id).get("walls", "edge")) == "tile"
+	return String(settings(location_id).get("walls", "tile")) == "tile"
 
 static func generate(world_seed: int, location_id: String, floor_num: int) -> Dictionary:
 	var hm := handmade(location_id, floor_num)
@@ -112,14 +113,67 @@ static func _generate_tiles(world_seed: int, location_id: String, floor_num: int
 			if horiz != vert:
 				grid[y * w + x] = PATH
 
-	# 3. Clearings (3x3 open areas)
-	for i in range(int(s.get("clearings", 2))):
-		var cx := 2 + rng.randi_range(0, w - 5)
-		var cy := 2 + rng.randi_range(0, h - 6)
-		for yy in range(cy - 1, cy + 2):
-			for xx in range(cx - 1, cx + 2):
-				if xx > 0 and yy > 0 and xx < w - 1 and yy < h - 1:
-					grid[yy * w + xx] = PATH
+	# 3. Rooms: wide open rectangles laid on the maze's grid (they start and end
+	# on odd tiles, so their sides line up with the corridors around them).
+	# Bigger floors get bigger rooms; rooms keep a wall tile between them.
+	var want_rooms := int(s.get("clearings", 2)) + int((floor_num - 1) / max(1, int(s.get("clearings_per_floors", 99))))
+	var room_min: int = max(3, int(s.get("room_min", 3)))
+	var room_max: int = max(room_min, int(s.get("room_max", 7)))
+	room_max = min(room_max, max(3, (n - 3) / 2))
+	var rooms: Array[Rect2i] = []
+	var tries := 0
+	while rooms.size() < want_rooms and tries < 60:
+		tries += 1
+		var rw: int = room_min + 2 * rng.randi_range(0, (room_max - room_min) / 2)
+		var rh: int = room_min + 2 * rng.randi_range(0, (room_max - room_min) / 2)
+		rw |= 1
+		rh |= 1
+		if rw > w - 2 or rh > h - 4:
+			continue
+		# rooms stay off the bottom corridor row, so the entrance opens on a path
+		var rx := 1 + 2 * rng.randi_range(0, (w - 2 - rw) / 2)
+		var ry := 1 + 2 * rng.randi_range(0, (h - 4 - rh) / 2)
+		var r := Rect2i(rx, ry, rw, rh)
+		var clash := false
+		for o in rooms:
+			if o.grow(1).intersects(r):
+				clash = true
+				break
+		if clash:
+			continue
+		rooms.append(r)
+		for yy in range(ry, ry + rh):
+			for xx in range(rx, rx + rw):
+				grid[yy * w + xx] = PATH
+	# A room is entered by a few doorways, not from every side: close the gaps
+	# in its rim (in a random order) while the floor stays in one piece.
+	var max_ways: int = max(1, int(s.get("room_entrances", 3)))
+	for r in rooms:
+		var ways: Array[Vector2i] = []
+		for x in range(r.position.x, r.end.x):
+			ways.append(Vector2i(x, r.position.y - 1))
+			ways.append(Vector2i(x, r.end.y))
+		for y in range(r.position.y, r.end.y):
+			ways.append(Vector2i(r.position.x - 1, y))
+			ways.append(Vector2i(r.end.x, y))
+		var open: Array[Vector2i] = []
+		for c in ways:
+			if c.x > 0 and c.y > 0 and c.x < w - 1 and c.y < h - 1 and grid[c.y * w + c.x] == PATH:
+				open.append(c)
+		for i in range(open.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp := open[i]
+			open[i] = open[j]
+			open[j] = tmp
+		var left := open.size()
+		for c in open:
+			if left <= max_ways:
+				break
+			grid[c.y * w + c.x] = WALL
+			if _tiles_in_one_piece(grid, w, h, start):
+				left -= 1
+			else:
+				grid[c.y * w + c.x] = PATH
 
 	# 4. Distances from the entrance
 	var dist := {}
@@ -820,7 +874,7 @@ const SOLID := 15
 ## Bump when generated layouts change for existing worlds: maps drawn for an
 ## older layout are dropped (MapManager._check_layouts). 1 = tile mazes,
 ## 2 = thin-walled mazes with edge doors, shortcuts, passages and ledges.
-const LAYOUT_VERSION := 2
+const LAYOUT_VERSION := 3
 
 ## The key of side `dir` of tile `c`: a tile's north line is (x, y, 0) and its
 ## west line (x, y, 1), so both tiles of an edge give the same key.
@@ -1317,6 +1371,23 @@ static func _generate_edges(world_seed: int, location_id: String, floor_num: int
 	return {"w": w, "h": h, "grid": grid, "walls": wl, "start": start, "facing": facing, "features": features,
 		"walkable": walkable, "location": location_id, "floor": floor_num, "edge_maze": true,
 		"doors": doors, "shortcuts": shortcuts, "one_ways": one_ways, "secret_doors": secret_doors, "secret_cells": secret_cells}
+
+## Can every open tile of a tile grid be reached from `from`?
+static func _tiles_in_one_piece(grid: PackedByteArray, w: int, h: int, from: Vector2i) -> bool:
+	var total := 0
+	for v in grid:
+		if v == PATH:
+			total += 1
+	var seen := {from: true}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		for d in DIRS:
+			var nb: Vector2i = c + d
+			if not seen.has(nb) and _is_path(grid, w, h, nb):
+				seen[nb] = true
+				queue.append(nb)
+	return seen.size() == total
 
 static func _is_path(grid: PackedByteArray, w: int, h: int, c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h and grid[c.y * w + c.x] == PATH

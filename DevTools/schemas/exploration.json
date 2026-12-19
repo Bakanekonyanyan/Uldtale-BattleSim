@@ -36,7 +36,7 @@
       "edge",
       "tile"
      ],
-     "help": "edge: thin walls on the lines between tiles (Etrian style). tile: walls are whole tiles (the old maze)."
+     "help": "tile (default): corridors one tile wide with a solid tile between them, plus wide rooms. edge: thin walls on the lines between tiles, every tile is ground."
     },
     {
      "name": "edge_scale",
@@ -75,7 +75,33 @@
      "name": "clearings",
      "type": "int",
      "min": 0,
-     "help": "Open clearings per floor (3x3 in tile mazes, clearing_size across in thin-walled ones)."
+     "help": "Wide open rooms per floor (room_min to room_max tiles across in tile floors, clearing_size across in thin-walled ones)."
+    },
+    {
+     "name": "clearings_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra room."
+    },
+    {
+     "name": "room_min",
+     "type": "int",
+     "min": 3,
+     "max": 9,
+     "help": "Smallest room side in a tile floor (odd, tiles)."
+    },
+    {
+     "name": "room_max",
+     "type": "int",
+     "min": 3,
+     "max": 11,
+     "help": "Largest room side in a tile floor (odd, tiles; capped by the floor's size)."
+    },
+    {
+     "name": "room_entrances",
+     "type": "int",
+     "min": 1,
+     "help": "Most doorways into a room in a tile floor (more stay open if closing one would cut the floor apart)."
     },
     {
      "name": "chests",
@@ -316,7 +342,7 @@
       "edge",
       "tile"
      ],
-     "help": "edge: thin walls on the lines between tiles (Etrian style). tile: walls are whole tiles (the old maze).",
+     "help": "tile (default): corridors one tile wide with a solid tile between them, plus wide rooms. edge: thin walls on the lines between tiles, every tile is ground.",
      "optional": true
     },
     {
@@ -361,7 +387,37 @@
      "name": "clearings",
      "type": "int",
      "min": 0,
-     "help": "Open clearings per floor (3x3 in tile mazes, clearing_size across in thin-walled ones).",
+     "help": "Wide open rooms per floor (room_min to room_max tiles across in tile floors, clearing_size across in thin-walled ones).",
+     "optional": true
+    },
+    {
+     "name": "clearings_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra room.",
+     "optional": true
+    },
+    {
+     "name": "room_min",
+     "type": "int",
+     "min": 3,
+     "max": 9,
+     "help": "Smallest room side in a tile floor (odd, tiles).",
+     "optional": true
+    },
+    {
+     "name": "room_max",
+     "type": "int",
+     "min": 3,
+     "max": 11,
+     "help": "Largest room side in a tile floor (odd, tiles; capped by the floor's size).",
+     "optional": true
+    },
+    {
+     "name": "room_entrances",
+     "type": "int",
+     "min": 1,
+     "help": "Most doorways into a room in a tile floor (more stay open if closing one would cut the floor apart).",
      "optional": true
     },
     {

@@ -473,7 +473,7 @@ Concept sketch: a first-person illustrated view of the path ahead, with a minima
 **What's built (v1)**
 
 - **Where:** Goblin Forest, Troll Caves, Orc Plains and Fairy Circles now use `mode: "explore"` (`data/locations.json`). The Tower stays a wave gauntlet.
-- **Floors from the world's seed** (`FloorGen`): a grid maze with loops and clearings. Each floor has:
+- **Floors from the world's seed** (`FloorGen`): corridors one tile wide with a solid tile between them, some loops, and a few wide rooms entered by one to three doorways (`room_min`, `room_max`, `room_entrances`). Layout v3; the thin-walled maze is still there with `"walls": "edge"`. Each floor has:
   - an exit back to town;
   - the floor boss guarding the stairs down (the farthest tile);
   - chests in dead ends, gathering spots, campfires and Elite foes.

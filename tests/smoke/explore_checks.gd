@@ -18,7 +18,17 @@ func _explore_checks() -> void:
 	# every open tile reachable from the entrance (through the walls' gaps,
 	# not through closed shortcuts); features on open tiles
 	check(_edge_reach(a, a.start).size() == int(a.walkable) + a.secret_cells.size(), "every open tile can be reached from the entrance")
-	check(bool(a.get("edge_maze", false)) and a.w < 15, "generated floors are thin-walled mazes, smaller than the old tile mazes")
+	check(not bool(a.get("edge_maze", false)) and a.w == FloorGen.size_for(EX_LOC, 1), "generated floors are corridor mazes with solid tiles between paths")
+	# wide rooms: some 3x3 block of open tiles
+	var room_found := false
+	for y in range(1, int(a.h) - 3):
+		for x in range(1, int(a.w) - 3):
+			var all_open := true
+			for yy in range(y, y + 3):
+				for xx in range(x, x + 3):
+					all_open = all_open and FloorGen.is_path(a, Vector2i(xx, yy))
+			room_found = room_found or all_open
+	check(room_found, "a floor has at least one wide room")
 	var on_path := true
 	for cell in a.features:
 		on_path = on_path and FloorGen.is_path(a, cell)
