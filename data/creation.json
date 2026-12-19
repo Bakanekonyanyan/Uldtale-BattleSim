@@ -47,7 +47,7 @@
 			"category": "Warden",
 			"order": "Order of the Divine Light",
 			"patrons": "Solara, the Radiant Dawn",
-			"role": "Tank, holy damage",
+			"role": "Protector, holy retribution",
 			"difficulty": 1,
 			"blurb": "Sword, shield and faith. Stands in front, takes the blows, and answers with Solara's fire.",
 			"quote": "In the light of Solara, we find our strength. In the darkness, we bring forth her dawn."
@@ -101,9 +101,9 @@
 			"category": "Mender",
 			"order": "Circle of the Verdant Heart",
 			"patrons": "Elandria, Fenrisulfr and Nimue",
-			"role": "Healer, shapeshifter",
+			"role": "Healer, summoner",
 			"difficulty": 2,
-			"blurb": "Bear for strength, Alraune for healing. Nature's caretaker and its claws.",
+			"blurb": "Mends wounds and cleanses blight with Elandria's growth, and calls the spirits of the grove to fight beside the party.",
 			"quote": "In every leaf, in every beast, we see Elandria's touch."
 		},
 		"Cleric": {
@@ -137,18 +137,18 @@
 			"category": "Sorcerer",
 			"order": "Circle of the Verdant Heart",
 			"patrons": "Fenrisulfr, the Wild Father",
-			"role": "Summons, beast forms",
+			"role": "Shapeshifter, shaman",
 			"difficulty": 2,
-			"blurb": "Pacts with legendary beasts; borrows their claws, wings and hide.",
+			"blurb": "Lets the spirits of legendary beasts into their own body: claws, hide and wings grow at will, for a price.",
 			"quote": "By Fenrisulfr's will, we are one with the wild."
 		},
 		"Necromancer": {
 			"category": "Sorcerer",
 			"order": "Cult of the Black Sun",
 			"patrons": "Hel, the Shadow Keeper",
-			"role": "Curses, drain, minions",
+			"role": "Summoner, curses, drain",
 			"difficulty": 3,
-			"blurb": "Spends life to take life. Curses that bloom over time and the dead at their call.",
+			"blurb": "Raises the dead and binds creatures to fight at their side, and pays for it in curses and stolen life.",
 			"quote": "In the shadow of Hel, we find our power."
 		}
 	},

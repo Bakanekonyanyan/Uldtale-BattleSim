@@ -1,6 +1,6 @@
 # Class philosophies
 
-Source: *Class Philosophies* (design doc from the game's author). Use this when designing talents, skills and new classes.
+Source: *Class Philosophies* (design doc from the game's author). Use this when designing talents, skills and new classes. The category philosophies and the Druid and Beastmaster revisions are drafts written from the author's direction (Druid: nature healer and summoner; Beastmaster: shapeshifter and shaman; Necromancer: the main summoner).
 
 The Kannagi's *Eternal Ones* are the *Ancient Ones* of the creation myth (same beings).
 
@@ -10,6 +10,37 @@ Classes fall into four categories:
 - **Martialists**: Monk, Shinobi *(not in game yet)*, Myrmidon
 - **Menders**: Druid, Cleric, Kannagi *(not in game yet)*
 - **Sorcerers**: Elementalist, Beastmaster *(not in game yet)*, Necromancer
+
+## Category philosophies
+
+*Draft, to edit.* Each category has one job. A class does its category's job
+first; at most one of its three talent branches adds a second flavour, and
+that flavour still serves the first job. No class heals, tanks and deals top
+damage at once.
+
+| Category | Job | How it fights | What it does not do |
+|---|---|---|---|
+| **Wardens** | The shield. Stand in front and keep the party alive by taking the blows. | Draws and blocks attacks, guards allies, punishes those who strike them. Its damage comes from defending: counters, retribution, holding the line. | Heal the party, or out-damage a Martialist. |
+| **Martialists** | The blade. Mastery of body and weapon. | Precision, tempo and technique: exploits openings, chains strikes, switches stance or weapon. Survives by evasion and timing, not armour. | Cast healing or big spells; hold the front for long. |
+| **Menders** | The restorer. Keep the party standing and whole. | Heals, cleanses, shields, revives. Their offence is modest and feeds their support (a smite that heals, a thorn that slows). | Tank, or carry the party's damage. |
+| **Sorcerers** | The will. Bend the world's forces: elements, spirits, death. | Large effects that change a battle, paid for with MP, HP, setup or risk. Fragile. | Fight well without their magic; heal others. |
+
+### Second flavours by class
+
+| Class | Category job | Second flavour (one branch at most) |
+|---|---|---|
+| Paladin | Warden: guard allies, block, retribution | Holy smiting of the wicked (not healing) |
+| Samurai | Warden: counters and parries | Decisive single cuts |
+| Berserker | Warden: soak damage, lifesteal | Wide reckless swings |
+| Monk | Martialist: chained strikes | Inner balance (self-sustain only) |
+| Shinobi | Martialist: precision kills | Elemental ninjutsu |
+| Myrmidon | Martialist: weapon mastery | Battlefield tactics |
+| Druid | Mender: nature healing and cleansing | Summoning the spirits of the grove |
+| Cleric | Mender: holy healing and revival | Smiting that feeds healing |
+| Kannagi | Mender: barriers and wards | Seals on enemies |
+| Elementalist | Sorcerer: elemental destruction | Element reactions |
+| Beastmaster | Sorcerer: hosting beast spirits (shapeshifting) | Shamanic rites |
+| Necromancer | Sorcerer: summoning the dead and bound creatures | Curses and life drain |
 
 ## Wardens
 
@@ -76,7 +107,7 @@ Myrmidons are the elite mercenaries known for their unmatched skill in weapon ma
 - **Order:** Circle of the Verdant Heart
 - **Patron(s):** Elandria, the Earth Mother; Fenrisulfr, the Wild Father; Nimue, the Spirit Weaver
 
-Druids are the caretakers of the natural world, revered as the living embodiment of Elandria's will. They can shapeshift into powerful creatures and call upon the elements to heal and protect. Raised in sacred groves and ancient forests, Druids are taught the secrets of nature from a young age. They are capable of transforming into bears for raw strength and resilience or into Alraune to harness healing and control. Druids wield the forces of nature with unmatched skill, summoning plants to ensnare their foes and animals to aid them in battle. Their deep connection to the Earth Mother allows them to heal the wounded and restore balance to the natural world.
+Druids are the caretakers of the natural world, revered as the living embodiment of Elandria's will. They call upon nature to heal, protect and cleanse, purging poison, rot and blight from the wounded and from the land itself. Raised in sacred groves and ancient forests, Druids are taught the secrets of nature from a young age. They do not take the shapes of beasts; instead they call the spirits of the grove to their side: treants that shield the weak, Alraune that tend the wounded, and the beasts of the wood that fight for those who protect it. Druids wield the forces of nature with unmatched skill, summoning plants to ensnare their foes. Their deep connection to the Earth Mother allows them to heal the wounded and restore balance to the natural world.
 
 > In every leaf, in every beast, we see Elandria’s touch. We are the guardians of her will, the healers of her wounds.
 
@@ -114,7 +145,7 @@ Elementalists are the brilliant but eccentric spellcasters who have dedicated th
 - **Order:** Circle of the Verdant Heart
 - **Patron(s):** Elandria, the Earth Mother; Fenrisulfr, the Wild Father; Nimue, the Spirit Weaver
 
-Beastmasters are the legendary hunters and tamers of the wild, forming pacts with mythical beasts to harness their power. They are seen as the chosen of Fenrisulfr, the Wild Father, who grants them the ability to channel the essence of these formidable creatures. Beastmasters are known to roam the untamed wilderness, seeking out legendary beasts to forge powerful bonds. Through these bonds, they can call upon the strength of Fenrisulfr, the defense of Behemoth, the speed of Roc, and the ferocity of Manticore. Their connection to these beasts is so profound that they can momentarily channel their abilities through their own bodies, transforming limbs into claws, fangs, or wings during battle. Beastmasters are versatile warriors, revered and feared for their symbiotic relationship with the wild.
+Beastmasters are the legendary hunters and tamers of the wild, forming pacts with mythical beasts to harness their power. They are seen as the chosen of Fenrisulfr, the Wild Father, who grants them the ability to channel the essence of these formidable creatures. Beastmasters are known to roam the untamed wilderness, seeking out legendary beasts to forge powerful bonds. Through these bonds, they can call upon the strength of Fenrisulfr, the defense of Behemoth, the speed of Roc, and the ferocity of Manticore. Their connection to these beasts is so profound that they can channel their abilities through their own bodies, transforming limbs into claws, fangs, or wings during battle, or letting a beast's spirit inhabit them entirely. As shamans of the wild, they keep the old rites of the hunt: war paint, spirit drums and offerings that call a spirit closer. Every spirit they host takes something in return. Beastmasters are versatile warriors, revered and feared for their symbiotic relationship with the wild.
 
 > By Fenrisulfr’s will, we are one with the wild. Through the eyes of beasts, we see our true power.
 
