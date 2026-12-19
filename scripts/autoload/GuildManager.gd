@@ -59,6 +59,61 @@ func state(player: CharacterData) -> Dictionary:
 		s["rank"] = "F"
 	return s
 
+# === TROPHIES (goblin ears, orc snouts...: data/loot/material_tables.json) ===
+# The Guild pays a bounty on proof of kills: copper plus Guild Points. Points
+# come in fractions (carried over) and are capped per week, so trophies help a
+# rank climb without replacing bounties.
+
+func _trophy_cfg() -> Dictionary:
+	return RewardsManager._get_material_tables()
+
+## Trophies you own (pack + stash): [{id, name, count, copper, points}] (per trophy).
+func trophy_offer(player: CharacterData) -> Array:
+	var out: Array = []
+	var pay: Dictionary = _trophy_cfg().get("trophy_guild", {})
+	for id in pay:
+		var n := player.count_owned(String(id))
+		if n <= 0:
+			continue
+		var it = ItemManager.get_item(String(id))
+		out.append({"id": String(id), "name": it.display_name if it else String(id), "count": n,
+			"copper": int(pay[id].get("copper", 0)), "points": float(pay[id].get("points", 0.0))})
+	return out
+
+## Guild Points trophies can still earn this week.
+func trophy_points_left(player: CharacterData) -> int:
+	var s := state(player)
+	var week := (WorldClock.day(player) - 1) / WorldClock.days_per_week()
+	if int(s.get("trophy_week", -1)) != week:
+		s["trophy_week"] = week
+		s["trophy_points_week"] = 0
+	return max(0, int(_trophy_cfg().get("trophy_points_per_week", 15)) - int(s.trophy_points_week))
+
+## Sell `count` of a trophy (-1 = all you own) to the Guild.
+func sell_trophy(player: CharacterData, id: String, count := -1) -> Dictionary:
+	var pay: Dictionary = _trophy_cfg().get("trophy_guild", {}).get(id, {})
+	var have := player.count_owned(id)
+	if pay.is_empty() or have <= 0:
+		return {"ok": false, "reason": "You have none of those."}
+	var n: int = have if count < 0 else clamp(count, 1, have)
+	var s := state(player)
+	var left := trophy_points_left(player)
+	var raw: float = float(s.get("trophy_frac", 0.0)) + float(pay.get("points", 0.0)) * n
+	var pts: int = min(int(floor(raw)), left)
+	s["trophy_frac"] = raw - floor(raw) if pts < left else 0.0
+	s.trophy_points_week = int(s.trophy_points_week) + pts
+	s.points = int(s.points) + pts
+	var copper := int(pay.get("copper", 0)) * n
+	player.take_owned(id, n)
+	player.currency.add(copper)
+	var it = ItemManager.get_item(id)
+	var reason := "The Guild takes %d %s: %s" % [n, it.display_name if it else id, Currency.format_copper(copper)]
+	if pts > 0:
+		reason += " and %d Guild Point%s" % [pts, "" if pts == 1 else "s"]
+	if left - pts <= 0:
+		reason += ". (No more trophy points this week.)"
+	return {"ok": true, "reason": reason + ("." if left - pts > 0 else ""), "copper": copper, "points": pts}
+
 ## Days to finish an accepted bounty.
 func deadline_days() -> int:
 	return int(settings.get("deadline_days", 6))

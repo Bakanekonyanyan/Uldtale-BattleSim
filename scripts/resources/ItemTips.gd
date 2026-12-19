@@ -32,6 +32,8 @@ static func effect_line(item: Item) -> String:
 			what = ("-%s %s" % [amt, item.buff_type.capitalize()]) if item.buff_type != "" else ""
 		Item.ConsumableType.WARP:
 			return {"warp_town": "Exploring: back to town with what you carry", "warp_camp": "Exploring: warp to a campfire your map marks"}.get(item.field_use, "Works while exploring")
+		Item.ConsumableType.REVIVE:
+			what = "Revives a knocked-out ally with %s HP" % amt
 		Item.ConsumableType.CURE:
 			what = "Cures status effects" + ((" and heals %s HP" % amt) if item.effect_percent > 0 or item.effect_power > 0 else "")
 	if item.status_effect != Skill.StatusEffect.NONE:

@@ -5,7 +5,7 @@ class_name Item
 extends Resource
 
 enum ItemType { CONSUMABLE, MATERIAL, TREASURE, INGREDIENT, WEAPON, ARMOR, KEY_ITEM }
-enum ConsumableType { DAMAGE, HEAL, BUFF, DEBUFF, RESTORE, CURE, WARP }
+enum ConsumableType { DAMAGE, HEAL, BUFF, DEBUFF, RESTORE, CURE, WARP, REVIVE }
 enum TargetType { SELF, ALLY, ENEMY, ALL_ALLIES, ALL_ENEMIES }
 
 @export var id: String
@@ -94,8 +94,26 @@ func use(user: CharacterData, targets: Array) -> String:
 			result = cure_status(user, targets)
 		ConsumableType.WARP:
 			result = "%s only works while exploring." % display_name
+		ConsumableType.REVIVE:
+			result = revive(user, targets)
 	
 	return result
+
+## REVIVE: bring knocked-out targets back with effect_percent of max HP
+## (effect_power HP when not percentage based). Living targets are skipped.
+func revive(_user: CharacterData, targets: Array) -> String:
+	var raised: Array = []
+	for t in targets:
+		if t == null or t.current_hp > 0:
+			continue
+		if t.status_manager:
+			t.status_manager.clear_all_effects()
+		var hp: int = int(t.max_hp * effect_percent) if is_percentage_based else effect_power
+		t.current_hp = clamp(hp, 1, t.max_hp)
+		raised.append("%s (%d HP)" % [t.name, t.current_hp])
+	if raised.is_empty():
+		return "%s glimmers, but no one has fallen." % display_name
+	return "%s raises %s!" % [display_name, ", ".join(raised)]
 
 func heal(user: CharacterData, targets: Array) -> String:
 	var total_heal = 0

@@ -278,6 +278,11 @@
 		"marking_dye": {"output": "marking_dye", "quantity": 2, "ingredients": {"bloodvine_fiber": 1, "rousepepper_seeds": 1}, "fee": 10, "unlock": {"type": "default"}, "category": "Flasks"},
 		"stagger_stone": {"output": "stagger_stone", "quantity": 2, "ingredients": {"iron_ore": 1, "voltslate_pebble": 1}, "fee": 10, "unlock": {"type": "default"}, "category": "Flasks"},
 		"elixir_of_dawn": {"output": "elixir_of_dawn", "quantity": 1, "ingredients": {"monster_core": 1, "mindglass_shard": 2, "silk_cloth": 1}, "fee": 60, "unlock": {"type": "standing", "shop": "alchemist", "tier": 0}, "category": "Elixirs"},
-		"grand_panacea": {"output": "grand_panacea", "quantity": 1, "ingredients": {"monster_core": 1, "glowcap_mushroom": 2, "bogblossom_petal": 2, "spellweave_cloth": 1}, "fee": 90, "unlock": {"type": "standing", "shop": "alchemist", "tier": 1}, "category": "Elixirs"}
-}
+		"grand_panacea": {"output": "grand_panacea", "quantity": 1, "ingredients": {"monster_core": 1, "glowcap_mushroom": 2, "bogblossom_petal": 2, "spellweave_cloth": 1}, "fee": 90, "unlock": {"type": "standing", "shop": "alchemist", "tier": 1}, "category": "Elixirs"},
+		"hels_tear": {"output": "hels_tear", "quantity": 1, "ingredients": {"orc_snout": 3, "troll_fang": 1, "glowcap_mushroom": 2}, "fee": 60, "unlock": {"type": "floor_reached", "floor": 4}, "category": "Elixirs"},
+		"nyxaras_tear": {"output": "nyxaras_tear", "quantity": 1, "ingredients": {"fairy_wing": 3, "troll_fang": 2, "monster_core": 1}, "fee": 150, "unlock": {"type": "standing", "shop": "alchemist", "tier": 1}, "category": "Elixirs"},
+		"goblin_stinkpot": {"output": "smoke_bomb", "quantity": 2, "ingredients": {"goblin_ear": 3, "bogblossom_petal": 1}, "fee": 8, "unlock": {"type": "default"}, "category": "Flasks"},
+		"wingdust_ether": {"output": "ether", "quantity": 1, "ingredients": {"fairy_wing": 2, "mindglass_shard": 1}, "fee": 20, "unlock": {"type": "floor_reached", "floor": 5}, "category": "Elixirs"},
+		"snout_salve": {"output": "field_dressing", "quantity": 2, "ingredients": {"orc_snout": 2, "linen_cloth": 1}, "fee": 10, "unlock": {"type": "default"}, "category": "Potions"}
+	}
 }

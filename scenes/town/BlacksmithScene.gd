@@ -1,10 +1,11 @@
 # res://scenes/town/BlacksmithScene.gd
-# Blacksmith screen: upgrade gear (with optional reinforcement) or salvage it.
+# Blacksmith screen: upgrade gear (with optional reinforcement), salvage it, or
+# forge named gear from monster trophies.
 # All rules live in BlacksmithManager; this script only builds and updates the UI.
 # Uses the shop background until dedicated art exists.
 extends Control
 
-enum Mode { UPGRADE, SALVAGE }
+enum Mode { UPGRADE, SALVAGE, FORGE }
 
 var player_character: CharacterData
 var mode: Mode = Mode.UPGRADE
@@ -15,6 +16,9 @@ var selected: Equipment = null
 var money_label: Label
 var upgrade_tab: Button
 var salvage_tab: Button
+var forge_tab: Button
+var forge_ids: Array = []
+var forge_index := 0
 var gear_list: ItemList
 var details: RichTextLabel
 var reinforce_label: Label
@@ -43,8 +47,10 @@ func _build_ui() -> void:
 
 	upgrade_tab = _button(ui, "Upgrade", Vector2(32, 72), func(): _set_mode(Mode.UPGRADE), Vector2(140, 36))
 	salvage_tab = _button(ui, "Salvage", Vector2(182, 72), func(): _set_mode(Mode.SALVAGE), Vector2(140, 36))
+	forge_tab = _button(ui, "Forge", Vector2(332, 72), func(): _set_mode(Mode.FORGE), Vector2(140, 36))
 	upgrade_tab.toggle_mode = true
 	salvage_tab.toggle_mode = true
+	forge_tab.toggle_mode = true
 
 	gear_list = ItemList.new()
 	ScreenChrome.place(gear_list, ScreenChrome.LIST_RECT)
@@ -109,7 +115,11 @@ func _refresh() -> void:
 		return
 	upgrade_tab.button_pressed = mode == Mode.UPGRADE
 	salvage_tab.button_pressed = mode == Mode.SALVAGE
+	forge_tab.button_pressed = mode == Mode.FORGE
 	money_label.text = "Money: %s" % player_character.currency.get_formatted()
+	if mode == Mode.FORGE:
+		_refresh_forge()
+		return
 
 	gear.clear()
 	gear_list.clear()
@@ -225,16 +235,69 @@ func _readable(rarity_color: String) -> Color:
 func _fmt(v: float) -> String:
 	return str(int(round(v))) if v >= 1.0 else "%.0f%%" % (v * 100.0)
 
+# === FORGE ===
+
+func _refresh_forge() -> void:
+	gear.clear()
+	gear_list.clear()
+	forge_ids = BlacksmithManager.forge_ids()
+	for id in forge_ids:
+		var r = BlacksmithManager.forge_recipe(id)
+		var idx = gear_list.add_item(String(r.get("name", id)))
+		if not BlacksmithManager.can_forge(player_character, id):
+			gear_list.set_item_custom_fg_color(idx, Color(0.62, 0.58, 0.64))
+	reinforce_label.visible = false
+	reinforce_spin.visible = false
+	action_button.text = "Forge"
+	if forge_ids.is_empty():
+		details.text = "[i]The smith has no designs.[/i]"
+		action_button.disabled = true
+		return
+	forge_index = clamp(forge_index, 0, forge_ids.size() - 1)
+	gear_list.select(forge_index)
+	var id: String = forge_ids[forge_index]
+	var r = BlacksmithManager.forge_recipe(id)
+	var base = ItemManager.get_equipment_template(String(r.get("base", "")))
+	var t = "[b][font_size=22]%s[/font_size][/b]\n[i]%s[/i]\n\n" % [r.get("name", id), r.get("flavor", "")]
+	t += "[b]Built on:[/b] %s, at least [b]%s[/b], made for the deepest floor you have reached (%d).\n" % [String(base.get("name", r.get("base", "?"))), String(r.get("min_rarity", "common")).capitalize(), max(1, int(player_character.max_floor_unlocked))]
+	var bits: Array = []
+	for k in r.get("bonus", {}):
+		bits.append("+%d %s" % [int(r.bonus[k]), String(k).capitalize()])
+	if not bits.is_empty():
+		t += "Extra: %s\n" % ", ".join(bits)
+	t += "\n[b]Needs:[/b]\n"
+	var gold_ok = player_character.currency.copper >= int(r.get("fee", 0))
+	t += "  [color=%s]%s[/color]\n" % ["lime" if gold_ok else "salmon", Currency.format_copper(int(r.get("fee", 0)))]
+	for m in r.get("ingredients", {}):
+		var have = player_character.count_owned(String(m))
+		var mat = ItemManager.get_item(String(m))
+		t += "  [color=%s]%s  %d / %d[/color]\n" % ["lime" if have >= int(r.ingredients[m]) else "salmon", mat.display_name if mat else m, have, int(r.ingredients[m])]
+	t += "\n[color=gray]Trophies drop from the enemies they come from; the Wandering Bazaar sometimes sells them.[/color]"
+	details.text = t
+	action_button.disabled = not BlacksmithManager.can_forge(player_character, id)
+
 # === ACTIONS ===
 
 func _on_gear_selected(index: int) -> void:
+	if mode == Mode.FORGE:
+		forge_index = index
+		_refresh_forge()
+		return
 	if index >= 0 and index < gear.size():
 		selected = gear[index].item
 		reinforce_spin.value = 0
 		_update_details()
 
 func _on_action_pressed() -> void:
-	if selected == null:
+	if mode != Mode.FORGE and selected == null:
+		return
+	if mode == Mode.FORGE:
+		if forge_index < forge_ids.size():
+			var fr = BlacksmithManager.forge(player_character, String(forge_ids[forge_index]))
+			status_label.text = fr.reason
+			if fr.ok:
+				Sound.play("level_up")
+		_refresh()
 		return
 	if mode == Mode.UPGRADE:
 		var result = BlacksmithManager.upgrade(player_character, selected, int(reinforce_spin.value))

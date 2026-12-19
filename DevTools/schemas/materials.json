@@ -39,6 +39,12 @@
      "type": "int",
      "min": 1,
      "default": 999
+    },
+    {
+     "name": "trophy",
+     "type": "bool",
+     "optional": true,
+     "help": "A monster trophy (Goblin Ear...): drops only from its race (Material Drops > trophies), never as random loot; the Guild buys it."
     }
    ]
   }

@@ -434,6 +434,19 @@ func _get_skill_targets(skill: Skill) -> Array[CharacterData]:
 func _on_inventory_item_selected(item: Item, target: CharacterData):
 	var targets: Array[CharacterData] = []
 	
+	# Revive items (Hel's Tear): choose a knocked-out party member
+	if item.consumable_type == Item.ConsumableType.REVIVE:
+		var fallen = _fallen_heroes()
+		if fallen.is_empty():
+			add_combat_log("No one has fallen.", "gray")
+			unlock_ui()
+			enable_actions()
+			return
+		show_target_selection(fallen,
+			func(t): action_selected.emit(BattleAction.item(player, item, [t])),
+			func(): unlock_ui(); enable_actions()
+		)
+		return
 	if item.target_type == Item.TargetType.ALLY and _living_heroes().size() > 1:
 		show_target_selection(_living_heroes(),
 			func(t): action_selected.emit(BattleAction.item(player, item, [t])),

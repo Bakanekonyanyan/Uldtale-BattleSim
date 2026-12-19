@@ -135,6 +135,12 @@
      "help": "Never drops as random loot; only made by the Alchemist."
     },
     {
+     "name": "random_loot",
+     "type": "bool",
+     "optional": true,
+     "help": "false = never a random battle drop (rare items such as the revive tears; sell them in the shop or make them craftable instead)."
+    },
+    {
      "name": "field_use",
      "type": "enum",
      "options": ["warp_town", "warp_camp"],

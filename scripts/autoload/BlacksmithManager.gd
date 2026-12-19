@@ -184,3 +184,38 @@ func _ore_for_item_level(item_level: int) -> String:
 		if item_level <= int(tier.max_item_level):
 			return tier.ore
 	return "iron_ore"
+
+# === FORGE (data/blacksmith.json "forge") ===
+# Named gear made from monster trophies (goblin ears, troll fangs...). The
+# piece is its base item for the deepest floor you have unlocked.
+
+func forge_ids() -> Array:
+	return cfg.get("forge", {}).keys()
+
+func forge_recipe(id: String) -> Dictionary:
+	return cfg.get("forge", {}).get(id, {})
+
+func can_forge(player: CharacterData, id: String) -> bool:
+	var r := forge_recipe(id)
+	if r.is_empty() or player.currency.copper < int(r.get("fee", 0)):
+		return false
+	for m in r.get("ingredients", {}):
+		if player.count_owned(String(m)) < int(r.ingredients[m]):
+			return false
+	return true
+
+func forge(player: CharacterData, id: String) -> Dictionary:
+	var r := forge_recipe(id)
+	if r.is_empty():
+		return {"ok": false, "reason": "Unknown design."}
+	if not can_forge(player, id):
+		return {"ok": false, "reason": "Not enough money or materials."}
+	var e := ItemManager.make_named(r, max(1, int(player.max_floor_unlocked)), String(r.get("min_rarity", "common")))
+	if e == null:
+		return {"ok": false, "reason": "The smith can't work that base."}
+	for m in r.get("ingredients", {}):
+		player.take_owned(String(m), int(r.ingredients[m]))
+	player.currency.subtract(int(r.get("fee", 0)))
+	player.inventory.add_item(e, 1)
+	GameEvents.item_crafted.emit(id, 1)
+	return {"ok": true, "reason": "Forged %s." % e.display_name, "item": e}

@@ -9,6 +9,8 @@ var consumables = {}
 var materials = {}
 var craft_only_consumables: Array = []  # consumables with "craft_only": true
 var field_consumables: Array = []  # consumables with a "field_use" (warp items): found in chests, sold in the shop
+var trophy_materials: Array = []  # materials with "trophy": true (goblin ears...): only from their race, never random loot
+var rare_consumables: Array = []  # consumables with "random_loot": false (revive tears): never a random battle drop
 var equipment_templates = {}  # Base templates (never modified)
 
 
@@ -33,12 +35,16 @@ func load_consumables():
 			craft_only_consumables.append(item_id)
 		if String(json[item_id].get("field_use", "")) != "":
 			field_consumables.append(item_id)
+		if not json[item_id].get("random_loot", true):
+			rare_consumables.append(item_id)
 
 func load_materials():
 	var json = DataRegistry.get_data("items/materials")
 	
 	for item_id in json:
 		materials[item_id] = Item.create_from_dict(item_id, json[item_id])
+		if json[item_id].get("trophy", false):
+			trophy_materials.append(item_id)
 
 func load_weapons():
 	var json = DataRegistry.get_data("items/weapons")
@@ -105,14 +111,15 @@ func get_all_items() -> Dictionary:
 
 ## Random loot consumable. Craft-only items (Alchemist exclusives) never drop.
 func get_random_consumable() -> String:
-	var pool = consumables.keys().filter(func(id): return id not in craft_only_consumables and id not in field_consumables)
+	var pool = consumables.keys().filter(func(id): return id not in craft_only_consumables and id not in field_consumables and id not in rare_consumables)
 	if pool.size() > 0:
 		return pool[RandomManager.randi() % pool.size()]
 	return ""
 
 func get_random_material() -> String:
-	if materials.size() > 0:
-		return materials.keys()[RandomManager.randi() % materials.size()]
+	var pool = materials.keys().filter(func(id): return id not in trophy_materials)
+	if pool.size() > 0:
+		return pool[RandomManager.randi() % pool.size()]
 	return ""
 	
 func get_random_weapon(category: String = "") -> String:
@@ -145,6 +152,26 @@ func get_random_equipment() -> String:
 
 
 #  FIXED: Make min_rarity_tier OPTIONAL with default value of 0
+const RARITY_TIER := {"common": 0, "uncommon": 1, "magic": 2, "rare": 3, "epic": 4, "legendary": 5}
+
+## A named piece built from a spec {base, name, flavor, bonus: {ATTRIBUTE: n}}
+## (the Wandering Bazaar's gear, the Blacksmith's Forge): a `base` item for
+## `floor` of at least `min_rarity`, renamed, with the bonus added and
+## optionally upgraded to +`upgrade`.
+func make_named(spec: Dictionary, floor: int, min_rarity := "common", upgrade := 0) -> Equipment:
+	var e = create_equipment_for_floor(String(spec.get("base", "")), max(1, floor), int(RARITY_TIER.get(min_rarity, 0)))
+	if e == null:
+		return null
+	for k in spec.get("bonus", {}):
+		if Skill.AttributeTarget.has(String(k)):
+			var a = Skill.AttributeTarget[String(k)]
+			e.stat_modifiers[a] = int(e.stat_modifiers.get(a, 0)) + int(spec.bonus[k])
+	e.display_name = String(spec.get("name", e.display_name))
+	e.flavor_text = String(spec.get("flavor", e.flavor_text))
+	if upgrade > 0:
+		e.set_upgrade_level(min(upgrade, BlacksmithManager.get_max_level(e)))
+	return e
+
 func create_equipment_for_floor(item_id: String, floor: int, min_rarity_tier: int = 0) -> Equipment:
 	"""
 	Creates equipment instance scaled to a specific floor

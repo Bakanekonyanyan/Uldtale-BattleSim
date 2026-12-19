@@ -397,13 +397,19 @@ Data: `data/world.json` (Content Manager tab **World**), plus `travel_days` per 
 **Calendar:** 7-day weeks (Solday … Starday) and 4 seasons (Bloomtide, Suncrest, Emberfall, Frostmere) of 4 weeks.
 
 **Weekly:**
-- The shop restocks the common gear.
+- The shop restocks: consumables up to their weekly stock, a common piece of each weapon and armour, and a few upgraded (+N) pieces (see "Market" below).
 - Consumable prices drift up to ±12% per item.
 - A world event may start (60% chance):
   - **Monster Surge** in one themed location: enemies ×1.1, gold ×1.3.
   - **Harvest Festival**: consumables ×0.8, Inn half price.
   - **Smiths' Fair**: upgrade fees ×0.85.
   - **Merchant Caravan**: an instant restock.
+
+**Market (stock, Bazaar, trophies):**
+- **Shop stock:** each consumable has a weekly stock (`data/shop.json` `stock`; 20 Health Potions, 2 Hel's Tears...). Pick an **Amount** (or ×5 / ×10 / Max) to buy a stack at once. Gear: one common piece of each weapon and armour, plus `upgraded_count` pieces at +1 to +3 priced up 60% per level. Stock is saved per world (`town_state["vendors"]`).
+- **The Wandering Bazaar** (`data/bazaar.json`) is in town in week 3 of every season and shows up in the Market list and the news. It sells 4 named pieces (rare or better, +1, scaled to your deepest floor, this season's own piece always first) and 5 rare materials (ores, cloth, hides, cores, trophies) at a markup.
+- **Revive items:** Hel's Tear (shop, 350c, 2 a week; raises a knocked-out ally at 30% HP) and Nyxara's Tear (Alchemist only; 70% HP). Used from the battle Items menu on a fallen ally, or the exploration Items button. Never random loot.
+- **Monster trophies:** Goblin Ears, Orc Snouts, Troll Fangs and Fairy Wings drop per defeated enemy of that race (30-40%; bosses drop 2). The Guild's **Trophies** tab buys them for copper and Guild Points (fractions carry over, at most 15 points a week). The Alchemist uses them (Hel's Tear, Nyxara's Tear, Goblin Stinkpot, Wingdust Ether, Snout Salve) and the Blacksmith's new **Forge** tab turns them into named gear (Goblin-Ear Cleaver, Snoutcrusher, Trollfang Spear, Wingglass Staff...; `data/blacksmith.json` `forge`). Names, prices and stats are drafts.
 
 **News ledger:** a Town panel shows the date, the current event and recent news: time passing, events, failed bounties and promotions. NPC adventurer news will go here (§4).
 

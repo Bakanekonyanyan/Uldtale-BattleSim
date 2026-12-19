@@ -4,9 +4,10 @@
 # Uses the shop background until dedicated art exists.
 extends Control
 
-enum Tab { BOARD, ACTIVE, TURN_IN, LOST_FOUND, INFIRMARY, RANK }
-const TAB_NAMES := ["Board", "Active", "Turn In", "Lost Gear", "Infirmary", "Rank"]
+enum Tab { BOARD, ACTIVE, TURN_IN, LOST_FOUND, INFIRMARY, RANK, TROPHIES }
+const TAB_NAMES := ["Board", "Active", "Turn In", "Lost Gear", "Infirmary", "Rank", "Trophies"]
 var lost_index := -1
+var trophy_index := 0
 var rank_index := -1
 
 var player_character: CharacterData
@@ -43,9 +44,9 @@ func _build_ui() -> void:
 	header_label = ScreenChrome.attach(self, "Adventurers' Guild", _on_back_pressed).info_label
 
 	for i in range(TAB_NAMES.size()):
-		var b = _button(ui, TAB_NAMES[i], Vector2(32 + i * 75, 72), func(): _set_tab(i), Vector2(72, 36))
+		var b = _button(ui, TAB_NAMES[i], Vector2(32 + i * 63, 72), func(): _set_tab(i), Vector2(61, 36))
 		b.toggle_mode = true
-		b.add_theme_font_size_override("font_size", 13)   # six tabs share the list's width
+		b.add_theme_font_size_override("font_size", 13)   # seven tabs share the list's width
 		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			var sb: StyleBox = b.get_theme_stylebox(st)
 			if sb == null:
@@ -134,6 +135,10 @@ func _refresh() -> void:
 	if tab == Tab.RANK:
 		shown = []
 		_refresh_rank()
+		return
+	if tab == Tab.TROPHIES:
+		shown = []
+		_refresh_trophies()
 		return
 	match tab:
 		Tab.BOARD:
@@ -237,6 +242,32 @@ func _on_rank_primary() -> void:
 	else:
 		status_label.text = RankManager.start_trial(p).reason
 	_refresh()
+
+# === TROPHIES (GuildManager.sell_trophy) ===
+
+func _refresh_trophies() -> void:
+	var p = player_character
+	bounty_list.clear()
+	reroll_button.visible = false
+	primary_button.text = "Sell them"
+	var offer: Array = GuildManager.trophy_offer(p)
+	for o in offer:
+		bounty_list.add_item("%s  ×%d" % [o.name, int(o.count)])
+	var t = "[b][font_size=22]Trophies[/font_size][/b]\n\n"
+	t += "The Guild pays for proof of kills: goblin ears, orc snouts, troll fangs, fairy wings. Crafters use them too (the Alchemist, the Blacksmith's Forge).\n\n"
+	t += "[b]Guild Points from trophies left this week:[/b] %d\n\n" % GuildManager.trophy_points_left(p)
+	if offer.is_empty():
+		details.text = t + "[i]You have no trophies. Enemies drop them when you defeat them.[/i]"
+		primary_button.disabled = true
+		return
+	trophy_index = clamp(trophy_index, 0, offer.size() - 1)
+	bounty_list.select(trophy_index)
+	var o: Dictionary = offer[trophy_index]
+	t += "[b]%s[/b]  ×%d\n  Each: %s and %s Guild Points\n  All of them: [color=lime]%s[/color] and up to %d Guild Points" % [
+		o.name, int(o.count), Currency.format_copper(int(o.copper)), str(snappedf(float(o.points), 0.01)),
+		Currency.format_copper(int(o.copper) * int(o.count)), int(floor(float(o.points) * int(o.count)))]
+	details.text = t
+	primary_button.disabled = false
 
 # === LOST & FOUND / INFIRMARY (DefeatManager) ===
 
@@ -345,6 +376,10 @@ func _on_bounty_selected(index: int) -> void:
 		return
 	if tab == Tab.INFIRMARY:
 		return                      # injuries are treated together; nothing to pick
+	if tab == Tab.TROPHIES:
+		trophy_index = index
+		_refresh_trophies()
+		return
 	if tab == Tab.RANK:
 		rank_index = index
 		_refresh_rank()
@@ -360,6 +395,15 @@ func _on_primary_pressed() -> void:
 		return
 	if tab == Tab.INFIRMARY:
 		status_label.text = DefeatManager.treat(player_character).reason
+		_refresh()
+		return
+	if tab == Tab.TROPHIES:
+		var offer: Array = GuildManager.trophy_offer(player_character)
+		if trophy_index < offer.size():
+			var r = GuildManager.sell_trophy(player_character, String(offer[trophy_index].id))
+			status_label.text = r.reason
+			if r.ok:
+				Sound.play("coin")
 		_refresh()
 		return
 	if tab == Tab.RANK:

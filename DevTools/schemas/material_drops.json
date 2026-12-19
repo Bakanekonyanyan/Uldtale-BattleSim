@@ -69,6 +69,66 @@
       "max": 1
      },
      "help": "Material -> chance per boss kill."
+    },
+    {
+     "name": "trophies",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "id",
+        "type": "ref",
+        "source": "materials"
+       },
+       {
+        "name": "chance",
+        "type": "float",
+        "min": 0,
+        "max": 1
+       }
+      ]
+     },
+     "help": "Race -> {trophy material, chance per defeated enemy}."
+    },
+    {
+     "name": "trophy_boss_count",
+     "type": "int",
+     "min": 0,
+     "help": "Trophies a boss fight drops per race present."
+    },
+    {
+     "name": "trophy_guild",
+     "type": "map",
+     "key": {
+      "type": "ref",
+      "source": "materials"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "copper",
+        "type": "int",
+        "min": 0
+       },
+       {
+        "name": "points",
+        "type": "float",
+        "min": 0
+       }
+      ]
+     },
+     "help": "What the Guild pays per trophy: copper and Guild Points (fractions carry over)."
+    },
+    {
+     "name": "trophy_points_per_week",
+     "type": "int",
+     "min": 0,
+     "help": "Most Guild Points trophies can earn in one week."
     }
    ]
   },

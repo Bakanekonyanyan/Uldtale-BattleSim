@@ -163,6 +163,8 @@ func _phase0_checks() -> void:
 	for i in range(30):
 		var drops = RewardsManager.roll_material_drops({"current_floor": 1, "is_boss_fight": false, "enemies": trolls})
 		for id in drops:
+			if id == "troll_fang":
+				continue   # trophies roll separately (per enemy), checked in _market_checks
 			total += drops[id]
 			if id not in troll_mats: only_troll = false
 	check(only_troll and total >= 30 and total <= 60, "Troll waves drop 1-2 Troll materials each (%d over 30 waves)" % total)
@@ -188,6 +190,7 @@ func _phase0_checks() -> void:
 	_status_modifier_checks()
 	_blacksmith_checks()
 	_material_checks()
+	_market_checks()
 	_enchant_checks()
 	_run_state_checks()
 	call("_bond_checks")   # defined further down the chain (world/social parts)
@@ -342,6 +345,133 @@ func _material_checks() -> void:
 	robe.set_upgrade_level(5)
 	check(BlacksmithManager.get_upgrade_cost(robe).materials.has("silk_cloth"), "higher cloth upgrades need Silk")
 	check(BlacksmithManager.get_salvage_preview(vest).ore_id == "rawhide", "salvaging leather armor gives hide")
+
+## Revive tears, shop stock and amounts, upgraded shop gear, the Wandering
+## Bazaar, monster trophies (drops, Guild sale, alchemy, the Forge).
+func _market_checks() -> void:
+	# --- revive items
+	var tear = ItemManager.get_item("hels_tear")
+	var nyx = ItemManager.get_item("nyxaras_tear")
+	check(tear != null and nyx != null and tear.consumable_type == Item.ConsumableType.REVIVE, "Hel's Tear and Nyxara's Tear exist and revive")
+	var drew := false
+	for i in range(400):
+		if ItemManager.get_random_consumable() in ["hels_tear", "nyxaras_tear"]:
+			drew = true
+	check(not drew, "revive tears are never random battle loot")
+	var fallen = make_player()
+	fallen.current_hp = 0
+	var msg: String = tear.use(make_player(), [fallen])
+	check(fallen.current_hp == int(fallen.max_hp * 0.3) and "raises" in msg, "Hel's Tear raises a fallen ally with 30%% HP (%d)" % fallen.current_hp)
+	check(MapManager.item_helps(tear, make_player()) == false and MapManager.item_helps(nyx, fallen) == false, "a tear does nothing for the living")
+	fallen.current_hp = 0
+	check(MapManager.item_helps(nyx, fallen), "the Items menu offers a tear for a fallen ally")
+	check("Revives" in ItemTips.effect_line(tear), "the item tip says it revives")
+
+	# --- shop stock and amounts
+	var p = make_player()
+	p.name = "ZZ_SmokeTest_Market"
+	p.currency.copper = 100000
+	check(ShopManager.stock_left(p, "health_potion") == 20 and ShopManager.stock_left(p, "hels_tear") == 2, "the shop has weekly stock (20 potions, 2 Hel's Tears)")
+	var price := ShopManager.get_consumable_price("health_potion", p)
+	var r = ShopManager.buy_consumable(p, "health_potion", 5)
+	check(r.ok and p.inventory.get_quantity("health_potion") + p.stash.get_quantity("health_potion") == 5 and p.currency.copper == 100000 - price * 5,
+		"buying 5 potions at once costs 5 x the price")
+	check(ShopManager.stock_left(p, "health_potion") == 15, "and takes 5 from the stock")
+	r = ShopManager.buy_consumable(p, "health_potion", 50)
+	check(r.ok and int(r.qty) == 15 and ShopManager.stock_left(p, "health_potion") == 0, "asking for more than the stock buys what's left")
+	check(not ShopManager.buy_consumable(p, "health_potion", 1).ok, "then it's sold out")
+	var gear: Array = ShopManager.gear_for_sale(p)
+	var upgraded = gear.filter(func(g): return g.equipment.upgrade_level > 0)
+	check(not upgraded.is_empty() and upgraded.all(func(g): return g.equipment.display_name.begins_with("+")), "the shop sells a few upgraded (+N) pieces (%d)" % upgraded.size())
+	var n_gear := gear.size()
+	var first: Equipment = gear[0].equipment
+	check(ShopManager.buy_gear(p, 0).ok and ShopManager.gear_for_sale(p).size() == n_gear - 1, "bought gear leaves the shop (%s)" % first.display_name)
+	var poor = make_player()
+	poor.currency.copper = 0
+	check(not ShopManager.buy_consumable(poor, "health_potion", 1).ok and not ShopManager.buy_gear(poor, 0).ok, "no money, no sale")
+	# a new week refills everything
+	WorldClock.advance(p, WorldClock.days_per_week() - ((WorldClock.day(p) - 1) % WorldClock.days_per_week()), "")
+	check(ShopManager.stock_left(p, "health_potion") == 20 and ShopManager.gear_for_sale(p).size() >= n_gear, "the stock refills at the start of the week")
+
+	# --- the Wandering Bazaar
+	var bz: Dictionary = DataRegistry.get_data("bazaar")
+	var wps := int(WorldClock.cfg.calendar.weeks_per_season)
+	var bp = make_player()
+	bp.max_floor_unlocked = 4
+	check(not ShopManager.bazaar_open(bp), "the Bazaar isn't in town in week 1")
+	WorldClock.state(bp).day = 1 + WorldClock.days_per_week() * (int(bz.week_of_season) - 1)
+	check(ShopManager.bazaar_open(bp), "it opens in week %d of the season" % int(bz.week_of_season))
+	var bgear: Array = ShopManager.gear_for_sale(bp, "bazaar")
+	var names: Array = bz.unique.values().map(func(u): return String(u.name))
+	check(bgear.size() == int(bz.gear_count) and bgear.all(func(g): return g.equipment.get_base_name() in names and ItemManager.RARITY_TIER.get(g.equipment.rarity, 0) >= 3),
+		"it sells %d named pieces, rare or better" % bgear.size())
+	var season_piece := bgear.any(func(g): return g.equipment.get_base_name() == "Bloomtide Staff")
+	check(season_piece, "this season's own piece is always on offer (Bloomtide Staff)")
+	var mats: Array = ShopManager.consumables_for_sale(bp, "bazaar")
+	check(mats.size() == int(bz.materials_count) and mats.all(func(m): return m.item.item_type == Item.ItemType.MATERIAL and int(m.price) > int(m.item.value)),
+		"and rare materials at a markup")
+	WorldClock.state(bp).day += wps * WorldClock.days_per_week()   # next season, same week
+	check(ShopManager.bazaar_open(bp) and not ShopManager.gear_for_sale(bp, "bazaar").any(func(g): return g.equipment.get_base_name() == "Bloomtide Staff"),
+		"next season it's back with that season's stock")
+	WorldClock.state(bp).day += WorldClock.days_per_week()
+	check(not ShopManager.bazaar_open(bp), "and it leaves after a week")
+
+	# --- monster trophies
+	var gob = make_player()
+	gob.race = "Goblin"
+	var ears := 0
+	for i in range(60):
+		ears += int(RewardsManager.roll_material_drops({"current_floor": 1, "is_boss_fight": false, "enemies": [gob]}).get("goblin_ear", 0))
+	check(ears > 5 and ears < 60, "goblins drop Goblin Ears some of the time (%d in 60)" % ears)
+	var troll = make_player()
+	troll.race = "Troll"
+	check(int(RewardsManager.roll_material_drops({"current_floor": 1, "is_boss_fight": true, "enemies": [troll]}).get("troll_fang", 0)) == 2, "a troll boss always drops 2 Troll Fangs")
+	var rand_trophy := false
+	for i in range(400):
+		if ItemManager.get_random_material() in ItemManager.trophy_materials:
+			rand_trophy = true
+	check(not rand_trophy and ItemManager.trophy_materials.size() == 4, "trophies only come from their race")
+	var gp = make_player()
+	gp.inventory.add_item(ItemManager.get_item("goblin_ear"), 10)
+	var pts0 := GuildManager.get_points(gp)
+	var c0: int = gp.currency.copper
+	var sale = GuildManager.sell_trophy(gp, "goblin_ear")
+	check(sale.ok and gp.count_owned("goblin_ear") == 0 and gp.currency.copper == c0 + 80 and GuildManager.get_points(gp) == pts0 + 2,
+		"the Guild buys 10 Goblin Ears for 80c and 2 Guild Points")
+	gp.inventory.add_item(ItemManager.get_item("troll_fang"), 100)
+	GuildManager.sell_trophy(gp, "troll_fang")
+	check(GuildManager.trophy_points_left(gp) == 0 and GuildManager.get_points(gp) == pts0 + 15, "trophy points are capped each week (%d)" % GuildManager.get_points(gp))
+	var rec = AlchemyManager.get_recipe("nyxaras_tear")
+	check(String(rec.get("output", "")) == "nyxaras_tear" and rec.ingredients.has("fairy_wing"), "the Alchemist brews Nyxara's Tear from fairy wings")
+	var smith = make_player()
+	smith.currency.copper = 5000
+	smith.max_floor_unlocked = 3
+	check(not BlacksmithManager.can_forge(smith, "goblin_cleaver"), "the Forge needs the trophies")
+	for m in BlacksmithManager.forge_recipe("goblin_cleaver").ingredients:
+		smith.inventory.add_item(ItemManager.get_item(String(m)), int(BlacksmithManager.forge_recipe("goblin_cleaver").ingredients[m]))
+	var f = BlacksmithManager.forge(smith, "goblin_cleaver")
+	var made = f.get("item")
+	check(f.ok and made.display_name == "Goblin-Ear Cleaver" and ItemManager.RARITY_TIER.get(made.rarity, 0) >= 1 and smith.count_owned("goblin_ear") == 0,
+		"the Forge makes a Goblin-Ear Cleaver (%s) from goblin ears" % (made.rarity if made else String(f.reason)))
+	# the screens: Guild Trophies tab, Blacksmith Forge tab
+	gp.inventory.add_item(ItemManager.get_item("orc_snout"), 3)
+	var guild = load("res://scenes/town/GuildScene.tscn").instantiate()
+	guild.set_player(gp)
+	add_child(guild)
+	guild._set_tab(guild.Tab.TROPHIES)
+	check(guild.bounty_list.item_count == 1 and "Trophies" in String(guild.details.text), "the Guild's Trophies tab lists your trophies")
+	guild._on_primary_pressed()
+	check(gp.count_owned("orc_snout") == 0, "and sells them")
+	guild.queue_free()
+	var bs = load("res://scenes/town/BlacksmithScene.tscn").instantiate()
+	bs.set_player(smith)
+	add_child(bs)
+	bs._set_mode(bs.Mode.FORGE)
+	check(bs.gear_list.item_count == BlacksmithManager.forge_ids().size() and bs.action_button.text == "Forge", "the Blacksmith's Forge tab lists the designs")
+	bs._on_gear_selected(1)
+	bs._on_action_pressed()
+	check(bs.status_label.text != "", "pressing Forge without materials explains why (%s)" % bs.status_label.text)
+	bs.queue_free()
 
 func _enchant_checks() -> void:
 	var p = make_player()

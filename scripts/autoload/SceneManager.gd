@@ -183,6 +183,8 @@ func _apply_data_to_scene(data: Dictionary) -> void:
 	# Example: Battle data, dungeon info, etc.
 	if data.has("battle_data") and current_scene.has_method("setup_battle"):
 		current_scene.setup_battle(data["battle_data"])
+	if data.has("shop_mode") and current_scene.has_method("set_mode"):
+		current_scene.set_mode(String(data["shop_mode"]))
 
 # ===== HIGH-LEVEL NAVIGATION (Backwards Compatibility) =====
 
@@ -192,8 +194,9 @@ func change_to_town(character: CharacterData) -> void:
 	RewardsManager.clear_saved_state()  # Managed by RewardsManager now
 	navigate(ScenePath.TOWN, TransitionType.REPLACE, character)
 
-func change_to_shop(character: CharacterData) -> void:
-	navigate(ScenePath.SHOP, TransitionType.PUSH, character)
+## mode "bazaar" opens the shop screen as the Wandering Bazaar.
+func change_to_shop(character: CharacterData, mode := "shop") -> void:
+	navigate(ScenePath.SHOP, TransitionType.PUSH, character, {"shop_mode": mode} if mode != "shop" else {})
 
 func change_to_alchemist(character: CharacterData) -> void:
 	navigate(ScenePath.ALCHEMIST, TransitionType.PUSH, character)

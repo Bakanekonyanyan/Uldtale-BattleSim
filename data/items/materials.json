@@ -150,5 +150,41 @@
 		"value": 70,
 		"stackable": true,
 		"max_stack": 999
+	},
+	"goblin_ear": {
+		"name": "Goblin Ear",
+		"description": "A notched green ear, proof of a goblin slain. The Guild pays a bounty on them; tanners and smiths have their uses too.",
+		"item_type": "MATERIAL",
+		"value": 6,
+		"stackable": true,
+		"max_stack": 999,
+		"trophy": true
+	},
+	"orc_snout": {
+		"name": "Orc Snout",
+		"description": "A bristly orc snout, cut as a trophy. The Guild counts them; the Alchemist renders them down.",
+		"item_type": "MATERIAL",
+		"value": 9,
+		"stackable": true,
+		"max_stack": 999,
+		"trophy": true
+	},
+	"troll_fang": {
+		"name": "Troll Fang",
+		"description": "A yellowed fang as long as a finger, still faintly warm. Hard enough to set into a spearhead.",
+		"item_type": "MATERIAL",
+		"value": 14,
+		"stackable": true,
+		"max_stack": 999,
+		"trophy": true
+	},
+	"fairy_wing": {
+		"name": "Fairy Wing",
+		"description": "A translucent wing that still catches light that isn't there. Prized by alchemists and wand-makers.",
+		"item_type": "MATERIAL",
+		"value": 12,
+		"stackable": true,
+		"max_stack": 999,
+		"trophy": true
 	}
 }

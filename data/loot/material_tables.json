@@ -19,5 +19,20 @@
 		{ "id": "spellweave_cloth", "min_floor": 12, "chance_per_wave": 0.15 },
 		{ "id": "drake_hide", "min_floor": 12, "chance_per_wave": 0.15 }
 	],
-	"boss_drops": { "monster_core": 1.0 }
+	"boss_drops": { "monster_core": 1.0 },
+	"_trophies": "Trophies: each defeated enemy of a race has `chance` to drop its trophy (bosses drop boss_count). The Guild buys them (guild_copper each, guild_points per trophy, points capped per week) and crafters use them (recipes.json, blacksmith.json forge).",
+	"trophies": {
+		"Goblin": { "id": "goblin_ear", "chance": 0.4 },
+		"Orc":    { "id": "orc_snout", "chance": 0.35 },
+		"Troll":  { "id": "troll_fang", "chance": 0.3 },
+		"Fairy":  { "id": "fairy_wing", "chance": 0.3 }
+	},
+	"trophy_boss_count": 2,
+	"trophy_guild": {
+		"goblin_ear": { "copper": 8, "points": 0.25 },
+		"orc_snout":  { "copper": 12, "points": 0.34 },
+		"troll_fang": { "copper": 18, "points": 0.5 },
+		"fairy_wing": { "copper": 16, "points": 0.5 }
+	},
+	"trophy_points_per_week": 15
 }

@@ -625,5 +625,38 @@
 		"effect_percent": 0,
 		"effect_duration": 0,
 		"combat_usable": false
+	},
+	"hels_tear": {
+		"name": "Hel's Tear",
+		"description": "A black bead said to be wept by Hel, the Shadow Keeper, for a soul turned back at her gate. Raises a knocked-out ally with 30% of their HP.",
+		"item_type": "CONSUMABLE",
+		"target_type": "ALLY",
+		"value": 400,
+		"stackable": true,
+		"max_stack": 5,
+		"consumable_type": "REVIVE",
+		"is_percentage_based": true,
+		"effect_power": 0,
+		"effect_percent": 0.3,
+		"effect_duration": 0,
+		"random_loot": false,
+		"combat_usable": true
+	},
+	"nyxaras_tear": {
+		"name": "Nyxara's Tear",
+		"description": "A drop of the void that was before the world, set in fairy-wing glass. Raises a knocked-out ally with 70% of their HP.",
+		"item_type": "CONSUMABLE",
+		"target_type": "ALLY",
+		"value": 900,
+		"stackable": true,
+		"max_stack": 3,
+		"consumable_type": "REVIVE",
+		"is_percentage_based": true,
+		"effect_power": 0,
+		"effect_percent": 0.7,
+		"effect_duration": 0,
+		"craft_only": true,
+		"random_loot": false,
+		"combat_usable": true
 	}
 }

@@ -253,6 +253,20 @@ func roll_material_drops(battle_data: Dictionary) -> Dictionary:
 		if floor_num >= int(entry.min_floor) and RandomManager.randf() < float(entry.chance_per_wave):
 			drops[entry.id] = drops.get(entry.id, 0) + 1
 	
+	# trophies (goblin ears, orc snouts...): per defeated enemy of that race
+	var trophies: Dictionary = tables.get("trophies", {})
+	var boss_races := {}
+	for e in enemies:
+		if e is CharacterData and trophies.has(e.race):
+			var t: Dictionary = trophies[e.race]
+			if is_boss:
+				boss_races[e.race] = true
+			elif RandomManager.randf() < float(t.get("chance", 0.0)):
+				drops[t.id] = drops.get(t.id, 0) + 1
+	for r in boss_races:
+		var tid: String = trophies[r].id
+		drops[tid] = drops.get(tid, 0) + int(tables.get("trophy_boss_count", 2))
+
 	if is_boss:
 		var boss_drops: Dictionary = tables.get("boss_drops", {})
 		for id in boss_drops:

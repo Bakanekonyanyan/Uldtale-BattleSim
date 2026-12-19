@@ -701,12 +701,12 @@ func warp_camps(player: CharacterData, location_id: String, floor_num: int) -> A
 	return out
 
 # === RESTORATIVES (potions etc. from the Items button) ===
-# Consumables that heal, restore MP/SP or cure work outside battle too. A
-# single-target item (SELF or ALLY) can go to anyone in the party; ALL_ALLIES
-# items hit everyone. Knocked-out party members can't be dosed (the campfire
-# or town brings them round), and an item nobody needs is not spent.
+# Consumables that heal, restore MP/SP, cure or revive work outside battle too.
+# A single-target item (SELF or ALLY) can go to anyone in the party; ALL_ALLIES
+# items hit everyone. Knocked-out party members only take revive items (Hel's
+# Tear), and an item nobody needs is not spent.
 
-const FIELD_KINDS := [Item.ConsumableType.HEAL, Item.ConsumableType.RESTORE, Item.ConsumableType.CURE]
+const FIELD_KINDS := [Item.ConsumableType.HEAL, Item.ConsumableType.RESTORE, Item.ConsumableType.CURE, Item.ConsumableType.REVIVE]
 
 ## Restoratives you carry: [{id, name, count, all}] (all = hits the whole party).
 func field_consumables(player: CharacterData) -> Array:
@@ -721,7 +721,11 @@ func field_consumables(player: CharacterData) -> Array:
 
 ## Would this item do anything for this character?
 func item_helps(it: Item, c: CharacterData) -> bool:
-	if c == null or not c.is_alive():
+	if c == null:
+		return false
+	if it.consumable_type == Item.ConsumableType.REVIVE:
+		return not c.is_alive()
+	if not c.is_alive():
 		return false
 	match it.consumable_type:
 		Item.ConsumableType.HEAL:

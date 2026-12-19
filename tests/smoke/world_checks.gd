@@ -46,10 +46,10 @@ func _world_checks() -> void:
 	WorldClock.advance(p, 5, "test")
 	check(WorldClock.current_event(p).is_empty(), "events end after their duration")
 	# weekly restock
-	ShopManager.equipment_inventory.clear()
+	ShopManager.vendor(p).gear.clear()
 	while (WorldClock.day(p) - 1) % WorldClock.days_per_week() != 0:
 		WorldClock.advance(p, 1, "")
-	check(not ShopManager.equipment_inventory.is_empty(), "the shop restocks at the start of each week (day %d)" % WorldClock.day(p))
+	check(not ShopManager.gear_for_sale(p).is_empty(), "the shop restocks at the start of each week (day %d)" % WorldClock.day(p))
 	# old-save migration: timers were in expeditions
 	var old = make_player()
 	old.town_state = {"guild": {"active": [{"uid": 1, "deadline": 3}]}, "injuries": [{"id": "deep_gash", "remaining": 2}]}

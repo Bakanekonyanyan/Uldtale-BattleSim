@@ -268,6 +268,9 @@ func _on_use_pressed():
 		if item.item_type != Item.ItemType.CONSUMABLE:
 			Log.debug("inventory", "Can only use consumable items outside combat")
 			return
+		if item.consumable_type == Item.ConsumableType.REVIVE:
+			UiKit.info(self, item.display_name, "It raises a knocked-out ally: use it in battle, or from the [b]Items[/b] button while exploring.")
+			return
 		if item.field_use != "":
 			UiKit.info(self, item.display_name, "Use it while exploring: the [b]Items[/b] button on the exploration screen.")
 			return

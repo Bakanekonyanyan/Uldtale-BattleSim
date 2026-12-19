@@ -174,6 +174,67 @@
      "help": "armor type -> {ore id: material id}. Cloth and leather armor use cloth/hide in place of the listed ore (upgrades and salvage)."
     }
    ]
+  },
+  {
+   "kind": "collection",
+   "label": "Forge designs",
+   "path": [
+    "forge"
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "base",
+     "type": "ref",
+     "source": "equipment",
+     "help": "The weapon or armour it is built on."
+    },
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "flavor",
+     "type": "text",
+     "optional": true
+    },
+    {
+     "name": "bonus",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "int"
+     },
+     "optional": true,
+     "help": "Extra attribute points on top of what the rarity rolls, by attribute in capitals (STRENGTH, AGILITY, INTELLIGENCE...)."
+    },
+    {
+     "name": "min_rarity",
+     "type": "ref",
+     "source": "rarities",
+     "default": "uncommon"
+    },
+    {
+     "name": "ingredients",
+     "type": "map",
+     "key": {
+      "type": "ref",
+      "source": "materials"
+     },
+     "value": {
+      "type": "int",
+      "min": 1
+     }
+    },
+    {
+     "name": "fee",
+     "type": "int",
+     "min": 0
+    }
+   ]
   }
  ]
 }

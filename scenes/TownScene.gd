@@ -425,7 +425,7 @@ func _district_status(id: String) -> String:
 				return "No bounties taken"
 			return "%d bounties%s" % [active.size(), ("  -  %d ready to turn in!" % done) if done > 0 else ""]
 		"market":
-			return "Shop, Smith, Alchemist, Enchanter"
+			return "Shop, Smith, Alchemist, Enchanter" + ("  -  the Bazaar is in town!" if ShopManager.bazaar_open(c) else "")
 		"tavern":
 			var inj = DefeatManager.get_injuries(c)
 			if not inj.is_empty():
@@ -453,13 +453,21 @@ func _open_character() -> void:
 ## The places in a district (or the Book / Menu), as a list in the hub panel.
 func _lists() -> Dictionary:
 	var c = current_character
+	var out := _base_lists()
+	if ShopManager.bazaar_open(c):
+		out.market[1].append([String(DataRegistry.get_data("bazaar").get("name", "Wandering Bazaar")) + "  (this week only)",
+			"Named gear and rare materials from far away", func(): SceneManager.change_to_shop(c, "bazaar")])
+	return out
+
+func _base_lists() -> Dictionary:
+	var c = current_character
 	return {
 		"guild": ["Guild Hall", [
 			["Guild Desk", "Bounties, rank trials, the Ledger, armour training, retiring", func(): SceneManager.change_to_guild(c)],
 			["Commission Board", "Requests from the crafters - finish them for better prices", func(): CommissionBoard.open(self, c)],
 		]],
 		"market": ["Market", [
-			["Shop", "Buy and sell", func(): SceneManager.change_to_shop(c)],
+			["Shop", "Buy and sell (stock refills each week)", func(): SceneManager.change_to_shop(c)],
 			["Blacksmith", "Upgrade, reinforce, salvage", func(): SceneManager.change_to_blacksmith(c)],
 			["Alchemist", "Brew potions and tonics", func(): SceneManager.change_to_alchemist(c)],
 			["Enchanter", "Add modifiers, raise rarity", func(): SceneManager.change_to_enchanter(c)],

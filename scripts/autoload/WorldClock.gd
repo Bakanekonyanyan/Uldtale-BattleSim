@@ -144,7 +144,7 @@ func _daily(player: CharacterData) -> void:
 
 func _restock(player: CharacterData, news: String) -> void:
 	state(player).last_restock = day(player)
-	ShopManager.restock()
+	ShopManager.restock(player)
 	add_news(player, news, "shop")
 
 # ------------------------------------------------------------------ events

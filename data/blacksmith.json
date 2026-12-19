@@ -32,5 +32,50 @@
 	"armor_material_swap": {
 		"cloth": { "iron_ore": "linen_cloth", "mithril_ore": "silk_cloth", "adamant_ore": "spellweave_cloth" },
 		"leather": { "iron_ore": "rawhide", "mithril_ore": "thick_hide", "adamant_ore": "drake_hide" }
-	}
+	},
+ "_forge": "The Forge: named gear made from monster trophies (BlacksmithManager.forge). Each piece is its base item for the deepest floor you have unlocked, at least min_rarity, plus bonus attributes. Names, flavour and costs are drafts to edit.",
+ "forge": {
+  "goblin_cleaver": {
+   "base": "axe", "name": "Goblin-Ear Cleaver", "min_rarity": "uncommon",
+   "flavor": "A string of ears rattles on the haft. Goblins hear it coming.",
+   "bonus": {"AGILITY": 2, "STRENGTH": 1},
+   "ingredients": {"goblin_ear": 8, "iron_ore": 3, "wood": 1}, "fee": 80
+  },
+  "earstrung_jerkin": {
+   "base": "leather_armor", "name": "Earstrung Jerkin", "min_rarity": "uncommon",
+   "flavor": "Stitched from goblin hide and trimmed with what they were listening with.",
+   "bonus": {"AGILITY": 2, "ENDURANCE": 1},
+   "ingredients": {"goblin_ear": 10, "rawhide": 4}, "fee": 70
+  },
+  "snoutcrusher": {
+   "base": "great_hammer", "name": "Snoutcrusher", "min_rarity": "magic",
+   "flavor": "The head is banded with orc snouts boiled hard as horn.",
+   "bonus": {"STRENGTH": 3, "VITALITY": 1},
+   "ingredients": {"orc_snout": 6, "iron_ore": 4, "wood": 2}, "fee": 140
+  },
+  "trollfang_spear": {
+   "base": "spear", "name": "Trollfang Spear", "min_rarity": "magic",
+   "flavor": "The point is a single troll fang, set in iron. It bites like it remembers.",
+   "bonus": {"STRENGTH": 2, "VITALITY": 2},
+   "ingredients": {"troll_fang": 5, "iron_ore": 3, "wood": 2}, "fee": 160
+  },
+  "fang_buckler": {
+   "base": "buckler", "name": "Fang-Studded Buckler", "min_rarity": "magic",
+   "flavor": "Bash with it and the fangs do the arguing.",
+   "bonus": {"ENDURANCE": 2, "STRENGTH": 1},
+   "ingredients": {"troll_fang": 4, "iron_ore": 3}, "fee": 120
+  },
+  "wingglass_staff": {
+   "base": "staff", "name": "Wingglass Staff", "min_rarity": "magic",
+   "flavor": "Fairy wings fused in mindglass; it hums in a key only casters hear.",
+   "bonus": {"INTELLIGENCE": 3, "ARCANE": 1},
+   "ingredients": {"fairy_wing": 5, "mindglass_shard": 2, "wood": 2}, "fee": 150
+  },
+  "fang_and_feather": {
+   "base": "talisman", "name": "Fang-and-Feather Talisman", "min_rarity": "magic",
+   "flavor": "A troll fang wrapped in fairy wing: the strong and the strange, bound together.",
+   "bonus": {"FAITH": 2, "ARCANE": 2},
+   "ingredients": {"troll_fang": 2, "fairy_wing": 3}, "fee": 130
+  }
+ }
 }

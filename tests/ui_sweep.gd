@@ -36,6 +36,7 @@ var shots := false
 func _ready() -> void:
 	await get_tree().process_frame   # the root is still setting up its children
 	shots = DisplayServer.get_name() != "headless"
+	OS.low_processor_usage_mode = false   # (project setting) or a still screen never draws and the screenshot waits forever
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://sweep"))
 	player = CharacterFactory.create_character("Sweep", "Hume", "Paladin", true)
 	player.town_state["birthplace"] = "Sunvale"
