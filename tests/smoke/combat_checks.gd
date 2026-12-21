@@ -487,7 +487,7 @@ func _talent_checks() -> void:
 	foe.apply_status_effect(Skill.StatusEffect.POISON, 3)
 	var c = Combos.preview(nec, nec.get_skill_instance("Dark Bolt"), foe)
 	check(c.get("name", "") == "Blight" and c.multiplier > 1.5, "Blight Mastery raises Blight above x1.5 (%.2f)" % c.get("multiplier", 0))
-	for k in ["life_drinker/dark_pact", "life_drinker/dark_pact"]:
+	for k in ["binder/dark_pact", "binder/dark_pact"]:
 		nec.talents.learn(k)
 	check("Crippling Hex" in nec.skills, "reused skill unlocked by a talent (Crippling Hex)")
 	
@@ -1040,3 +1040,140 @@ func _summon_checks() -> void:
 	g3.current_hp = 0
 	check(Summons.corpses(ctx3).size() == 1 and Summons.take_corpse(ctx3) == g3 and Summons.corpses(ctx3).is_empty(), "a fallen foe leaves one corpse")
 	Summons.dismiss_all(ctx3)
+
+## Necromancer rework: Raise Dead, the Gravecaller and Binder branches,
+## cursed foes rising, and old saves.
+func _necromancer_checks() -> void:
+	var nec = CharacterFactory.create_character("N", "Hume", "Necromancer", true)
+	nec.level = 30
+	nec.learn_class_skills()
+	nec.vitality += 100   # sturdy enough for the blows below
+	nec.calculate_secondary_attributes()
+	nec.current_hp = nec.max_hp
+	nec.current_mp = nec.max_mp
+	check("Raise Dead" in nec.skills and not "Life Tap" in nec.skills, "the Necromancer starts with Raise Dead, not Life Tap")
+	var foes: Array[CharacterData] = []
+	for i in 4:
+		var g = CharacterFactory.create_character("G%d" % i, "Goblin", "Minion", false)
+		g.vitality += 60
+		g.calculate_secondary_attributes()
+		g.current_hp = g.max_hp
+		foes.append(g)
+	var ctx = BattleContext.new()
+	ctx.player = nec
+	ctx.enemies = foes
+	var q = TurnQueue.new()
+	q.initialize(nec, foes, [])
+	var rules = BattleRules.new(ctx, q)
+	# Raise Dead: blood, or a corpse
+	var raise = nec.get_skill_instance("Raise Dead")
+	var hp0 = nec.current_hp
+	raise.pay_costs(nec)
+	raise.use(nec, [nec])
+	check(Summons.living(nec).size() == 1 and nec.current_hp == hp0 - int(round(nec.max_hp * 0.1)), "Raise Dead raises a skeleton for 10% HP")
+	foes[3].current_hp = 0
+	hp0 = nec.current_hp
+	raise.pay_costs(nec)
+	var m = raise.use(nec, [nec]).message
+	check(nec.current_hp == hp0 and m.contains("corpse") and Summons.living(nec).size() == 2, "with a corpse on the field it costs no blood (%s)" % m)
+	Summons.dismiss_all(ctx)
+	# Binder: Bind Soul
+	for k in ["binder/dark_pact", "binder/dark_pact", "binder/dark_pact", "binder/bind_soul", "binder/sanguine_bond", "binder/sanguine_bond", "binder/masters_due"]:
+		nec.talents.learn(k)
+	check(nec.talents.rank("binder/masters_due") == 1, "Binder talents learned up to Master's Due")
+	var bind = nec.get_skill_instance("Bind Soul")
+	m = bind.use(nec, [foes[0]]).message
+	check(foes[0].is_alive() and m.contains("resists"), "Bind Soul fails on a healthy foe")
+	foes[0].current_hp = int(foes[0].max_hp * 0.2)
+	m = bind.use(nec, [foes[0]]).message
+	var bound: CharacterData = Summons.living(nec)[0] if not Summons.living(nec).is_empty() else null
+	check(not foes[0].is_alive() and bound != null and bound.name == "Bound G0" and int(bound.get_meta("summon_turns")) == -1, "a weakened foe is bound and fights for you all battle (%s)" % m)
+	if bound:
+		# Master's Due: the bound foe takes 20% of the blow
+		var bhp = bound.current_hp
+		hp0 = nec.current_hp
+		nec.take_damage(100, foes[1])
+		check(bound.current_hp < bhp and hp0 - nec.current_hp < 100, "Master's Due: summons take part of the damage meant for you")
+		# Sanguine Bond: lifesteal heals summons too
+		bound.current_hp = 1
+		BattleFormulas.apply_lifesteal(nec, foes[1], 200, false)
+		check(bound.current_hp > 1, "Sanguine Bond: your lifesteal heals your summons")
+	Summons.dismiss_all(ctx)
+	# Hel's Decree: a cursed foe that dies rises for you
+	var decree = SkillManager.get_skill("Hel's Decree").duplicate()
+	decree.use(nec, [foes[1]])
+	foes[1].current_hp = 0
+	var after = Summons.after_deaths(ctx)
+	var risen = Summons.living(nec)
+	check(risen.size() == 1 and risen[0].name == "Risen G1" and int(risen[0].get_meta("summon_turns")) == 2, "a foe that dies under Hel's Decree rises for 2 turns (%s)" % ", ".join(after.lines))
+	Summons.dismiss_all(ctx)
+	# Gravecaller
+	var gc = CharacterFactory.create_character("GC", "Hume", "Necromancer", true)
+	gc.level = 30
+	var plain = Summons.create(gc, "skeleton_warrior")
+	for k in ["gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/bone_spear", "gravecaller/grave_chill", "gravecaller/grave_chill", "gravecaller/marrow_lance", "gravecaller/legion", "gravecaller/danse_macabre", "gravecaller/grand_danse"]:
+		gc.talents.learn(k)
+	check(gc.talents.rank("gravecaller/grand_danse") == 1, "Gravecaller talents learned up to Grand Danse")
+	var strong = Summons.create(gc, "skeleton_warrior")
+	check(strong.max_hp > plain.max_hp and "Chilling Claw" in strong.skills, "Death's Embrace and Grave Chill: stronger summons that chill")
+	check(Summons.limit_for(gc) == 3, "Legion: 3 summons at once")
+	ctx.player = gc
+	for f in foes:
+		f.current_hp = f.max_hp
+		if f.has_meta("corpse_used"):
+			f.remove_meta("corpse_used")
+	Summons.summon(gc, "skeleton_warrior")
+	Summons.summon(gc, "skeleton_warrior")
+	# Bone Spear (Marrow Lance): a summon is given up, the rest strike the target
+	var spear = gc.get_skill_instance("Bone Spear")
+	m = spear.use(gc, [foes[2]]).message
+	var left = Summons.living(gc)
+	check(left.size() == 1 and m.contains("gives up"), "Marrow Lance gives up a summon (%s)" % m)
+	if not left.is_empty():
+		var act = Summons.choose_action(left[0], ctx)
+		check(act != null and act.targets[0] == foes[2], "Bone Spear: the summons strike the spear's target")
+	Summons.dismiss_all(ctx)
+	# Danse Macabre (Grand Danse): corpses rise, and burst when they fall
+	foes[0].current_hp = 0
+	foes[1].current_hp = 0
+	var danse = gc.get_skill_instance("Danse Macabre")
+	danse.use(gc, [gc])
+	var dancers = Summons.living(gc)
+	check(dancers.size() == 2 and float(dancers[0].get_meta("explode", 0.0)) > 0.0, "Danse Macabre raises the corpses, and they will burst (%d)" % dancers.size())
+	if not dancers.is_empty():
+		var fhp = foes[2].current_hp
+		dancers[0].current_hp = 0
+		Summons.after_deaths(ctx)
+		check(foes[2].current_hp < fhp, "Grand Danse: a falling dancer hurts every foe")
+	Summons.dismiss_all(ctx)
+	# Death's Partner: one Death Knight for the battle, guarding you
+	var dp = CharacterFactory.create_character("DP", "Hume", "Necromancer", true)
+	dp.level = 30
+	for k in ["gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/bone_spear", "gravecaller/grave_chill", "gravecaller/grave_chill", "gravecaller/bone_volley", "gravecaller/legion", "gravecaller/danse_macabre", "gravecaller/deaths_partner"]:
+		dp.talents.learn(k)
+	ctx.player = dp
+	dp.get_skill_instance("Danse Macabre").use(dp, [dp])
+	var dk = Summons.living(dp)
+	check(dk.size() == 1 and dk[0].name == "Death Knight" and int(dk[0].get_meta("summon_turns")) == -1 and dk[0].get_meta("taunt", false), "Death's Partner raises one Death Knight for the battle")
+	if not dk.is_empty():
+		dp.current_hp = dp.max_hp
+		var khp = dk[0].current_hp
+		dp.take_damage(100, foes[2])
+		check(dk[0].current_hp < khp and dp.max_hp - dp.current_hp < 100, "the Death Knight takes part of the blows meant for its master")
+	Summons.dismiss_all(ctx)
+	SkillSpecials.clear(dp)
+	# Hel's Chosen: the hound's bites heal its master
+	var hc = Summons.create(dp, "hel_chosen")
+	ctx.summons.append(hc)
+	dp.current_hp = 1
+	BattleFormulas.apply_lifesteal(hc, foes[2], 100, true)
+	check(dp.current_hp > 1, "Hel's Chosen: the hound's bites heal its master")
+	Summons.dismiss_all(ctx)
+	# old saves: Life Drinker points come back, Life Tap goes, Raise Dead arrives
+	var old = CharacterFactory.create_character("Old", "Hume", "Necromancer", true)
+	old.level = 10
+	old.add_skills(["Life Tap", "Blood Rite"])
+	old.talents.load_save_data({"life_drinker/dark_pact": 2, "life_drinker/blood_rite": 1})
+	check(not "Life Tap" in old.skills and not "Blood Rite" in old.skills and "Raise Dead" in old.skills and old.talents.spent_points() == 0,
+		"old Necromancer saves lose Life Tap and Blood Rite, get Raise Dead, and their Life Drinker points come back")
+	rules = null

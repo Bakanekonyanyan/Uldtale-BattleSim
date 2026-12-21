@@ -15,7 +15,7 @@
 	  "base_agi": 6, "base_for": 7,
 	  "attack_power_type": "dexterity",
 	  "spell_power_type": "intelligence",
-	  "skills": ["Dark Bolt", "Life Tap", "Curse of Weakness"],
+	  "skills": ["Dark Bolt", "Raise Dead", "Curse of Weakness"],
 	  "preferred_weapons": ["staff", "tome", "dagger"]
 	},
 	"Myrmidon": {

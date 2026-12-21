@@ -372,6 +372,8 @@ func take_damage(amount: float, attacker: CharacterData = null):
 	
 	# A Paladin's vow: the guardian takes part of the blow (SkillSpecials)
 	amount = SkillSpecials.redirect(self, amount, attacker)
+	# Master's Due: a Necromancer's summons take part of it (Summons)
+	amount = Summons.share_damage(self, amount)
 	
 	# Barriers (Elite Shielded, Sacred Ward) soak damage first
 	var barrier = int(get_meta("barrier", 0))

@@ -14,7 +14,7 @@
     "combo": "stronger combo payoff",
     "skill": "tweak one skill's numbers",
     "mutate": "turn a skill into a new version",
-    "summons": "keep more summons at once"
+    "summons": "stronger, longer-lasting or more summons"
   },
   "variants": {
     "stats": [
@@ -368,7 +368,51 @@
         "name": "bonus",
         "type": "int",
         "min": 0,
-        "help": "Extra summons the hero may keep at once (data/summons.json limit + this)."
+        "optional": true,
+        "help": "Extra summons the hero may keep at once."
+      },
+      {
+        "name": "power",
+        "type": "float",
+        "min": 0,
+        "optional": true,
+        "help": "Summon attributes +x (0.1 = 10%)."
+      },
+      {
+        "name": "turns",
+        "type": "int",
+        "min": 0,
+        "optional": true,
+        "help": "Time-limited summons stay this many turns longer."
+      },
+      {
+        "name": "skill",
+        "type": "ref",
+        "source": "skills",
+        "optional": true,
+        "help": "Every summon also knows this skill."
+      },
+      {
+        "name": "drain_share",
+        "type": "float",
+        "min": 0,
+        "optional": true,
+        "help": "The hero's lifesteal also heals each summon by this share."
+      },
+      {
+        "name": "guard_share",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Summons take this share of the damage the hero takes."
+      },
+      {
+        "name": "armor",
+        "type": "float",
+        "min": 0,
+        "optional": true,
+        "help": "Damage taken -x per living summon."
       }
     ]
   }

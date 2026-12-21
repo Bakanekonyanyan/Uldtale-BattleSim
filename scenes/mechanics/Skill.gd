@@ -380,7 +380,14 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 	if mutation.has("target") and String(mutation.target) in ["ALL_ENEMIES", "ALL_ALLIES"] and spread_mult < 1.0 and targets.size() <= 1:
 		restore_power = power
 		power = int(round(power / spread_mult))
+	var pre := SkillSpecials.before_use(self, user) if not special.is_empty() else {"mult": 1.0, "message": ""}
+	if float(pre.mult) != 1.0:
+		if restore_power < 0:
+			restore_power = power
+		power = int(round(power * float(pre.mult)))
 	var r = {"message": "", "damage": 0, "healing": 0} if SkillSpecials.is_pure(self) else _use(user, targets)
+	if String(pre.message) != "":
+		r["message"] = (String(pre.message) + " " + String(r.get("message", ""))).strip_edges()
 	if not special.is_empty():
 		var sm = SkillSpecials.apply(self, user, targets)
 		if sm != "":

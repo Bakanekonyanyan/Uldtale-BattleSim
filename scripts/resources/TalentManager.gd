@@ -15,6 +15,11 @@
 #   {"type": "heal_bonus", "mult": 0.06}                  +6% healing done
 #   {"type": "lifesteal", "fraction": 0.03, <conditions>} heal 3% of damage dealt
 #   {"type": "summons", "bonus": 1}                       keep 1 more summon at once
+#       also (any mix): "power": 0.1 (summon attributes +10%), "turns": 1 (summons
+#       stay 1 turn longer), "skill": "Chilling Claw" (every summon knows it),
+#       "drain_share": 0.5 (your lifesteal heals your summons by half as much),
+#       "guard_share": 0.2 (summons take 20% of the damage you take),
+#       "armor": 0.04 (-4% damage taken per living summon)
 #   {"type": "skill", "skill": "Iaido", "power": 10, "cooldown": -1, "duration": 1, "mp_cost": -5, "sp_cost": -5}
 #   {"type": "combo", "combo": "open_wound", "bonus": 0.1} combo multiplier +0.1
 #   {"type": "status_chance", "chance": 0.05}             damage-skill status riders +5%
@@ -267,7 +272,8 @@ func load_save_data(saved: Dictionary) -> void:
 # ------------------------------------------------------------------ effects
 
 func _rebuild() -> void:
-	_fx = {"stats": {}, "damage": [], "defense": [], "heal_bonus": 0.0, "lifesteal": [], "summons": 0,
+	_fx = {"stats": {}, "damage": [], "defense": [], "heal_bonus": 0.0, "lifesteal": [],
+		"summons": {"bonus": 0, "power": 0.0, "turns": 0, "skills": [], "drain_share": 0.0, "guard_share": 0.0, "armor": 0.0},
 		"skill": {}, "combo": {}, "status_chance": 0.0, "regen": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "mutate": {}}
 	if character == null:
 		return
@@ -298,7 +304,13 @@ func _add_effect(e: Dictionary, r: int) -> void:
 		"heal_bonus":
 			_fx.heal_bonus += float(e.get("mult", 0.0)) * r
 		"summons":
-			_fx.summons += int(e.get("bonus", 0)) * r
+			var sm: Dictionary = _fx.summons
+			for k in ["bonus", "turns"]:
+				sm[k] += int(e.get(k, 0)) * r
+			for k in ["power", "drain_share", "guard_share", "armor"]:
+				sm[k] += float(e.get(k, 0.0)) * r
+			if e.has("skill") and not String(e.skill) in sm.skills:
+				sm.skills.append(String(e.skill))
 		"lifesteal":
 			var d = e.duplicate(); d["fraction"] = float(e.get("fraction", 0.0)) * r
 			_fx.lifesteal.append(d)
@@ -399,7 +411,12 @@ func status_chance_bonus() -> float:
 
 ## Extra summons this hero may keep at once (Summons.limit_for).
 func summon_bonus() -> int:
-	return int(_fx.get("summons", 0))
+	return int(summon_fx("bonus"))
+
+## One of the "summons" effect totals (bonus, power, turns, skills, drain_share,
+## guard_share, armor).
+func summon_fx(key: String) -> Variant:
+	return _fx.get("summons", {}).get(key, 0)
 
 func heal_bonus() -> float:
 	return float(_fx.get("heal_bonus", 0.0))
@@ -421,6 +438,9 @@ func defense_mult(ctx: Dictionary) -> float:
 			continue
 		if _matches(e, ctx, ctx.get("attacker"), character):
 			reduce += float(e.reduce)
+	var armor := float(summon_fx("armor"))
+	if armor > 0.0:   # Bone Armor: each living summon shields you
+		reduce += armor * Summons.living(character).size()
 	return max(0.3, 1.0 - reduce)     # talents never reduce damage taken below 30%
 
 func lifesteal(ctx: Dictionary) -> float:
@@ -523,7 +543,14 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 			"defense": out.append("-%d%% damage taken%s" % [int(round(float(e.reduce) * r * 100)), cond])
 			"heal_bonus": out.append("+%d%% healing done" % int(round(float(e.mult) * r * 100)))
 			"lifesteal": out.append("heal %d%% of damage dealt%s" % [int(round(float(e.fraction) * r * 100)), cond])
-			"summons": out.append("+%d summon%s at once" % [int(e.bonus) * r, "" if int(e.bonus) * r == 1 else "s"])
+			"summons":
+				if int(e.get("bonus", 0)) > 0: out.append("+%d summon%s at once" % [int(e.bonus) * r, "" if int(e.bonus) * r == 1 else "s"])
+				if float(e.get("power", 0)) > 0: out.append("summons +%d%% stronger" % int(round(float(e.power) * r * 100)))
+				if int(e.get("turns", 0)) > 0: out.append("summons stay %d turn%s longer" % [int(e.turns) * r, "" if int(e.turns) * r == 1 else "s"])
+				if e.has("skill"): out.append("summons learn %s" % e.skill)
+				if float(e.get("drain_share", 0)) > 0: out.append("your lifesteal heals your summons (%d%%)" % int(round(float(e.drain_share) * r * 100)))
+				if float(e.get("guard_share", 0)) > 0: out.append("summons take %d%% of the damage you take" % int(round(float(e.guard_share) * r * 100)))
+				if float(e.get("armor", 0)) > 0: out.append("-%d%% damage taken per summon" % int(round(float(e.armor) * r * 100)))
 			"skill":
 				var bits: Array = []
 				for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:

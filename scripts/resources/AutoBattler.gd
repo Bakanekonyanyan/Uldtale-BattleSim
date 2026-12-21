@@ -212,6 +212,7 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 		for c in rules.take_spawns():
 			planner.add_enemy(c)
 			planner.plan_intent(c)
+		Summons.after_deaths(ctx)
 		for c in ctx.get_heroes() + ctx.enemies:
 			if not c.is_alive():
 				q.remove(c)
@@ -393,7 +394,7 @@ static func _hero_policy_core(p: CharacterData, ctx: BattleContext, use_setup :=
 			continue
 		if rules and not rules.link_ok(p, s):
 			continue   # ultimates wait for the Link gauge
-		if not s.special.is_empty():
+		if SkillSpecials.is_pure(s) or String(s.special.get("kind", "")) == "bind":
 			var sa = special_action(p, s, ctx)
 			if sa:
 				return sa
@@ -660,4 +661,21 @@ static func special_action(p: CharacterData, s: Skill, ctx) -> BattleAction:
 		"sanctuary":
 			if float(allies[0].current_hp) / max(1, allies[0].max_hp) < 0.3:
 				return BattleAction.skill(p, s, allies)
+		"summon":
+			# a raising that needs corpses waits for them; otherwise fill the ranks
+			var mine := Summons.living(p).size()
+			if bool(s.special.get("per_corpse", false)):
+				if Summons.corpses(ctx).size() >= 2 or mine == 0:
+					return BattleAction.skill(p, s, [p])
+			elif bool(s.special.get("no_limit", false)) or mine < Summons.limit_for(p):
+				return BattleAction.skill(p, s, [p])
+		"bind":
+			var below := float(s.special.get("below", 0.3))
+			for e in ctx.get_living_enemies():
+				if float(e.current_hp) / max(1, e.max_hp) <= below:
+					return BattleAction.skill(p, s, [e])
+		"cleanse":
+			var sick = allies.filter(func(h): return Summons.has_harmful(h))
+			if not sick.is_empty():
+				return BattleAction.skill(p, s, allies if s.target == Skill.TargetType.ALL_ALLIES else [sick[0]])
 	return null

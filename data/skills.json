@@ -1158,24 +1158,32 @@
 		},
 		"Danse Macabre": {
 			"name": "Danse Macabre",
-			"description": "The dead rise and dance through the enemy ranks.",
+			"description": "Every corpse on the field rises and dances for 3 turns (at least two rise from the ground, at most four).",
 			"ability_type": "MAGICAL",
-			"type": "DAMAGE",
-			"target": "ALL_ENEMIES",
+			"type": "BUFF",
+			"target": "SELF",
 			"category": "ULTIMATE",
 			"elements": [
 				"DARK"
 			],
-			"status_effect": "CONFUSED",
-			"power": 95,
-			"duration": 2,
 			"mp_cost": 55,
 			"sp_cost": 0,
-			"cooldown": 8
+			"cooldown": 8,
+			"special": {
+				"kind": "summon",
+				"id": "risen_dead",
+				"per_corpse": true,
+				"min": 2,
+				"max": 4,
+				"no_limit": true,
+				"turns": 3
+			},
+			"power": 0,
+			"duration": 0
 		},
 		"Bone Spear": {
 			"name": "Bone Spear",
-			"description": "A lance of bone that tears and bleeds.",
+			"description": "A lance of bone that tears and bleeds. Your summons strike the same foe next.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -1188,7 +1196,10 @@
 			"duration": 3,
 			"mp_cost": 20,
 			"sp_cost": 0,
-			"cooldown": 2
+			"cooldown": 2,
+			"special": {
+				"kind": "command"
+			}
 		},
 		"Blood Rite": {
 			"name": "Blood Rite",
@@ -1209,7 +1220,7 @@
 		},
 		"Hel's Decree": {
 			"name": "Hel's Decree",
-			"description": "The Shadow Keeper's decree: every foe weakens and rots.",
+			"description": "The Shadow Keeper's decree: every foe weakens and rots, and a foe that dies under it rises to fight for you for 2 turns.",
 			"ability_type": "MAGICAL",
 			"type": "DEBUFF",
 			"target": "ALL_ENEMIES",
@@ -1227,7 +1238,11 @@
 			"duration": 4,
 			"mp_cost": 50,
 			"sp_cost": 0,
-			"cooldown": 8
+			"cooldown": 8,
+			"special": {
+				"kind": "curse_rise",
+				"turns": 2
+			}
 		},
 		"Storm of Feathers": {
 			"name": "Storm of Feathers",
@@ -3021,6 +3036,121 @@
 			"mp_cost": 50,
 			"sp_cost": 0,
 			"cooldown": 8
+		},
+		"Raise Dead": {
+			"name": "Raise Dead",
+			"description": "Raise a skeleton warrior that fights for 3 turns. Costs 10% of your HP, or nothing when a fallen foe's corpse lies on the field.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "BASIC",
+			"elements": [
+				"DARK"
+			],
+			"special": {
+				"kind": "summon",
+				"id": "skeleton_warrior",
+				"corpse": true
+			},
+			"hp_cost": 0.1,
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 2
+		},
+		"Bind Soul": {
+			"name": "Bind Soul",
+			"description": "Bind a foe at or below 30% HP: it leaves the enemy side and fights for you until the battle ends.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"elements": [
+				"DARK"
+			],
+			"special": {
+				"kind": "bind",
+				"below": 0.3
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4
+		},
+		"Call of Hel": {
+			"name": "Call of Hel",
+			"description": "Hel lends you one of her hounds: a Hel-hound fights beside you for the rest of the battle.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ULTIMATE",
+			"elements": [
+				"DARK"
+			],
+			"special": {
+				"kind": "summon",
+				"id": "hel_hound"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 50,
+			"sp_cost": 0,
+			"cooldown": 8
+		},
+		"Chilling Claw": {
+			"name": "Chilling Claw",
+			"description": "A strike with the cold of the grave in it.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"damage_type": "SLASH",
+			"elements": [
+				"ICE"
+			],
+			"status_effect": "FREEZE",
+			"power": 25,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 2
+		},
+		"Hel's Bite": {
+			"name": "Hel's Bite",
+			"description": "The bite of Hel's hound: it tears and drinks.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"damage_type": "PIERCE",
+			"elements": [
+				"DARK"
+			],
+			"status_effect": "BLEED",
+			"power": 30,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 2
+		},
+		"Deathblade": {
+			"name": "Deathblade",
+			"description": "A Death Knight's heavy, cold swing.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"damage_type": "SLASH",
+			"elements": [
+				"DARK"
+			],
+			"power": 45,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 2
 		}
 	}
 }

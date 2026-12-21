@@ -17,6 +17,11 @@
 				"Aura of Vitality",
 				"Lay on Hands",
 				"Dawn's Embrace"
+			],
+			"Necromancer": [
+				"Life Tap",
+				"Blood Rite",
+				"Perfect Drain"
 			]
 		}
 	},
@@ -211,17 +216,17 @@
 		"Necromancer": {
 			"curses": {
 				"name": "Curses",
-				"description": "Hel's maledictions.",
+				"description": "Hel's maledictions. A cursed foe that dies may rise for you.",
 				"order": 0
 			},
-			"life_drinker": {
-				"name": "Life Drinker",
-				"description": "Your own life, and others', as fuel.",
+			"binder": {
+				"name": "Binder",
+				"description": "Bind creatures as partners; your drain feeds the bond.",
 				"order": 1
 			},
 			"gravecaller": {
 				"name": "Gravecaller",
-				"description": "Bone and the cold of the grave.",
+				"description": "Raise and command the dead.",
 				"order": 2
 			}
 		}
@@ -5175,14 +5180,18 @@
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "crippling_hex",
-					"description": "The curse spreads.",
+					"description": "The curse spreads. A foe that dies under it rises for you for 2 turns.",
 					"effects": [
 						{
 							"type": "mutate",
 							"skill": "Crippling Hex",
 							"target": "ALL_ENEMIES",
 							"power_mult": 0.6,
-							"name": "Plague Hex"
+							"name": "Plague Hex",
+							"special": {
+								"kind": "curse_rise",
+								"turns": 2
+							}
 						}
 					]
 				},
@@ -5259,157 +5268,16 @@
 					]
 				}
 			},
-			"life_drinker": {
-				"dark_pact": {
-					"name": "Dark Pact",
-					"tier": 1,
-					"max_rank": 3,
-					"description": "Stolen life sustains you.",
-					"effects": [
-						{
-							"type": "lifesteal",
-							"fraction": 0.03
-						}
-					]
-				},
-				"blood_rite": {
-					"name": "Blood Rite",
-					"tier": 2,
-					"max_rank": 1,
-					"description": "Pay with your own blood for a devastating bolt of shadow.",
-					"skill": "Blood Rite"
-				},
-				"sanguine": {
-					"name": "Sanguine",
-					"tier": 3,
-					"max_rank": 3,
-					"description": "Life Tap drinks deeper.",
-					"effects": [
-						{
-							"type": "skill",
-							"skill": "Life Tap",
-							"power": 8
-						}
-					]
-				},
-				"undying": {
-					"name": "Undying",
-					"tier": 4,
-					"max_rank": 2,
-					"description": "Death keeps letting you go.",
-					"effects": [
-						{
-							"type": "defense",
-							"reduce": 0.14,
-							"user_hp_below": 0.3
-						}
-					],
-					"choice": "t4"
-				},
-				"perfect_drain": {
-					"name": "Perfect Drain",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "Tear the life from a foe and take all of it for yourself.",
-					"skill": "Perfect Drain"
-				},
-				"sanguine_pact": {
-					"name": "Sanguine Pact",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "blood_rite",
-					"description": "Pay more; get more.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Blood Rite",
-							"power_mult": 1.45,
-							"hp_cost": 0.1,
-							"name": "Sanguine Pact"
-						}
-					]
-				},
-				"blood_return": {
-					"name": "Blood Return",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "blood_rite",
-					"description": "The blood comes back to you.",
-					"effects": [
-						{
-							"type": "lifesteal",
-							"fraction": 0.2,
-							"skill": "Blood Rite"
-						}
-					]
-				},
-				"deaths_bargain": {
-					"name": "Death's Bargain",
-					"tier": 4,
-					"max_rank": 2,
-					"choice": "t4",
-					"fork_alt": true,
-					"description": "Every wound you deal is a coin in your purse.",
-					"effects": [
-						{
-							"type": "lifesteal",
-							"fraction": 0.03
-						}
-					]
-				},
-				"exsanguinate": {
-					"name": "Exsanguinate",
-					"tier": 5,
-					"max_rank": 1,
-					"choice": "mut5",
-					"requires": "perfect_drain",
-					"description": "Drain them all.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Perfect Drain",
-							"target": "ALL_ENEMIES",
-							"power_mult": 0.55,
-							"name": "Exsanguinate"
-						}
-					]
-				},
-				"perfect_vessel": {
-					"name": "Perfect Vessel",
-					"tier": 5,
-					"max_rank": 1,
-					"choice": "mut5",
-					"requires": "perfect_drain",
-					"description": "What you take keeps you whole.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Perfect Drain",
-							"after_use": {
-								"self_status": "REGENERATION",
-								"self_turns": 3,
-								"heal_pct": 0.1
-							},
-							"name": "Perfect Vessel"
-						}
-					]
-				}
-			},
 			"gravecaller": {
 				"deaths_embrace": {
 					"name": "Death's Embrace",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "The grave's patience.",
+					"description": "Your dead come back stronger.",
 					"effects": [
 						{
-							"type": "stats",
-							"stats": {
-								"intelligence": 2,
-								"mind": 2
-							}
+							"type": "summons",
+							"power": 0.08
 						}
 					]
 				},
@@ -5417,35 +5285,31 @@
 					"name": "Bone Spear",
 					"tier": 2,
 					"max_rank": 1,
-					"description": "A lance of bone that tears and bleeds.",
+					"description": "A lance of bone; your summons strike the same foe next.",
 					"skill": "Bone Spear"
 				},
 				"grave_chill": {
 					"name": "Grave Chill",
 					"tier": 3,
-					"max_rank": 3,
-					"description": "The cold of the grave.",
+					"max_rank": 2,
+					"description": "Your summons strike with the cold of the grave (they learn Chilling Claw) and grow a little stronger.",
 					"effects": [
 						{
-							"type": "damage",
-							"mult": 0.04,
-							"elements": [
-								"ICE",
-								"DARK"
-							]
+							"type": "summons",
+							"skill": "Chilling Claw",
+							"power": 0.04
 						}
 					]
 				},
-				"reaper": {
-					"name": "Reaper",
+				"legion": {
+					"name": "Legion",
 					"tier": 4,
-					"max_rank": 2,
-					"description": "Finish the dying.",
+					"max_rank": 1,
+					"description": "One more of the dead answers you.",
 					"effects": [
 						{
-							"type": "damage",
-							"mult": 0.12,
-							"target_hp_below": 0.3
+							"type": "summons",
+							"bonus": 1
 						}
 					],
 					"choice": "t4"
@@ -5454,7 +5318,7 @@
 					"name": "Danse Macabre",
 					"tier": 5,
 					"max_rank": 1,
-					"description": "The dead rise and dance through the enemy ranks.",
+					"description": "Every corpse on the field rises and dances for 3 turns.",
 					"skill": "Danse Macabre"
 				},
 				"bone_volley": {
@@ -5474,22 +5338,21 @@
 						}
 					]
 				},
-				"marrowfreeze": {
-					"name": "Marrowfreeze",
+				"marrow_lance": {
+					"name": "Marrow Lance",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "bone_spear",
-					"description": "The cold of the grave in every splinter.",
+					"description": "Bone Spear gives up one of your summons for triple power.",
 					"effects": [
 						{
 							"type": "mutate",
 							"skill": "Bone Spear",
-							"add_status": [
-								"FREEZE"
-							],
-							"add_element": "ICE",
-							"name": "Marrowfreeze"
+							"special": {
+								"sacrifice": 3.0
+							},
+							"name": "Marrow Lance"
 						}
 					]
 				},
@@ -5499,11 +5362,11 @@
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Ribs of the dead around you.",
+					"description": "Each summon you keep wraps you in bone: less damage taken per summon.",
 					"effects": [
 						{
-							"type": "defense",
-							"reduce": 0.05
+							"type": "summons",
+							"armor": 0.04
 						}
 					]
 				},
@@ -5513,12 +5376,14 @@
 					"max_rank": 1,
 					"choice": "mut5",
 					"requires": "danse_macabre",
-					"description": "The dance drives them back.",
+					"description": "The dancers burst when they fall, hurting every foe.",
 					"effects": [
 						{
 							"type": "mutate",
 							"skill": "Danse Macabre",
-							"turn_delay": 1,
+							"special": {
+								"explode": 0.3
+							},
 							"name": "Grand Danse"
 						}
 					]
@@ -5529,14 +5394,161 @@
 					"max_rank": 1,
 					"choice": "mut5",
 					"requires": "danse_macabre",
-					"description": "Death dances with one partner only.",
+					"description": "Only one rises: a Death Knight that guards you for the whole battle.",
 					"effects": [
 						{
 							"type": "mutate",
 							"skill": "Danse Macabre",
-							"target": "ENEMY",
-							"power_mult": 1.7,
+							"special": {
+								"id": "death_knight",
+								"per_corpse": false,
+								"no_limit": false,
+								"turns": -1
+							},
 							"name": "Death's Partner"
+						}
+					]
+				}
+			},
+			"binder": {
+				"dark_pact": {
+					"name": "Dark Pact",
+					"tier": 1,
+					"max_rank": 3,
+					"description": "Your blows drink a little life.",
+					"effects": [
+						{
+							"type": "lifesteal",
+							"fraction": 0.03
+						}
+					]
+				},
+				"bind_soul": {
+					"name": "Bind Soul",
+					"tier": 2,
+					"max_rank": 1,
+					"description": "Bind a badly hurt foe: it fights for you for the rest of the battle.",
+					"skill": "Bind Soul"
+				},
+				"sanguine_bond": {
+					"name": "Sanguine Bond",
+					"tier": 3,
+					"max_rank": 2,
+					"description": "What you drain also heals your summons.",
+					"effects": [
+						{
+							"type": "summons",
+							"drain_share": 0.5
+						}
+					]
+				},
+				"shackle": {
+					"name": "Shackle",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "bind_soul",
+					"description": "Bind Soul works below 50% HP, but the bound foe is weaker.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Bind Soul",
+							"special": {
+								"below": 0.5,
+								"weaken": 0.7
+							},
+							"name": "Shackle"
+						}
+					]
+				},
+				"soul_harvest": {
+					"name": "Soul Harvest",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "bind_soul",
+					"description": "A bound foe that falls gives you back 25% of your MP.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Bind Soul",
+							"special": {
+								"harvest": 0.25
+							},
+							"name": "Soul Harvest"
+						}
+					]
+				},
+				"undying": {
+					"name": "Undying",
+					"tier": 4,
+					"max_rank": 2,
+					"choice": "t4",
+					"description": "Death keeps letting you go.",
+					"effects": [
+						{
+							"type": "defense",
+							"reduce": 0.14,
+							"user_hp_below": 0.3
+						}
+					]
+				},
+				"masters_due": {
+					"name": "Master's Due",
+					"tier": 4,
+					"max_rank": 1,
+					"choice": "t4",
+					"fork_alt": true,
+					"description": "Your summons take 20% of the damage meant for you.",
+					"effects": [
+						{
+							"type": "summons",
+							"guard_share": 0.2
+						}
+					]
+				},
+				"call_of_hel": {
+					"name": "Call of Hel",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Summon a Hel-hound partner for the rest of the battle.",
+					"skill": "Call of Hel"
+				},
+				"hounds_of_hel": {
+					"name": "Hounds of Hel",
+					"tier": 5,
+					"max_rank": 1,
+					"choice": "mut5",
+					"requires": "call_of_hel",
+					"description": "Two smaller hounds answer instead.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Call of Hel",
+							"special": {
+								"id": "hel_pup",
+								"count": 2,
+								"no_limit": true
+							},
+							"name": "Hounds of Hel"
+						}
+					]
+				},
+				"hels_chosen": {
+					"name": "Hel's Chosen",
+					"tier": 5,
+					"max_rank": 1,
+					"choice": "mut5",
+					"requires": "call_of_hel",
+					"description": "The hound drinks for you: part of the damage it deals heals you.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Call of Hel",
+							"special": {
+								"id": "hel_chosen"
+							},
+							"name": "Hel's Chosen"
 						}
 					]
 				}

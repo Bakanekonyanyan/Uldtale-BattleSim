@@ -61,9 +61,16 @@ func handle_deaths(dead_characters: Array[CharacterData]) -> void:
 	if visual_manager:
 		visual_manager.shake_on_death()
 
+	var after := Summons.after_deaths(context)   # cursed foes rise, bones burst
+	for line in after.lines:
+		ui_controller.add_combat_log(line, "violet")
 	Summons.prune()
 	ui_controller.update_all_character_info()
 	await _wait(1.5)
+	if not after.dead.is_empty():
+		var more: Array[CharacterData] = []
+		more.assign(after.dead)
+		await handle_deaths(more)
 
 # === BATTLE END ===
 

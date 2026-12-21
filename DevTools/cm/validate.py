@@ -320,11 +320,11 @@ class Validator:
                 add("warning", "Combos", ref, "payoff", f"same set-up and payoff as '{seen[key]}' - only the stronger one ever applies")
             seen.setdefault(key, ref.key)
 
-    EFFECT_TYPES = {"stats", "damage", "defense", "heal_bonus", "lifesteal", "skill", "combo", "status_chance", "regen", "mutate"}
+    EFFECT_TYPES = {"stats", "damage", "defense", "heal_bonus", "lifesteal", "skill", "combo", "status_chance", "regen", "mutate", "summons"}
     TARGETS = {"SELF", "ALLY", "ENEMY", "ALL_ALLIES", "ALL_ENEMIES"}
-    MUTATE_KEYS = {"type", "skill", "name", "target", "power_mult", "add_status", "set_status", "add_element", "turn_delay", "hp_cost", "after_use"}
+    MUTATE_KEYS = {"type", "skill", "name", "target", "power_mult", "add_status", "set_status", "add_element", "turn_delay", "hp_cost", "after_use", "special"}
     CONDITIONS = {"with", "element", "elements", "damage_type", "ability", "skill", "category", "target_status",
-                  "user_hp_below", "target_hp_below", "weak_spot"}
+                  "user_hp_below", "target_hp_below", "weak_spot", "guarding"}
 
     def _talents(self):
         p, add = self.p, self.r.add
@@ -359,7 +359,7 @@ class Validator:
                 if t not in self.EFFECT_TYPES:
                     add("error", "Talents", ref, where, f"unknown effect type '{t}'")
                     continue
-                if t in ("skill", "mutate") and e.get("skill") not in skills:
+                if (t in ("skill", "mutate") or (t == "summons" and e.get("skill"))) and e.get("skill") not in skills:
                     add("error", "Talents", ref, where, f"upgrades unknown skill '{e.get('skill')}'")
                 if t == "mutate":
                     extra = set(e) - self.MUTATE_KEYS

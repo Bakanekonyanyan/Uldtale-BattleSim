@@ -33,7 +33,16 @@ def effect(e):
     if t == "defense": return f"-{pct(e['reduce'])} damage taken{cond}"
     if t == "heal_bonus": return f"+{pct(e['mult'])} healing"
     if t == "lifesteal": return f"heal {pct(e['fraction'])} of damage dealt{cond}"
-    if t == "summons": return f"+{e['bonus']} summon{'s' if e['bonus'] != 1 else ''} at once"
+    if t == "summons":
+        b = []
+        if e.get("bonus"): b.append(f"+{e['bonus']} summon{'s' if e['bonus'] != 1 else ''} at once")
+        if e.get("power"): b.append(f"summons +{pct(e['power'])} stronger")
+        if e.get("turns"): b.append(f"summons stay {e['turns']} turn{'s' if e['turns'] != 1 else ''} longer")
+        if e.get("skill"): b.append(f"summons learn {e['skill']}")
+        if e.get("drain_share"): b.append(f"your lifesteal heals your summons ({pct(e['drain_share'])})")
+        if e.get("guard_share"): b.append(f"summons take {pct(e['guard_share'])} of the damage you take")
+        if e.get("armor"): b.append(f"-{pct(e['armor'])} damage taken per summon")
+        return ", ".join(b)
     if t == "skill":
         bits = [f"{e[k]:+d} {k.replace('_', ' ')}" for k in ("power", "cooldown", "duration", "mp_cost", "sp_cost") if k in e]
         return f"{e['skill']}: {', '.join(bits)}"

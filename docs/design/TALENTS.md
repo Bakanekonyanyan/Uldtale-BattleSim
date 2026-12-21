@@ -561,47 +561,47 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 ### Necromancer
 
-**Curses**: Hel's maledictions.
+**Curses**: Hel's maledictions. A cursed foe that dies may rise for you.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
 | 1 | Malediction | 3 | +4% damage (Dark). *Darkness answers you.* |
 | 2 | Crippling Hex | 1 | **Skill: Crippling Hex** (Advanced; debuff; enemy; power 40; 50 MP; cd 6; applies blind; Dark). A devastating curse that weakens strength, agility, and fortitude while blinding the target. |
 | 3 | Lingering Curse | 3 | Curse of Weakness: +8 power. *Curse of Weakness bites deeper.* |
-| 3 | Plague Hex | 1 | Crippling Hex: all enemies, 60% power. *The curse spreads.* |
+| 3 | Plague Hex | 1 | Crippling Hex: all enemies, 60% power. *The curse spreads. A foe that dies under it rises for you for 2 turns.* |
 | 3 | Rotting Hex | 1 | Crippling Hex: adds poison; Crippling Hex: +1 duration. *The curse rots as it weakens.* |
 | 4 | Blight Mastery | 2 | Blight +0.15x; Dread +0.1x. *Poison and shadow, perfected.* |
 | 4 | Hexweaver | 2 | +12% status chance. *Your curses find a way in.* |
-| 5 | Hel's Decree | 1 | **Skill: Hel's Decree** (Ultimate; debuff; all enemies; power 60; 50 MP; cd 8; applies poison; Dark). The Shadow Keeper's decree: every foe weakens and rots. |
+| 5 | Hel's Decree | 1 | **Skill: Hel's Decree** (Ultimate; debuff; all enemies; power 60; 50 MP; cd 8; applies poison; Dark). The Shadow Keeper's decree: every foe weakens and rots, and a foe that dies under it rises to fight for you for 2 turns. |
 | 5 | Hel's Shroud | 1 | Hel's Decree: adds blind. *The decree also takes their sight.* |
 | 5 | Final Decree | 1 | Hel's Decree: enemy, 160% power. *The whole of Hel's will on one soul.* |
 
-**Life Drinker**: Your own life, and others', as fuel.
+**Binder**: Bind creatures as partners; your drain feeds the bond.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Dark Pact | 3 | heal 3% of damage dealt. *Stolen life sustains you.* |
-| 2 | Blood Rite | 1 | **Skill: Blood Rite** (Advanced; damage; enemy; power 55; 5 MP; 8% max HP; cd 2; Dark). Pay with your own blood for a devastating bolt of shadow. |
-| 3 | Sanguine | 3 | Life Tap: +8 power. *Life Tap drinks deeper.* |
-| 3 | Sanguine Pact | 1 | Blood Rite: 145% power. *Pay more; get more.* |
-| 3 | Blood Return | 1 | heal 20% of damage dealt. *The blood comes back to you.* |
+| 1 | Dark Pact | 3 | heal 3% of damage dealt. *Your blows drink a little life.* |
+| 2 | Bind Soul | 1 | **Skill: Bind Soul** (Advanced; buff; enemy; 30 MP; cd 4; Dark). Bind a foe at or below 30% HP: it leaves the enemy side and fights for you until the battle ends. |
+| 3 | Sanguine Bond | 2 | your lifesteal heals your summons (50%). *What you drain also heals your summons.* |
+| 3 | Shackle | 1 | Bind Soul: renamed. *Bind Soul works below 50% HP, but the bound foe is weaker.* |
+| 3 | Soul Harvest | 1 | Bind Soul: renamed. *A bound foe that falls gives you back 25% of your MP.* |
 | 4 | Undying | 2 | -14% damage taken (below 30% HP). *Death keeps letting you go.* |
-| 4 | Death's Bargain | 2 | heal 3% of damage dealt. *Every wound you deal is a coin in your purse.* |
-| 5 | Perfect Drain | 1 | **Skill: Perfect Drain** (Ultimate; drain; enemy; power 100; 50 MP; cd 8; Dark). A master-level technique that perfectly converts life to life. |
-| 5 | Exsanguinate | 1 | Perfect Drain: all enemies, 55% power. *Drain them all.* |
-| 5 | Perfect Vessel | 1 | Perfect Drain: after use: self status REGENERATION, after use: self turns 3, after use: heal pct 0.1. *What you take keeps you whole.* |
+| 4 | Master's Due | 1 | summons take 20% of the damage you take. *Your summons take 20% of the damage meant for you.* |
+| 5 | Call of Hel | 1 | **Skill: Call of Hel** (Ultimate; buff; self; 50 MP; cd 8; Dark). Hel lends you one of her hounds: a Hel-hound fights beside you for the rest of the battle. |
+| 5 | Hounds of Hel | 1 | Call of Hel: renamed. *Two smaller hounds answer instead.* |
+| 5 | Hel's Chosen | 1 | Call of Hel: renamed. *The hound drinks for you: part of the damage it deals heals you.* |
 
-**Gravecaller**: Bone and the cold of the grave.
+**Gravecaller**: Raise and command the dead.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Death's Embrace | 3 | +2 intelligence, +2 mind. *The grave's patience.* |
-| 2 | Bone Spear | 1 | **Skill: Bone Spear** (Basic; damage; enemy; power 40; 20 MP; cd 2; applies bleed; Dark). A lance of bone that tears and bleeds. |
-| 3 | Grave Chill | 3 | +4% damage (Ice/Dark). *The cold of the grave.* |
+| 1 | Death's Embrace | 3 | summons +8% stronger. *Your dead come back stronger.* |
+| 2 | Bone Spear | 1 | **Skill: Bone Spear** (Basic; damage; enemy; power 40; 20 MP; cd 2; applies bleed; Dark). A lance of bone that tears and bleeds. Your summons strike the same foe next. |
+| 3 | Grave Chill | 2 | summons +4% stronger, summons learn Chilling Claw. *Your summons strike with the cold of the grave (they learn Chilling Claw) and grow a little stronger.* |
 | 3 | Bone Volley | 1 | Bone Spear: all enemies, 60% power. *A hail of bone.* |
-| 3 | Marrowfreeze | 1 | Bone Spear: adds freeze, Ice. *The cold of the grave in every splinter.* |
-| 4 | Reaper | 2 | +12% damage (vs targets below 30% HP). *Finish the dying.* |
-| 4 | Bone Armor | 2 | -5% damage taken. *Ribs of the dead around you.* |
-| 5 | Danse Macabre | 1 | **Skill: Danse Macabre** (Ultimate; damage; all enemies; power 95; 55 MP; cd 8; applies confused; Dark). The dead rise and dance through the enemy ranks. |
-| 5 | Grand Danse | 1 | Danse Macabre: knock back +1. *The dance drives them back.* |
-| 5 | Death's Partner | 1 | Danse Macabre: enemy, 170% power. *Death dances with one partner only.* |
+| 3 | Marrow Lance | 1 | Bone Spear: renamed. *Bone Spear gives up one of your summons for triple power.* |
+| 4 | Legion | 1 | +1 summon at once. *One more of the dead answers you.* |
+| 4 | Bone Armor | 2 | -4% damage taken per summon. *Each summon you keep wraps you in bone: less damage taken per summon.* |
+| 5 | Danse Macabre | 1 | **Skill: Danse Macabre** (Ultimate; buff; self; 55 MP; cd 8; Dark). Every corpse on the field rises and dances for 3 turns (at least two rise from the ground, at most four). |
+| 5 | Grand Danse | 1 | Danse Macabre: renamed. *The dancers burst when they fall, hurting every foe.* |
+| 5 | Death's Partner | 1 | Danse Macabre: renamed. *Only one rises: a Death Knight that guards you for the whole battle.* |

@@ -146,9 +146,11 @@ static func apply_lifesteal(attacker: CharacterData, target: CharacterData, deal
 	var f = attacker.talents.lifesteal(TalentManager.hit_context(attacker, target, is_physical, skill, damage_type)) if attacker.talents else 0.0
 	if attacker.get_meta("elite_affix", "") == "vampiric":   # elite affix (data/elites.json)
 		f += float(EliteAffixes.affix("vampiric").get("lifesteal", 0.3))
-	if f <= 0.0:
-		return 0
-	return attacker.heal(int(round(dealt * f)))
+	var healed := 0
+	if f > 0.0:
+		healed = attacker.heal(int(round(dealt * f)))
+	Summons.after_drain(attacker, dealt, healed)   # Sanguine Bond, Hel's Chosen
+	return healed
 
 static func roll_crit(attacker: CharacterData) -> float:
 	"""Returns the damage multiplier: 1.0, or 1.5-2.0 on a crit."""

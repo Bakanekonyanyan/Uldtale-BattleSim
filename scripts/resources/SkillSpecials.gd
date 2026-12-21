@@ -12,7 +12,22 @@
 #                                      caster's turns.
 #   "special": {"kind": "summon", "id": "treant", "count": 1}
 #                                      call creatures from data/summons.json
-#                                      (Summons.gd).
+#                                      (Summons.gd). "corpse": a fallen foe's
+#                                      body pays instead (the HP cost comes back).
+#                                      "per_corpse": one per unused corpse
+#                                      ("min".."max"). "no_limit", "turns",
+#                                      "explode" (Grand Danse).
+#   "special": {"kind": "bind", "below": 0.3}
+#                                      a foe at or below 30% HP fights for the
+#                                      caster for the rest of the battle
+#                                      ("weaken": its stats x, "harvest": MP share
+#                                      back to the caster when it falls).
+#   "special": {"kind": "command"}     every summon of the caster strikes the
+#                                      target next. "sacrifice": 3.0 - give up a
+#                                      summon for x power (before_use).
+#   "special": {"kind": "curse_rise", "turns": 2}
+#                                      a target that dies while cursed rises as
+#                                      the caster's summon for `turns` turns.
 #   "special": {"kind": "cleanse"}     remove harmful statuses from the targets.
 #   "special": {"kind": "sanctuary"}   targets can't drop below 1 HP for
 #                                      `duration` of their own turns. "stagger":
@@ -30,7 +45,31 @@ static func apply(skill, user: CharacterData, targets: Array) -> String:
 	var sp: Dictionary = skill.special
 	match String(sp.get("kind", "")):
 		"summon":
-			return Summons.summon(user, String(sp.get("id", "")), int(sp.get("count", 1)))
+			return _summon(skill, user, sp)
+		"bind":
+			var foe: CharacterData = null
+			for t in targets:
+				if t != null and t.is_alive() and not BattleFormulas.is_hero_side(t):
+					foe = t
+					break
+			if foe == null:
+				return ""
+			var below := float(sp.get("below", 0.3))
+			if float(foe.current_hp) / max(1, foe.max_hp) > below:
+				return "%s resists: it must be below %d%% HP to be bound." % [foe.name, int(round(below * 100))]
+			var s = Summons.bind_foe(user, foe, float(sp.get("weaken", 1.0)), float(sp.get("harvest", 0.0)))
+			return "%s binds %s's soul: %s fights for you now!" % [user.name, foe.name, s.name]
+		"command":
+			for t in targets:
+				if t != null and t.is_alive() and Summons.command(user, t) > 0:
+					return "Your summons turn on %s." % t.name
+			return ""
+		"curse_rise":
+			for t in targets:
+				if t != null and t.is_alive() and not BattleFormulas.is_hero_side(t):
+					t.set_meta("rise_for", weakref(user))
+					t.set_meta("rise_turns", int(sp.get("turns", 2)))
+			return ""
 		"cleanse":
 			var names: Array = []
 			for t in targets:
@@ -79,6 +118,40 @@ static func apply(skill, user: CharacterData, targets: Array) -> String:
 				return ""
 			return "Holy ground: %s can't fall for %d turns." % [", ".join(names), int(skill.duration)]
 	return ""
+
+static func _summon(skill, user: CharacterData, sp: Dictionary) -> String:
+	var id := String(sp.get("id", ""))
+	var opts := {"no_limit": bool(sp.get("no_limit", false))}
+	if sp.has("turns"):
+		opts["turns"] = int(sp.turns)
+	if float(sp.get("explode", 0.0)) > 0.0:
+		opts["explode"] = float(sp.explode)
+	if bool(sp.get("per_corpse", false)):   # Danse Macabre: every body rises
+		var n := 0
+		while n < int(sp.get("max", 4)) and Summons.take_corpse() != null:
+			n += 1
+		return Summons.summon(user, id, clampi(max(n, int(sp.get("min", 1))), 1, int(sp.get("max", 4))), opts)
+	var note := ""
+	if bool(sp.get("corpse", false)):        # Raise Dead: a body pays instead of blood
+		var body = Summons.take_corpse()
+		if body:
+			var refund := int(round(user.max_hp * float(skill.hp_cost)))
+			user.current_hp = min(user.max_hp, user.current_hp + refund)
+			note = " (from %s's corpse)" % body.name
+	return Summons.summon(user, id, int(sp.get("count", 1)), opts) + note
+
+## Before a skill resolves: Marrow Lance gives up a summon for more power.
+## Returns the power multiplier (1.0 = none) and a log line.
+static func before_use(skill, user: CharacterData) -> Dictionary:
+	var x := float(skill.special.get("sacrifice", 0.0))
+	if x <= 1.0:
+		return {"mult": 1.0, "message": ""}
+	var mine := Summons.living(user)
+	if mine.is_empty():
+		return {"mult": 1.0, "message": ""}
+	var gone = mine[0]
+	Summons.dismiss(gone)
+	return {"mult": x, "message": "%s gives up %s to the spear." % [user.name, gone.name]}
 
 ## A skill whose whole effect is its special (no damage, heal, buff or status).
 static func is_pure(skill) -> bool:
