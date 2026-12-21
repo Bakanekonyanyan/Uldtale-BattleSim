@@ -10,6 +10,10 @@ class_name BattleUIController
 extends BattleUIDisplay
 
 signal action_selected(action: BattleAction)
+## A class mechanic's free action (weapon swap, sheathe, stance) - ClassMechanic.
+signal free_action_chosen(id: String)
+## "End Turn" after an attack that allowed another (Myrmidon's second attack).
+signal end_turn_requested
 
 func _ready():
 	if debug_window:
@@ -34,11 +38,27 @@ func setup_player_actions(item_used: bool, main_action_taken: bool):
 	for child in action_buttons.get_children():
 		child.queue_free()
 	
-	if not main_action_taken:
+	var attack_only: bool = battle_context != null and bool(battle_context.get_meta("attack_only", false))
+	if attack_only and not main_action_taken:
+		# a second attack (Myrmidon, Rending Claws...): attack again or stop here
+		_add_attack_button()
+		var stop = _create_action_button("End Turn")
+		stop.tooltip_text = "Finish your turn without the extra attack."
+		stop.pressed.connect(func(): lock_ui(); end_turn_requested.emit())
+		action_buttons.add_child(stop)
+	elif not main_action_taken:
 		_add_attack_button()
 		_add_defend_button()
 		if player.skills.size() > 0:
 			_add_skills_button()
+	if not main_action_taken:
+		for fa in ClassMechanic.free_actions(player):
+			var fb = _create_action_button(String(fa.get("label", fa.id)))
+			fb.add_theme_color_override("font_color", Color("b8e986"))
+			fb.tooltip_text = String(fa.get("tip", "")) + "\n(free - doesn't use your turn)"
+			var fid := String(fa.id)
+			fb.pressed.connect(func(): free_action_chosen.emit(fid))
+			action_buttons.add_child(fb)
 	
 	_add_items_button(item_used)
 	if not main_action_taken and rules and rules.unison_ready():

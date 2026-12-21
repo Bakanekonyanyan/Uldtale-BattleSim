@@ -24,7 +24,7 @@
 	  "base_agi": 14, "base_for": 6,
 	  "attack_power_type": "dexterity",
 	  "spell_power_type": "balanced",
-	  "skills": ["Poison Blade", "Backstab", "Evasion"],
+	  "skills": ["Gauntlet Strike", "Backstab", "Evasion"],
 	  "preferred_weapons": []
 	},
 	"Cleric": {

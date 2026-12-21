@@ -284,7 +284,7 @@
 		"Backstab": {
 			"name": "Backstab",
 			"damage_type": "PIERCE",
-			"description": "Strike from the shadows for massive damage.",
+			"description": "Strike where they can't guard for massive damage. A weapon master's opener and finisher.",
 			"ability_type": "PHYSICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -333,7 +333,7 @@
 		},
 		"Healing Light": {
 			"name": "Healing Light",
-			"description": "Cast healing light to restore health.",
+			"description": "Cast healing light to restore health. Spends all Grace for a bigger heal.",
 			"ability_type": "MAGICAL",
 			"type": "HEAL",
 			"target": "ALLY",
@@ -367,7 +367,7 @@
 		},
 		"Smite": {
 			"name": "Smite",
-			"description": "Call down holy power to damage foes.",
+			"description": "Call down holy power to damage foes. Stores 1 Grace when it hits.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -1530,7 +1530,7 @@
 		},
 		"Dawnfire": {
 			"name": "Dawnfire",
-			"description": "The sky ignites with the first light: holy fire on every foe.",
+			"description": "The sky ignites with the first light: holy fire on every foe. +8% damage per Grace held (not spent).",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ALL_ENEMIES",
@@ -1544,7 +1544,11 @@
 			"duration": 3,
 			"mp_cost": 50,
 			"sp_cost": 0,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"grace": "scale",
+				"per_pip": 0.08
+			}
 		},
 		"Purifying Flame": {
 			"name": "Purifying Flame",
@@ -1566,7 +1570,7 @@
 		},
 		"Miracle": {
 			"name": "Miracle",
-			"description": "A true miracle of the Dawn: an enormous heal.",
+			"description": "A true miracle of the Dawn: an enormous heal. With 5+ Grace it reaches the whole party.",
 			"ability_type": "MAGICAL",
 			"type": "HEAL",
 			"target": "ALLY",
@@ -1575,11 +1579,14 @@
 			"duration": 0,
 			"mp_cost": 50,
 			"sp_cost": 0,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"grace_party_at": 5
+			}
 		},
 		"Solara's Hammer": {
 			"name": "Solara's Hammer",
-			"description": "Bring down the Radiant Dawn's hammer on one foe.",
+			"description": "Bring down the Radiant Dawn's hammer on one foe. Spends all Grace: +15% damage per pip.",
 			"ability_type": "PHYSICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -1593,7 +1600,11 @@
 			"duration": 2,
 			"mp_cost": 10,
 			"sp_cost": 40,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"grace": "spend",
+				"per_pip": 0.15
+			}
 		},
 		"Hammer of Dawn": {
 			"name": "Hammer of Dawn",
@@ -3393,6 +3404,22 @@
 			"mp_cost": 40,
 			"sp_cost": 0,
 			"cooldown": 8
+		},
+		"Gauntlet Strike": {
+			"name": "Gauntlet Strike",
+			"description": "The Iron Gauntlet's first drill: a clean blow whose weapon's edge always fires (axe sunders, mace staggers, dagger bleeds, sword readies a counter).",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"power": 30,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 12,
+			"cooldown": 1,
+			"mech": {
+				"edge": true
+			}
 		}
 	}
 }

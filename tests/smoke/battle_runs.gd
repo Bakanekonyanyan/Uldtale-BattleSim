@@ -2,7 +2,7 @@
 # Full battles auto-played through Battle.tscn, encounters mid-expedition, leaks, the data registry.
 # Part of the smoke test (tests/battle_smoke_test.gd): each part extends the one
 # before it, so every check can call the shared helpers directly.
-extends "res://tests/smoke/combat_checks.gd"
+extends "res://tests/smoke/signature_checks.gd"
 
 func _battle_run(label: String, enemy_count: int, boss: bool, player_hp: int) -> void:
 	print("=== BATTLE: ", label)

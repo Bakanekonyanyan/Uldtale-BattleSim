@@ -201,12 +201,14 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 			action = hero_policy(actor, ctx, bool(opts.get("setup", true)), String(opts.get("policy", "smart")))
 		else:
 			action = planner.take_intent(actor)
-		if action:
+		while action:
 			var snap = rules.before_action(action)
 			engine.execute_action(action)
 			for line in rules.after_action(action, snap):
 				if line.contains("BREAK"):
 					breaks += 1
+			# a class that strikes twice keeps going after a basic attack
+			action = follow_up_attack(actor, ctx) if action.type == BattleAction.ActionType.ATTACK and ctx.is_hero(actor) else null
 		if not ctx.is_hero_side(actor):
 			planner.plan_intent(actor)
 		for c in rules.take_spawns():
@@ -222,6 +224,57 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 	Summons.dismiss_all(ctx)
 	Summons.bind(outer_battle)
 	return {"won": ctx.did_player_win(), "turns": turns, "breaks": breaks, "hp_frac": float(max(0, p.current_hp)) / max(1, p.max_hp)}
+
+## The class mechanic's pick (ClassMechanic.ai_pick: Grace heals, finishers,
+## seal releases...) as an action, or null to let the usual policy decide.
+static func mech_action(p: CharacterData, ctx: BattleContext) -> BattleAction:
+	var sn := ClassMechanic.ai_pick(p, ctx)
+	if sn == "":
+		return null
+	if sn == "@attack":
+		var foes := ctx.get_living_enemies()
+		return BattleAction.attack(p, _weakest(foes)) if not foes.is_empty() else null
+	var s: Skill = p.get_skill_instance(sn)
+	if s == null or p.get_skill_cooldown(sn) > 0 or not s.can_afford(p):
+		return null
+	return BattleAction.skill(p, s, mech_targets(p, ctx, s))
+
+## Targets for a skill the mechanic chose: the lowest ally for help, the
+## weakest foe for harm, everyone for area skills.
+static func mech_targets(p: CharacterData, ctx: BattleContext, s: Skill) -> Array:
+	var heroes: Array = ctx.get_living_heroes() if ctx.is_hero_side(p) else ctx.get_living_enemies()
+	var foes: Array = ctx.get_living_enemies() if ctx.is_hero_side(p) else ctx.get_living_side()
+	match s.target:
+		Skill.TargetType.SELF:
+			return [p]
+		Skill.TargetType.ALL_ALLIES:
+			return heroes
+		Skill.TargetType.ALL_ENEMIES:
+			return foes
+		Skill.TargetType.ALLY:
+			var low: CharacterData = p
+			for h in heroes:
+				if float(h.current_hp) / max(1, h.max_hp) < float(low.current_hp) / max(1, low.max_hp):
+					low = h
+			return [low]
+	return [_weakest(foes)] if not foes.is_empty() else []
+
+static func _weakest(foes: Array) -> CharacterData:
+	var best: CharacterData = null
+	for f in foes:
+		if best == null or f.current_hp < best.current_hp:
+			best = f
+	return best
+
+## A second (third...) attack after a basic attack, for a class that strikes
+## twice (ClassMechanic.note_attack). Free actions (a weapon swap) go between.
+static func follow_up_attack(p: CharacterData, ctx: BattleContext) -> BattleAction:
+	if not p.is_alive() or ctx.is_battle_decided() or not ClassMechanic.note_attack(p):
+		return null
+	for fid in ClassMechanic.ai_free(p, ctx):
+		ClassMechanic.do_free_action(p, fid)
+	var foes := ctx.get_living_enemies() if ctx.is_hero_side(p) else ctx.get_living_side()
+	return BattleAction.attack(p, _weakest(foes)) if not foes.is_empty() else null
 
 ## Drink a health potion below 40% HP, or a mana potion below 25% MP (casters).
 static func potion_policy(p: CharacterData) -> BattleAction:
@@ -252,8 +305,12 @@ static func hero_policy(p: CharacterData, ctx: BattleContext, use_setup := true,
 	var ordered = _order_pre(p, ctx, order)
 	if ordered:
 		return ordered
-	var act = _hero_policy_core(p, ctx, use_setup, policy)
-	if act and SpiritHost.forbids(p, act.type):   # Fenrisulfr: no guarding, no items
+	for fid in ClassMechanic.ai_free(p, ctx):   # swap weapons, sheathe, change stance
+		ClassMechanic.do_free_action(p, fid)
+	var act = mech_action(p, ctx) if policy != "attack" else null
+	if act == null:
+		act = _hero_policy_core(p, ctx, use_setup, policy)
+	if act and (SpiritHost.forbids(p, act.type) or ClassMechanic.forbids(p, act.type)):   # Fenrisulfr: no guarding, no items
 		var foes = ctx.get_living_enemies()
 		act = BattleAction.attack(p, foes[0]) if not foes.is_empty() else null
 	if act and not traits.is_empty():

@@ -1,0 +1,144 @@
+{
+ "tab": "Class Mechanics",
+ "file": "data/class_mechanics.json",
+ "order": 14,
+ "description": "Each class's signature mechanic (ClassMechanic.gd, scripts/resources/mechanics/). 'kind' picks the code; 'rules' are its numbers. Talents add to them with {\"type\": \"mechanic\"} effects; skills tag themselves with a \"mech\" block.",
+ "sections": [
+  {
+   "kind": "collection",
+   "label": "Classes",
+   "path": [
+    "classes"
+   ],
+   "key_style": "title",
+   "key_label": "Class",
+   "key_help": "The class name, as in data/classes.json.",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "kind",
+     "type": "enum",
+     "options": [
+      "grace",
+      "arsenal",
+      "draw",
+      "bloodlust",
+      "stances",
+      "seals",
+      "talismans",
+      "attunement"
+     ],
+     "help": "Which mechanic's code runs for this class."
+    },
+    {
+     "name": "name",
+     "type": "str",
+     "help": "The mechanic's name the player sees (Grace, Bloodlust...)."
+    },
+    {
+     "name": "description",
+     "type": "text",
+     "help": "How it works, in a few sentences (Compendium, class sheet)."
+    },
+    {
+     "name": "rules",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "The numbers the mechanic reads (see each kind's script header)."
+    },
+    {
+     "name": "families",
+     "type": "map",
+     "optional": true,
+     "key": {
+      "type": "enum",
+      "options": [
+       "sword",
+       "katana",
+       "axe",
+       "mace",
+       "dagger",
+       "spear",
+       "staff"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "text",
+        "type": "str",
+        "help": "What the edge does, for the swap button's tooltip."
+       },
+       {
+        "name": "counter",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Chance to counter when struck."
+       },
+       {
+        "name": "counter_power",
+        "type": "float",
+        "min": 0,
+        "optional": true,
+        "help": "A counter deals x of a basic attack."
+       },
+       {
+        "name": "sunder",
+        "type": "float",
+        "min": 0,
+        "optional": true,
+        "help": "Each hit: the party's physical damage to the foe +x per stack."
+       },
+       {
+        "name": "stacks",
+        "type": "int",
+        "min": 1,
+        "optional": true,
+        "help": "Most sunder stacks on one foe."
+       },
+       {
+        "name": "agility",
+        "type": "float",
+        "min": 0,
+        "optional": true,
+        "help": "Agility while held (acts sooner)."
+       },
+       {
+        "name": "crit",
+        "type": "float",
+        "min": 0,
+        "optional": true,
+        "help": "Crit chance while held."
+       },
+       {
+        "name": "bleed",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Chance a hit causes bleeding."
+       },
+       {
+        "name": "stagger",
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "optional": true,
+        "help": "Chance a hit staggers."
+       }
+      ]
+     },
+     "help": "Arsenal (Myrmidon): each weapon family's edge while held."
+    }
+   ]
+  }
+ ]
+}

@@ -33,6 +33,8 @@ func _init(p_ctx: BattleContext, p_queue: TurnQueue) -> void:
 		clear_break(h)
 		SkillSpecials.clear(h)     # wards, vows and holy ground from the last battle
 		SpiritHost.clear(h)        # spirits leave between battles
+	for c in ctx.get_heroes() + ctx.enemies:
+		ClassMechanic.start(c)     # Grace, Bloodlust, stances start over
 	ctx.link_gauge = min(link_max(), MomentumSystem.get_momentum() * int(_link().get("start_per_momentum", 10)) + int(RunState.add("start_link")))
 
 static func cfg() -> Dictionary:

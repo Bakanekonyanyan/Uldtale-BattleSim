@@ -15,7 +15,8 @@
     "skill": "tweak one skill's numbers",
     "mutate": "turn a skill into a new version",
     "summons": "stronger, longer-lasting or more summons",
-    "spirit": "Spirit Hosting (Beastmaster)"
+    "spirit": "Spirit Hosting (Beastmaster)",
+    "mechanic": "the class's signature mechanic (Grace, Arsenal, Bloodlust...)"
   },
   "variants": {
     "stats": [
@@ -460,6 +461,98 @@
         "min": 0,
         "optional": true,
         "help": "Drawbacks are lifted at this much Kinship."
+      }
+    ],
+    "mechanic": [
+      {
+        "name": "text",
+        "type": "str",
+        "optional": true,
+        "help": "How the talent sheet words this effect."
+      },
+      {
+        "name": "grace_max",
+        "type": "float",
+        "optional": true,
+        "help": "Cleric: hold this many more Grace pips."
+      },
+      {
+        "name": "grace_armor",
+        "type": "float",
+        "optional": true,
+        "help": "Cleric: damage taken -x per Grace pip."
+      },
+      {
+        "name": "grace_hammer",
+        "type": "float",
+        "optional": true,
+        "help": "Cleric: hammer skills store this many more Grace."
+      },
+      {
+        "name": "grace_marked",
+        "type": "float",
+        "optional": true,
+        "help": "Cleric: hitting a Marked foe stores this many Grace."
+      },
+      {
+        "name": "grace_burn",
+        "type": "float",
+        "optional": true,
+        "help": "Cleric: 1 = a heal spending 3+ Grace burns the weakest foe."
+      },
+      {
+        "name": "extra_attacks",
+        "type": "float",
+        "optional": true,
+        "help": "Basic attacks per turn beyond the first (Myrmidon, Rending Claws, Poisoned Tools)."
+      },
+      {
+        "name": "extra_sets",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon: 1 = carry a third weapon into battle."
+      },
+      {
+        "name": "swaps",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon: more free weapon swaps a turn (summed, rounded down)."
+      },
+      {
+        "name": "second_full",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon: 1 = the second attack deals full damage."
+      },
+      {
+        "name": "swap_strike",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon: Swap Strike +x damage."
+      },
+      {
+        "name": "drill",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon: Swap Strike +x per weapon family used this battle."
+      },
+      {
+        "name": "swap_dodge",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon: +x dodge on a turn you swapped."
+      },
+      {
+        "name": "steady",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon (Mercenary): +x physical damage per turn without a swap (5 max)."
+      },
+      {
+        "name": "steady_keep",
+        "type": "float",
+        "optional": true,
+        "help": "Myrmidon: 1 = one swap doesn't break the steady grip."
       }
     ]
   }

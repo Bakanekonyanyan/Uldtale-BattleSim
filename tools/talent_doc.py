@@ -52,6 +52,8 @@ def effect(e):
         if e.get("keep_on_switch"): b.append(f"switching spirits keeps {pct(e['keep_on_switch'])} of your Kinship")
         if e.get("no_drawback_at"): b.append(f"no drawback at {e['no_drawback_at']} Kinship")
         return ", ".join(b)
+    if t == "mechanic":
+        return e.get("text") or ", ".join(f"{k.replace('_', ' ')} {v:+g}" for k, v in e.items() if k != "type")
     if t == "skill":
         bits = [f"{e[k]:+d} {k.replace('_', ' ')}" for k in ("power", "cooldown", "duration", "mp_cost", "sp_cost") if k in e]
         return f"{e['skill']}: {', '.join(bits)}"

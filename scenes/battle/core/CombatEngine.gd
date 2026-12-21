@@ -152,6 +152,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 						status_msg = " and applied %s" % Skill.StatusEffect.keys()[weapon.status_effect_type]
 	
 	status_msg += SpiritHost.on_attack_hit(attacker, target)   # the hosted spirit's wound
+	status_msg += ClassMechanic.on_attack_hit(attacker, target, int(damage))   # Grace, Chi...
 	var mp_restore = int(attacker.max_mp * BattleFormulas.attack_restore(attacker))
 	var sp_restore = int(attacker.max_sp * BattleFormulas.attack_restore(attacker))
 	attacker.restore_mp(mp_restore)
@@ -387,6 +388,7 @@ func process_status_effects(character: CharacterData) -> ActionResult:
 		message += character.talents.on_turn_start()     # talent regeneration
 	message += SkillSpecials.on_turn_start(character)   # vows, holy ground
 	message += SpiritHost.on_turn_start(character)      # hosted spirit: upkeep, Kinship
+	message += ClassMechanic.on_turn_start(character)   # class mechanic: stances, words...
 	
 	# Capture state AFTER processing
 	var hp_after = character.current_hp

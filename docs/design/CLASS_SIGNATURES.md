@@ -1,0 +1,122 @@
+# Class signatures: the other eight classes
+
+Paladin, Necromancer, Druid and Beastmaster got their signature mechanics in the
+class rework (CLASS_REWORK.md). This plan gives the other eight one each.
+Agreed plan (Claude Doc): "Class signatures: the other eight classes".
+
+Code: `scripts/resources/ClassMechanic.gd` (dispatcher) and
+`scripts/resources/mechanics/*.gd` (one script per kind, extending `ClassMech`).
+Data: `data/class_mechanics.json` (per class: kind, name, description, rules).
+Talents: `{"type": "mechanic", <key>: n, "text": "..."}` effects, summed per rank.
+Skills: a `"mech"` block that the class's mechanic reads.
+
+The signatures also give the basic Attack a job: several build or spend through
+attacks, so a good turn is often an Attack. The Myrmidon has a second attack
+action as a class trait; the Monk (Rending Claws) and Shinobi (Poisoned Tools)
+earn one at tier 4.
+
+| Class | Category | Signature | Status |
+| --- | --- | --- | --- |
+| Cleric | Mender | Grace | done |
+| Myrmidon | Martialist | Arsenal | done |
+| Samurai | Warden | Draw and Parry | planned |
+| Berserker | Warden | Bloodlust | planned |
+| Monk | Martialist | Stances and Chi | planned |
+| Shinobi | Martialist | Hand Seals | planned |
+| Kannagi | Mender | Talismans and Kotodama | planned |
+| Elementalist | Sorcerer | Attunement | planned |
+
+## Shared engine
+
+- State lives in `cm_*` metas on the character; `ClassMechanic.start` clears and
+  sets it when a battle starts (BattleRules).
+- Hooks: on_turn_start (CombatEngine), blocks_skill (Skill.can_afford),
+  before_skill / after_skill (Skill.use), on_attack_hit (CombatEngine attack),
+  on_damaged and ally events (CharacterData.take_damage), damage and taken
+  multipliers (BattleFormulas.hit_damage), flat stats, forbids, describe (HUD).
+- Second attack: `extra_attacks`; after an Attack the player may Attack again
+  or End Turn (BattleOrchestrator); AutoBattler.follow_up_attack for sims.
+- Free actions (swap, sheathe, stance): `free_actions` / `do_free_action`,
+  shown as green buttons; once each per turn.
+- Draw fire (Dominance, Provoke) and intercepts (Samurai parry) for targeting.
+- AI: `ai_pick` (a skill, or "@attack") and `ai_free` per mechanic.
+
+## Cleric: Grace
+
+Holy damage skills and basic attacks store Grace (0-5, starts at 1). A heal
+spends all of it: +12% healing per pip; at 3+ it cleanses the targets, at 5 it
+leaves a shield of 20% of the heal. Topping an ally to full gives 1 back.
+
+- Battle Priest: Blessed Hammer (hammer skills store +1), Mail of Faith (-2%
+  damage taken per pip per rank), Solara's Hammer spends Grace for +15% damage
+  per pip.
+- Restoration: Abundant Grace (+1 max per rank, light MP regen), Miracle reaches
+  the whole party at 5+ Grace.
+- Inquisitor: Branding (hitting a Marked foe stores +1), Zealotry (a heal
+  spending 3+ burns the weakest foe), Dawnfire grows with Grace held.
+- AI: heal an ally under 50% HP (or under 70% with 3+ Grace); otherwise strike.
+
+## Myrmidon: Arsenal
+
+Two attack actions a turn (the second at 80%; full with Skirmisher's Light
+Feet). The arsenal is picked when a battle starts: the weapon in hand plus the
+best carried weapon of each other family (two in all; three with Weapon
+Training). No new equipment screen: carry the weapons in the bag. Swapping is a
+free action once per turn (Light Step at 2 ranks: twice). Family edges while
+held (data/class_mechanics.json "families"): sword and katana counter, axe
+sunders armour for the whole party, spear is quick, dagger crits and bleeds,
+mace staggers. Swap Strike: the first attack after a swap deals +20% and its
+edge always fires. Gauntlet Strike (starting skill) always fires the edge.
+
+- Arms Master: Weapon Training (third weapon), Drillmaster (Swap Strike +5%
+  per family used this battle, per rank).
+- Skirmisher: Light Feet (second attack at full damage), Light Step (dodge on a
+  swap turn; a second swap at 2 ranks), Serrated Fangs (was Venom Fangs).
+- Mercenary: Battle Hardened (steady: +1.5% per turn without a swap, per rank,
+  5 turns max), Iron Gauntlet (one swap doesn't break it), Weapon Expertise
+  (was Toxic Expertise), Barbed Tip (was Poisoned Tip).
+- Starting skills: Gauntlet Strike, Backstab, Evasion. Poison Blade is retired
+  for the Myrmidon and moves to the Shinobi.
+- AI: attack, swap, attack (Mercenary never swaps); Backstab a foe under 40%;
+  the ultimate when ready.
+
+## Samurai: Draw and Parry
+
+The speed, dodge and counter Warden; never heals. Sheathed: +15% dodge,
+dodges counter, parries one blow aimed at an ally per round. Drawn: +10 speed;
+the first skill from Sheathed is an Iai strike (+35% damage, +15% crit).
+Sheathe is a free action. Bushido buffs the Samurai and the party.
+
+## Berserker: Bloodlust
+
+0-100; builds from HP lost, allies hit or falling, and attacks; drains when
+untouched. Spent by Bloodlust skills; attacks heal with it; Frenzy at 100.
+Dominance draws foes' attacks above 50; Provoke raises it. The old Bloodlust
+branch is renamed Bloodshed.
+
+## Monk: Stances and Chi
+
+Tiger, Crane and Verdant stances (free switch). Chi (0-5) from strikes that
+differ from the last; finishers cost Chi. Rending Claws (Tiger T4) gives a
+second attack action.
+
+## Shinobi: Hand Seals
+
+Tiger, Dragon, Bird and Rat seals fill a row of three; Release fires the jutsu
+their order spells. A new Shinobi knows one 2-seal order (Tiger-Tiger) and one
+3-seal order (Tiger-Dragon-Bird); the rest are found and logged in the
+Compendium. Vanish; Poison Blade at Shinobi Tools T3; Poisoned Tools (T4)
+gives a second attack action.
+
+## Kannagi: Talismans and Kotodama
+
+Talismans on allies fire once on a trigger (Struck, Faltering, Fouled, Spite on
+foes). Words of power land at the start of the next turn at +40%. Barrier Arts'
+Sanctuary talent is renamed Inner Shrine.
+
+## Elementalist: Attunement
+
+One-element spells (Firebolt, Frost Shard, Spark) fill two attunement slots;
+fusion spells (Blazing Ice Spear = Fire-Ice, Volcanic Thunder Storm =
+Lightning-Fire...) need both elements attuned and clear the slots. The same
+element twice is Overcharge.

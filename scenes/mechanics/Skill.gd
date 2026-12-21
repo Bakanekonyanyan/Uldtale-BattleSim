@@ -87,6 +87,9 @@ enum ElementType {
 ## Effects beyond damage/heal/status (SkillSpecials.gd), e.g. {"kind": "ward"}.
 @export var special: Dictionary = {}
 @export var base_special: Dictionary = {}
+## Class mechanic tags read by the class's ClassMech ({"grace": "spend"},
+## {"seal": "tiger"}...): data/skills.json "mech".
+@export var mech: Dictionary = {}
 var talent_mods: Dictionary = {}
 ## Talent mutation (TalentManager "mutate"): shape changes, power_mult, after_use.
 var mutation: Dictionary = {}
@@ -123,6 +126,7 @@ static func create_from_dict(data: Dictionary) -> Skill:
 	skill.weapon_family = String(data.get("weapon_family", ""))
 	skill.base_special = data.get("special", {}).duplicate(true)
 	skill.special = skill.base_special.duplicate(true)
+	skill.mech = data.get("mech", {}).duplicate(true)
 	
 	# Parse elements
 	skill.elements = []
@@ -218,7 +222,8 @@ func has_weapon_for(user: CharacterData) -> bool:
 	return weapon_family == "" or user == null or weapon_family in WeaponArts.held_families(user)
 
 func can_afford(user: CharacterData) -> bool:
-	return user.current_mp >= mp_cost_for(user) and user.current_sp >= sp_cost_for(user) and has_weapon_for(user)
+	return user.current_mp >= mp_cost_for(user) and user.current_sp >= sp_cost_for(user) and has_weapon_for(user) \
+		and ClassMechanic.can_use(self, user)
 
 func pay_costs(user: CharacterData) -> void:
 	user.current_mp -= mp_cost_for(user)
@@ -318,6 +323,7 @@ func apply_mutation(base: Skill) -> void:
 		turn_delay = base.turn_delay
 		hp_cost = base.hp_cost
 		base_special = base.base_special.duplicate(true)
+		mech = base.mech.duplicate(true)
 	special = base_special.duplicate(true)
 	if mutation.is_empty():
 		return
@@ -382,6 +388,10 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 		power = int(round(power / spread_mult))
 	var pre := SkillSpecials.before_use(self, user) if not special.is_empty() else {"mult": 1.0, "message": ""}
 	pre.mult = float(pre.mult) * SpiritHost.skill_mult(self, user)   # Kinship
+	var cm := {}   # class mechanic (Grace, Chi, seals...): power, new targets, notes
+	pre.mult = float(pre.mult) * ClassMechanic.before_skill(self, user, targets, cm)
+	if cm.has("targets"):
+		targets = cm.targets
 	if float(pre.mult) != 1.0:
 		if restore_power < 0:
 			restore_power = power
@@ -395,6 +405,11 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 			r["message"] = (String(r.get("message", "")) + " " + sm).strip_edges()
 		elif String(r.get("message", "")) == "":
 			r["message"] = "%s had no effect!" % name
+	if String(cm.get("message", "")) != "":
+		r["message"] = (String(cm.message) + " " + String(r.get("message", ""))).strip_edges()
+	var cmx := ClassMechanic.after_skill(self, user, targets, r, cm)
+	if cmx != "":
+		r["message"] = String(r.get("message", "")) + cmx
 	if restore_power >= 0:
 		power = restore_power
 	var extra = _after_use(user)

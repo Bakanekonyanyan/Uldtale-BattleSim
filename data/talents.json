@@ -37,6 +37,9 @@
 				"Behemoth Charge",
 				"Roc Dive",
 				"Storm of Feathers"
+			],
+			"Myrmidon": [
+				"Poison Blade"
 			]
 		}
 	},
@@ -2048,12 +2051,17 @@
 					"name": "Weapon Training",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "Iron Gauntlet drills.",
+					"description": "Iron Gauntlet drills: a third weapon in the arsenal, and every blow lands harder.",
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.04,
+							"mult": 0.03,
 							"ability": "PHYSICAL"
+						},
+						{
+							"type": "mechanic",
+							"extra_sets": 1,
+							"text": "carry a third weapon into battle"
 						}
 					]
 				},
@@ -2122,7 +2130,7 @@
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "disarming_strike",
-					"description": "Knock the guard aside and mark the gap.",
+					"description": "Knock the guard aside and mark the gap; an axe or mace in hand sunders it too.",
 					"effects": [
 						{
 							"type": "mutate",
@@ -2140,14 +2148,12 @@
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Iron Gauntlet drills, ten thousand times.",
+					"description": "Ten thousand drills with every weapon: each different weapon used this battle makes the Swap Strike hit harder.",
 					"effects": [
 						{
-							"type": "stats",
-							"stats": {
-								"strength": 2,
-								"dexterity": 2
-							}
+							"type": "mechanic",
+							"drill": 0.05,
+							"text": "Swap Strike +5% per weapon family used this battle (per rank)"
 						}
 					]
 				},
@@ -2193,7 +2199,7 @@
 					"name": "Light Feet",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "Never where they swing.",
+					"description": "Never where they swing, and the second strike comes as hard as the first.",
 					"effects": [
 						{
 							"type": "stats",
@@ -2201,6 +2207,11 @@
 								"agility": 1,
 								"dodge": 0.02
 							}
+						},
+						{
+							"type": "mechanic",
+							"second_full": 1,
+							"text": "the second attack deals full damage"
 						}
 					]
 				},
@@ -2263,20 +2274,21 @@
 					]
 				},
 				"venom_fangs": {
-					"name": "Venom Fangs",
+					"name": "Serrated Fangs",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "twin_fangs",
-					"description": "Coat both blades.",
+					"description": "Notched blades that tear going in and coming out.",
 					"effects": [
 						{
 							"type": "mutate",
 							"skill": "Twin Fangs",
 							"add_status": [
-								"POISON"
+								"BLEED"
 							],
-							"name": "Venom Fangs"
+							"power_mult": 1.15,
+							"name": "Serrated Fangs"
 						}
 					]
 				},
@@ -2286,13 +2298,17 @@
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Never where they swing.",
+					"description": "A swap is a step: dodge more on any turn you change weapons, and swap twice.",
 					"effects": [
 						{
-							"type": "stats",
-							"stats": {
-								"dodge": 0.03
-							}
+							"type": "mechanic",
+							"swap_dodge": 0.08,
+							"text": "+8% dodge on a turn you swap weapons (per rank)"
+						},
+						{
+							"type": "mechanic",
+							"swaps": 0.5,
+							"text": "one more free swap a turn (at 2 ranks)"
 						}
 					]
 				},
@@ -2335,15 +2351,19 @@
 					"name": "Battle Hardened",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "Countless contracts survived.",
+					"description": "Countless contracts survived: hold one weapon and every turn it settles deeper into your hand.",
 					"effects": [
 						{
 							"type": "stats",
 							"stats": {
 								"vitality": 2,
-								"endurance": 2,
-								"max_hp_pct": 0.02
+								"endurance": 2
 							}
+						},
+						{
+							"type": "mechanic",
+							"steady": 0.015,
+							"text": "+1.5% physical damage per turn without swapping, up to 5 turns (per rank)"
 						}
 					]
 				},
@@ -2355,15 +2375,20 @@
 					"skill": "Pinning Thrust"
 				},
 				"toxic_expertise": {
-					"name": "Toxic Expertise",
+					"name": "Weapon Expertise",
 					"tier": 3,
 					"max_rank": 3,
-					"description": "Your poisons, your rules.",
+					"description": "A professional knows exactly where their weapon bites.",
 					"effects": [
 						{
 							"type": "damage",
 							"mult": 0.05,
-							"target_status": "POISON"
+							"target_status": "MARKED"
+						},
+						{
+							"type": "damage",
+							"mult": 0.03,
+							"ability": "PHYSICAL"
 						}
 					]
 				},
@@ -2385,8 +2410,15 @@
 					"name": "Iron Gauntlet",
 					"tier": 5,
 					"max_rank": 1,
-					"description": "The guild's creed made flesh: strength, precision and resolve.",
-					"skill": "Iron Gauntlet"
+					"description": "The guild's creed made flesh: strength, precision and resolve. Your steady grip survives one swap.",
+					"skill": "Iron Gauntlet",
+					"effects": [
+						{
+							"type": "mechanic",
+							"steady_keep": 1,
+							"text": "a swap doesn't break your steady grip (once)"
+						}
+					]
 				},
 				"nail_down": {
 					"name": "Nail Down",
@@ -2410,20 +2442,20 @@
 					]
 				},
 				"poisoned_tip": {
-					"name": "Poisoned Tip",
+					"name": "Barbed Tip",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "pinning_thrust",
-					"description": "A professional's little extra.",
+					"description": "A professional's little extra: the barb stays in the wound.",
 					"effects": [
 						{
 							"type": "mutate",
 							"skill": "Pinning Thrust",
 							"add_status": [
-								"POISON"
+								"BLEED"
 							],
-							"name": "Poisoned Tip"
+							"name": "Barbed Tip"
 						}
 					]
 				},
@@ -3433,7 +3465,7 @@
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "hammer_of_dawn",
-					"description": "Each blessed blow mends the one who strikes it.",
+					"description": "Each blessed blow mends the one who strikes it, and hammer skills store +1 Grace.",
 					"effects": [
 						{
 							"type": "mutate",
@@ -3442,6 +3474,11 @@
 								"heal_pct": 0.08
 							},
 							"name": "Blessed Hammer"
+						},
+						{
+							"type": "mechanic",
+							"grace_hammer": 1,
+							"text": "hammer skills store +1 Grace"
 						}
 					]
 				},
@@ -3451,11 +3488,12 @@
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Faith and chainmail, both well kept.",
+					"description": "Faith and chainmail, both well kept: each pip of Grace turns blows aside.",
 					"effects": [
 						{
-							"type": "defense",
-							"reduce": 0.05
+							"type": "mechanic",
+							"grace_armor": 0.02,
+							"text": "-2% damage taken per Grace pip (per rank)"
 						}
 					]
 				},
@@ -3590,16 +3628,21 @@
 					]
 				},
 				"grace": {
-					"name": "Grace",
+					"name": "Abundant Grace",
 					"tier": 4,
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "The Dawn refills you as you pray.",
+					"description": "The Dawn's gift overflows: hold more Grace, and the prayers refill you.",
 					"effects": [
 						{
+							"type": "mechanic",
+							"grace_max": 1,
+							"text": "+1 max Grace (per rank)"
+						},
+						{
 							"type": "regen",
-							"mp": 0.03
+							"mp": 0.015
 						}
 					]
 				},
@@ -3727,7 +3770,7 @@
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "purifying_flame",
-					"description": "The flame brands the heretic for judgement.",
+					"description": "The flame brands the heretic: striking a Marked foe stores +1 Grace.",
 					"effects": [
 						{
 							"type": "mutate",
@@ -3736,6 +3779,11 @@
 								"MARKED"
 							],
 							"name": "Branding"
+						},
+						{
+							"type": "mechanic",
+							"grace_marked": 1,
+							"text": "hitting a Marked foe stores +1 Grace"
 						}
 					]
 				},
@@ -3745,12 +3793,17 @@
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Your prayers burn.",
+					"description": "Your prayers burn: a heal that spends 3+ Grace sets the weakest foe alight.",
 					"effects": [
 						{
 							"type": "damage",
 							"mult": 0.06,
 							"ability": "MAGICAL"
+						},
+						{
+							"type": "mechanic",
+							"grace_burn": 1,
+							"text": "a heal spending 3+ Grace burns the weakest foe"
 						}
 					]
 				},

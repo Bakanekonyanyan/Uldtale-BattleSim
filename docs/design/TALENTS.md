@@ -279,13 +279,13 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Weapon Training | 3 | +4% damage (physical attacks). *Iron Gauntlet drills.* |
+| 1 | Weapon Training | 3 | +3% damage (physical attacks); carry a third weapon into battle. *Iron Gauntlet drills: a third weapon in the arsenal, and every blow lands harder.* |
 | 2 | Disarming Strike | 1 | **Skill: Disarming Strike** (Basic; debuff; enemy; power 25; 15 SP; cd 2; applies staggered). Knock the foe's weapon aside and leave it reeling. |
 | 3 | Exploit Weakness | 3 | +6% damage (on weak spots). *Switch to whatever hurts most.* |
 | 3 | Disarm and Seize | 1 | Disarming Strike: after use: sp pct 0.15. *Take their weapon - and their momentum.* |
-| 3 | Break Guard | 1 | Disarming Strike: adds marked. *Knock the guard aside and mark the gap.* |
+| 3 | Break Guard | 1 | Disarming Strike: adds marked. *Knock the guard aside and mark the gap; an axe or mace in hand sunders it too.* |
 | 4 | Opportunist | 2 | Exploit Opening +0.15x. *Never waste an opening.* |
-| 4 | Drillmaster | 2 | +2 strength, +2 dexterity. *Iron Gauntlet drills, ten thousand times.* |
+| 4 | Drillmaster | 2 | Swap Strike +5% per weapon family used this battle (per rank). *Ten thousand drills with every weapon: each different weapon used this battle makes the Swap Strike hit harder.* |
 | 5 | Blade Storm | 1 | **Skill: Blade Storm** (Ultimate; damage; all enemies; power 80; 50 SP; cd 8; applies bleed). A whirlwind of steel that cuts through every foe. |
 | 5 | Iron Tempest | 1 | Blade Storm: 125% power, adds staggered. *A heavier storm that knocks them off their feet.* |
 | 5 | Duelist's Storm | 1 | Blade Storm: enemy, 170% power. *Every blade in the storm finds the same foe.* |
@@ -294,13 +294,13 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Light Feet | 3 | +1 agility, +2% dodge. *Never where they swing.* |
+| 1 | Light Feet | 3 | +1 agility, +2% dodge; the second attack deals full damage. *Never where they swing, and the second strike comes as hard as the first.* |
 | 2 | Twin Fangs | 1 | **Skill: Twin Fangs** (Link; damage; enemy; power 30; 20 SP; cd 1; applies bleed; Pierce). Two quick thrusts that link into your next move. |
 | 3 | Ambidextrous | 3 | +4% damage (with a one handed). *Light weapons, fast hands.* |
 | 3 | Fang Volley | 1 | Twin Fangs: all enemies, 60% power. *Spread the thrusts across the line.* |
-| 3 | Venom Fangs | 1 | Twin Fangs: adds poison. *Coat both blades.* |
+| 3 | Serrated Fangs | 1 | Twin Fangs: 115% power, adds bleed. *Notched blades that tear going in and coming out.* |
 | 4 | Backstab Mastery | 2 | Backstab: +12 power. *From the shadows, deeper.* |
-| 4 | Light Step | 2 | +3% dodge. *Never where they swing.* |
+| 4 | Light Step | 2 | +8% dodge on a turn you swap weapons (per rank); one more free swap a turn (at 2 ranks). *A swap is a step: dodge more on any turn you change weapons, and swap twice.* |
 | 5 | Hundred Blades | 1 | **Skill: Hundred Blades** (Ultimate; damage; enemy; power 120; 55 SP; cd 8; applies bleed; Pierce). An unbroken torrent of strikes on one foe. |
 | 5 | Thousand Paths | 1 | Hundred Blades: all enemies, 60% power. *The torrent flows through every foe.* |
 | 5 | Final Blade | 1 | +60% damage (vs targets below 40% HP). *The last of the hundred ends it.* |
@@ -309,11 +309,11 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Battle Hardened | 3 | +2 vitality, +2 endurance, +2% max HP. *Countless contracts survived.* |
+| 1 | Battle Hardened | 3 | +2 vitality, +2 endurance; +1.5% physical damage per turn without swapping, up to 5 turns (per rank). *Countless contracts survived: hold one weapon and every turn it settles deeper into your hand.* |
 | 2 | Pinning Thrust | 1 | **Skill: Pinning Thrust** (Basic; debuff; enemy; power 20; 15 SP; cd 3; applies marked; Pierce). Pin the target in place and mark it for the kill. |
-| 3 | Toxic Expertise | 3 | +5% damage (vs poison). *Your poisons, your rules.* |
+| 3 | Weapon Expertise | 3 | +5% damage (vs marked); +3% damage (physical attacks). *A professional knows exactly where their weapon bites.* |
 | 3 | Nail Down | 1 | Pinning Thrust: knock back +1; Pinning Thrust: +1 duration. *Pin them deeper, for longer.* |
-| 3 | Poisoned Tip | 1 | Pinning Thrust: adds poison. *A professional's little extra.* |
+| 3 | Barbed Tip | 1 | Pinning Thrust: adds bleed. *A professional's little extra: the barb stays in the wound.* |
 | 4 | Contract Killer | 2 | +10% damage (vs marked). *The mark never escapes.* |
 | 4 | Blood Money | 2 | heal 3% of damage dealt. *Every wound you deal pays you back.* |
 | 5 | Iron Gauntlet | 1 | **Skill: Iron Gauntlet** (Ultimate; buff; self; power 60; 40 SP; cd 8; applies enraged). The guild's creed made flesh: strength, precision and resolve. |
@@ -379,10 +379,10 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | 2 | Hammer of Dawn | 1 | **Skill: Hammer of Dawn** (Basic; damage; enemy; power 35; 20 SP; cd 2; applies staggered; Holy; Blunt; x1.2 with mace). A blessed blow that rocks the foe on its feet. |
 | 3 | Crushing Faith | 3 | +5% damage (Blunt hits). *The mace is a prayer.* |
 | 3 | Ringing Blow | 1 | Hammer of Dawn: knock back +1. *The hammer rings; the foe staggers back.* |
-| 3 | Blessed Hammer | 1 | Hammer of Dawn: after use: heal pct 0.08. *Each blessed blow mends the one who strikes it.* |
+| 3 | Blessed Hammer | 1 | Hammer of Dawn: after use: heal pct 0.08; hammer skills store +1 Grace. *Each blessed blow mends the one who strikes it, and hammer skills store +1 Grace.* |
 | 4 | Smite Mastery | 2 | Smite: +10 power. *Smite strikes harder.* |
-| 4 | Mail of Faith | 2 | -5% damage taken. *Faith and chainmail, both well kept.* |
-| 5 | Solara's Hammer | 1 | **Skill: Solara's Hammer** (Ultimate; damage; enemy; power 120; 40 SP; cd 8; applies staggered; Holy; Blunt). Bring down the Radiant Dawn's hammer on one foe. |
+| 4 | Mail of Faith | 2 | -2% damage taken per Grace pip (per rank). *Faith and chainmail, both well kept: each pip of Grace turns blows aside.* |
+| 5 | Solara's Hammer | 1 | **Skill: Solara's Hammer** (Ultimate; damage; enemy; power 120; 40 SP; cd 8; applies staggered; Holy; Blunt). Bring down the Radiant Dawn's hammer on one foe. Spends all Grace: +15% damage per pip. |
 | 5 | Hammerfall | 1 | Solara's Hammer: all enemies, 60% power. *The hammer comes down on every foe.* |
 | 5 | Anvil of Dawn | 1 | +50% damage (vs staggered). *The staggered are struck as on an anvil.* |
 
@@ -396,8 +396,8 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | 3 | Choir | 1 | Divine Blessing: all allies, 60% power. *The blessing is sung over everyone.* |
 | 3 | Sanctified | 1 | Divine Blessing: adds reflect; Divine Blessing: +1 duration. *The blessed turn blows back.* |
 | 4 | Blessed Light | 2 | Healing Light: +10 power. *Healing Light shines brighter.* |
-| 4 | Grace | 2 | regen 3% MP per turn. *The Dawn refills you as you pray.* |
-| 5 | Miracle | 1 | **Skill: Miracle** (Ultimate; heal; ally; power 150; 50 MP; cd 8). A true miracle of the Dawn: an enormous heal. |
+| 4 | Abundant Grace | 2 | +1 max Grace (per rank); regen 2% MP per turn. *The Dawn's gift overflows: hold more Grace, and the prayers refill you.* |
+| 5 | Miracle | 1 | **Skill: Miracle** (Ultimate; heal; ally; power 150; 50 MP; cd 8). A true miracle of the Dawn: an enormous heal. With 5+ Grace it reaches the whole party. |
 | 5 | Mass Miracle | 1 | Miracle: all allies, 60% power. *A miracle for every soul in the party.* |
 | 5 | Lasting Miracle | 1 | Miracle: adds regeneration; Miracle: +3 duration. *The miracle keeps working long after.* |
 
@@ -409,10 +409,10 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | 2 | Purifying Flame | 1 | **Skill: Purifying Flame** (Advanced; damage; enemy; power 35; 25 MP; cd 3; applies burn; Holy/Fire). Holy fire that sears the unclean. |
 | 3 | Judgement Mastery | 3 | Judgement +0.1x; Purge +0.1x. *The blinded and burning are judged harder.* |
 | 3 | Pyre | 1 | Purifying Flame: all enemies, 60% power. *Purge them all.* |
-| 3 | Branding | 1 | Purifying Flame: adds marked. *The flame brands the heretic for judgement.* |
+| 3 | Branding | 1 | Purifying Flame: adds marked; hitting a Marked foe stores +1 Grace. *The flame brands the heretic: striking a Marked foe stores +1 Grace.* |
 | 4 | Heretic Bane | 2 | +10% damage (vs burn). *The burning heretic falls.* |
-| 4 | Zealotry | 2 | +6% damage (magical attacks). *Your prayers burn.* |
-| 5 | Dawnfire | 1 | **Skill: Dawnfire** (Ultimate; damage; all enemies; power 85; 50 MP; cd 8; applies blind; Holy/Fire). The sky ignites with the first light: holy fire on every foe. |
+| 4 | Zealotry | 2 | +6% damage (magical attacks); a heal spending 3+ Grace burns the weakest foe. *Your prayers burn: a heal that spends 3+ Grace sets the weakest foe alight.* |
+| 5 | Dawnfire | 1 | **Skill: Dawnfire** (Ultimate; damage; all enemies; power 85; 50 MP; cd 8; applies blind; Holy/Fire). The sky ignites with the first light: holy fire on every foe. +8% damage per Grace held (not spent). |
 | 5 | Burning Dawn | 1 | Dawnfire: adds burn. *The first light sets them alight.* |
 | 5 | Sun's Eye | 1 | Dawnfire: enemy, 170% power. *The whole dawn focused on one heretic.* |
 

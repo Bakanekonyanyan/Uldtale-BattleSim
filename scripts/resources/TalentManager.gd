@@ -26,6 +26,10 @@
 #       "kinship_start": 1 (a new spirit starts with 1 Kinship), "upkeep": 1
 #       (1 MP less per turn), "keep_on_switch": 0.5 (switching keeps half the
 #       Kinship), "no_drawback_at": 5 (drawbacks lifted at 5 Kinship)
+#   {"type": "mechanic", "grace_max": 1, ...}             the class's signature mechanic
+#       (ClassMechanic, data/class_mechanics.json): any numeric keys, summed per
+#       rank, read by the class's mechanic (grace_max, extra_attacks, parries...).
+#       "text": how the node's description sheet words it.
 #   {"type": "skill", "skill": "Iaido", "power": 10, "cooldown": -1, "duration": 1, "mp_cost": -5, "sp_cost": -5}
 #   {"type": "combo", "combo": "open_wound", "bonus": 0.1} combo multiplier +0.1
 #   {"type": "status_chance", "chance": 0.05}             damage-skill status riders +5%
@@ -281,6 +285,7 @@ func _rebuild() -> void:
 	_fx = {"stats": {}, "damage": [], "defense": [], "heal_bonus": 0.0, "lifesteal": [],
 		"summons": {"bonus": 0, "power": 0.0, "turns": 0, "skills": [], "drain_share": 0.0, "guard_share": 0.0, "armor": 0.0, "heal_share": 0.0, "fall_cleanse": 0},
 		"spirit": {"kinship_start": 0, "upkeep": 0, "keep_on_switch": 0.0, "no_drawback_at": 0},
+		"mechanic": {},
 		"skill": {}, "combo": {}, "status_chance": 0.0, "regen": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "mutate": {}}
 	if character == null:
 		return
@@ -325,6 +330,10 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			sf.keep_on_switch = max(float(sf.keep_on_switch), float(e.get("keep_on_switch", 0.0)))
 			if int(e.get("no_drawback_at", 0)) > 0:
 				sf.no_drawback_at = int(e.no_drawback_at) if int(sf.no_drawback_at) == 0 else min(int(sf.no_drawback_at), int(e.no_drawback_at))
+		"mechanic":
+			for k in e:
+				if k != "type" and k != "text" and (e[k] is float or e[k] is int):
+					_fx.mechanic[k] = float(_fx.mechanic.get(k, 0.0)) + float(e[k]) * r
 		"lifesteal":
 			var d = e.duplicate(); d["fraction"] = float(e.get("fraction", 0.0)) * r
 			_fx.lifesteal.append(d)
@@ -431,6 +440,10 @@ func summon_bonus() -> int:
 ## guard_share, armor).
 func spirit_fx(key: String) -> Variant:
 	return _fx.get("spirit", {}).get(key, 0)
+
+## A "mechanic" effect total (ClassMechanic), 0.0 when untrained.
+func mechanic_fx(key: String) -> float:
+	return float(_fx.get("mechanic", {}).get(key, 0.0))
 
 func summon_fx(key: String) -> Variant:
 	return _fx.get("summons", {}).get(key, 0)
@@ -575,6 +588,9 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				if int(e.get("upkeep", 0)) > 0: out.append("hosting costs %d MP less per turn" % (int(e.upkeep) * r))
 				if float(e.get("keep_on_switch", 0)) > 0: out.append("switching spirits keeps %d%% of your Kinship" % int(round(float(e.keep_on_switch) * 100)))
 				if int(e.get("no_drawback_at", 0)) > 0: out.append("no drawback at %d Kinship" % int(e.no_drawback_at))
+			"mechanic":
+				if e.has("text"):
+					out.append(String(e.text))
 			"skill":
 				var bits: Array = []
 				for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:

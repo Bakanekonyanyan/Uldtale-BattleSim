@@ -167,6 +167,10 @@ func get_all_flat_bonuses() -> Dictionary:
 	var sp = SpiritHost.flat(self)
 	for stat in sp:
 		total[stat] = total.get(stat, 0.0) + sp[stat]
+	# A class mechanic's stance or state (ClassMechanic): dodge, speed...
+	var cm = ClassMechanic.flat(self)
+	for stat in cm:
+		total[stat] = total.get(stat, 0.0) + cm[stat]
 	# Injuries from defeats (DefeatManager, data/defeat.json) are negative bonuses
 	if is_player and town_state.has("injuries"):
 		var inj = DefeatManager.injury_stats(self)
@@ -405,6 +409,7 @@ func take_damage(amount: float, attacker: CharacterData = null):
 	current_hp = clamp(current_hp, 0, max_hp)
 	SkillSpecials.after_hit(self, barrier_before, attacker)
 	Summons.on_hit(self, int(amount), attacker)   # Thornbark
+	ClassMechanic.on_damaged(self, int(amount), attacker)   # Bloodlust, talismans
 	Log.debug("character", "[DAMAGE] %s took %d damage. HP: %d/%d" % [name, int(amount), current_hp, max_hp])
 
 # === EQUIPMENT ===

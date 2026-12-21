@@ -387,6 +387,10 @@ func _initialize_ui() -> void:
 		ui_controller.ally_auto_toggled.connect(_on_ally_auto_toggled)
 	if not ui_controller.order_chosen.is_connected(_on_order_chosen):
 		ui_controller.order_chosen.connect(_on_order_chosen)
+	if not ui_controller.free_action_chosen.is_connected(_on_free_action):
+		ui_controller.free_action_chosen.connect(_on_free_action)
+	if not ui_controller.end_turn_requested.is_connected(_on_end_turn_requested):
+		ui_controller.end_turn_requested.connect(_on_end_turn_requested)
 	ui_controller.update_xp_display()
 	ui_controller.update_debug_display()
 	if context.is_pvp_mode:
@@ -471,6 +475,7 @@ func _run_player_turn(actor: CharacterData = null) -> void:
 	if actor and actor != context.player:
 		ui_controller.add_combat_log("%s's turn" % actor.name, "cyan")
 	context.reset_turn_state()
+	context.set_meta("attack_only", false)
 	_awaiting_player_action = true
 	_present_player_actions()
 	await _player_turn_finished
@@ -486,6 +491,14 @@ func _on_player_action_selected(action: BattleAction) -> void:
 		return
 	if SpiritHost.forbids(action.actor, action.type):
 		ui_controller.add_combat_log("The spirit inside %s won't allow that!" % action.actor.name, "orange")
+		_present_player_actions()
+		return
+	if ClassMechanic.forbids(action.actor, action.type):
+		ui_controller.add_combat_log("%s can't do that right now!" % action.actor.name, "orange")
+		_present_player_actions()
+		return
+	if context.get_meta("attack_only", false) and action.type != BattleAction.ActionType.ATTACK and action.type != BattleAction.ActionType.ITEM:
+		ui_controller.add_combat_log("Only another attack now - or end your turn.", "orange")
 		_present_player_actions()
 		return
 	# "Follow my lead": companions go after what you last attacked
@@ -552,6 +565,32 @@ func _handle_player_main_action(action: BattleAction) -> void:
 
 	await outcome.handle_deaths(result.dead)
 	_action_in_progress = false
+	# a class that strikes twice (ClassMechanic): the turn goes on after an attack
+	if action.type == BattleAction.ActionType.ATTACK and ClassMechanic.note_attack(action.actor) \
+			and action.actor.is_alive() and not context.is_battle_decided() and not context.battle_over:
+		context.main_action_taken = false
+		context.set_meta("attack_only", true)
+		ui_controller.add_combat_log("%s can strike again." % action.actor.name, "cyan")
+		ui_controller.update_all_character_info()
+		_present_player_actions()
+		return
+	_player_turn_finished.emit()
+
+## A class mechanic's free action (ClassMechanic): swap weapons, sheathe...
+func _on_free_action(id: String) -> void:
+	if not _awaiting_player_action or _action_in_progress or context.battle_over:
+		return
+	var actor: CharacterData = ui_controller.player
+	var msg := ClassMechanic.do_free_action(actor, id)
+	if msg != "":
+		ui_controller.add_combat_log(msg, "cyan")
+	ui_controller.update_all_character_info()
+	_present_player_actions()
+
+func _on_end_turn_requested() -> void:
+	if not _awaiting_player_action or _action_in_progress:
+		return
+	context.main_action_taken = true
 	_player_turn_finished.emit()
 
 # --- Rules bookkeeping after each turn ---
@@ -647,6 +686,14 @@ func _run_auto_hero_turn(ally: CharacterData) -> void:
 		ui_controller.add_combat_log("%s calls the party together!" % ally.name, "gold")
 	var result: ActionExecutor.Outcome = await action_executor.execute(action, true)
 	await outcome.handle_deaths(result.dead)
+	# a class that strikes twice (ClassMechanic) keeps going after an attack
+	while action and action.type == BattleAction.ActionType.ATTACK and not context.battle_over:
+		action = AutoBattler.follow_up_attack(ally, context)
+		if action == null:
+			break
+		await get_tree().create_timer(0.4).timeout
+		result = await action_executor.execute(action, true)
+		await outcome.handle_deaths(result.dead)
 
 # --- Summons (Summons.gd) ---
 

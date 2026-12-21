@@ -482,6 +482,9 @@ func _refresh_cards() -> void:
 			bits.append("Break " + ui._break_text(h, false))
 		if SpiritHost.hosted(h) != "":
 			bits.append(SpiritHost.describe(h))
+		var mech := ClassMechanic.describe(h)
+		if mech != "":
+			bits.append(mech)
 		var st: String = h.get_status_effects_string() if h.has_method("get_status_effects_string") else ""
 		if st != "" and st != "None":
 			bits.append(st)

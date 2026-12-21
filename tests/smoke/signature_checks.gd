@@ -1,0 +1,167 @@
+# res://tests/smoke/signature_checks.gd
+# Class signature mechanics (ClassMechanic.gd, data/class_mechanics.json):
+# Grace, Arsenal, Draw and Parry, Bloodlust, Stances and Chi, Hand Seals,
+# Talismans and Kotodama, Attunement.
+# Part of the smoke test (tests/battle_smoke_test.gd): each part extends the one
+# before it, so every check can call the shared helpers directly.
+extends "res://tests/smoke/combat_checks.gd"
+
+func _signature_checks() -> void:
+	_grace_checks()
+	_arsenal_checks()
+
+## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
+## (MP, SP) for tests.
+func _sig_hero(cls: String, label := "H") -> CharacterData:
+	var h = CharacterFactory.create_character(label, "Hume", cls, true)
+	h.level = 30
+	h.learn_class_skills()
+	h.vitality += 100
+	h.mind += 150
+	h.endurance += 150
+	h.calculate_secondary_attributes()
+	h.current_hp = h.max_hp
+	h.current_mp = h.max_mp
+	h.current_sp = h.max_sp
+	return h
+
+func _sig_foes(n := 2) -> Array[CharacterData]:
+	var foes: Array[CharacterData] = []
+	for i in n:
+		var g = CharacterFactory.create_character("G%d" % i, "Goblin", "Minion", false)
+		g.vitality += 80
+		g.calculate_secondary_attributes()
+		g.current_hp = g.max_hp
+		foes.append(g)
+	return foes
+
+## A bound battle for `hero` (+allies) against `foes`. Returns [ctx, rules]:
+## keep `rules` in a variable (the context only holds it weakly).
+func _sig_battle(hero: CharacterData, foes: Array[CharacterData], allies: Array[CharacterData] = []) -> Array:
+	var ctx = BattleContext.new()
+	ctx.player = hero
+	ctx.allies = allies
+	ctx.enemies = foes
+	var q = TurnQueue.new()
+	q.initialize(hero, foes, allies)
+	var rules = BattleRules.new(ctx, q)
+	return [ctx, rules]
+
+## Learn talent `node` in `branch` of the hero's class (points permitting).
+func _sig_learn(h: CharacterData, branch: String, node: String, ranks := 1) -> void:
+	for i in ranks:
+		h.talents.ranks["%s/%s" % [branch, node]] = int(h.talents.ranks.get("%s/%s" % [branch, node], 0)) + 1
+	h.talents._rebuild()
+	h.talents._apply()
+
+# ------------------------------------------------------------------ Cleric
+
+func _grace_checks() -> void:
+	var cl = _sig_hero("Cleric", "Cl")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	var b = _sig_battle(cl, foes, allies)
+	var ctx: BattleContext = b[0]
+	var gm = ClassMechanic.of(cl)
+	check(gm != null and gm.kind == "grace" and gm.grace(cl) == 1, "Cleric: Grace starts at 1 (%s)" % ClassMechanic.describe(cl))
+	# Smite stores Grace; basic attacks store Grace
+	var smite = cl.get_skill_instance("Smite")
+	cl.accuracy = 1.0
+	foes[0].dodge = 0.0
+	smite.use(cl, [foes[0]])
+	var after_smite: int = gm.grace(cl)
+	check(after_smite == 2, "Smite hits and stores a pip of Grace (%d)" % after_smite)
+	ClassMechanic.on_attack_hit(cl, foes[0], 10)
+	check(gm.grace(cl) == 3, "a basic attack stores a pip too (%d)" % gm.grace(cl))
+	# a heal spends it all: bigger, and at 3+ it cleanses
+	var light = cl.get_skill_instance("Healing Light")
+	ally.current_hp = 10
+	ally.apply_status_effect(Skill.StatusEffect.POISON, 3)
+	var plain = BattleFormulas.heal_amount(cl, light.power)
+	var hp0 = ally.current_hp
+	var m = light.use(cl, [ally]).message
+	check(ally.current_hp - hp0 > plain, "Healing Light spending 3 Grace heals more than a plain heal (%d > %d)" % [ally.current_hp - hp0, plain])
+	check(not ally.has_status_effect(Skill.StatusEffect.POISON) and gm.grace(cl) == 0, "and at 3+ Grace it cleanses the poison; Grace is spent (%s)" % m)
+	# at 5 the heal leaves a shield; topping someone up gives one back
+	cl.set_meta("cm_grace", 5)
+	ally.current_hp = ally.max_hp - 5
+	ally.set_meta("barrier", 0)
+	light.use(cl, [ally])
+	check(int(ally.get_meta("barrier", 0)) > 0 and gm.grace(cl) == 1, "at 5 Grace the heal shields the target, and topping it to full gives 1 Grace back")
+	# talents: Abundant Grace raises the cap; Mail of Faith turns blows aside
+	_sig_learn(cl, "restoration", "grace", 2)
+	check(gm.top(cl) == 7, "Abundant Grace: hold up to 7 Grace")
+	_sig_learn(cl, "battle_priest", "mail_of_faith", 2)
+	cl.set_meta("cm_grace", 5)
+	check(ClassMechanic.damage_mult(foes[0], cl, true) < 0.85, "Mail of Faith: each pip of Grace cuts the damage the Cleric takes")
+	# Solara's Hammer spends Grace as damage
+	var sol = Skill.create_from_dict(DataRegistry.get_data("skills").skills["Solara's Hammer"])
+	var st := {}
+	var mult := ClassMechanic.before_skill(sol, cl, [foes[0]], st)
+	check(mult > 1.5 and int(st.get("spent", 0)) == 5, "Solara's Hammer spends Grace for +15%% damage per pip (x%.2f)" % mult)
+	# the auto-battler heals when someone is low, otherwise strikes
+	cl.set_meta("cm_grace", 2)
+	ally.current_hp = int(ally.max_hp * 0.3)
+	var act = AutoBattler.hero_policy(cl, ctx)
+	check(act != null and act.skill_data != null and act.skill_data.type == Skill.SkillType.HEAL, "the auto-battler heals an ally under 50%% HP (%s)" % ("none" if act == null else (act.skill_data.name if act.skill_data else "attack")))
+	ally.current_hp = ally.max_hp
+	check(ClassMechanic.describe(cl).begins_with("Grace"), "the HUD shows Grace pips (%s)" % ClassMechanic.describe(cl))
+	ClassMechanic.clear(cl)
+	check(not cl.has_meta("cm_grace"), "Grace is cleared between battles")
+
+# ------------------------------------------------------------------ Myrmidon
+
+func _arsenal_checks() -> void:
+	var my = _sig_hero("Myrmidon", "My")
+	check("Gauntlet Strike" in my.skills and "Backstab" in my.skills and not "Poison Blade" in my.skills, "Myrmidon starts with Gauntlet Strike, Backstab and Evasion (Poison Blade is gone)")
+	var sword = ItemManager.create_equipment_for_floor("short_sword", 3)
+	my.inventory.add_item(sword, 1)
+	my.equip_item(sword)
+	var axe = ItemManager.create_equipment_for_floor("axe", 3)
+	var mace = ItemManager.create_equipment_for_floor("mace", 3)
+	my.inventory.add_item(axe, 1)
+	my.inventory.add_item(mace, 1)
+	var foes = _sig_foes()
+	var b = _sig_battle(my, foes)
+	var ctx: BattleContext = b[0]
+	var am = ClassMechanic.of(my)
+	check(am != null and am.arsenal(my).size() == 2 and am.stowed(my).size() == 1, "the arsenal is the sword in hand plus the best carried weapon of another family (%s)" % ClassMechanic.describe(my))
+	# two attacks a turn; the second at 80%
+	ClassMechanic.on_turn_start(my)
+	check(ClassMechanic.attacks_left(my) == 2, "the Myrmidon has two attack actions a turn")
+	var first = ClassMechanic.damage_mult(my, foes[0], true)
+	check(ClassMechanic.note_attack(my), "after the first attack the turn goes on")
+	var second = ClassMechanic.damage_mult(my, foes[0], true)
+	check(is_equal_approx(second / first, 0.8), "the second attack deals 80%% (x%.2f)" % (second / first))
+	check(not ClassMechanic.note_attack(my), "and after the second the turn ends")
+	# the swap: free, once a turn, Swap Strike
+	ClassMechanic.on_turn_start(my)
+	var acts = ClassMechanic.free_actions(my)
+	check(acts.size() == 1 and String(acts[0].id) == "swap_0", "one free swap is offered (%s)" % (acts[0].label if not acts.is_empty() else "none"))
+	var m = ClassMechanic.do_free_action(my, "swap_0")
+	var held = my.equipment.get("main_hand")
+	check(held != sword and held is Equipment and my.inventory.items.has(String(sword.inventory_key)), "swapping puts the other weapon in hand and the sword in the bag (%s)" % m)
+	check(ClassMechanic.free_actions(my).is_empty(), "only one swap a turn")
+	var strike = ClassMechanic.damage_mult(my, foes[0], true)
+	check(strike > first * 1.15, "the next attack is a Swap Strike (+20%%: x%.2f)" % (strike / first))
+	foes[0].dodge = 0.0
+	var line = ClassMechanic.on_attack_hit(my, foes[0], 10)
+	check("Swap Strike" in line, "the Swap Strike's edge fires (%s)" % line)
+	check(ClassMechanic.damage_mult(my, foes[0], true) < strike, "only the first attack after a swap is a Swap Strike")
+	# Light Feet: the second attack at full damage
+	_sig_learn(my, "skirmisher", "light_feet")
+	ClassMechanic.on_turn_start(my)
+	var f1 = ClassMechanic.damage_mult(my, foes[1], true)
+	ClassMechanic.note_attack(my)
+	check(is_equal_approx(ClassMechanic.damage_mult(my, foes[1], true), f1), "Light Feet: the second attack deals full damage")
+	# the auto-battler attacks twice and swaps between
+	ClassMechanic.start(my)
+	ClassMechanic.on_turn_start(my)
+	var act = AutoBattler.hero_policy(my, ctx)
+	check(act != null and act.type == BattleAction.ActionType.ATTACK, "the auto-battler attacks")
+	var follow = AutoBattler.follow_up_attack(my, ctx)
+	check(follow != null and follow.type == BattleAction.ActionType.ATTACK and int(my.get_meta("cm_swaps", 0)) == 1, "then swaps weapons and attacks again")
+	ClassMechanic.clear(my)
