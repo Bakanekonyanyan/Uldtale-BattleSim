@@ -400,6 +400,7 @@ func take_damage(amount: float, attacker: CharacterData = null):
 	current_hp -= int(amount)
 	current_hp = clamp(current_hp, 0, max_hp)
 	SkillSpecials.after_hit(self, barrier_before, attacker)
+	Summons.on_hit(self, int(amount), attacker)   # Thornbark
 	Log.debug("character", "[DAMAGE] %s took %d damage. HP: %d/%d" % [name, int(amount), current_hp, max_hp])
 
 # === EQUIPMENT ===

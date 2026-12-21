@@ -42,6 +42,8 @@ def effect(e):
         if e.get("drain_share"): b.append(f"your lifesteal heals your summons ({pct(e['drain_share'])})")
         if e.get("guard_share"): b.append(f"summons take {pct(e['guard_share'])} of the damage you take")
         if e.get("armor"): b.append(f"-{pct(e['armor'])} damage taken per summon")
+        if e.get("heal_share"): b.append(f"your heals also heal your summons ({pct(e['heal_share'])})")
+        if e.get("fall_cleanse"): b.append("a summon that falls cleanses the party")
         return ", ".join(b)
     if t == "skill":
         bits = [f"{e[k]:+d} {k.replace('_', ' ')}" for k in ("power", "cooldown", "duration", "mp_cost", "sp_cost") if k in e]

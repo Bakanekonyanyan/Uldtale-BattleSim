@@ -3151,6 +3151,145 @@
 			"mp_cost": 0,
 			"sp_cost": 0,
 			"cooldown": 2
+		},
+		"Thorn Lash": {
+			"name": "Thorn Lash",
+			"description": "Lash a foe with thorned vines: modest earth damage, and the thorns slow it (it acts later).",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"elements": [
+				"EARTH"
+			],
+			"turn_delay": 1,
+			"power": 30,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 2
+		},
+		"Cleansing Rain": {
+			"name": "Cleansing Rain",
+			"description": "A gentle rain washes poison, bleeding, burns and curses from the party, with a small heal.",
+			"ability_type": "MAGICAL",
+			"type": "HEAL",
+			"target": "ALL_ALLIES",
+			"category": "BASIC",
+			"elements": [
+				"WATER"
+			],
+			"special": {
+				"kind": "cleanse"
+			},
+			"power": 15,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4
+		},
+		"Call the Grove": {
+			"name": "Call the Grove",
+			"description": "Wake a treant for 3 turns: it guards and draws the enemy's blows.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"kind": "summon",
+				"id": "treant"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 3
+		},
+		"Heart of the Forest": {
+			"name": "Heart of the Forest",
+			"description": "Call the Elder Treant for the rest of the battle: it guards the party and cleanses one ill each turn.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ULTIMATE",
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"kind": "summon",
+				"id": "elder_treant"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 50,
+			"sp_cost": 0,
+			"cooldown": 8
+		},
+		"Elandria's Renewal": {
+			"name": "Elandria's Renewal",
+			"description": "Elandria's spring runs through the party: a strong heal that also washes away every harmful status, and keeps mending.",
+			"ability_type": "MAGICAL",
+			"type": "HEAL",
+			"target": "ALL_ALLIES",
+			"category": "ULTIMATE",
+			"elements": [
+				"WATER"
+			],
+			"status_effect": "REGENERATION",
+			"special": {
+				"kind": "cleanse"
+			},
+			"power": 60,
+			"duration": 3,
+			"mp_cost": 50,
+			"sp_cost": 0,
+			"cooldown": 8
+		},
+		"Sprout's Kiss": {
+			"name": "Sprout's Kiss",
+			"description": "A flower spirit's kiss: heals and keeps healing.",
+			"ability_type": "MAGICAL",
+			"type": "HEAL",
+			"target": "ALLY",
+			"category": "BASIC",
+			"status_effect": "REGENERATION",
+			"power": 25,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 2
+		},
+		"Purifying Sap": {
+			"name": "Purifying Sap",
+			"description": "Sap of the elder tree washes an ally clean.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "BASIC",
+			"special": {
+				"kind": "cleanse"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 1
+		},
+		"Garden's Breath": {
+			"name": "Garden's Breath",
+			"description": "The forest breathes out: the whole party heals a little.",
+			"ability_type": "MAGICAL",
+			"type": "HEAL",
+			"target": "ALL_ALLIES",
+			"category": "BASIC",
+			"power": 18,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 1
 		}
 	}
 }

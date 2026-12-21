@@ -604,6 +604,7 @@ func heal(user: CharacterData, targets: Array) -> Dictionary:
 		for effect in status_effects:
 			if effect != StatusEffect.NONE and t.is_alive():
 				t.apply_status_effect(effect, max(1, duration))
+	Summons.after_heal(user, targets, BattleFormulas.heal_amount(user, power))   # Verdant Bond
 	
 	return {
 		"message": "%s healed %d HP to %d target(s)" % [name, total_heal, targets.size()],

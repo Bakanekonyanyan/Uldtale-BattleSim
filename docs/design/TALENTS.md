@@ -324,50 +324,50 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 ### Druid
 
-**Bear Form**: Elandria's bear: raw strength and resilience.
+**Grove**: Call the spirits of the grove to guard and mend.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Ursine Hide | 3 | +3% max HP, +3 toughness. *Thick fur and thicker skin.* |
-| 2 | Bear Form | 1 | **Skill: Bear Form** (Advanced; buff; self; power 40; 20 SP; cd 6). Take the shape of a great bear: stronger, tougher, harder to kill. |
-| 3 | Maul | 3 | +5% damage (physical attacks). *Claws and crushing paws.* |
-| 3 | Den Mother | 1 | Bear Form: adds regeneration. *The bear licks its wounds.* |
-| 3 | Rabid Bear | 1 | Bear Form: adds enraged; heal 8% of damage dealt (physical attacks). *Fenrisulfr's wildness in Elandria's bear: enraged, and every bite feeds you.* |
-| 4 | Thick Fur | 2 | -6% damage taken. *Blows sink into fur.* |
-| 4 | Ursine Fury | 2 | +6% damage (physical attacks). *Claws and weight behind every blow.* |
-| 5 | Elder Bear | 1 | **Skill: Elder Bear** (Ultimate; damage; all enemies; power 80; 45 SP; cd 8; applies staggered; Earth; Blunt). Become the elder bear and crash into every foe. |
-| 5 | Ancient Roar | 1 | Elder Bear: knock back +1. *The elder bear's roar sends every foe back.* |
-| 5 | Mauling Charge | 1 | Elder Bear: enemy, 170% power, adds bleed. *Crash into one foe and maul it.* |
+| 1 | Grove Kinship | 3 | summons stay 1 turn longer. *The grove lingers: your summons stay 1 turn longer per rank.* |
+| 2 | Call the Grove | 1 | **Skill: Call the Grove** (Advanced; buff; self; 25 MP; cd 3; Earth). Wake a treant for 3 turns: it guards and draws the enemy's blows. |
+| 3 | Deep Roots | 3 | summons +6% stronger. *Your summons draw strength from deep roots.* |
+| 3 | Alraune Sprout | 1 | Call the Grove: renamed. *Call the Grove wakes an Alraune that heals instead of guarding.* |
+| 3 | Thornbark | 1 | Call the Grove: renamed. *The treant hurts whoever strikes it.* |
+| 4 | Verdant Bond | 2 | your heals also heal your summons (40%). *Your heals also heal your summons.* |
+| 4 | Wild Pact | 1 | a summon that falls cleanses the party. *A summon of yours that falls cleanses the party.* |
+| 5 | Heart of the Forest | 1 | **Skill: Heart of the Forest** (Ultimate; buff; self; 50 MP; cd 8; Earth). Call the Elder Treant for the rest of the battle: it guards the party and cleanses one ill each turn. |
+| 5 | Wolves of Elandria | 1 | Heart of the Forest: renamed. *Two grove wolves answer instead, and hunt for the rest of the battle.* |
+| 5 | Blooming Heart | 1 | Heart of the Forest: renamed. *The Elder Treant heals the whole party each turn instead of cleansing.* |
 
-**Alraune**: The flower spirit: healing and control.
+**Bloom**: Healing that grows: the flower spirit Alraune.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
 | 1 | Verdant Bloom | 3 | +6% healing. *Growth answers your call.* |
 | 2 | Alraune's Kiss | 1 | **Skill: Alraune's Kiss** (Basic; heal; ally; power 40; 25 MP; cd 3; applies regeneration). A blossom's kiss that heals and keeps healing. |
-| 3 | Thorned Vines | 3 | +5% damage (Earth). *The earth bites back.* |
+| 3 | Lifesap | 3 | Alraune's Kiss: +8 power. *Alraune's Kiss heals more.* |
 | 3 | Pollen Cloud | 1 | Alraune's Kiss: all allies, 55% power. *A cloud of healing pollen.* |
 | 3 | Thorned Kiss | 1 | Alraune's Kiss: adds reflect. *The blossom grows thorns around its friend.* |
-| 4 | Strangling Roots | 2 | +10% damage (vs poison). *Poisoned prey wither faster.* |
+| 4 | Perennial | 2 | Alraune's Kiss: +1 duration. *Alraune's Kiss keeps mending a turn longer per rank.* |
 | 4 | Bloom | 2 | +7% healing. *Everything you tend grows stronger.* |
 | 5 | Garden of Elandria | 1 | **Skill: Garden of Elandria** (Ultimate; heal; ally; power 110; 50 MP; cd 8; applies regeneration, reflect). Raise a living garden that heals and shields. |
 | 5 | Eternal Garden | 1 | Garden of Elandria: all allies, 60% power. *The garden grows around everyone.* |
 | 5 | Living Garden | 1 | Garden of Elandria: +1 duration; Garden of Elandria: after use: mp pct 0.2. *The garden lasts and feeds you in return.* |
 
-**Wildcaller**: Storms, frost and thorns of the wild.
+**Purifier**: Cleanse allies, purge blight, slow foes with thorns.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Storm Kin | 3 | +4% damage (Ice/Wind). *Wind and frost obey you.* |
+| 1 | Spring Water | 3 | +1 faith, +1 mind. *Clear springs in your veins.* |
 | 2 | Bramble Lash | 1 | **Skill: Bramble Lash** (Basic; damage; enemy; power 35; 20 MP; cd 2; applies bleed; Earth). Whip the foe with thorned brambles that leave it bleeding. |
-| 3 | Nature's Grasp | 3 | +5% status chance. *Your effects take hold more often.* |
-| 3 | Bramble Field | 1 | Bramble Lash: all enemies, 60% power. *The brambles burst from the ground everywhere.* |
-| 3 | Strangling Briar | 1 | Bramble Lash: adds poison, knock back +1. *The briar wraps, poisons and holds.* |
-| 4 | Arctic Mastery | 2 | Arctic Blast: +10 power. *Arctic Blast bites harder.* |
-| 4 | Thunder Kin | 2 | +6% damage (Lightning). *Lightning answers you as kin.* |
-| 5 | Wrath of the Wild | 1 | **Skill: Wrath of the Wild** (Ultimate; damage; all enemies; power 85; 50 MP; cd 8; applies freeze; Wind/Ice). A howling blizzard sweeps the battlefield. |
-| 5 | Eye of the Blizzard | 1 | Wrath of the Wild: knock back +1. *The wind drives every foe back.* |
-| 5 | Avalanche | 1 | Wrath of the Wild: enemy, 170% power. *Bring the mountain down on one foe.* |
+| 3 | Nature's Grasp | 3 | +5% status chance. *Your statuses take hold more often.* |
+| 3 | Bramble Field | 1 | Bramble Lash: all enemies, 60% power. *Brambles across the whole field, weaker.* |
+| 3 | Strangling Briar | 1 | Bramble Lash: adds poison, knock back +1. *The briar poisons and holds the foe back.* |
+| 4 | Purity | 2 | Cleansing Rain: +10 power. *Cleansing Rain heals more.* |
+| 4 | Wellspring | 1 | Cleansing Rain: -1 cooldown. *Cleansing Rain comes back a turn sooner.* |
+| 5 | Elandria's Renewal | 1 | **Skill: Elandria's Renewal** (Ultimate; heal; all allies; power 60; 50 MP; cd 8; applies regeneration; Water). Elandria's spring runs through the party: a strong heal that also washes away every harmful status, and keeps mending. |
+| 5 | Lasting Renewal | 1 | Elandria's Renewal: +1 duration; Elandria's Renewal: renamed. *The renewal keeps mending a turn longer.* |
+| 5 | Flowing Renewal | 1 | Elandria's Renewal: after use: mp pct 0.2. *The renewal gives you back 20% of your MP.* |
 
 ### Cleric
 

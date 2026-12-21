@@ -19,7 +19,9 @@
 #       stay 1 turn longer), "skill": "Chilling Claw" (every summon knows it),
 #       "drain_share": 0.5 (your lifesteal heals your summons by half as much),
 #       "guard_share": 0.2 (summons take 20% of the damage you take),
-#       "armor": 0.04 (-4% damage taken per living summon)
+#       "armor": 0.04 (-4% damage taken per living summon),
+#       "heal_share": 0.5 (your heals also heal your summons by half),
+#       "fall_cleanse": 1 (a summon of yours that falls cleanses the party)
 #   {"type": "skill", "skill": "Iaido", "power": 10, "cooldown": -1, "duration": 1, "mp_cost": -5, "sp_cost": -5}
 #   {"type": "combo", "combo": "open_wound", "bonus": 0.1} combo multiplier +0.1
 #   {"type": "status_chance", "chance": 0.05}             damage-skill status riders +5%
@@ -273,7 +275,7 @@ func load_save_data(saved: Dictionary) -> void:
 
 func _rebuild() -> void:
 	_fx = {"stats": {}, "damage": [], "defense": [], "heal_bonus": 0.0, "lifesteal": [],
-		"summons": {"bonus": 0, "power": 0.0, "turns": 0, "skills": [], "drain_share": 0.0, "guard_share": 0.0, "armor": 0.0},
+		"summons": {"bonus": 0, "power": 0.0, "turns": 0, "skills": [], "drain_share": 0.0, "guard_share": 0.0, "armor": 0.0, "heal_share": 0.0, "fall_cleanse": 0},
 		"skill": {}, "combo": {}, "status_chance": 0.0, "regen": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "mutate": {}}
 	if character == null:
 		return
@@ -305,9 +307,9 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			_fx.heal_bonus += float(e.get("mult", 0.0)) * r
 		"summons":
 			var sm: Dictionary = _fx.summons
-			for k in ["bonus", "turns"]:
+			for k in ["bonus", "turns", "fall_cleanse"]:
 				sm[k] += int(e.get(k, 0)) * r
-			for k in ["power", "drain_share", "guard_share", "armor"]:
+			for k in ["power", "drain_share", "guard_share", "armor", "heal_share"]:
 				sm[k] += float(e.get(k, 0.0)) * r
 			if e.has("skill") and not String(e.skill) in sm.skills:
 				sm.skills.append(String(e.skill))
@@ -551,6 +553,8 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				if float(e.get("drain_share", 0)) > 0: out.append("your lifesteal heals your summons (%d%%)" % int(round(float(e.drain_share) * r * 100)))
 				if float(e.get("guard_share", 0)) > 0: out.append("summons take %d%% of the damage you take" % int(round(float(e.guard_share) * r * 100)))
 				if float(e.get("armor", 0)) > 0: out.append("-%d%% damage taken per summon" % int(round(float(e.armor) * r * 100)))
+				if float(e.get("heal_share", 0)) > 0: out.append("your heals also heal your summons (%d%%)" % int(round(float(e.heal_share) * r * 100)))
+				if int(e.get("fall_cleanse", 0)) > 0: out.append("a summon that falls cleanses the party")
 			"skill":
 				var bits: Array = []
 				for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:

@@ -22,6 +22,13 @@
 				"Life Tap",
 				"Blood Rite",
 				"Perfect Drain"
+			],
+			"Druid": [
+				"Plague Strike",
+				"Arctic Blast",
+				"Bear Form",
+				"Elder Bear",
+				"Wrath of the Wild"
 			]
 		}
 	},
@@ -129,19 +136,19 @@
 			}
 		},
 		"Druid": {
-			"bear": {
-				"name": "Bear Form",
-				"description": "Elandria's bear: raw strength and resilience.",
+			"grove": {
+				"name": "Grove",
+				"description": "Call the spirits of the grove to guard and mend.",
 				"order": 0
 			},
 			"alraune": {
-				"name": "Alraune",
-				"description": "The flower spirit: healing and control.",
+				"name": "Bloom",
+				"description": "Healing that grows: the flower spirit Alraune.",
 				"order": 1
 			},
-			"wildcaller": {
-				"name": "Wildcaller",
-				"description": "Storms, frost and thorns of the wild.",
+			"purifier": {
+				"name": "Purifier",
+				"description": "Cleanse allies, purge blight, slow foes with thorns.",
 				"order": 2
 			}
 		},
@@ -2901,155 +2908,6 @@
 			}
 		},
 		"Druid": {
-			"bear": {
-				"ursine_hide": {
-					"name": "Ursine Hide",
-					"tier": 1,
-					"max_rank": 3,
-					"description": "Thick fur and thicker skin.",
-					"effects": [
-						{
-							"type": "stats",
-							"stats": {
-								"max_hp_pct": 0.03,
-								"toughness": 3
-							}
-						}
-					]
-				},
-				"bear_form": {
-					"name": "Bear Form",
-					"tier": 2,
-					"max_rank": 1,
-					"description": "Take the shape of a great bear: stronger, tougher, harder to kill.",
-					"skill": "Bear Form"
-				},
-				"maul": {
-					"name": "Maul",
-					"tier": 3,
-					"max_rank": 3,
-					"description": "Claws and crushing paws.",
-					"effects": [
-						{
-							"type": "damage",
-							"mult": 0.05,
-							"ability": "PHYSICAL"
-						}
-					]
-				},
-				"thick_fur": {
-					"name": "Thick Fur",
-					"tier": 4,
-					"max_rank": 2,
-					"description": "Blows sink into fur.",
-					"effects": [
-						{
-							"type": "defense",
-							"reduce": 0.06
-						}
-					],
-					"choice": "t4"
-				},
-				"elder_bear": {
-					"name": "Elder Bear",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "Become the elder bear and crash into every foe.",
-					"skill": "Elder Bear"
-				},
-				"den_mother": {
-					"name": "Den Mother",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "bear_form",
-					"description": "The bear licks its wounds.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Bear Form",
-							"add_status": [
-								"REGENERATION"
-							],
-							"name": "Den Mother"
-						}
-					]
-				},
-				"rabid_bear": {
-					"name": "Rabid Bear",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "bear_form",
-					"description": "Fenrisulfr's wildness in Elandria's bear: enraged, and every bite feeds you.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Bear Form",
-							"add_status": [
-								"ENRAGED"
-							],
-							"name": "Rabid Bear"
-						},
-						{
-							"type": "lifesteal",
-							"fraction": 0.08,
-							"ability": "PHYSICAL"
-						}
-					]
-				},
-				"ursine_fury": {
-					"name": "Ursine Fury",
-					"tier": 4,
-					"max_rank": 2,
-					"choice": "t4",
-					"fork_alt": true,
-					"description": "Claws and weight behind every blow.",
-					"effects": [
-						{
-							"type": "damage",
-							"mult": 0.06,
-							"ability": "PHYSICAL"
-						}
-					]
-				},
-				"ancient_roar": {
-					"name": "Ancient Roar",
-					"tier": 5,
-					"max_rank": 1,
-					"choice": "mut5",
-					"requires": "elder_bear",
-					"description": "The elder bear's roar sends every foe back.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Elder Bear",
-							"turn_delay": 1,
-							"name": "Ancient Roar"
-						}
-					]
-				},
-				"mauling_charge": {
-					"name": "Mauling Charge",
-					"tier": 5,
-					"max_rank": 1,
-					"choice": "mut5",
-					"requires": "elder_bear",
-					"description": "Crash into one foe and maul it.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Elder Bear",
-							"target": "ENEMY",
-							"power_mult": 1.7,
-							"add_status": [
-								"BLEED"
-							],
-							"name": "Mauling Charge"
-						}
-					]
-				}
-			},
 			"alraune": {
 				"verdant_bloom": {
 					"name": "Verdant Bloom",
@@ -3070,39 +2928,18 @@
 					"description": "A blossom's kiss that heals and keeps healing.",
 					"skill": "Alraune's Kiss"
 				},
-				"thorned_vines": {
-					"name": "Thorned Vines",
+				"lifesap": {
+					"name": "Lifesap",
 					"tier": 3,
 					"max_rank": 3,
-					"description": "The earth bites back.",
+					"description": "Alraune's Kiss heals more.",
 					"effects": [
 						{
-							"type": "damage",
-							"mult": 0.05,
-							"element": "EARTH"
+							"type": "skill",
+							"skill": "Alraune's Kiss",
+							"power": 8
 						}
 					]
-				},
-				"strangling_roots": {
-					"name": "Strangling Roots",
-					"tier": 4,
-					"max_rank": 2,
-					"description": "Poisoned prey wither faster.",
-					"effects": [
-						{
-							"type": "damage",
-							"mult": 0.1,
-							"target_status": "POISON"
-						}
-					],
-					"choice": "t4"
-				},
-				"garden_of_elandria": {
-					"name": "Garden of Elandria",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "Raise a living garden that heals and shields.",
-					"skill": "Garden of Elandria"
 				},
 				"pollen_cloud": {
 					"name": "Pollen Cloud",
@@ -3139,6 +2976,20 @@
 						}
 					]
 				},
+				"perennial": {
+					"name": "Perennial",
+					"tier": 4,
+					"max_rank": 2,
+					"choice": "t4",
+					"description": "Alraune's Kiss keeps mending a turn longer per rank.",
+					"effects": [
+						{
+							"type": "skill",
+							"skill": "Alraune's Kiss",
+							"duration": 1
+						}
+					]
+				},
 				"bloom": {
 					"name": "Bloom",
 					"tier": 4,
@@ -3152,6 +3003,13 @@
 							"mult": 0.07
 						}
 					]
+				},
+				"garden_of_elandria": {
+					"name": "Garden of Elandria",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Raise a living garden that heals and shields.",
+					"skill": "Garden of Elandria"
 				},
 				"eternal_garden": {
 					"name": "Eternal Garden",
@@ -3194,20 +3052,161 @@
 					]
 				}
 			},
-			"wildcaller": {
-				"storm_kin": {
-					"name": "Storm Kin",
+			"grove": {
+				"grove_kinship": {
+					"name": "Grove Kinship",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "Wind and frost obey you.",
+					"description": "The grove lingers: your summons stay 1 turn longer per rank.",
 					"effects": [
 						{
-							"type": "damage",
-							"mult": 0.04,
-							"elements": [
-								"ICE",
-								"WIND"
-							]
+							"type": "summons",
+							"turns": 1
+						}
+					]
+				},
+				"call_the_grove": {
+					"name": "Call the Grove",
+					"tier": 2,
+					"max_rank": 1,
+					"description": "Wake a treant that guards and draws the enemy's blows.",
+					"skill": "Call the Grove"
+				},
+				"deep_roots": {
+					"name": "Deep Roots",
+					"tier": 3,
+					"max_rank": 3,
+					"description": "Your summons draw strength from deep roots.",
+					"effects": [
+						{
+							"type": "summons",
+							"power": 0.06
+						}
+					]
+				},
+				"alraune_sprout": {
+					"name": "Alraune Sprout",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "call_the_grove",
+					"description": "Call the Grove wakes an Alraune that heals instead of guarding.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Call the Grove",
+							"special": {
+								"id": "alraune_sprout"
+							},
+							"name": "Call the Grove: Alraune"
+						}
+					]
+				},
+				"thornbark": {
+					"name": "Thornbark",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "call_the_grove",
+					"description": "The treant hurts whoever strikes it.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Call the Grove",
+							"special": {
+								"id": "thornbark_treant"
+							},
+							"name": "Call the Grove: Thornbark"
+						}
+					]
+				},
+				"verdant_bond": {
+					"name": "Verdant Bond",
+					"tier": 4,
+					"max_rank": 2,
+					"choice": "t4",
+					"description": "Your heals also heal your summons.",
+					"effects": [
+						{
+							"type": "summons",
+							"heal_share": 0.4
+						}
+					]
+				},
+				"wild_pact": {
+					"name": "Wild Pact",
+					"tier": 4,
+					"max_rank": 1,
+					"choice": "t4",
+					"fork_alt": true,
+					"description": "A summon of yours that falls cleanses the party.",
+					"effects": [
+						{
+							"type": "summons",
+							"fall_cleanse": 1
+						}
+					]
+				},
+				"heart_of_the_forest": {
+					"name": "Heart of the Forest",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Call the Elder Treant for the battle: it guards the party and cleanses one ill each turn.",
+					"skill": "Heart of the Forest"
+				},
+				"wolves_of_elandria": {
+					"name": "Wolves of Elandria",
+					"tier": 5,
+					"max_rank": 1,
+					"choice": "mut5",
+					"requires": "heart_of_the_forest",
+					"description": "Two grove wolves answer instead, and hunt for the rest of the battle.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Heart of the Forest",
+							"special": {
+								"id": "grove_wolf",
+								"count": 2,
+								"no_limit": true,
+								"turns": -1
+							},
+							"name": "Wolves of Elandria"
+						}
+					]
+				},
+				"blooming_heart": {
+					"name": "Blooming Heart",
+					"tier": 5,
+					"max_rank": 1,
+					"choice": "mut5",
+					"requires": "heart_of_the_forest",
+					"description": "The Elder Treant heals the whole party each turn instead of cleansing.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Heart of the Forest",
+							"special": {
+								"id": "blooming_heart"
+							},
+							"name": "Blooming Heart"
+						}
+					]
+				}
+			},
+			"purifier": {
+				"spring_water": {
+					"name": "Spring Water",
+					"tier": 1,
+					"max_rank": 3,
+					"description": "Clear springs in your veins.",
+					"effects": [
+						{
+							"type": "stats",
+							"stats": {
+								"faith": 1,
+								"mind": 1
+							}
 						}
 					]
 				},
@@ -3215,14 +3214,14 @@
 					"name": "Bramble Lash",
 					"tier": 2,
 					"max_rank": 1,
-					"description": "Whip the foe with thorned brambles that leave it bleeding.",
+					"description": "Whip a foe with brambles that leave it bleeding.",
 					"skill": "Bramble Lash"
 				},
 				"natures_grasp": {
 					"name": "Nature's Grasp",
 					"tier": 3,
 					"max_rank": 3,
-					"description": "Your effects take hold more often.",
+					"description": "Your statuses take hold more often.",
 					"effects": [
 						{
 							"type": "status_chance",
@@ -3230,34 +3229,13 @@
 						}
 					]
 				},
-				"arctic_mastery": {
-					"name": "Arctic Mastery",
-					"tier": 4,
-					"max_rank": 2,
-					"description": "Arctic Blast bites harder.",
-					"effects": [
-						{
-							"type": "skill",
-							"skill": "Arctic Blast",
-							"power": 10
-						}
-					],
-					"choice": "t4"
-				},
-				"wrath_of_the_wild": {
-					"name": "Wrath of the Wild",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "A howling blizzard sweeps the battlefield.",
-					"skill": "Wrath of the Wild"
-				},
 				"bramble_field": {
 					"name": "Bramble Field",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "bramble_lash",
-					"description": "The brambles burst from the ground everywhere.",
+					"description": "Brambles across the whole field, weaker.",
 					"effects": [
 						{
 							"type": "mutate",
@@ -3274,7 +3252,7 @@
 					"max_rank": 1,
 					"choice": "mut2",
 					"requires": "bramble_lash",
-					"description": "The briar wraps, poisons and holds.",
+					"description": "The briar poisons and holds the foe back.",
 					"effects": [
 						{
 							"type": "mutate",
@@ -3287,51 +3265,77 @@
 						}
 					]
 				},
-				"thunder_kin": {
-					"name": "Thunder Kin",
+				"purity": {
+					"name": "Purity",
 					"tier": 4,
 					"max_rank": 2,
 					"choice": "t4",
+					"description": "Cleansing Rain heals more.",
+					"effects": [
+						{
+							"type": "skill",
+							"skill": "Cleansing Rain",
+							"power": 10
+						}
+					]
+				},
+				"wellspring": {
+					"name": "Wellspring",
+					"tier": 4,
+					"max_rank": 1,
+					"choice": "t4",
 					"fork_alt": true,
-					"description": "Lightning answers you as kin.",
+					"description": "Cleansing Rain comes back a turn sooner.",
 					"effects": [
 						{
-							"type": "damage",
-							"mult": 0.06,
-							"element": "LIGHTNING"
+							"type": "skill",
+							"skill": "Cleansing Rain",
+							"cooldown": -1
 						}
 					]
 				},
-				"eye_of_the_blizzard": {
-					"name": "Eye of the Blizzard",
+				"elandrias_renewal": {
+					"name": "Elandria's Renewal",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "A strong party heal that washes away every harmful status.",
+					"skill": "Elandria's Renewal"
+				},
+				"lasting_renewal": {
+					"name": "Lasting Renewal",
 					"tier": 5,
 					"max_rank": 1,
 					"choice": "mut5",
-					"requires": "wrath_of_the_wild",
-					"description": "The wind drives every foe back.",
+					"requires": "elandrias_renewal",
+					"description": "The renewal keeps mending a turn longer.",
 					"effects": [
 						{
+							"type": "skill",
+							"skill": "Elandria's Renewal",
+							"duration": 1
+						},
+						{
 							"type": "mutate",
-							"skill": "Wrath of the Wild",
-							"turn_delay": 1,
-							"name": "Eye of the Blizzard"
+							"skill": "Elandria's Renewal",
+							"name": "Lasting Renewal"
 						}
 					]
 				},
-				"avalanche": {
-					"name": "Avalanche",
+				"flowing_renewal": {
+					"name": "Flowing Renewal",
 					"tier": 5,
 					"max_rank": 1,
 					"choice": "mut5",
-					"requires": "wrath_of_the_wild",
-					"description": "Bring the mountain down on one foe.",
+					"requires": "elandrias_renewal",
+					"description": "The renewal gives you back 20% of your MP.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Wrath of the Wild",
-							"target": "ENEMY",
-							"power_mult": 1.7,
-							"name": "Avalanche"
+							"skill": "Elandria's Renewal",
+							"after_use": {
+								"mp_pct": 0.2
+							},
+							"name": "Flowing Renewal"
 						}
 					]
 				}

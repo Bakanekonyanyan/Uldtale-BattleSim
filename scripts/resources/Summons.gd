@@ -134,6 +134,8 @@ static func create(caster: CharacterData, id: String) -> CharacterData:
 	s.set_meta("summon_turns", turns)
 	if String(d.get("behaviour", "attack")) in ["guard", "cleanse"] or bool(d.get("taunt", false)):
 		s.set_meta("taunt", true)
+	if float(d.get("thorns", 0.0)) > 0.0:
+		s.set_meta("thorns", float(d.thorns))
 	if float(d.get("guards_caster", 0.0)) > 0.0:   # Death Knight: shields its master
 		_guard(s, caster, float(d.guards_caster))
 	return s
@@ -382,8 +384,14 @@ static func after_deaths(b: BattleContext = null) -> Dictionary:
 				if not e.is_alive():
 					out.dead.append(e)
 			out.lines.append("%s bursts in a hail of bone (%d to every foe)!" % [s.name, dmg])
-		var harvest := float(s.get_meta("harvest", 0.0))
 		var master := summoner(s)
+		if master and master.talents and int(master.talents.summon_fx("fall_cleanse")) > 0:   # Wild Pact
+			var washed: Array = []
+			for h in b.get_living_side():
+				if cleanse(h) > 0:
+					washed.append(h.name)
+			out.lines.append("%s returns to the earth and washes %s clean." % [s.name, ", ".join(washed) if not washed.is_empty() else "the party"])
+		var harvest := float(s.get_meta("harvest", 0.0))
 		if harvest > 0.0 and master and master.is_alive():
 			var mp := int(round(master.max_mp * harvest))
 			master.current_mp = min(master.max_mp, master.current_mp + mp)
@@ -404,6 +412,23 @@ static func share_damage(c: CharacterData, amount: float) -> float:
 	var part := amount * share
 	mine[0].take_damage(part, null)
 	return amount - part
+
+## A summon with thorns (Thornbark) hurts whoever strikes it.
+static func on_hit(c: CharacterData, dealt: int, attacker: CharacterData) -> void:
+	if dealt <= 0 or attacker == null or attacker == c or not attacker.is_alive() or not c.has_meta("thorns"):
+		return
+	attacker.take_damage(max(1, int(round(dealt * float(c.get_meta("thorns"))))), null)
+
+## Verdant Bond: a hero's heal also heals their summons (those not healed already).
+static func after_heal(healer: CharacterData, targets: Array, amount: int) -> void:
+	if healer == null or healer.talents == null or is_summon(healer):
+		return
+	var share := float(healer.talents.summon_fx("heal_share"))
+	if share <= 0.0:
+		return
+	for s in living(healer):
+		if not s in targets:
+			s.heal(int(round(amount * share)))
 
 ## Bone Spear: every summon of `caster` goes for `target` next.
 static func command(caster: CharacterData, target: CharacterData) -> int:

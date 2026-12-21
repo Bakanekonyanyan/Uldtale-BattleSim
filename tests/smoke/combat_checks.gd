@@ -1177,3 +1177,105 @@ func _necromancer_checks() -> void:
 	check(not "Life Tap" in old.skills and not "Blood Rite" in old.skills and "Raise Dead" in old.skills and old.talents.spent_points() == 0,
 		"old Necromancer saves lose Life Tap and Blood Rite, get Raise Dead, and their Life Drinker points come back")
 	rules = null
+
+## Druid rework: a Mender that heals, cleanses and calls the grove.
+func _druid_checks() -> void:
+	var dru = CharacterFactory.create_character("D", "Hume", "Druid", true)
+	dru.level = 30
+	dru.learn_class_skills()
+	dru.vitality += 100
+	dru.calculate_secondary_attributes()
+	dru.current_hp = dru.max_hp
+	dru.current_mp = dru.max_mp
+	check("Thorn Lash" in dru.skills and "Cleansing Rain" in dru.skills and not "Plague Strike" in dru.skills and not "Arctic Blast" in dru.skills,
+		"the Druid starts with Thorn Lash and Cleansing Rain")
+	var shapes := 0
+	for b in TalentManager.branches_for("Druid"):
+		for n in TalentManager.nodes_for("Druid", String(b.id)):
+			if String(n.get("skill", "")) in ["Bear Form", "Elder Bear", "Wrath of the Wild"]:
+				shapes += 1
+	check(shapes == 0, "no Bear Form or storms left in the Druid's tree")
+	var foes: Array[CharacterData] = []
+	for i in 3:
+		var g = CharacterFactory.create_character("G%d" % i, "Goblin", "Minion", false)
+		g.vitality += 60
+		g.calculate_secondary_attributes()
+		g.current_hp = g.max_hp
+		foes.append(g)
+	var ally = make_player()
+	var allies: Array[CharacterData] = [ally]
+	var ctx = BattleContext.new()
+	ctx.player = dru
+	ctx.allies = allies
+	ctx.enemies = foes
+	var q = TurnQueue.new()
+	q.initialize(dru, foes, allies)
+	var rules = BattleRules.new(ctx, q)
+	# Cleansing Rain washes the party and heals a little
+	ally.status_manager.apply_effect(Skill.StatusEffect.POISON, 3)
+	dru.status_manager.apply_effect(Skill.StatusEffect.BURN, 3)
+	ally.current_hp = ally.max_hp / 2
+	var hp0 = ally.current_hp
+	dru.get_skill_instance("Cleansing Rain").use(dru, [dru, ally])
+	check(not ally.status_manager.has_effect(Skill.StatusEffect.POISON) and not dru.status_manager.has_effect(Skill.StatusEffect.BURN) and ally.current_hp > hp0,
+		"Cleansing Rain cleanses the party and heals")
+	# Thorn Lash slows: it pushes the foe back in the order
+	check(dru.get_skill_instance("Thorn Lash").turn_delay > 0, "Thorn Lash slows the foe")
+	# Grove: the treant guards and taunts; Thornbark hurts attackers
+	for k in ["grove/grove_kinship", "grove/grove_kinship", "grove/grove_kinship", "grove/call_the_grove", "grove/deep_roots", "grove/deep_roots", "grove/deep_roots", "grove/thornbark", "grove/wild_pact", "grove/heart_of_the_forest"]:
+		dru.talents.learn(k)
+	check(dru.talents.rank("grove/heart_of_the_forest") == 1, "Grove talents learned up to Heart of the Forest")
+	dru.get_skill_instance("Call the Grove").use(dru, [dru])
+	var tr: CharacterData = Summons.living(dru)[0] if not Summons.living(dru).is_empty() else null
+	check(tr != null and tr.name == "Thornbark Treant" and tr.get_meta("taunt", false) and int(tr.get_meta("summon_turns")) == 6, "Call the Grove (Thornbark) wakes a taunting treant that stays 3 + 3 turns")
+	if tr:
+		var fhp = foes[0].current_hp
+		tr.take_damage(50, foes[0])
+		check(foes[0].current_hp < fhp, "Thornbark: striking the treant hurts")
+		check(Summons.choose_action(tr, ctx).type == BattleAction.ActionType.DEFEND, "a treant guards on its turn")
+		# Wild Pact: when it falls, the party is cleansed
+		ally.status_manager.apply_effect(Skill.StatusEffect.BLEED, 3)
+		tr.current_hp = 0
+		Summons.after_deaths(ctx)
+		check(not ally.status_manager.has_effect(Skill.StatusEffect.BLEED), "Wild Pact: a falling summon cleanses the party")
+	Summons.dismiss_all(ctx)
+	# Heart of the Forest: the Elder Treant cleanses an ill each turn
+	dru.get_skill_instance("Heart of the Forest").use(dru, [dru])
+	var elder: CharacterData = Summons.living(dru)[0] if not Summons.living(dru).is_empty() else null
+	check(elder != null and elder.name == "Elder Treant" and int(elder.get_meta("summon_turns")) == -1, "Heart of the Forest calls the Elder Treant for the battle")
+	if elder:
+		ally.status_manager.apply_effect(Skill.StatusEffect.POISON, 3)
+		var act = Summons.choose_action(elder, ctx)
+		check(act != null and act.type == BattleAction.ActionType.SKILL and act.targets[0] == ally, "the Elder Treant cleanses a poisoned ally")
+		ally.status_manager.remove_effect(Skill.StatusEffect.POISON)
+		act = Summons.choose_action(elder, ctx)
+		check(act != null and act.type == BattleAction.ActionType.DEFEND, "and guards when no one is ill")
+	Summons.dismiss_all(ctx)
+	# Bloom: Alraune Sprout heals the most hurt; Verdant Bond heals summons
+	var bl = CharacterFactory.create_character("B", "Hume", "Druid", true)
+	bl.level = 30
+	for k in ["grove/grove_kinship", "grove/grove_kinship", "grove/grove_kinship", "grove/call_the_grove", "grove/deep_roots", "grove/alraune_sprout", "grove/verdant_bond"]:
+		bl.talents.learn(k)
+	ctx.player = bl
+	bl.get_skill_instance("Call the Grove").use(bl, [bl])
+	var sprout: CharacterData = Summons.living(bl)[0] if not Summons.living(bl).is_empty() else null
+	check(sprout != null and sprout.name == "Alraune Sprout", "Alraune Sprout replaces the treant")
+	if sprout:
+		ally.current_hp = ally.max_hp / 3
+		var act = Summons.choose_action(sprout, ctx)
+		check(act != null and act.type == BattleAction.ActionType.SKILL and act.targets[0] == ally, "the sprout heals the most hurt ally")
+		sprout.current_hp = 1
+		bl.learn_class_skills()
+		var kiss = SkillManager.get_skill("Healing Light").duplicate() if SkillManager.get_skill("Healing Light") else null
+		if kiss:
+			kiss.heal(bl, [ally])
+			check(sprout.current_hp > 1, "Verdant Bond: your heals also heal your summons")
+	Summons.dismiss_all(ctx)
+	# old saves: Bear Form points come back, retired skills go
+	var old = CharacterFactory.create_character("Old", "Hume", "Druid", true)
+	old.level = 10
+	old.add_skills(["Plague Strike", "Arctic Blast", "Bear Form"])
+	old.talents.load_save_data({"bear/ursine_hide": 2, "bear/bear_form": 1})
+	check(not "Plague Strike" in old.skills and not "Bear Form" in old.skills and "Cleansing Rain" in old.skills and old.talents.spent_points() == 0,
+		"old Druid saves lose Plague Strike and Bear Form, get Cleansing Rain, and their Bear Form points come back")
+	rules = null
