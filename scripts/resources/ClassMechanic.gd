@@ -291,6 +291,22 @@ static func on_foe_broken(foe: CharacterData) -> String:
 				bits.append(t)
 	return "" if bits.is_empty() else "Surge: " + "; ".join(PackedStringArray(bits)) + "."
 
+## A battle starts with the party's Momentum high (Press On): every hero's
+## mechanic starts with a surge (ties.momentum_surge_at).
+static func on_momentum(b, momentum: int) -> void:
+	var at := int(data().get("ties", {}).get("momentum_surge_at", 2))
+	if b == null or at <= 0 or momentum < at:
+		return
+	var bits: Array = []
+	for h in b.get_living_heroes():
+		var m := of(h)
+		if m and not Summons.is_summon(h):
+			var t := m.surge(h, "momentum")
+			if t != "":
+				bits.append(t)
+	if not bits.is_empty():
+		note("[color=#ffd166]Momentum %d: %s.[/color]" % [momentum, "; ".join(PackedStringArray(bits))])
+
 ## `guard` made a Perfect Guard: its mechanic surges.
 static func on_perfect_guard(guard: CharacterData) -> String:
 	var m := of(guard)

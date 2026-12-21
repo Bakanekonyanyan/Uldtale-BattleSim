@@ -626,6 +626,8 @@
     "rapport_good_expedition": 3,
     "rapport_bad_expedition": -2,
     "rapport_per_ko": -3,
+    "_nerve_doc": "nerve: a recruit with rapport under `rapport` won't start an expedition on floor `floor` or deeper; one with a timid trait balks from `timid_floor` unless rapport reaches `timid_trust`. Hired hands always go.",
+    "nerve": {"floor": 6, "rapport": 30, "timid_traits": ["cowardly", "cautious"], "timid_floor": 4, "timid_trust": 60},
     "leave_below": 20,
     "leave_chance": 0.35,
     "ko_injury_days": [

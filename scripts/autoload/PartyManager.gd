@@ -218,6 +218,10 @@ func _on_expedition_started(_location_id: String, _floor: int) -> void:
 	for n in members(player):
 		if int(n.get("injured_until", 0)) > WorldClock.day(player):
 			continue    # still hurt: stays in town this time
+		var no := why_stay_home(player, n, _floor)
+		if no != "":
+			WorldClock.add_news(player, no, "party")
+			continue
 		if not is_hired(n):   # hired hands fight at their own level
 			_sync_level(player, n)
 		var hero = AutoBattler.build_hero(n)
@@ -225,6 +229,23 @@ func _on_expedition_started(_location_id: String, _floor: int) -> void:
 		hero.set_meta("npc_id", int(n.id))
 		hero.set_meta("auto", bool(n.get("auto", false)))
 		allies.append(hero)
+
+## Why a recruit won't set out for a deep start (data/adventurers.json
+## party.nerve): "" when they come. Hired hands are paid to go anyway. A
+## companion who doesn't trust you enough won't start past nerve.floor; a
+## cautious or cowardly one balks sooner unless they trust you deeply.
+func why_stay_home(player: CharacterData, n: Dictionary, start_floor: int) -> String:
+	var nv: Dictionary = _c().get("nerve", {})
+	if nv.is_empty() or is_hired(n):
+		return ""
+	var r := int(n.get("rapport", 0))
+	var timid: bool = n.get("traits", []).any(func(t): return t in nv.get("timid_traits", []))
+	var trust := int(nv.get("timid_trust", 60)) if timid else int(nv.get("rapport", 30))
+	var limit := int(nv.get("timid_floor", 4)) if timid else int(nv.get("floor", 6))
+	if start_floor < limit or r >= trust:
+		return ""
+	var line := PersonalityManager.say(n, "refuse", player)
+	return "%s won't start on floor %d with you - not yet.%s" % [n.name, start_floor, (" " + line) if line != "" else ""]
 
 ## Battle-time allies (the battle scene adds them beside the player).
 func battle_allies() -> Array[CharacterData]:

@@ -212,7 +212,8 @@
 		}
 	},
 	"ties": {
-		"peak_link": 10
+		"peak_link": 10,
+		"momentum_surge_at": 2
 	},
-	"_ties": "How the mechanics connect to the rest of combat. A Break by the party, or a Perfect Guard, makes each mechanic surge (Grace +1, Bloodlust +15, Chi +1, a parry, a free swap, a free Release, a Struck talisman, a stronger fusion). A mechanic's peak (a full-Grace heal, Frenzy, a 4+ Chi release, Zanshin, a three-seal jutsu, a word landing, a fusion, a Swap Strike kill) adds peak_link to the party's Link gauge."
+	"_ties": "How the mechanics connect to the rest of combat. A Break by the party, or a Perfect Guard, makes each mechanic surge (Grace +1, Bloodlust +15, Chi +1, a parry, a free swap, a free Release, a Struck talisman, a stronger fusion). A mechanic's peak (a full-Grace heal, Frenzy, a 4+ Chi release, Zanshin, a three-seal jutsu, a word landing, a fusion, a Swap Strike kill) adds peak_link to the party's Link gauge. With the party's Momentum at momentum_surge_at or more (Press On), every hero's mechanic starts the battle with a surge."
 }

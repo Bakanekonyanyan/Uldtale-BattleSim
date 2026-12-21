@@ -36,6 +36,7 @@ func _init(p_ctx: BattleContext, p_queue: TurnQueue) -> void:
 	for c in ctx.get_heroes() + ctx.enemies:
 		ClassMechanic.start(c)     # Grace, Bloodlust, stances start over
 	BattleBonds.setup(ctx)         # cover, friends and rivals in the party
+	ClassMechanic.on_momentum(ctx, MomentumSystem.get_momentum())   # Press On: mechanics start warm
 	ctx.link_gauge = min(link_max(), MomentumSystem.get_momentum() * int(_link().get("start_per_momentum", 10)) + int(RunState.add("start_link")))
 
 static func cfg() -> Dictionary:

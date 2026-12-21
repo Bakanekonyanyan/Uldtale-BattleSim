@@ -446,6 +446,45 @@
      "name": "boss_damage_per_ally",
      "type": "float",
      "min": 0
+    },
+    {
+     "name": "nerve",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "floor",
+       "type": "int",
+       "min": 1,
+       "help": "Recruits under `rapport` won't start this deep."
+      },
+      {
+       "name": "rapport",
+       "type": "int",
+       "help": "Rapport that settles their nerves."
+      },
+      {
+       "name": "timid_traits",
+       "type": "list",
+       "item": {
+        "type": "enum",
+        "source": "traits"
+       },
+       "help": "Traits that make them balk sooner."
+      },
+      {
+       "name": "timid_floor",
+       "type": "int",
+       "min": 1,
+       "help": "How deep a timid recruit balks."
+      },
+      {
+       "name": "timid_trust",
+       "type": "int",
+       "help": "Rapport a timid recruit needs to go anyway."
+      }
+     ],
+     "help": "Companions who don't trust you refuse deep starts (PartyManager.why_stay_home)."
     }
    ]
   },

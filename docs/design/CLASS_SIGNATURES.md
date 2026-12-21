@@ -58,6 +58,12 @@ earn one at tier 4.
   stand; rivals deal 6% more. Covers are remembered (rapport, affinity,
   "saved_me" memories). Hooked in through ClassMechanic.resolve_hit and
   damage_mult.
+- Press On: with the party's Momentum at 2 or more (ties.momentum_surge_at),
+  every hero's mechanic starts the battle with a surge.
+- Nerve (PartyManager.why_stay_home, data/adventurers.json party.nerve): a
+  recruit under 30 rapport won't start an expedition on floor 6 or deeper; a
+  cautious or cowardly one balks from floor 4 until rapport 60. Hired hands
+  always go.
 
 ## Cleric: Grace
 

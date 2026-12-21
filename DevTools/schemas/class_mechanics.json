@@ -17,6 +17,12 @@
        "type": "float",
        "min": 0,
        "help": "Link gauge gained when a hero's mechanic peaks (full-Grace heal, Frenzy, fusion...)."
+      },
+      {
+       "name": "momentum_surge_at",
+       "type": "int",
+       "min": 0,
+       "help": "Momentum at which every hero's mechanic starts a battle with a surge (0 = never)."
       }
      ],
      "help": "How the mechanics connect to Break, Perfect Guard and the Link gauge."

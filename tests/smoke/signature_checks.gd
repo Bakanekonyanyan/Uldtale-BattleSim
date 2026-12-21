@@ -640,6 +640,23 @@ func _tie_checks() -> void:
 	cov = BattleBonds.cover(foes[1], cl, 50)
 	check(int(cov.damage) == 0 and String(cov.message).contains(bz.name), "a friend covers a friend (%s)" % cov.message)
 	bonds.chance = old_chance
+	# Press On: with Momentum 2+, every hero's mechanic starts with a surge
+	ClassMechanic.take_notes()
+	var chi0: int = mm.chi(mk)
+	ClassMechanic.on_momentum(ctx, 1)
+	check(mm.chi(mk) == chi0, "Momentum 1: no surge")
+	ClassMechanic.on_momentum(ctx, 2)
+	var mnote := ClassMechanic.take_notes()
+	check(mm.chi(mk) == chi0 + 1 and mnote.contains("Momentum"), "Momentum 2: mechanics start warm (%s)" % mnote)
+	# nerve: a companion who doesn't trust you won't start deep
+	var shy := {"id": 9001, "name": "Shy Tester", "rapport": 10, "traits": ["cowardly"]}
+	var bold := {"id": 9002, "name": "Bold Tester", "rapport": 10, "traits": ["reckless"]}
+	check(PartyManager.why_stay_home(cl, shy, 1) == "", "a timid companion still starts on floor 1")
+	check(PartyManager.why_stay_home(cl, shy, 4) != "", "a timid companion balks at floor 4")
+	check(PartyManager.why_stay_home(cl, bold, 4) == "" and PartyManager.why_stay_home(cl, bold, 6) != "", "a bold one balks only at floor 6 without trust")
+	bold.rapport = 40
+	shy.rapport = 70
+	check(PartyManager.why_stay_home(cl, bold, 8) == "" and PartyManager.why_stay_home(cl, shy, 8) == "", "trust settles their nerves")
 	for c in [cl, mk, bz]:
 		BattleBonds.clear(c)
 		ClassMechanic.clear(c)
