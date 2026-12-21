@@ -187,8 +187,8 @@ func _draw_checks() -> void:
 	var ctx: BattleContext = b[0]
 	var m = ClassMechanic.of(sam)
 	check(m != null and m.kind == "draw" and not m.drawn(sam), "Samurai: starts Sheathed (%s)" % ClassMechanic.describe(sam))
-	check(is_equal_approx(float(m.flat(sam).get("dodge", 0.0)), 0.15) and ClassMechanic.free_actions(sam).is_empty(),
-		"Sheathed: +15% dodge, nothing to sheathe")
+	check(is_equal_approx(float(m.flat(sam).get("dodge", 0.0)), 0.1) and ClassMechanic.free_actions(sam).is_empty(),
+		"Sheathed: +10% dodge, nothing to sheathe")
 	# an Iai strike: the first damage skill from Sheathed
 	var iaido = sam.get_skill_instance("Iaido")
 	var st := {}
@@ -199,6 +199,7 @@ func _draw_checks() -> void:
 	check(m.drawn(sam) and not m.flat(sam).has("critical_hit_rate") and float(m.flat(sam).get("agility", 0)) == 10.0,
 		"after the Iai strike: Drawn, +10 speed, crit back to normal")
 	check(is_equal_approx(ClassMechanic.before_skill(iaido, sam, [foes[0]], {}), 1.0), "no Iai from Drawn")
+	check(ClassMechanic.free_actions(sam).is_empty(), "no sheathing on the turn the blade was drawn")
 	# no parry while Drawn
 	var hit := ClassMechanic.resolve_hit(foes[0], ally, 100)
 	check(int(hit.damage) == 100, "Drawn: no parry (%d)" % int(hit.damage))
@@ -211,13 +212,13 @@ func _draw_checks() -> void:
 	# a parry: a blow aimed at an ally is cut and countered, once a round
 	var foe_hp: int = foes[0].current_hp
 	hit = ClassMechanic.resolve_hit(foes[0], ally, 100)
-	check(int(hit.damage) == 40 and foes[0].current_hp < foe_hp and String(hit.message).contains("parries"),
-		"parry: the blow at an ally is cut to 40 and countered (%s)" % hit.message)
+	check(int(hit.damage) == 60 and foes[0].current_hp < foe_hp and String(hit.message).contains("parries"),
+		"parry: the blow at an ally is cut to 60 and countered (%s)" % hit.message)
 	hit = ClassMechanic.resolve_hit(foes[0], sam, 100)
 	check(int(hit.damage) == 100, "one parry a round (%d)" % int(hit.damage))
 	ClassMechanic.on_turn_start(sam)
 	hit = ClassMechanic.resolve_hit(foes[0], sam, 100)
-	check(int(hit.damage) == 40, "the parry comes back next round (%d)" % int(hit.damage))
+	check(int(hit.damage) == 60, "the parry comes back next round (%d)" % int(hit.damage))
 	# a dodge answers with a counter (Sheathed only)
 	foe_hp = foes[1].current_hp
 	var answer := ClassMechanic.on_dodged(sam, foes[1])
@@ -233,6 +234,7 @@ func _draw_checks() -> void:
 	check(is_equal_approx(dealt, 1.1), "Way of the Blade: the party deals +10%% while Drawn (x%.2f)" % dealt)
 	# Zanshin: an Iai kill sheathes again
 	_sig_learn(sam, "iai", "zanshin", 1)
+	ClassMechanic.on_turn_start(sam)
 	ClassMechanic.do_free_action(sam, "sheathe")
 	st = {}
 	ClassMechanic.before_skill(iaido, sam, [foes[1]], st)
@@ -279,7 +281,7 @@ func _bloodlust_checks() -> void:
 	# damage and attack heals scale with it
 	m.set_res(bz, "lust", 100)
 	var dm := ClassMechanic.damage_mult(bz, foes[0], true)
-	check(is_equal_approx(dm, 1.2), "full Bloodlust: +20%% physical damage (x%.2f)" % dm)
+	check(is_equal_approx(dm, 1.3), "full Bloodlust: +30%% physical damage (x%.2f)" % dm)
 	bz.current_hp = int(bz.max_hp * 0.5)
 	var hp_before: int = bz.current_hp
 	var note := ClassMechanic.on_attack_hit(bz, foes[0], 10)
@@ -333,7 +335,7 @@ func _stance_checks() -> void:
 	var m = ClassMechanic.of(mk)
 	check(m != null and m.kind == "stances" and m.stance(mk) == "tiger" and m.chi(mk) == 0,
 		"Monk: starts in Tiger with no Chi (%s)" % ClassMechanic.describe(mk))
-	check(is_equal_approx(ClassMechanic.damage_mult(mk, foes[0], true, null), 1.1), "Tiger: +10% physical damage")
+	check(is_equal_approx(ClassMechanic.damage_mult(mk, foes[0], true, null), 1.15), "Tiger: +15% physical damage")
 	# Chi: only strikes that differ from the last build it
 	ClassMechanic.on_attack_hit(mk, foes[0], 10)
 	ClassMechanic.on_attack_hit(mk, foes[0], 10)
@@ -530,7 +532,7 @@ func _talisman_checks() -> void:
 	check(foes[0].has_meta("cm_spite"), "damage leaves Spite on the foe")
 	var fhp: int = foes[0].current_hp
 	var hit := ClassMechanic.resolve_hit(foes[0], ally, 100)
-	check(int(hit.damage) == 60 and foes[0].current_hp < fhp and not foes[0].has_meta("cm_spite"), "Spite: the blow is cut to 60 and burns the foe (%s)" % hit.message)
+	check(int(hit.damage) == 80 and foes[0].current_hp < fhp and not foes[0].has_meta("cm_spite"), "Spite: the blow is cut to 80 and burns the foe (%s)" % hit.message)
 	# AI picks Faltering ink while an ally is low
 	ally.current_hp = int(ally.max_hp * 0.3)
 	check(ClassMechanic.ai_free(kn, ctx) == ["ink_faltering"], "AI: Faltering ink while an ally is low")
@@ -630,8 +632,10 @@ func _tie_checks() -> void:
 	ctx.player = cl
 	cl.current_hp = int(cl.max_hp * 0.3)
 	var mk_hp: int = mk.current_hp
+	ctx.link_gauge = 0
 	var cov := BattleBonds.cover(foes[1], cl, 50)
 	check(int(cov.damage) == 0 and mk.current_hp < mk_hp and String(cov.message).contains("throws"), "a Trusted companion covers a blow that would leave you low (%s)" % cov.message)
+	check(ctx.link_gauge > 0 and ClassMechanic.take_notes().contains("Link"), "a cover fills the Link gauge (%d)" % ctx.link_gauge)
 	cov = BattleBonds.cover(foes[1], cl, 50)
 	check(int(cov.damage) == 50, "cover happens once a battle")
 	# a friend covers a friend
@@ -657,6 +661,55 @@ func _tie_checks() -> void:
 	bold.rapport = 40
 	shy.rapport = 70
 	check(PartyManager.why_stay_home(cl, bold, 8) == "" and PartyManager.why_stay_home(cl, shy, 8) == "", "trust settles their nerves")
+	# map tips: a trusted companion marks one thing on a new floor, once
+	var tloc := "goblin_forest"
+	var stranger := {"id": 9003, "name": "Stranger", "rapport": 0}
+	var friend := {"id": 9004, "name": "Old Friend", "rapport": 60}
+	check(MapManager.companion_tip(cl, tloc, 7, [stranger]) == "", "a stranger gives no map tip")
+	var tips: Dictionary = BondManager.cfg().get("tips", {})
+	var keep := float(tips.get("chance", 1.0))
+	tips["chance"] = 1.0
+	var tip := MapManager.companion_tip(cl, tloc, 7, [stranger, friend])
+	var tm = MapManager.state(cl, tloc, 7)
+	check(tip.contains("Old Friend") and not tm.icons.is_empty(), "a trusted companion marks the map (%s)" % tip)
+	check(MapManager.companion_tip(cl, tloc, 7, [friend]) == "", "only one tip per floor")
+	tips["chance"] = keep
+	cl.town_state.erase("maps")
+	# campfire meetings: an adventurer on a job here may be camped at a fire
+	var keep_run: Dictionary = MapManager.run.duplicate(true)
+	var roster: Array = AdventurerManager.active(cl)
+	if roster.is_empty():
+		check(false, "campfire meeting: no adventurers in the test roster")
+	else:
+		var camper: Dictionary = roster[0]
+		var keep_status = camper.status
+		var keep_job = camper.get("job", {})
+		var keep_rapport := int(camper.rapport)
+		camper.status = "job"
+		camper["job"] = {"kind": "job", "location": tloc, "floor": 8, "ends": 99999}
+		check(CampfireMeet.candidates(cl, tloc, 7).has(camper) and not CampfireMeet.candidates(cl, tloc, 3).has(camper), "campfire meeting: only adventurers working near this floor")
+		var met := CampfireMeet.place(cl, tloc, 7, true)
+		if met.is_empty():
+			check(MapManager.run.get("meet", {}).is_empty(), "campfire meeting: no campfire on this floor, nobody placed")
+		else:
+			var here := CampfireMeet.at(cl, MapManager.parse_ck(String(MapManager.run.meet.pos)))
+			check(not here.is_empty(), "campfire meeting: someone is camped at a fire (%s)" % String(met.name))
+			cl.inventory.add_item(ItemManager.get_item("health_potion"), 1)
+			check(CampfireMeet.options(cl, met).any(func(o): return o[0] == "share"), "campfire meeting: a potion can be shared")
+			camper.rapport = 10
+			var said := CampfireMeet.resolve(cl, met, "share", tloc, 7)
+			check(int(camper.rapport) > 10 and said.contains(String(camper.name)) and MapManager.run.get("meet", {}).is_empty(), "sharing a potion: rapport up, they break camp (%s)" % said)
+			camper.rapport = -20
+			said = CampfireMeet.resolve(cl, met, "maps", tloc, 7)
+			check(said.contains("keeps their map close"), "someone who dislikes you won't compare maps (%s)" % said)
+			camper.rapport = 10
+			said = CampfireMeet.resolve(cl, met, "maps", tloc, 7)
+			check(said.contains("rapport") and int(camper.rapport) == 11, "comparing maps: a mark and a little rapport (%s)" % said)
+		camper.status = keep_status
+		camper["job"] = keep_job
+		camper.rapport = keep_rapport
+	MapManager.run = keep_run
+	cl.town_state.erase("maps")
 	for c in [cl, mk, bz]:
 		BattleBonds.clear(c)
 		ClassMechanic.clear(c)

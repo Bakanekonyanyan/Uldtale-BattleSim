@@ -6,7 +6,9 @@
 # parried each round (cut, then countered).
 # Drawn: extra speed. The first damage skill used from Sheathed is an Iai
 # strike (more damage and crit) and leaves the Samurai Drawn. Basic attacks
-# keep the state. Sheathing is a free action once per turn.
+# keep the state. Sheathing is a free action, but not on the turn the blade
+# was drawn: Iai every turn means facing the foe Drawn, holding the guard
+# means basic attacks.
 # Bushido buffs reach the party: Way of the Blade (allies hit harder while
 # you're Drawn), Code of Honor (allies take less while you're Sheathed).
 # The Samurai never heals.
@@ -34,18 +36,19 @@ func start(c: CharacterData) -> void:
 
 func on_turn_start(c: CharacterData) -> String:
 	set_res(c, "parries_left", parries(c))
+	set_res(c, "drew_now", false)
 	if not drawn(c):
 		set_res(c, "sheathed_rounds", int(get_res(c, "sheathed_rounds", 0)) + 1)
 	return ""
 
 func free_actions(c: CharacterData) -> Array:
-	if not drawn(c):
+	if not drawn(c) or bool(get_res(c, "drew_now", false)):
 		return []
 	return [{"id": "sheathe", "label": "Sheathe",
 		"tip": "Sheathe the blade (free): +%d%% dodge, dodges and parries counter, and your next damage skill is an Iai strike." % int(float(cfg.get("sheathed_dodge", 0.15)) * 100)}]
 
 func do_free_action(c: CharacterData, id: String) -> String:
-	if id != "sheathe" or not drawn(c):
+	if id != "sheathe" or free_actions(c).is_empty():
 		return ""
 	_set_drawn(c, false)
 	return "%s sheathes the blade." % c.name
@@ -70,6 +73,7 @@ func after_skill(skill, c: CharacterData, targets: Array, _r: Dictionary, state:
 	c.remove_meta("cm_iai")
 	set_res(c, "drawn", false)         # so _set_drawn recalculates once
 	_set_drawn(c, true)
+	set_res(c, "drew_now", true)       # no sheathing again this turn
 	# Zanshin: an Iai strike that kills is followed by a free re-sheathe
 	if fx(c, "zanshin") > 0.0:
 		for t in targets:
@@ -138,7 +142,7 @@ func describe(c: CharacterData) -> String:
 	return "Sheathed (parry %d)" % int(get_res(c, "parries_left", 0))
 
 func ai_free(c: CharacterData, _ctx) -> Array:
-	return ["sheathe"] if drawn(c) else []
+	return ["sheathe"] if not free_actions(c).is_empty() else []
 
 func ai_pick(c: CharacterData, _ctx) -> String:
 	if drawn(c):

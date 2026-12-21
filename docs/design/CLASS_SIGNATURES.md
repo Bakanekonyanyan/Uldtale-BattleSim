@@ -51,7 +51,8 @@ earn one at tier 4.
 - Peak (ClassMechanic.peak): a hero's mechanic at its best fills the party's
   Link gauge (data/class_mechanics.json ties.peak_link, 10): a full-Grace
   heal, a Swap Strike kill, Zanshin, Frenzy, a 4+ Chi release, a three-seal
-  jutsu, a word of power landing, a fusion.
+  jutsu, a word of power landing, a fusion, a companion covering a blow
+  (BattleBonds.cover).
 - Bonds in battle (scripts/resources/BattleBonds.gd, data/bonds.json
   "battle"): a Trusted companion may cover a blow that would leave you under
   35% HP (once a battle); friends cover each other and take 6% less while both
@@ -64,6 +65,14 @@ earn one at tier 4.
   recruit under 30 rapport won't start an expedition on floor 6 or deeper; a
   cautious or cowardly one balks from floor 4 until rapport 60. Hired hands
   always go.
+- Map tips (MapManager.companion_tip, data/bonds.json tips): the first time
+  you enter a floor, your closest non-hired companion, if Trusted or more,
+  may mark an unfound Elite, chest or campfire on your map (60% chance).
+- Campfire meetings (CampfireMeet.gd, data/encounters.json campfire): an
+  adventurer on a job in this dungeon within a floor of yours may be camped at
+  a campfire (35% per floor). Share a potion (+5 rapport, "helped me") or
+  compare maps (they mark something if rapport >= 0, +1). Battle encounters
+  favour adventurers on a job in that dungeon (settings.on_job_weight, x3).
 
 ## Cleric: Grace
 
@@ -108,13 +117,14 @@ edge always fires. Gauntlet Strike (starting skill) always fires the edge.
 
 The speed, dodge and counter Warden; never heals. Battles start Sheathed.
 
-- Sheathed: +15% dodge; a dodge answers with a 60% counter; one single-target
-  blow a round aimed at the Samurai or an ally is parried (cut by 60%, then
-  countered at 80%). Basic attacks keep the blade sheathed.
+- Sheathed: +10% dodge; a dodge answers with a 40% counter; one single-target
+  blow a round aimed at the Samurai or an ally is parried (cut by 40%, then
+  countered at 50%). Basic attacks keep the blade sheathed.
 - Drawn: +10 speed. The first damage skill used from Sheathed is an Iai strike
   (+35% damage, +15% crit) and draws the blade.
-- Sheathe is a free action once per turn. The choice each turn: strike with
-  Iai and stand open, or attack and keep the guard.
+- Sheathe is a free action, but not on the turn the blade was drawn. The
+  choice each turn: strike with Iai and face the foe's turn Drawn, or attack
+  and keep the guard.
 - Iai: Swift Draw (Iai +5%, +2 speed Drawn, per rank), Zanshin (an Iai kill
   sheathes again).
 - Kenjutsu: Parry (parries stop 5% more per rank; a second parry at 3 ranks),
@@ -125,7 +135,7 @@ The speed, dodge and counter Warden; never heals. Battles start Sheathed.
 - Hooks: ClassMechanic.resolve_hit (before a single blow lands, in
   CombatEngine and Skill.deal_damage) and on_dodged; party auras through
   aura_damage / aura_taken.
-- AI: sheathe whenever Drawn; open with the strongest Iai strike; hold the
+- AI: sheathe whenever it may; open with the strongest Iai strike; hold the
   guard (attack) while anyone on the side is under 35% HP.
 
 ## Berserker: Bloodlust
@@ -133,8 +143,8 @@ The speed, dodge and counter Warden; never heals. Battles start Sheathed.
 Bloodlust (0-100) builds from HP lost (+1 per 1% of max HP), an ally hit (+3)
 or falling (+20), basic attacks (+8) and damage skills (+5 per foe struck).
 At the start of a turn it drains 10 if nobody touched the Berserker since the
-last one. It raises physical damage (+20% at 100) and every basic attack
-heals with it (5% of max HP at 100). Frenzy at 100: Enraged for 2 turns.
+last one. It raises physical damage (+30% at 100) and every basic attack
+heals with it (8% of max HP at 100). Frenzy at 100: Enraged for 2 turns.
 
 - Spenders (mech "bloodlust": "spend"): Blood Feast (+0.4% power per point),
   Rampage (+0.6%), Fenrisulfr's Maw (+0.5%). Builders: Wolf's Frenzy (+30),
@@ -151,8 +161,8 @@ heals with it (5% of max HP at 100). Frenzy at 100: Enraged for 2 turns.
 
 ## Monk: Stances and Chi
 
-Tiger (+10% physical damage, +5% crit), Crane (+10% dodge; a dodge counters
-at 50%) and Verdant (mend 3% max HP each turn, take 8% less). Battles start in
+Tiger (+15% physical damage, +5% crit), Crane (+10% dodge; a dodge counters
+at 50%) and Verdant (mend 5% max HP each turn, take 8% less). Battles start in
 Tiger; changing stance is a free action once per turn. Crane Stance and
 Heavenly Crane take Crane; Nimue's Tide takes Verdant.
 
@@ -188,17 +198,17 @@ order that spells nothing fizzles.
 Every heal, buff or revive leaves a talisman on each ally it touches (one per
 ally; a new one replaces the old). It fires once:
 
-- Struck: the bearer's next hit heals it (power 25).
-- Faltering: the bearer dropping below 40% HP heals it (power 50).
+- Struck: the bearer's next hit heals it (power 15).
+- Faltering: the bearer dropping below 40% HP heals it (power 35).
 - Fouled: at the start of the Kannagi's turn, an afflicted bearer is cleansed.
 
 The ink (which kind the next cast leaves) is a free action once a turn.
-Damage the Kannagi deals leaves Spite on foes: their next blow is cut by 40%
-and burns them for half of what was cut (ClassMechanic.resolve_hit).
+Damage the Kannagi deals leaves Spite on foes: their next blow is cut by 20%
+and burns them for 30% of what was cut (ClassMechanic.resolve_hit).
 
 - Kotodama: Wrath of the Ancients, Spirit Lance and Voice of Nyxara are words
   of power: spoken now (cost and cooldown paid), they land at the start of
-  the Kannagi's next turn at +40%.
+  the Kannagi's next turn at +25%.
 - Barrier Arts' Sanctuary talent is renamed Inner Shrine (Faltering fires 5%
   higher per rank). Warding (+5% talismans), Spirit Ward (Spite +5%), Word of
   Power (words +10%).
@@ -225,3 +235,23 @@ need both of their elements attuned, deal +20% and clear the slots:
   per rank), Aether Tap (fusions refund 15% of their MP per rank).
 - AI: cast a ready fusion; spend an Overcharge; otherwise attune the element
   the strongest fusion still lacks.
+
+## Balance pass (floor-1 solo full-run clear %, balance_sim classes / tool)
+
+Before: Samurai 53, Kannagi 46, Shinobi 30, Elementalist 21, Paladin 20,
+Myrmidon 16, Cleric 15, Monk 8, Berserker 6, Necromancer 6, Druid 5,
+Beastmaster 2.
+
+Changes: Samurai can't sheathe on the turn it drew (no more Iai every turn
+plus the guard on every enemy turn), Sheathed dodge 10%, counters 40%,
+parries cut 40% and counter at 50%. Kannagi Spite 20% / 30% recoil, Struck 15,
+Faltering 35, words +25%. Berserker base stats 71 -> 79 (it had the smallest
+budget), Bloodlust +30% damage and 8% heals at 100, attacks build 10. Monk
+Tiger +15%, Verdant mends 5%.
+
+After: Samurai 35, Berserker 25, Monk 15, Kannagi 47 (unchanged: with its
+mechanic off it clears 12%, but removing Spite, the talisman heals or the word
+bonus one at a time changes little; the delayed word itself seems to carry it -
+to look into). Necromancer, Druid and Beastmaster (earlier reworks) are still
+low solo; they lean on summons and allies, so check them with a party before
+tuning.

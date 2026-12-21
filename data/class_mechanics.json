@@ -62,32 +62,32 @@
 		"Samurai": {
 			"kind": "draw",
 			"name": "Draw and Parry",
-			"description": "Sheathed: +15% dodge, a dodge answers with a counter, and one blow a round aimed at you or an ally is parried (60% cut, 80% counter). Drawn: +10 speed. The first damage skill from Sheathed is an Iai strike (+35% damage, +15% crit) and draws the blade. Sheathing is a free action.",
+			"description": "Sheathed: +10% dodge, a dodge answers with a counter, and one blow a round aimed at you or an ally is parried (40% cut, 50% counter). Drawn: +10 speed. The first damage skill from Sheathed is an Iai strike (+35% damage, +15% crit) and draws the blade. Sheathing is a free action, but not on the turn you drew.",
 			"rules": {
-				"sheathed_dodge": 0.15,
+				"sheathed_dodge": 0.1,
 				"drawn_agility": 10,
 				"iai_damage": 0.35,
 				"iai_crit": 0.15,
-				"dodge_counter": 0.6,
+				"dodge_counter": 0.4,
 				"parries": 1,
-				"parry_cut": 0.6,
-				"parry_counter": 0.8
+				"parry_cut": 0.4,
+				"parry_counter": 0.5
 			}
 		},
 		"Berserker": {
 			"kind": "bloodlust",
 			"name": "Bloodlust",
-			"description": "Bloodlust (0-100) builds from HP lost, allies hit or falling, attacks and damage skills, and drains when nobody touches you. It raises physical damage (+20% at 100) and every basic attack heals with it. Rampage, Blood Feast and Fenrisulfr's Maw spend it all for power. At 100: Frenzy. At 50+ you are Dominant and draw foes' attacks; War Howl provokes them.",
+			"description": "Bloodlust (0-100) builds from HP lost, allies hit or falling, attacks and damage skills, and drains when nobody touches you. It raises physical damage (+30% at 100) and every basic attack heals with it. Rampage, Blood Feast and Fenrisulfr's Maw spend it all for power. At 100: Frenzy. At 50+ you are Dominant and draw foes' attacks; War Howl provokes them.",
 			"rules": {
 				"start": 0,
 				"decay": 10,
 				"hp_build": 1.0,
 				"ally_hit": 3,
 				"ally_fell": 20,
-				"attack_build": 8,
+				"attack_build": 10,
 				"skill_build": 5,
-				"heal_per": 0.05,
-				"damage_at_max": 0.2,
+				"heal_per": 0.08,
+				"damage_at_max": 0.3,
 				"frenzy_turns": 2,
 				"dominance_at": 50,
 				"provoke_pull": 0.75,
@@ -105,9 +105,9 @@
 			"stances": {
 				"tiger": {
 					"name": "Tiger Stance",
-					"damage": 0.1,
+					"damage": 0.15,
 					"crit": 0.05,
-					"tip": "Tiger: +10% physical damage, +5% crit."
+					"tip": "Tiger: +15% physical damage, +5% crit."
 				},
 				"crane": {
 					"name": "Crane Stance",
@@ -118,10 +118,10 @@
 				},
 				"verdant": {
 					"name": "Verdant Stance",
-					"mend": 0.03,
+					"mend": 0.05,
 					"taken_cut": 0.08,
 					"heal_per_chi": 0.03,
-					"tip": "Verdant: mend 3% HP each turn, take 8% less. A finisher heals 3% per Chi."
+					"tip": "Verdant: mend 5% HP each turn, take 8% less. A finisher heals 3% per Chi."
 				}
 			}
 		},
@@ -178,19 +178,19 @@
 		"Kannagi": {
 			"kind": "talismans",
 			"name": "Talismans and Kotodama",
-			"description": "Heals, buffs and revives leave a talisman on each ally that fires once: Struck (heals on the next hit), Faltering (a bigger heal below 40% HP) or Fouled (cleanses at the start of your turn); pick the ink as a free action. Your damage leaves Spite on foes: their next blow is blunted and burns them. Words of power (Wrath of the Ancients, Spirit Lance, Voice of Nyxara) land at the start of your next turn at +40%.",
+			"description": "Heals, buffs and revives leave a talisman on each ally that fires once: Struck (heals on the next hit), Faltering (a bigger heal below 40% HP) or Fouled (cleanses at the start of your turn); pick the ink as a free action. Your damage leaves Spite on foes: their next blow is blunted and burns them. Words of power (Wrath of the Ancients, Spirit Lance, Voice of Nyxara) land at the start of your next turn at +25%.",
 			"rules": {
-				"spite_cut": 0.4,
-				"spite_recoil": 0.5,
-				"word_bonus": 0.4
+				"spite_cut": 0.2,
+				"spite_recoil": 0.3,
+				"word_bonus": 0.25
 			},
 			"talismans": {
 				"struck": {
-					"power": 25,
+					"power": 15,
 					"tip": "Struck: the bearer's next hit heals it."
 				},
 				"faltering": {
-					"power": 50,
+					"power": 35,
 					"at": 0.4,
 					"tip": "Faltering: a bigger heal when the bearer drops below 40% HP."
 				},
