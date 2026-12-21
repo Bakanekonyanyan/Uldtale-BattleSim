@@ -130,6 +130,18 @@
      "help": "Fraction of the user's max HP paid on use (never lethal), e.g. 0.08 for Blood Rite."
     },
     {
+     "name": "special",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {"name": "kind", "type": "enum", "options": ["ward", "vow", "sanctuary"]},
+      {"name": "share", "type": "float", "min": 0, "max": 1, "optional": true},
+      {"name": "burn", "type": "bool", "optional": true},
+      {"name": "stagger", "type": "bool", "optional": true}
+     ],
+     "help": "Effects beyond damage, healing and statuses (SkillSpecials.gd). ward: a barrier of power% of the caster's max HP (burn: whoever breaks it burns). vow: the caster takes `share` of the target's damage for duration turns. sanctuary: targets can't drop below 1 HP for duration turns (stagger: attackers reel)."
+    },
+    {
      "name": "element",
      "type": "enum_multi",
      "source": "gd:SkillElement",

@@ -84,6 +84,9 @@ enum ElementType {
 ## Weapon art: needs a weapon of this family in hand (WeaponArts.gd); "" = any.
 @export var weapon_family: String = ""
 ## Talent upgrades {power, cooldown, duration, mp_cost, sp_cost} (set by SkillProgressionManager)
+## Effects beyond damage/heal/status (SkillSpecials.gd), e.g. {"kind": "ward"}.
+@export var special: Dictionary = {}
+@export var base_special: Dictionary = {}
 var talent_mods: Dictionary = {}
 ## Talent mutation (TalentManager "mutate"): shape changes, power_mult, after_use.
 var mutation: Dictionary = {}
@@ -118,6 +121,8 @@ static func create_from_dict(data: Dictionary) -> Skill:
 	skill.turn_delay = int(data.get("turn_delay", 0))
 	skill.hp_cost = float(data.get("hp_cost", 0.0))
 	skill.weapon_family = String(data.get("weapon_family", ""))
+	skill.base_special = data.get("special", {}).duplicate(true)
+	skill.special = skill.base_special.duplicate(true)
 	
 	# Parse elements
 	skill.elements = []
@@ -312,8 +317,12 @@ func apply_mutation(base: Skill) -> void:
 		elements = base.elements.duplicate()
 		turn_delay = base.turn_delay
 		hp_cost = base.hp_cost
+		base_special = base.base_special.duplicate(true)
+	special = base_special.duplicate(true)
 	if mutation.is_empty():
 		return
+	for k in mutation.get("special", {}):
+		special[k] = mutation.special[k]
 	if mutation.has("target") and TargetType.has(String(mutation.target)):
 		target = TargetType[String(mutation.target)]
 	if mutation.has("set_status"):
@@ -371,7 +380,13 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 	if mutation.has("target") and String(mutation.target) in ["ALL_ENEMIES", "ALL_ALLIES"] and spread_mult < 1.0 and targets.size() <= 1:
 		restore_power = power
 		power = int(round(power / spread_mult))
-	var r = _use(user, targets)
+	var r = {"message": "", "damage": 0, "healing": 0} if SkillSpecials.is_pure(self) else _use(user, targets)
+	if not special.is_empty():
+		var sm = SkillSpecials.apply(self, user, targets)
+		if sm != "":
+			r["message"] = (String(r.get("message", "")) + " " + sm).strip_edges()
+		elif String(r.get("message", "")) == "":
+			r["message"] = "%s had no effect!" % name
 	if restore_power >= 0:
 		power = restore_power
 	var extra = _after_use(user)

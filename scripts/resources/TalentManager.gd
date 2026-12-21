@@ -28,7 +28,8 @@
 # Conditions (all optional, all must hold):
 #   with (weapon id/type in main or off hand), element / elements (any), damage_type,
 #   ability (PHYSICAL/MAGICAL), skill, category (BASIC/ADVANCED/ULTIMATE...),
-#   target_status, user_hp_below, target_hp_below, weak_spot (true)
+#   target_status, user_hp_below, target_hp_below, weak_spot (true),
+#   guarding (true: while this character's Guardian's Vow is on an ally)
 #
 # Heroes and enemies share this code; enemies simply have no ranks yet.
 class_name TalentManager
@@ -246,6 +247,15 @@ func load_save_data(saved: Dictionary) -> void:
 	for k in saved:
 		if not node(k).is_empty():
 			ranks[k] = int(saved[k])
+	# skills a class no longer has (class reworks): drop them, and give the
+	# class's current starting skills to characters made before the change
+	var retired: Array = settings().get("retired_skills", {}).get(tree(), [])
+	for s in retired:
+		if character.skills.has(s):
+			character.remove_skill(s)
+		character.equipped_skills.erase(s)
+	if not retired.is_empty() and character.has_method("learn_class_skills"):
+		character.learn_class_skills()   # the class's current skills, by level
 	# skills granted by talents (older saves may not have them yet)
 	var missing = talent_skills().filter(func(s): return not character.skills.has(s))
 	if not missing.is_empty():
@@ -311,6 +321,11 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			if e.has("set_status"): m["set_status"] = e.set_status
 			if e.has("add_element"): m["add_element"] = String(e.add_element)
 			if e.has("hp_cost"): m["hp_cost"] = float(e.hp_cost)
+			if e.has("special"):
+				var spm: Dictionary = m.get("special", {})
+				for k in e.special:
+					spm[k] = e.special[k]
+				m["special"] = spm
 			m.power_mult = float(m.power_mult) * float(e.get("power_mult", 1.0))
 			m.add_status = m.add_status + e.get("add_status", [])
 			m.turn_delay = int(m.turn_delay) + int(e.get("turn_delay", 0))
@@ -386,6 +401,8 @@ func heal_bonus() -> float:
 func damage_mult(ctx: Dictionary) -> float:
 	var m := 1.0
 	for e in _fx.get("damage", []):
+		if bool(e.get("guarding", false)) and not SkillSpecials.is_guarding(character):
+			continue
 		if _matches(e, ctx, character, ctx.get("target")):
 			m += float(e.mult)
 	return m
@@ -393,6 +410,8 @@ func damage_mult(ctx: Dictionary) -> float:
 func defense_mult(ctx: Dictionary) -> float:
 	var reduce := 0.0
 	for e in _fx.get("defense", []):
+		if bool(e.get("guarding", false)) and not SkillSpecials.is_guarding(character):
+			continue
 		if _matches(e, ctx, ctx.get("attacker"), character):
 			reduce += float(e.reduce)
 	return max(0.3, 1.0 - reduce)     # talents never reduce damage taken below 30%
@@ -527,6 +546,10 @@ static func describe_mutation(e: Dictionary) -> Array:
 	if e.has("set_status"): bits.append("inflicts %s instead" % "/".join(e.set_status.map(func(x): return String(x).capitalize())))
 	if not e.get("add_status", []).is_empty(): bits.append("also %s" % "/".join(e.add_status.map(func(x): return String(x).capitalize())))
 	if e.has("add_element"): bits.append("becomes %s" % String(e.add_element).capitalize())
+	var spx: Dictionary = e.get("special", {})
+	if bool(spx.get("burn", false)): bits.append("burns whoever breaks it")
+	if bool(spx.get("stagger", false)): bits.append("staggers foes that strike inside it")
+	if spx.has("share"): bits.append("you take %d%% of their damage" % int(float(spx.share) * 100))
 	var td = int(e.get("turn_delay", 0))
 	if td > 0: bits.append("knocks back %d more" % td)
 	elif td < 0: bits.append("knocks back %d less" % -td)
@@ -551,4 +574,5 @@ static func _describe_conditions(e: Dictionary) -> String:
 	if e.has("user_hp_below"): c.append("below %d%% HP" % int(float(e.user_hp_below) * 100))
 	if e.has("target_hp_below"): c.append("vs targets below %d%% HP" % int(float(e.target_hp_below) * 100))
 	if bool(e.get("weak_spot", false)): c.append("on weak spots")
+	if bool(e.get("guarding", false)): c.append("while you shield an ally")
 	return (" " + " ".join(c)) if not c.is_empty() else ""

@@ -370,8 +370,12 @@ func take_damage(amount: float, attacker: CharacterData = null):
 		if get_meta("perfect_guard", false):   # BattleRules: Defend against a shown intent
 			amount *= float(BattleRules.cfg().get("guard", {}).get("damage_mult", 0.5))
 	
-	# Elite barrier (Shielded) soaks damage first
+	# A Paladin's vow: the guardian takes part of the blow (SkillSpecials)
+	amount = SkillSpecials.redirect(self, amount, attacker)
+	
+	# Barriers (Elite Shielded, Sacred Ward) soak damage first
 	var barrier = int(get_meta("barrier", 0))
+	var barrier_before = barrier
 	if barrier > 0 and amount > 0:
 		var soaked = min(barrier, int(amount))
 		set_meta("barrier", barrier - soaked)
@@ -393,6 +397,7 @@ func take_damage(amount: float, attacker: CharacterData = null):
 	
 	current_hp -= int(amount)
 	current_hp = clamp(current_hp, 0, max_hp)
+	SkillSpecials.after_hit(self, barrier_before, attacker)
 	Log.debug("character", "[DAMAGE] %s took %d damage. HP: %d/%d" % [name, int(amount), current_hp, max_hp])
 
 # === EQUIPMENT ===

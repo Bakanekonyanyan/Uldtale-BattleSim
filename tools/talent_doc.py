@@ -24,6 +24,7 @@ def effect(e):
     if "user_hp_below" in e: c.append(f"below {pct(e['user_hp_below'])} HP")
     if "target_hp_below" in e: c.append(f"vs targets below {pct(e['target_hp_below'])} HP")
     if e.get("weak_spot"): c.append("on weak spots")
+    if e.get("guarding"): c.append("while you shield an ally")
     cond = f" ({', '.join(c)})" if c else ""
     t = e["type"]
     if t == "stats":
@@ -37,6 +38,20 @@ def effect(e):
         return f"{e['skill']}: {', '.join(bits)}"
     if t == "combo": return f"{CO[e['combo']]['name']} +{e['bonus']:g}x"
     if t == "status_chance": return f"+{pct(e['chance'])} status chance"
+    if t == "mutate":
+        bits = []
+        if "target" in e: bits.append(e["target"].lower().replace("_", " "))
+        if e.get("power_mult", 1) != 1: bits.append(f"{pct(e['power_mult'])} power")
+        if e.get("add_status"): bits.append("adds " + ", ".join(x.lower() for x in e["add_status"]))
+        if e.get("set_status"): bits.append("inflicts " + ", ".join(x.lower() for x in e["set_status"]))
+        if e.get("add_element"): bits.append(e["add_element"].title())
+        if e.get("turn_delay"): bits.append(f"knock back {e['turn_delay']:+d}")
+        sp = e.get("special", {})
+        if sp.get("burn"): bits.append("the breaker burns")
+        if sp.get("stagger"): bits.append("attackers are staggered")
+        if "share" in sp: bits.append(f"you take {pct(sp['share'])} of their damage")
+        for k, v in e.get("after_use", {}).items(): bits.append(f"after use: {k.replace('_', ' ')} {v}")
+        return f"{e.get('skill', '')}: " + (", ".join(bits) if bits else "renamed")
     if t == "regen": return "regen " + ", ".join(f"{pct(e[k])} {k.upper()}" for k in ("hp", "mp", "sp") if e.get(k)) + " per turn"
     return t
 

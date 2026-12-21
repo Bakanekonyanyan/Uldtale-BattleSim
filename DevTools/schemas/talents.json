@@ -43,6 +43,14 @@
      "min": 1,
      "max": 12,
      "help": "Skills a character can take into battle."
+    },
+    {
+     "name": "retired_skills",
+     "type": "map",
+     "optional": true,
+     "key": {"type": "ref", "source": "classes"},
+     "value": {"type": "ref_list", "source": "skills"},
+     "help": "Skills a class no longer has after a rework: removed from saved characters on load, who also get the class's current starting skills."
     }
    ]
   },

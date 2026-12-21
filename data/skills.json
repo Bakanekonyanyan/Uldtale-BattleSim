@@ -2969,6 +2969,58 @@
 			"cooldown": 3,
 			"damage_type": "BLUNT",
 			"status_effect": "STAGGERED"
+		},
+		"Guardian's Vow": {
+			"name": "Guardian's Vow",
+			"description": "Swear to shield an ally: for a few turns, half of every blow meant for them falls on you instead.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "BASIC",
+			"element": "HOLY",
+			"special": {
+				"kind": "vow",
+				"share": 0.5
+			},
+			"power": 0,
+			"duration": 3,
+			"mp_cost": 20,
+			"sp_cost": 0,
+			"cooldown": 4
+		},
+		"Sacred Ward": {
+			"name": "Sacred Ward",
+			"description": "Raise a barrier of Solara's light around an ally that soaks up the next blows.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "BASIC",
+			"element": "HOLY",
+			"special": {
+				"kind": "ward"
+			},
+			"power": 25,
+			"duration": 0,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 3
+		},
+		"Sanctuary": {
+			"name": "Sanctuary",
+			"description": "Consecrate the ground under the party: for two turns, no ally can fall.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ULTIMATE",
+			"element": "HOLY",
+			"special": {
+				"kind": "sanctuary"
+			},
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 50,
+			"sp_cost": 0,
+			"cooldown": 8
 		}
 	}
 }

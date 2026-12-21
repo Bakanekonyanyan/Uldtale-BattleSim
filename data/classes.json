@@ -6,7 +6,7 @@
 	  "base_agi": 5, "base_for": 12,
 	  "attack_power_type": "strength",
 	  "spell_power_type": "faith",
-	  "skills": ["Holy Strike", "Divine Shield", "Aura of Vitality"],
+	  "skills": ["Holy Strike", "Divine Shield", "Guardian's Vow"],
 	  "preferred_weapons": ["short_sword", "mace", "buckler", "great_shield"]
 	},
 	"Necromancer": {

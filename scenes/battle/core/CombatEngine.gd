@@ -384,6 +384,7 @@ func process_status_effects(character: CharacterData) -> ActionResult:
 	var message = character.update_status_effects()
 	if character.talents:
 		message += character.talents.on_turn_start()     # talent regeneration
+	message += SkillSpecials.on_turn_start(character)   # vows, holy ground
 	
 	# Capture state AFTER processing
 	var hp_after = character.current_hp

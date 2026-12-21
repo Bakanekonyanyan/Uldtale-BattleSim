@@ -578,6 +578,82 @@ func _class_depth_checks() -> void:
 	check(enemy.talents == null or enemy.talents.thresholds_on.is_empty(), "enemies don't get attribute passives")
 
 ## Weapon arts (family proficiency) and armour training (penalties, rank-up points).
+## Class reworks (docs: Class rework plan): each class does its category's job.
+func _class_rework_checks() -> void:
+	# --- Paladin: a Warden that protects, never heals
+	var pal = CharacterFactory.create_character("P", "Hume", "Paladin", true)
+	pal.level = 10
+	pal.learn_class_skills()
+	check("Guardian's Vow" in pal.skills and not "Aura of Vitality" in pal.skills, "the Paladin starts with Guardian's Vow, not a regeneration aura")
+	var heals := 0
+	for b in TalentManager.branches_for("Paladin"):
+		for n in TalentManager.nodes_for("Paladin", String(b.id)):
+			for e in n.get("effects", []):
+				if String(e.get("type", "")) in ["heal_bonus", "regen", "lifesteal"]:
+					heals += 1
+			var sn = String(n.get("skill", ""))
+			if sn != "" and SkillManager.get_skill(sn) and SkillManager.get_skill(sn).type in [Skill.SkillType.HEAL, Skill.SkillType.REVIVE]:
+				heals += 1
+	check(heals == 0, "no Paladin talent heals (%d found)" % heals)
+	# Guardian's Vow: the Paladin takes half the blow
+	var ally = make_player()
+	ally.max_hp = 1000
+	ally.current_hp = 1000
+	pal.max_hp = 1000
+	pal.current_hp = 1000
+	var foe = make_player()
+	foe.is_player = false
+	pal.get_skill_instance("Guardian's Vow").use(pal, [ally])
+	ally.take_damage(100, foe)
+	check(ally.current_hp == 950 and pal.current_hp == 950, "Guardian's Vow: half the blow falls on the Paladin (ally %d, Paladin %d)" % [ally.current_hp, pal.current_hp])
+	for i in 3:
+		SkillSpecials.on_turn_start(pal)
+	ally.take_damage(100, foe)
+	check(ally.current_hp == 850, "the vow ends after its turns")
+	# Sacred Ward soaks; Searing Ward burns the breaker
+	pal.level = 30
+	for k in ["sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/sacred_ward", "sanctuary/searing_ward"]:
+		pal.talents.learn(k)
+	var ward = pal.get_skill_instance("Sacred Ward")
+	check(ward != null and ward.special.get("burn", false), "Searing Ward mutates Sacred Ward")
+	var hp0 = ally.current_hp
+	ward.use(pal, [ally])
+	var barrier = int(ally.get_meta("barrier", 0))
+	check(barrier == int(round(pal.max_hp * ward.power / 100.0)) and barrier > 0, "Sacred Ward: a barrier of %d" % barrier)
+	ally.take_damage(barrier + 10, foe)
+	check(ally.current_hp == hp0 - 10 and foe.status_manager.has_effect(Skill.StatusEffect.BURN), "the ward soaks the blow, and whoever breaks it burns")
+	# Sanctuary: no one falls
+	var sanc = SkillManager.get_skill("Sanctuary").duplicate()
+	sanc.use(pal, [ally])
+	ally.take_damage(99999, foe)
+	check(ally.current_hp == 1, "Sanctuary: an ally can't drop below 1 HP")
+	SkillSpecials.on_turn_start(ally)
+	SkillSpecials.on_turn_start(ally)
+	ally.take_damage(99999, foe)
+	check(not ally.is_alive(), "and the holy ground fades after its turns")
+	SkillSpecials.clear(ally)
+	# Martyr's Resolve softens what the Paladin takes while guarding
+	var pal2 = CharacterFactory.create_character("P2", "Hume", "Paladin", true)
+	pal2.level = 30
+	for k in ["sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/sacred_ward", "sanctuary/warding_light", "sanctuary/warding_light", "sanctuary/martyrs_resolve", "sanctuary/martyrs_resolve"]:
+		pal2.talents.learn(k)
+	check(pal2.talents.rank("sanctuary/martyrs_resolve") == 2, "Martyr's Resolve learned")
+	var ally2 = make_player()
+	ally2.max_hp = 1000
+	ally2.current_hp = 1000
+	pal2.max_hp = 1000
+	pal2.current_hp = 1000
+	pal2.get_skill_instance("Guardian's Vow").use(pal2, [ally2])
+	ally2.take_damage(100, foe)
+	check(pal2.current_hp > 950 and ally2.current_hp == 950, "Martyr's Resolve: the Paladin takes less of the shared blow (%d)" % pal2.current_hp)
+	# old saves: retired skills go, new starting skills arrive
+	var old = CharacterFactory.create_character("Old", "Hume", "Paladin", true)
+	old.level = 10
+	old.add_skills(["Aura of Vitality", "Lay on Hands"])
+	old.talents.load_save_data({"devotion/faithful": 2})
+	check(not "Aura of Vitality" in old.skills and not "Lay on Hands" in old.skills and "Guardian's Vow" in old.skills and old.talents.spent_points() == 0,
+		"old Paladin saves lose the healing skills, get Guardian's Vow, and their Devotion points come back")
+
 func _arts_and_armor_checks() -> void:
 	# a Samurai who keeps using a katana earns the signature art, then the generic ones
 	var sam = CharacterFactory.create_character("S", "Hume", "Samurai", true)

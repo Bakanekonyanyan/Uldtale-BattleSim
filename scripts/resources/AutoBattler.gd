@@ -384,6 +384,11 @@ static func _hero_policy_core(p: CharacterData, ctx: BattleContext, use_setup :=
 			continue
 		if rules and not rules.link_ok(p, s):
 			continue   # ultimates wait for the Link gauge
+		if not s.special.is_empty():
+			var sa = special_action(p, s, ctx)
+			if sa:
+				return sa
+			continue
 		match s.type:
 			Skill.SkillType.REVIVE:
 				var fallen = ctx.get_heroes().filter(func(h): return not h.is_alive())
@@ -625,3 +630,25 @@ static func _best_target(p: CharacterData, s: Skill, living: Array, rules: Battl
 			focus = t
 	return focus
 
+## Protective specials (SkillSpecials): a vow or a ward on the ally in most
+## danger, holy ground when someone is about to fall. null = not now.
+static func special_action(p: CharacterData, s: Skill, ctx) -> BattleAction:
+	var allies: Array = ctx.get_heroes().filter(func(h): return h.is_alive())
+	if allies.is_empty():
+		return null
+	allies.sort_custom(func(a, b): return float(a.current_hp) / max(1, a.max_hp) < float(b.current_hp) / max(1, b.max_hp))
+	var others = allies.filter(func(h): return h != p)
+	match String(s.special.get("kind", "")):
+		"vow":
+			if SkillSpecials.is_guarding(p) or others.is_empty() or float(p.current_hp) / max(1, p.max_hp) < 0.4:
+				return null
+			if float(others[0].current_hp) / max(1, others[0].max_hp) < 0.75:
+				return BattleAction.skill(p, s, [others[0]])
+		"ward":
+			var low = allies[0]
+			if int(low.get_meta("barrier", 0)) <= 0 and float(low.current_hp) / max(1, low.max_hp) < 0.6:
+				return BattleAction.skill(p, s, allies if s.target == Skill.TargetType.ALL_ALLIES else [low])
+		"sanctuary":
+			if float(allies[0].current_hp) / max(1, allies[0].max_hp) < 0.3:
+				return BattleAction.skill(p, s, allies)
+	return null

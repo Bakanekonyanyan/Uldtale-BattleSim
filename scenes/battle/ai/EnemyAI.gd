@@ -421,7 +421,7 @@ func _find_buff_skill() -> Skill:
 		if not skill or enemy.get_skill_cooldown(skill_name) > 0:
 			continue
 		
-		if skill.type == Skill.SkillType.BUFF:
+		if skill.type == Skill.SkillType.BUFF and skill.special.is_empty():   # specials (vows, wards) need an ally to aim at
 			return skill
 	
 	return null

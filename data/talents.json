@@ -11,7 +11,14 @@
 			8
 		],
 		"respec_gold_per_level": 100,
-		"loadout_size": 6
+		"loadout_size": 6,
+		"retired_skills": {
+			"Paladin": [
+				"Aura of Vitality",
+				"Lay on Hands",
+				"Dawn's Embrace"
+			]
+		}
 	},
 	"branches": {
 		"Paladin": {
@@ -25,9 +32,9 @@
 				"description": "Holy offense; two-handers welcome.",
 				"order": 1
 			},
-			"devotion": {
-				"name": "Devotion",
-				"description": "Faith that mends and protects.",
+			"sanctuary": {
+				"name": "Sanctuary",
+				"description": "Wards, vows and holy ground: no ally falls while you stand.",
 				"order": 2
 			}
 		},
@@ -389,12 +396,17 @@
 					"name": "Righteous Fury",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "Your strikes carry the Radiant Dawn.",
+					"description": "Your strikes carry the Radiant Dawn, hotter while you shield an ally.",
 					"effects": [
 						{
 							"type": "damage",
 							"mult": 0.04,
 							"element": "HOLY"
+						},
+						{
+							"type": "damage",
+							"mult": 0.03,
+							"guarding": true
 						}
 					]
 				},
@@ -535,151 +547,148 @@
 					]
 				}
 			},
-			"devotion": {
-				"faithful": {
-					"name": "Faithful",
+			"sanctuary": {
+				"steadfast_faith": {
+					"name": "Steadfast Faith",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "Unwavering faith.",
+					"description": "Faith that does not bend.",
 					"effects": [
 						{
 							"type": "stats",
 							"stats": {
-								"faith": 2
+								"toughness": 2,
+								"faith": 1
 							}
 						}
 					]
 				},
-				"lay_on_hands": {
-					"name": "Lay on Hands",
+				"sacred_ward": {
+					"name": "Sacred Ward",
 					"tier": 2,
 					"max_rank": 1,
-					"description": "Mend an ally's wounds with a touch of Solara's grace.",
-					"skill": "Lay on Hands"
+					"description": "Raise a barrier of Solara's light around an ally.",
+					"skill": "Sacred Ward"
 				},
-				"dawns_mercy": {
-					"name": "Dawn's Mercy",
+				"warding_light": {
+					"name": "Warding Light",
 					"tier": 3,
 					"max_rank": 3,
-					"description": "Your healing burns brighter.",
+					"description": "Your wards hold more.",
 					"effects": [
 						{
-							"type": "heal_bonus",
-							"mult": 0.06
+							"type": "skill",
+							"skill": "Sacred Ward",
+							"power": 5
 						}
 					]
 				},
-				"radiant_aura": {
-					"name": "Radiant Aura",
+				"shield_of_the_faithful": {
+					"name": "Shield of the Faithful",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "Light lingers around you.",
+					"description": "Your vows hold longer.",
 					"effects": [
 						{
-							"type": "regen",
-							"hp": 0.02
+							"type": "skill",
+							"skill": "Guardian's Vow",
+							"duration": 1
 						}
 					],
 					"choice": "t4"
 				},
-				"dawns_embrace": {
-					"name": "Dawn's Embrace",
+				"sanctuary": {
+					"name": "Sanctuary",
 					"tier": 5,
 					"max_rank": 1,
-					"description": "Wrap an ally in the dawn itself: a great heal that keeps on mending.",
-					"skill": "Dawn's Embrace"
+					"description": "Consecrate the ground under the party: for two turns, no ally can fall.",
+					"skill": "Sanctuary"
 				},
-				"mass_benediction": {
-					"name": "Mass Benediction",
+				"shared_ward": {
+					"name": "Shared Ward",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
-					"requires": "lay_on_hands",
-					"description": "Open your hands to the whole line.",
+					"requires": "sacred_ward",
+					"description": "The ward spreads over the whole line, thinner.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Lay on Hands",
+							"skill": "Sacred Ward",
 							"target": "ALL_ALLIES",
-							"power_mult": 0.55,
-							"name": "Mass Benediction"
+							"power_mult": 0.5,
+							"name": "Shared Ward"
 						}
 					]
 				},
-				"lingering_grace": {
-					"name": "Lingering Grace",
+				"searing_ward": {
+					"name": "Searing Ward",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
-					"requires": "lay_on_hands",
-					"description": "The touch keeps mending after you lift your hand.",
+					"requires": "sacred_ward",
+					"description": "Whoever breaks the ward catches Solara's fire.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Lay on Hands",
-							"add_status": [
-								"REGENERATION"
-							],
-							"name": "Lingering Grace"
-						},
-						{
-							"type": "skill",
-							"skill": "Lay on Hands",
-							"duration": 3
+							"skill": "Sacred Ward",
+							"special": {
+								"burn": true
+							},
+							"name": "Searing Ward"
 						}
 					]
 				},
-				"martyrs_vow": {
-					"name": "Martyr's Vow",
+				"martyrs_resolve": {
+					"name": "Martyr's Resolve",
 					"tier": 4,
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Your strength flows outward, not inward.",
+					"description": "While you shield another, the blows land softer on you.",
 					"effects": [
 						{
-							"type": "heal_bonus",
-							"mult": 0.07
+							"type": "defense",
+							"reduce": 0.08,
+							"guarding": true
 						}
 					]
 				},
-				"dawnbreak": {
-					"name": "Dawnbreak",
+				"lasting_sanctuary": {
+					"name": "Lasting Sanctuary",
 					"tier": 5,
 					"max_rank": 1,
 					"choice": "mut5",
-					"requires": "dawns_embrace",
-					"description": "The dawn breaks over every ally.",
+					"requires": "sanctuary",
+					"description": "The holy ground holds a turn longer.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Dawn's Embrace",
-							"target": "ALL_ALLIES",
-							"power_mult": 0.6,
-							"name": "Dawnbreak"
-						}
-					]
-				},
-				"second_dawn": {
-					"name": "Second Dawn",
-					"tier": 5,
-					"max_rank": 1,
-					"choice": "mut5",
-					"requires": "dawns_embrace",
-					"description": "The embrace becomes a ward that turns blows back.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Dawn's Embrace",
-							"add_status": [
-								"REFLECT"
-							],
-							"name": "Second Dawn"
+							"skill": "Sanctuary",
+							"name": "Lasting Sanctuary"
 						},
 						{
 							"type": "skill",
-							"skill": "Dawn's Embrace",
+							"skill": "Sanctuary",
 							"duration": 1
+						}
+					]
+				},
+				"judgement_ground": {
+					"name": "Judgement Ground",
+					"tier": 5,
+					"max_rank": 1,
+					"choice": "mut5",
+					"requires": "sanctuary",
+					"description": "Foes that strike inside the holy ground reel.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Sanctuary",
+							"special": {
+								"stagger": true
+							},
+							"name": "Judgement Ground"
 						}
 					]
 				}
