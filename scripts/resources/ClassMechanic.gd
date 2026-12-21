@@ -20,6 +20,7 @@ const KINDS := {
 	"stances": preload("res://scripts/resources/mechanics/MonkMech.gd"),
 	"seals": preload("res://scripts/resources/mechanics/SealsMech.gd"),
 	"talismans": preload("res://scripts/resources/mechanics/TalismanMech.gd"),
+	"attunement": preload("res://scripts/resources/mechanics/AttunementMech.gd"),
 }
 
 static var _cache: Dictionary = {}

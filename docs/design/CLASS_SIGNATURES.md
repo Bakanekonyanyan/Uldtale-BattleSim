@@ -24,7 +24,7 @@ earn one at tier 4.
 | Monk | Martialist | Stances and Chi | done |
 | Shinobi | Martialist | Hand Seals | done |
 | Kannagi | Mender | Talismans and Kotodama | done |
-| Elementalist | Sorcerer | Attunement | planned |
+| Elementalist | Sorcerer | Attunement | done |
 
 ## Shared engine
 
@@ -185,7 +185,19 @@ and burns them for half of what was cut (ClassMechanic.resolve_hit).
 
 ## Elementalist: Attunement
 
-One-element spells (Firebolt, Frost Shard, Spark) fill two attunement slots;
-fusion spells (Blazing Ice Spear = Fire-Ice, Volcanic Thunder Storm =
-Lightning-Fire...) need both elements attuned and clear the slots. The same
-element twice is Overcharge.
+One-element spells attune their element into two slots (a third pushes the
+oldest out): the new Firebolt (Fire), Frost Shard (Ice) and Spark
+(Lightning), plus Glacial Prison (Ice) and Tidal Wave (Water). Fusion spells
+need both of their elements attuned, deal +20% and clear the slots:
+
+- Blazing Ice Spear = Fire + Ice; Volcanic Thunder Storm = Lightning + Fire;
+  Elemental Convergence = any two different elements (mech fusion ["ANY"]).
+- Overcharge: the same element in both slots. The next spell of that element
+  deals +30% and clears the slots.
+- The starting loadout is all six: Firebolt, Frost Shard, Spark, Blazing Ice
+  Spear, Volcanic Thunder Storm, Arcane Clarity. The ultimates (Meteor,
+  Tempest, Aether Nova) stay ungated.
+- Thermodynamics (fusions +5% per rank), Overflowing Mana (Overcharge +10%
+  per rank), Aether Tap (fusions refund 15% of their MP per rank).
+- AI: cast a ready fusion; spend an Overcharge; otherwise attune the element
+  the strongest fusion still lacks.

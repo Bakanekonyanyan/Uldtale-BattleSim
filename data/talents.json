@@ -4415,6 +4415,11 @@
 							"type": "combo",
 							"combo": "steam_burst",
 							"bonus": 0.1
+						},
+						{
+							"type": "mechanic",
+							"fusion_power": 0.05,
+							"text": "Fusion spells +5% power"
 						}
 					]
 				},
@@ -4725,6 +4730,11 @@
 						{
 							"type": "regen",
 							"mp": 0.03
+						},
+						{
+							"type": "mechanic",
+							"overcharge": 0.1,
+							"text": "Overcharge +10%"
 						}
 					]
 				},
@@ -4799,6 +4809,11 @@
 						{
 							"type": "regen",
 							"mp": 0.03
+						},
+						{
+							"type": "mechanic",
+							"fusion_refund": 0.15,
+							"text": "Fusion spells refund 15% of their MP"
 						}
 					]
 				},

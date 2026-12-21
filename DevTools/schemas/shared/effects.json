@@ -685,6 +685,24 @@
         "type": "float",
         "optional": true,
         "help": "Kannagi: words of power land +x harder."
+      },
+      {
+        "name": "fusion_power",
+        "type": "float",
+        "optional": true,
+        "help": "Elementalist: fusion spells +x power."
+      },
+      {
+        "name": "overcharge",
+        "type": "float",
+        "optional": true,
+        "help": "Elementalist: Overcharge +x."
+      },
+      {
+        "name": "fusion_refund",
+        "type": "float",
+        "optional": true,
+        "help": "Elementalist: fusion spells refund x of their MP."
       }
     ]
   }

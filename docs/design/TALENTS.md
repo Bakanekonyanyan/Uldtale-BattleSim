@@ -473,7 +473,7 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 |---|---|---|---|
 | 1 | Searing Mind | 3 | +4% damage (Fire/Ice). *Heat and cold both answer.* |
 | 2 | Glacial Prison | 1 | **Skill: Glacial Prison** (Basic; debuff; enemy; power 20; 20 MP; cd 3; applies freeze; Ice). Encase the foe in ice. |
-| 3 | Thermodynamics | 3 | Thermal Shock +0.1x; Steam Burst +0.1x. *Exploit every temperature shock.* |
+| 3 | Thermodynamics | 3 | Thermal Shock +0.1x; Steam Burst +0.1x; Fusion spells +5% power. *Exploit every temperature shock.* |
 | 3 | Permafrost | 1 | Glacial Prison: knock back +1; Glacial Prison: +1 duration. *The ice does not melt.* |
 | 3 | Frostburn | 1 | Glacial Prison: adds burn, Fire. *Fire under the ice: thermal shock.* |
 | 4 | Spear Mastery | 2 | Blazing Ice Spear: +10 power. *Blazing Ice Spear grows.* |
@@ -502,12 +502,12 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
 | 1 | Arcane Study | 3 | +2 intelligence, +2 arcane. *Endless study in the tower.* |
-| 2 | Elemental Convergence | 1 | **Skill: Elemental Convergence** (Advanced; damage; enemy; power 35; 30 MP; cd 3; Fire/Ice/Lightning/Earth). Fire, ice, lightning and earth fused in one bolt; it answers any combo. |
-| 3 | Overflowing Mana | 3 | regen 3% MP per turn. *Mana wells up unbidden.* |
+| 2 | Elemental Convergence | 1 | **Skill: Elemental Convergence** (Advanced; damage; enemy; power 35; 30 MP; cd 3; Fire/Ice/Lightning/Earth). Fire, ice, lightning and earth fused in one bolt; it answers any combo. Fusion: any two different elements attuned. |
+| 3 | Overflowing Mana | 3 | regen 3% MP per turn; Overcharge +10%. *Mana wells up unbidden.* |
 | 3 | Prismatic Split | 1 | Elemental Convergence: all enemies, 75% power. *Split the bolt into its colours.* |
 | 3 | Unstable Core | 1 | Elemental Convergence: 135% power; Elemental Convergence: +10 mp cost. *Pack more in. Much more.* |
 | 4 | Eccentric Genius | 2 | +5% critical hit rate. *Brilliant, chaotic, effective.* |
-| 4 | Aether Tap | 2 | regen 3% MP per turn. *A thread to the fifth element.* |
+| 4 | Aether Tap | 2 | regen 3% MP per turn; Fusion spells refund 15% of their MP. *A thread to the fifth element.* |
 | 5 | Aether Nova | 1 | **Skill: Aether Nova** (Ultimate; damage; all enemies; power 110; 60 MP; cd 8). A glimpse of the fifth element: pure Aether, beyond any resistance. |
 | 5 | Singularity | 1 | Aether Nova: enemy, 170% power. *Collapse the nova onto one point.* |
 | 5 | Afterglow | 1 | Aether Nova: after use: mp pct 0.25. *The Aether flows back into you.* |

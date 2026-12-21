@@ -14,6 +14,7 @@ func _signature_checks() -> void:
 	_stance_checks()
 	_seal_checks()
 	_talisman_checks()
+	_attunement_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -536,3 +537,53 @@ func _talisman_checks() -> void:
 	for c in [ally, foes[0], foes[1]]:
 		ClassMechanic.clear(c)
 	ClassMechanic.clear(kn)
+
+# ------------------------------------------------------------------ Elementalist
+
+func _attunement_checks() -> void:
+	var el = _sig_hero("Elementalist", "El")
+	var foes = _sig_foes()
+	for f in foes:
+		f.dodge = 0.0
+	var b = _sig_battle(el, foes)
+	var ctx: BattleContext = b[0]
+	el.accuracy = 1.0
+	var m = ClassMechanic.of(el)
+	check(m != null and m.kind == "attunement" and m.slots(el).is_empty(), "Elementalist: nothing attuned (%s)" % ClassMechanic.describe(el))
+	check("Firebolt" in el.skills and "Spark" in el.skills and "Frost Shard" in el.skills, "the three one-element spells are known")
+	var spear = el.get_skill_instance("Blazing Ice Spear")
+	check(not ClassMechanic.can_use(spear, el), "Blazing Ice Spear needs Fire and Ice attuned (%s)" % ClassMechanic.blocks_skill(spear, el))
+	var fb = el.get_skill_instance("Firebolt")
+	var fs = el.get_skill_instance("Frost Shard")
+	fb.use(el, [foes[0]])
+	fs.use(el, [foes[0]])
+	check(m.slots(el) == ["FIRE", "ICE"] and ClassMechanic.can_use(spear, el), "Firebolt + Frost Shard attune Fire and Ice")
+	var st := {}
+	var mult := ClassMechanic.before_skill(spear, el, [foes[0]], st)
+	check(is_equal_approx(mult, 1.2) and m.slots(el).is_empty(), "the fusion deals +20%% and clears the slots (x%.2f)" % mult)
+	# a third element pushes the oldest out
+	var sp = el.get_skill_instance("Spark")
+	fb.use(el, [foes[0]])
+	fs.use(el, [foes[0]])
+	sp.use(el, [foes[0]])
+	check(m.slots(el) == ["ICE", "LIGHTNING"], "a third element pushes the oldest out (%s)" % str(m.slots(el)))
+	# Overcharge: the same element twice
+	fb.use(el, [foes[0]])
+	fb.use(el, [foes[0]])
+	check(m.overcharged(el) == "FIRE", "Fire twice: Overcharge (%s)" % ClassMechanic.describe(el))
+	st = {}
+	mult = ClassMechanic.before_skill(fb, el, [foes[0]], st)
+	ClassMechanic.after_skill(fb, el, [foes[0]], {}, st)
+	check(is_equal_approx(mult, 1.3) and m.slots(el).is_empty(), "an Overcharged Firebolt deals +30%% and clears (x%.2f)" % mult)
+	# AI: attunes toward the strongest fusion, then casts it
+	el.current_mp = el.max_mp
+	for n in el.skills:
+		el.use_skill_cooldown(n, 0)
+	var pick := ClassMechanic.ai_pick(el, ctx)
+	check(pick in ["Firebolt", "Spark"], "AI: attunes toward Volcanic Thunder Storm (%s)" % pick)
+	el.get_skill_instance(pick).use(el, [foes[0]])
+	pick = ClassMechanic.ai_pick(el, ctx)
+	el.get_skill_instance(pick).use(el, [foes[0]])
+	pick = ClassMechanic.ai_pick(el, ctx)
+	check(pick == "Volcanic Thunder Storm", "AI: casts the fusion once attuned (%s, %s)" % [pick, ClassMechanic.describe(el)])
+	ClassMechanic.clear(el)

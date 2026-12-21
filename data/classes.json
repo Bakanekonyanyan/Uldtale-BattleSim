@@ -51,7 +51,7 @@
 	  "base_agi": 5, "base_for": 6,
 	  "attack_power_type": "dexterity",
 	  "spell_power_type": "intelligence",
-	  "skills": ["Blazing Ice Spear", "Volcanic Thunder Storm", "Arcane Clarity"],
+	  "skills": ["Firebolt", "Frost Shard", "Spark", "Blazing Ice Spear", "Volcanic Thunder Storm", "Arcane Clarity"],
 	  "preferred_weapons": ["staff", "talisman"]
 	},
 	"Druid": {

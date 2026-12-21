@@ -197,6 +197,16 @@
 					"tip": "Fouled: at the start of your turn, cleanse the bearer's afflictions."
 				}
 			}
+		},
+		"Elementalist": {
+			"kind": "attunement",
+			"name": "Attunement",
+			"description": "Firebolt, Frost Shard, Spark and other one-element spells attune their element into two slots. Fusion spells (Blazing Ice Spear = Fire + Ice, Volcanic Thunder Storm = Lightning + Fire, Elemental Convergence = any two) need both elements attuned, deal +20% and clear the slots. The same element twice is Overcharge: the next spell of it deals +30%.",
+			"rules": {
+				"slots": 2,
+				"fusion_bonus": 0.2,
+				"overcharge": 0.3
+			}
 		}
 	}
 }

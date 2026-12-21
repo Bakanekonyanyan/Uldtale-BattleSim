@@ -642,7 +642,7 @@
 		},
 		"Blazing Ice Spear": {
 			"name": "Blazing Ice Spear",
-			"description": "Hurl a blazing frozen spear at the enemy exploding on impact",
+			"description": "Fusion (Fire + Ice): hurl a blazing frozen spear at the enemy, exploding on impact.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -659,7 +659,13 @@
 			"duration": 2,
 			"mp_cost": 20,
 			"sp_cost": 5,
-			"cooldown": 1
+			"cooldown": 1,
+			"mech": {
+				"fusion": [
+					"FIRE",
+					"ICE"
+				]
+			}
 		},
 		"Frost Nova": {
 			"name": "Frost Nova",
@@ -854,7 +860,7 @@
 		},
 		"Volcanic Thunder Storm": {
 			"name": "Volcanic Thunder Storm",
-			"description": "Call down a storm of lightning that shocks and burns all enemies.",
+			"description": "Fusion (Lightning + Fire): call down a storm of lightning that shocks and burns all enemies.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ALL_ENEMIES",
@@ -871,7 +877,13 @@
 			"duration": 3,
 			"mp_cost": 40,
 			"sp_cost": 0,
-			"cooldown": 4
+			"cooldown": 4,
+			"mech": {
+				"fusion": [
+					"LIGHTNING",
+					"FIRE"
+				]
+			}
 		},
 		"Divine Blessing": {
 			"name": "Divine Blessing",
@@ -1376,7 +1388,7 @@
 		},
 		"Elemental Convergence": {
 			"name": "Elemental Convergence",
-			"description": "Fire, ice, lightning and earth fused in one bolt; it answers any combo.",
+			"description": "Fire, ice, lightning and earth fused in one bolt; it answers any combo. Fusion: any two different elements attuned.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -1391,7 +1403,12 @@
 			"duration": 0,
 			"mp_cost": 30,
 			"sp_cost": 0,
-			"cooldown": 3
+			"cooldown": 3,
+			"mech": {
+				"fusion": [
+					"ANY"
+				]
+			}
 		},
 		"Tempest": {
 			"name": "Tempest",
@@ -1427,7 +1444,10 @@
 			"duration": 3,
 			"mp_cost": 25,
 			"sp_cost": 0,
-			"cooldown": 4
+			"cooldown": 4,
+			"mech": {
+				"attune": "WATER"
+			}
 		},
 		"Meteor": {
 			"name": "Meteor",
@@ -1464,7 +1484,10 @@
 			"mp_cost": 20,
 			"sp_cost": 0,
 			"cooldown": 3,
-			"turn_delay": 2
+			"turn_delay": 2,
+			"mech": {
+				"attune": "ICE"
+			}
 		},
 		"Voice of Nyxara": {
 			"name": "Voice of Nyxara",
@@ -3484,6 +3507,63 @@
 			"mech": {
 				"release": true
 			}
+		},
+		"Firebolt": {
+			"name": "Firebolt",
+			"description": "A quick bolt of flame. Attunes Fire.",
+			"element": "FIRE",
+			"status_effect": "BURN",
+			"power": 28,
+			"duration": 2,
+			"mp_cost": 12,
+			"mech": {
+				"attune": "FIRE"
+			},
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"attribute_target": "NONE",
+			"sp_cost": 0,
+			"cooldown": 0
+		},
+		"Frost Shard": {
+			"name": "Frost Shard",
+			"description": "A shard of ice flung at one foe. Attunes Ice.",
+			"element": "ICE",
+			"status_effect": "FREEZE",
+			"power": 26,
+			"duration": 1,
+			"mp_cost": 12,
+			"mech": {
+				"attune": "ICE"
+			},
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"attribute_target": "NONE",
+			"sp_cost": 0,
+			"cooldown": 0
+		},
+		"Spark": {
+			"name": "Spark",
+			"description": "A snap of lightning. Attunes Lightning.",
+			"element": "LIGHTNING",
+			"status_effect": "SHOCK",
+			"power": 24,
+			"duration": 2,
+			"mp_cost": 10,
+			"mech": {
+				"attune": "LIGHTNING"
+			},
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"attribute_target": "NONE",
+			"sp_cost": 0,
+			"cooldown": 0
 		}
 	}
 }
