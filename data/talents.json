@@ -29,6 +29,14 @@
 				"Bear Form",
 				"Elder Bear",
 				"Wrath of the Wild"
+			],
+			"Beastmaster": [
+				"Fenris Rend",
+				"Behemoth Hide",
+				"Hunter's Mark",
+				"Behemoth Charge",
+				"Roc Dive",
+				"Storm of Feathers"
 			]
 		}
 	},
@@ -206,17 +214,17 @@
 		"Beastmaster": {
 			"predator": {
 				"name": "Predator",
-				"description": "Pacts with Fenrisulfr and the Manticore.",
+				"description": "Host the hunters: Fenrisulfr and the Manticore.",
 				"order": 0
 			},
 			"behemoth": {
 				"name": "Behemoth",
-				"description": "The Behemoth's endurance.",
+				"description": "Host the great beasts: the Behemoth, the Roc and the old Bear.",
 				"order": 1
 			},
-			"roc": {
-				"name": "Roc",
-				"description": "The Roc's speed and the open sky.",
+			"rites": {
+				"name": "Spirit Rites",
+				"description": "Shaman rites: war paint, the spirit drum, offerings.",
 				"order": 2
 			}
 		},
@@ -4697,12 +4705,48 @@
 						}
 					]
 				},
-				"hunters_mark": {
-					"name": "Hunter's Mark",
+				"host_manticore": {
+					"name": "Host: Manticore",
 					"tier": 2,
 					"max_rank": 1,
-					"description": "Mark your prey; the pack will not lose it.",
-					"skill": "Hunter's Mark"
+					"description": "Learn to host the Manticore: venomous, armour-piercing strikes.",
+					"skill": "Host: Manticore"
+				},
+				"old_bond": {
+					"name": "Old Bond",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "host_manticore",
+					"description": "The Manticore knows you: it starts at 2 Kinship.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Host: Manticore",
+							"special": {
+								"kinship": 2
+							},
+							"name": "Host: Manticore (Old Bond)"
+						}
+					]
+				},
+				"barbed_spirit": {
+					"name": "Barbed Spirit",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "host_manticore",
+					"description": "The Manticore's gifts are half again as strong.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Host: Manticore",
+							"special": {
+								"potency": 1.5
+							},
+							"name": "Host: Manticore (Barbed)"
+						}
+					]
 				},
 				"venom_glands": {
 					"name": "Venom Glands",
@@ -4742,41 +4786,6 @@
 					"max_rank": 1,
 					"description": "The Wild Father answers: spectral wolves tear through every foe.",
 					"skill": "Call of Fenrisulfr"
-				},
-				"pack_hunt": {
-					"name": "Pack Hunt",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "hunters_mark",
-					"description": "The pack marks every prey.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Hunter's Mark",
-							"target": "ALL_ENEMIES",
-							"power_mult": 0.7,
-							"name": "Pack Hunt"
-						}
-					]
-				},
-				"bleeding_mark": {
-					"name": "Bleeding Mark",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "hunters_mark",
-					"description": "The mark is a bite.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Hunter's Mark",
-							"add_status": [
-								"BLEED"
-							],
-							"name": "Bleeding Mark"
-						}
-					]
 				},
 				"alpha": {
 					"name": "Alpha",
@@ -4847,12 +4856,48 @@
 						}
 					]
 				},
-				"behemoth_charge": {
-					"name": "Behemoth Charge",
+				"host_roc": {
+					"name": "Host: Roc",
 					"tier": 2,
 					"max_rank": 1,
-					"description": "Charge with the Behemoth's weight and bowl the foe over.",
-					"skill": "Behemoth Charge"
+					"description": "Learn to host the Roc: speed, dodge, strikes from above.",
+					"skill": "Host: Roc"
+				},
+				"great_bear": {
+					"name": "Great Bear",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "host_roc",
+					"description": "Host: Behemoth calls the Great Bear instead: a little weaker, but its wounds close by themselves.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Host: Behemoth",
+							"special": {
+								"spirit": "great_bear"
+							},
+							"name": "Host: Great Bear"
+						}
+					]
+				},
+				"stone_hide": {
+					"name": "Stone Hide",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "host_roc",
+					"description": "The Behemoth's gifts are half again as strong.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Host: Behemoth",
+							"special": {
+								"potency": 1.5
+							},
+							"name": "Host: Behemoth (Stone Hide)"
+						}
+					]
 				},
 				"stone_skin": {
 					"name": "Stone Skin",
@@ -4866,19 +4911,21 @@
 						}
 					]
 				},
-				"hide_mastery": {
-					"name": "Hide Mastery",
+				"rocs_wings": {
+					"name": "Roc's Wings",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "Behemoth Hide grows thicker.",
+					"choice": "t4",
+					"description": "Lighter on your feet.",
 					"effects": [
 						{
-							"type": "skill",
-							"skill": "Behemoth Hide",
-							"power": 10
+							"type": "stats",
+							"stats": {
+								"agility": 2,
+								"dodge": 0.02
+							}
 						}
-					],
-					"choice": "t4"
+					]
 				},
 				"earthshaker": {
 					"name": "Earthshaker",
@@ -4886,43 +4933,6 @@
 					"max_rank": 1,
 					"description": "The Behemoth stamps; the ground breaks under every foe.",
 					"skill": "Earthshaker"
-				},
-				"stampede_charge": {
-					"name": "Stampede",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "behemoth_charge",
-					"description": "The Behemoth charges through the whole line.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Behemoth Charge",
-							"target": "ALL_ENEMIES",
-							"power_mult": 0.7,
-							"turn_delay": -1,
-							"name": "Stampede"
-						}
-					]
-				},
-				"gore": {
-					"name": "Gore",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "behemoth_charge",
-					"description": "Horns first.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Behemoth Charge",
-							"power_mult": 1.3,
-							"add_status": [
-								"BLEED"
-							],
-							"name": "Gore"
-						}
-					]
 				},
 				"behemoths_patience": {
 					"name": "Behemoth's Patience",
@@ -4954,164 +4964,162 @@
 						}
 					]
 				},
-				"behemoths_wrath": {
-					"name": "Behemoth's Wrath",
+				"elder_bear": {
+					"name": "Elder Bear",
 					"tier": 5,
 					"max_rank": 1,
 					"choice": "mut5",
 					"requires": "earthshaker",
-					"description": "One stamp, one foe, nothing left.",
+					"description": "Earthshaker becomes the Elder Bear's charge: harder, and it leaves foes bleeding.",
 					"effects": [
 						{
 							"type": "mutate",
 							"skill": "Earthshaker",
-							"target": "ENEMY",
-							"power_mult": 1.7,
-							"name": "Behemoth's Wrath"
+							"power_mult": 1.2,
+							"add_status": [
+								"BLEED"
+							],
+							"name": "Elder Bear"
 						}
 					]
 				}
 			},
-			"roc": {
-				"rocs_wings": {
-					"name": "Roc's Wings",
+			"rites": {
+				"war_paint": {
+					"name": "War Paint",
 					"tier": 1,
 					"max_rank": 3,
-					"description": "Lighter than air.",
+					"description": "Kinship builds a turn sooner per rank: a new spirit starts with 1 Kinship per rank.",
 					"effects": [
 						{
-							"type": "stats",
-							"stats": {
-								"agility": 2,
-								"dodge": 0.02
-							}
+							"type": "spirit",
+							"kinship_start": 1
 						}
 					]
 				},
-				"roc_dive": {
-					"name": "Roc Dive",
+				"spirit_drum": {
+					"name": "Spirit Drum",
 					"tier": 2,
 					"max_rank": 1,
-					"description": "Plunge from above with talons first.",
-					"skill": "Roc Dive"
+					"description": "+2 Kinship now; allies share a little of your spirit's power.",
+					"skill": "Spirit Drum"
 				},
-				"tailwind": {
-					"name": "Tailwind",
+				"offering": {
+					"name": "Offering",
 					"tier": 3,
 					"max_rank": 3,
-					"description": "Strike first, strike true.",
+					"description": "Hosting costs 1 MP less per turn per rank.",
 					"effects": [
 						{
-							"type": "stats",
-							"stats": {
-								"critical_hit_rate": 0.03
-							}
+							"type": "spirit",
+							"upkeep": 1
 						}
 					]
 				},
-				"sky_hunter": {
-					"name": "Sky Hunter",
-					"tier": 4,
-					"max_rank": 2,
-					"description": "Marked prey can't escape the sky.",
-					"effects": [
-						{
-							"type": "damage",
-							"mult": 0.1,
-							"target_status": "MARKED"
-						}
-					],
-					"choice": "t4"
-				},
-				"storm_of_feathers": {
-					"name": "Storm of Feathers",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "The Roc's wings whip up a storm of razor feathers.",
-					"skill": "Storm of Feathers"
-				},
-				"talons": {
-					"name": "Talons",
+				"thunder_drum": {
+					"name": "Thunder Drum",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
-					"requires": "roc_dive",
-					"description": "The talons hold the prey for the sky to see.",
+					"requires": "spirit_drum",
+					"description": "The drum also staggers every foe.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Roc Dive",
-							"add_status": [
-								"MARKED"
-							],
-							"name": "Talons"
+							"skill": "Spirit Drum",
+							"special": {
+								"stagger": true
+							},
+							"name": "Thunder Drum"
 						}
 					]
 				},
-				"sweeping_dive": {
-					"name": "Sweeping Dive",
+				"calming_drum": {
+					"name": "Calming Drum",
 					"tier": 3,
 					"max_rank": 1,
 					"choice": "mut2",
-					"requires": "roc_dive",
-					"description": "Skim the whole line.",
+					"requires": "spirit_drum",
+					"description": "The drum eases the spirit's drawback for 3 turns.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Roc Dive",
-							"target": "ALL_ENEMIES",
-							"power_mult": 0.6,
-							"name": "Sweeping Dive"
+							"skill": "Spirit Drum",
+							"special": {
+								"calm": 3
+							},
+							"name": "Calming Drum"
 						}
 					]
 				},
-				"updraft": {
-					"name": "Updraft",
+				"two_hearts": {
+					"name": "Two Hearts",
 					"tier": 4,
 					"max_rank": 2,
 					"choice": "t4",
+					"description": "Switching spirits keeps half your Kinship; each rank also eases hosting by 1 MP.",
+					"effects": [
+						{
+							"type": "spirit",
+							"keep_on_switch": 0.5,
+							"upkeep": 1
+						}
+					]
+				},
+				"spirits_due": {
+					"name": "Spirit's Due",
+					"tier": 4,
+					"max_rank": 1,
+					"choice": "t4",
 					"fork_alt": true,
-					"description": "The Roc's wind at your back.",
+					"description": "At 5 Kinship, the spirit's drawback is gone.",
 					"effects": [
 						{
-							"type": "stats",
-							"stats": {
-								"agility": 2,
-								"dodge": 0.02
-							}
+							"type": "spirit",
+							"no_drawback_at": 5
 						}
 					]
 				},
-				"eye_of_the_roc": {
-					"name": "Eye of the Roc",
+				"great_hunt": {
+					"name": "Great Hunt",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Host a second spirit beside the first for 3 turns.",
+					"skill": "Great Hunt"
+				},
+				"avatar": {
+					"name": "Avatar",
 					"tier": 5,
 					"max_rank": 1,
 					"choice": "mut5",
-					"requires": "storm_of_feathers",
-					"description": "Every feather finds one foe.",
+					"requires": "great_hunt",
+					"description": "One spirit only, but at full Kinship and twice as strong.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Storm of Feathers",
-							"target": "ENEMY",
-							"power_mult": 1.7,
-							"name": "Eye of the Roc"
+							"skill": "Great Hunt",
+							"special": {
+								"avatar": true
+							},
+							"name": "Avatar"
 						}
 					]
 				},
-				"gale_force": {
-					"name": "Gale Force",
+				"pack_spirit": {
+					"name": "Pack Spirit",
 					"tier": 5,
 					"max_rank": 1,
 					"choice": "mut5",
-					"requires": "storm_of_feathers",
-					"description": "The wings blow them back.",
+					"requires": "great_hunt",
+					"description": "The party shares your spirit's power for the hunt.",
 					"effects": [
 						{
 							"type": "mutate",
-							"skill": "Storm of Feathers",
-							"turn_delay": 1,
-							"name": "Gale Force"
+							"skill": "Great Hunt",
+							"special": {
+								"pack": true
+							},
+							"name": "Pack Spirit"
 						}
 					]
 				}

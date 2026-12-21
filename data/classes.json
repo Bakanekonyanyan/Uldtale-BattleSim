@@ -85,7 +85,7 @@
 	  "base_for": 6,
 	  "attack_power_type": "arcane",
 	  "spell_power_type": "arcane",
-	  "skills": ["Fenris Rend", "Manticore Sting", "Behemoth Hide"],
+	  "skills": ["Host: Fenrisulfr", "Manticore Sting", "Host: Behemoth"],
 	  "preferred_weapons": ["spear", "axe"]
 	},
 	"Kannagi": {

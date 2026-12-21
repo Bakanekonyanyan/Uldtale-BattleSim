@@ -514,50 +514,50 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 ### Beastmaster
 
-**Predator**: Pacts with Fenrisulfr and the Manticore.
+**Predator**: Host the hunters: Fenrisulfr and the Manticore.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
 | 1 | Feral Strength | 3 | +4% damage (physical attacks); +1 arcane. *Borrowed claws, borrowed fury.* |
-| 2 | Hunter's Mark | 1 | **Skill: Hunter's Mark** (Basic; debuff; enemy; power 20; 15 SP; cd 3; applies marked). Mark your prey; the pack will not lose it. |
+| 2 | Host: Manticore | 1 | **Skill: Host: Manticore** (Basic; buff; self; 15 MP; cd 1). Let the Manticore in: venomous, armour-piercing strikes. While it stays magic hurts you more. Cast again to release it. |
+| 3 | Old Bond | 1 | Host: Manticore: renamed. *The Manticore knows you: it starts at 2 Kinship.* |
+| 3 | Barbed Spirit | 1 | Host: Manticore: renamed. *The Manticore's gifts are half again as strong.* |
 | 3 | Venom Glands | 3 | +5% damage (vs poison). *Poisoned prey weakens fast.* |
-| 3 | Pack Hunt | 1 | Hunter's Mark: all enemies, 70% power. *The pack marks every prey.* |
-| 3 | Bleeding Mark | 1 | Hunter's Mark: adds bleed. *The mark is a bite.* |
 | 4 | Manticore Fury | 2 | Manticore Sting: +10 power; Manticore's Venom +0.1x. *Manticore Sting, deeper.* |
 | 4 | Alpha | 2 | +6% damage (physical attacks). *Lead the hunt from the front.* |
-| 5 | Call of Fenrisulfr | 1 | **Skill: Call of Fenrisulfr** (Ultimate; damage; all enemies; power 90; 50 SP; cd 8; applies bleed; Slash). The Wild Father answers: spectral wolves tear through every foe. |
+| 5 | Call of Fenrisulfr | 1 | **Skill: Call of Fenrisulfr** (Ultimate; damage; all enemies; power 90; 50 SP; cd 8; applies bleed; Slash). The Wild Father answers: spectral wolves tear through every foe. Stronger with Fenrisulfr's Kinship. |
 | 5 | Fenrisulfr's Chosen | 1 | Call of Fenrisulfr: enemy, 170% power. *The whole pack on one prey.* |
 | 5 | Endless Pack | 1 | Call of Fenrisulfr: adds staggered, knock back +1. *Wolves keep coming; foes keep falling back.* |
 
-**Behemoth**: The Behemoth's endurance.
+**Behemoth**: Host the great beasts: the Behemoth, the Roc and the old Bear.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
 | 1 | Behemoth Blood | 3 | +2 vitality, +2 fortitude, +2% max HP. *Its blood in your veins.* |
-| 2 | Behemoth Charge | 1 | **Skill: Behemoth Charge** (Basic; debuff; enemy; power 25; 20 SP; cd 3; applies staggered; Blunt). Charge with the Behemoth's weight and bowl the foe over. |
+| 2 | Host: Roc | 1 | **Skill: Host: Roc** (Basic; buff; self; 15 MP; cd 1). Let the Roc in: speed, dodge and marking strikes from above. While it stays blows hurt you more. Cast again to release it. |
+| 3 | Great Bear | 1 | Host: Behemoth: renamed. *Host: Behemoth calls the Great Bear instead: a little weaker, but its wounds close by themselves.* |
+| 3 | Stone Hide | 1 | Host: Behemoth: renamed. *The Behemoth's gifts are half again as strong.* |
 | 3 | Stone Skin | 3 | -4% damage taken. *Hide like rock.* |
-| 3 | Stampede | 1 | Behemoth Charge: all enemies, 70% power, knock back -1. *The Behemoth charges through the whole line.* |
-| 3 | Gore | 1 | Behemoth Charge: 130% power, adds bleed. *Horns first.* |
-| 4 | Hide Mastery | 2 | Behemoth Hide: +10 power. *Behemoth Hide grows thicker.* |
+| 4 | Roc's Wings | 2 | +2 agility, +2% dodge. *Lighter on your feet.* |
 | 4 | Behemoth's Patience | 2 | -5% damage taken. *Unmoved, unhurried, unhurt.* |
 | 5 | Earthshaker | 1 | **Skill: Earthshaker** (Ultimate; damage; all enemies; power 85; 50 SP; cd 8; applies staggered; Earth; Blunt). The Behemoth stamps; the ground breaks under every foe. |
 | 5 | Fault Line | 1 | Earthshaker: knock back +1. *The ground splits beneath them.* |
-| 5 | Behemoth's Wrath | 1 | Earthshaker: enemy, 170% power. *One stamp, one foe, nothing left.* |
+| 5 | Elder Bear | 1 | Earthshaker: 120% power, adds bleed. *Earthshaker becomes the Elder Bear's charge: harder, and it leaves foes bleeding.* |
 
-**Roc**: The Roc's speed and the open sky.
+**Spirit Rites**: Shaman rites: war paint, the spirit drum, offerings.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Roc's Wings | 3 | +2 agility, +2% dodge. *Lighter than air.* |
-| 2 | Roc Dive | 1 | **Skill: Roc Dive** (Basic; damage; enemy; power 35; 20 SP; cd 2; Wind; Pierce). Plunge from above with talons first. |
-| 3 | Tailwind | 3 | +3% critical hit rate. *Strike first, strike true.* |
-| 3 | Talons | 1 | Roc Dive: adds marked. *The talons hold the prey for the sky to see.* |
-| 3 | Sweeping Dive | 1 | Roc Dive: all enemies, 60% power. *Skim the whole line.* |
-| 4 | Sky Hunter | 2 | +10% damage (vs marked). *Marked prey can't escape the sky.* |
-| 4 | Updraft | 2 | +2 agility, +2% dodge. *The Roc's wind at your back.* |
-| 5 | Storm of Feathers | 1 | **Skill: Storm of Feathers** (Ultimate; damage; all enemies; power 85; 50 SP; cd 8; applies confused; Wind; Pierce). The Roc's wings whip up a storm of razor feathers. |
-| 5 | Eye of the Roc | 1 | Storm of Feathers: enemy, 170% power. *Every feather finds one foe.* |
-| 5 | Gale Force | 1 | Storm of Feathers: knock back +1. *The wings blow them back.* |
+| 1 | War Paint | 3 | a hosted spirit starts with 1 Kinship. *Kinship builds a turn sooner per rank: a new spirit starts with 1 Kinship per rank.* |
+| 2 | Spirit Drum | 1 | **Skill: Spirit Drum** (Advanced; buff; self; 15 MP; cd 4). Beat the spirit drum: +2 Kinship now, and your allies share a little of your spirit's power for 2 turns. |
+| 3 | Offering | 3 | hosting costs 1 MP less per turn. *Hosting costs 1 MP less per turn per rank.* |
+| 3 | Thunder Drum | 1 | Spirit Drum: attackers are staggered. *The drum also staggers every foe.* |
+| 3 | Calming Drum | 1 | Spirit Drum: renamed. *The drum eases the spirit's drawback for 3 turns.* |
+| 4 | Two Hearts | 2 | hosting costs 1 MP less per turn, switching spirits keeps 50% of your Kinship. *Switching spirits keeps half your Kinship; each rank also eases hosting by 1 MP.* |
+| 4 | Spirit's Due | 1 | no drawback at 5 Kinship. *At 5 Kinship, the spirit's drawback is gone.* |
+| 5 | Great Hunt | 1 | **Skill: Great Hunt** (Ultimate; buff; self; 40 MP; cd 8). Host a second spirit beside the first for 3 turns. |
+| 5 | Avatar | 1 | Great Hunt: renamed. *One spirit only, but at full Kinship and twice as strong.* |
+| 5 | Pack Spirit | 1 | Great Hunt: renamed. *The party shares your spirit's power for the hunt.* |
 
 ### Necromancer
 

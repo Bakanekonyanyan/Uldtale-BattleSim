@@ -128,6 +128,8 @@ static func hit_damage(attacker: CharacterData, target: CharacterData, is_physic
 			raw *= attacker.talents.damage_mult(ctx)
 		if target.talents:
 			raw *= target.talents.defense_mult(ctx)
+	# A hosted beast spirit (SpiritHost): its power, its hide, its weakness
+	raw *= SpiritHost.damage_mult(attacker, is_physical) * SpiritHost.taken_mult(target, is_physical)
 	# A riposte after a Perfect Guard (combat.json rhythm)
 	if attacker.get_meta("riposte", false):
 		raw *= 1.0 + float(rhythm().get("riposte_bonus", 0.0))

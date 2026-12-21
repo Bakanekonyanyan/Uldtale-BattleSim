@@ -28,6 +28,7 @@ func _phase0_checks() -> void:
 	_summon_checks()
 	_necromancer_checks()
 	_druid_checks()
+	_beastmaster_checks()
 	_arts_and_armor_checks()
 	_talent_checks()
 	_defeat_checks()

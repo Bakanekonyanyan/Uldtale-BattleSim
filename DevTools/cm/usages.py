@@ -26,6 +26,7 @@ OWNERS = {
     ("Races", "Races"): {"races", "playable_races", "enemy_races"},
     ("Combos", "Combos"): {"combos"},
     ("Summons", "Summons"): {"summons"},
+    ("Spirits", "Spirits"): {"spirits"},
     ("Adventurers", "Traits"): {"traits"},
     ("Personalities", "Archetypes"): {"archetypes"},
     ("Regions", "Region"): {"regions"},

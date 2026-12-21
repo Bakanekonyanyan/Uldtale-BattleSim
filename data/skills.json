@@ -936,7 +936,7 @@
 		},
 		"Manticore Sting": {
 			"name": "Manticore Sting",
-			"description": "A manticore's tail lashes out from your back and injects its venom.",
+			"description": "A manticore's tail lashes out from your back and injects its venom. Stronger with every pip of Kinship while a spirit that knows it is hosted.",
 			"ability_type": "PHYSICAL",
 			"type": "DEBUFF",
 			"target": "ENEMY",
@@ -1316,7 +1316,7 @@
 		},
 		"Call of Fenrisulfr": {
 			"name": "Call of Fenrisulfr",
-			"description": "The Wild Father answers: spectral wolves tear through every foe.",
+			"description": "The Wild Father answers: spectral wolves tear through every foe. Stronger with Fenrisulfr's Kinship.",
 			"ability_type": "PHYSICAL",
 			"type": "DAMAGE",
 			"target": "ALL_ENEMIES",
@@ -3290,6 +3290,109 @@
 			"mp_cost": 0,
 			"sp_cost": 0,
 			"cooldown": 1
+		},
+		"Host: Fenrisulfr": {
+			"name": "Host: Fenrisulfr",
+			"description": "Let the wolf spirit in: fast, bleeding strikes that crit more as Kinship grows. While it stays you can't Defend or use items. Cast again to release it.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "BASIC",
+			"special": {
+				"kind": "host",
+				"spirit": "fenrisulfr"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 1
+		},
+		"Host: Behemoth": {
+			"name": "Host: Behemoth",
+			"description": "Let the Behemoth in: stone-hard hide and heavy, staggering blows. While it stays you act last. Cast again to release it.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "BASIC",
+			"special": {
+				"kind": "host",
+				"spirit": "behemoth"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 1
+		},
+		"Host: Manticore": {
+			"name": "Host: Manticore",
+			"description": "Let the Manticore in: venomous, armour-piercing strikes. While it stays magic hurts you more. Cast again to release it.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "BASIC",
+			"special": {
+				"kind": "host",
+				"spirit": "manticore"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 1
+		},
+		"Host: Roc": {
+			"name": "Host: Roc",
+			"description": "Let the Roc in: speed, dodge and marking strikes from above. While it stays blows hurt you more. Cast again to release it.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "BASIC",
+			"special": {
+				"kind": "host",
+				"spirit": "roc"
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 1
+		},
+		"Spirit Drum": {
+			"name": "Spirit Drum",
+			"description": "Beat the spirit drum: +2 Kinship now, and your allies share a little of your spirit's power for 2 turns.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"special": {
+				"kind": "drum",
+				"kinship": 2,
+				"echo_turns": 2
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 4
+		},
+		"Great Hunt": {
+			"name": "Great Hunt",
+			"description": "Host a second spirit beside the first for 3 turns.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ULTIMATE",
+			"special": {
+				"kind": "great_hunt",
+				"turns": 3
+			},
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 40,
+			"sp_cost": 0,
+			"cooldown": 8
 		}
 	}
 }

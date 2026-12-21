@@ -1279,3 +1279,115 @@ func _druid_checks() -> void:
 	check(not "Plague Strike" in old.skills and not "Bear Form" in old.skills and "Cleansing Rain" in old.skills and old.talents.spent_points() == 0,
 		"old Druid saves lose Plague Strike and Bear Form, get Cleansing Rain, and their Bear Form points come back")
 	rules = null
+
+## Beastmaster rework: Spirit Hosting (SpiritHost.gd, data/spirits.json).
+func _beastmaster_checks() -> void:
+	var bm = CharacterFactory.create_character("B", "Hume", "Beastmaster", true)
+	bm.level = 30
+	bm.learn_class_skills()
+	bm.vitality += 60
+	bm.calculate_secondary_attributes()
+	bm.current_hp = bm.max_hp
+	bm.current_mp = bm.max_mp
+	check("Host: Fenrisulfr" in bm.skills and "Host: Behemoth" in bm.skills and not "Fenris Rend" in bm.skills, "the Beastmaster starts with Host: Fenrisulfr and Host: Behemoth")
+	var foes: Array[CharacterData] = []
+	for i in 2:
+		var g = CharacterFactory.create_character("G%d" % i, "Goblin", "Minion", false)
+		g.vitality += 60
+		g.calculate_secondary_attributes()
+		g.current_hp = g.max_hp
+		foes.append(g)
+	var ally = make_player()
+	var allies: Array[CharacterData] = [ally]
+	var ctx = BattleContext.new()
+	ctx.player = bm
+	ctx.allies = allies
+	ctx.enemies = foes
+	var q = TurnQueue.new()
+	q.initialize(bm, foes, allies)
+	var rules = BattleRules.new(ctx, q)
+	# hosting Fenrisulfr: crit up, no Defend or items
+	var crit0 = bm.critical_hit_rate
+	var dmg0 = SpiritHost.damage_mult(bm, true)
+	var m = bm.get_skill_instance("Host: Fenrisulfr").use(bm, [bm]).message
+	check(SpiritHost.hosted(bm) == "fenrisulfr" and bm.critical_hit_rate > crit0 and SpiritHost.damage_mult(bm, true) > dmg0, "Host: Fenrisulfr: the wolf raises crit and physical damage (%s)" % m)
+	check(SpiritHost.forbids(bm, BattleAction.ActionType.DEFEND) and SpiritHost.forbids(bm, BattleAction.ActionType.ITEM), "while Fenrisulfr is hosted the Beastmaster can't Defend or use items")
+	var auto = AutoBattler.hero_policy(bm, ctx)
+	check(auto == null or auto.type != BattleAction.ActionType.DEFEND, "and the auto-battler never guards with it")
+	# Kinship grows each turn, the spirit eats MP, gifts strengthen
+	var mp0 = bm.current_mp
+	var weak = SpiritHost.damage_mult(bm, true)
+	for i in 3:
+		SpiritHost.on_turn_start(bm)
+	check(SpiritHost.kinship(bm) == 3 and bm.current_mp == mp0 - 12 and SpiritHost.damage_mult(bm, true) > weak, "Kinship +1 a turn (3), 4 MP upkeep a turn, and the spirit grows stronger")
+	var sting = bm.get_skill_instance("Manticore Sting")
+	check(SpiritHost.skill_mult(sting, bm) > 1.1, "Manticore Sting hits harder with Kinship (x%.2f)" % SpiritHost.skill_mult(sting, bm))
+	# switching spirits: Behemoth acts last and takes less damage
+	bm.get_skill_instance("Host: Behemoth").use(bm, [bm])
+	check(SpiritHost.hosted(bm) == "behemoth" and SpiritHost.kinship(bm) == 0 and SpiritHost.acts_last(bm) and SpiritHost.taken_mult(bm, true) < 1.0, "Host: Behemoth replaces the wolf: tough hide, acts last, the bond starts over")
+	q._roll_turn_order()
+	check(q.queue[-1] == bm, "the Behemoth's host is last in the turn order")
+	# releasing refunds MP
+	for i in 3:
+		SpiritHost.on_turn_start(bm)
+	mp0 = bm.current_mp
+	m = bm.get_skill_instance("Host: Behemoth").use(bm, [bm]).message
+	check(SpiritHost.hosted(bm) == "" and bm.current_mp > mp0, "casting it again releases the spirit for MP (%s)" % m)
+	# no MP, no spirit
+	bm.get_skill_instance("Host: Fenrisulfr").use(bm, [bm])
+	bm.current_mp = 0
+	SpiritHost.on_turn_start(bm)
+	check(SpiritHost.hosted(bm) == "", "a spirit you can't feed leaves")
+	# basic attacks carry the spirit's wound
+	bm.current_mp = bm.max_mp
+	bm.get_skill_instance("Host: Fenrisulfr").use(bm, [bm])
+	bm.set_meta("kinship", 5)
+	var bled := 0
+	for i in 20:
+		foes[0].status_manager.clear_all_effects()
+		if SpiritHost.on_attack_hit(bm, foes[0]) != "":
+			bled += 1
+	check(bled >= 6, "Fenrisulfr's strikes make foes bleed (%d/20 at 5 Kinship)" % bled)
+	SpiritHost.clear(bm)
+	# Spirit Rites
+	var sh = CharacterFactory.create_character("S", "Hume", "Beastmaster", true)
+	sh.level = 30
+	for k in ["rites/war_paint", "rites/war_paint", "rites/war_paint", "rites/spirit_drum", "rites/offering", "rites/calming_drum", "rites/offering", "rites/spirits_due", "rites/offering", "rites/great_hunt", "rites/pack_spirit"]:
+		sh.talents.learn(k)
+	check(sh.talents.rank("rites/pack_spirit") == 1, "Spirit Rites learned up to Pack Spirit")
+	sh.current_mp = sh.max_mp
+	ctx.player = sh
+	sh.learn_class_skills()
+	sh.get_skill_instance("Host: Fenrisulfr").use(sh, [sh])
+	check(SpiritHost.kinship(sh) == 3, "War Paint: a new spirit starts with 3 Kinship")
+	var mp1 = sh.current_mp
+	SpiritHost.on_turn_start(sh)
+	check(sh.current_mp == mp1 - 1, "Offering: upkeep 4 - 3 = 1 MP")
+	sh.get_skill_instance("Spirit Drum").use(sh, [sh])
+	check(SpiritHost.kinship(sh) == 5 and not SpiritHost.forbids(sh, BattleAction.ActionType.DEFEND), "the drum adds Kinship; at 5 Spirit's Due (and the calming drum) lift the drawback")
+	check(SpiritHost.damage_mult(ally, true) > 1.0, "the drum's echo lends allies some of the spirit's power")
+	sh.get_skill_instance("Great Hunt").use(sh, [sh])
+	check(SpiritHost.spirits(sh).size() == 2 and ally.has_meta("spirit_echo"), "Great Hunt hosts a second spirit; Pack Spirit shares it with the party")
+	SpiritHost.clear(sh)
+	SpiritHost.clear(ally)
+	# Behemoth branch: the Great Bear mends itself
+	var gb = CharacterFactory.create_character("GB", "Hume", "Beastmaster", true)
+	gb.level = 30
+	for k in ["behemoth/behemoth_blood", "behemoth/behemoth_blood", "behemoth/host_roc", "behemoth/behemoth_blood", "behemoth/great_bear"]:
+		gb.talents.learn(k)
+	gb.learn_class_skills()
+	gb.current_mp = gb.max_mp
+	gb.get_skill_instance("Host: Behemoth").use(gb, [gb])
+	gb.current_hp = gb.max_hp / 2
+	var ghp = gb.current_hp
+	SpiritHost.on_turn_start(gb)
+	check(SpiritHost.hosted(gb) == "great_bear" and gb.current_hp > ghp, "Great Bear: Host: Behemoth calls the bear, whose wounds close")
+	SpiritHost.clear(gb)
+	# old saves
+	var old = CharacterFactory.create_character("Old", "Hume", "Beastmaster", true)
+	old.level = 10
+	old.add_skills(["Fenris Rend", "Behemoth Hide", "Roc Dive"])
+	old.talents.load_save_data({"roc/rocs_wings": 2, "roc/roc_dive": 1})
+	check(not "Fenris Rend" in old.skills and not "Roc Dive" in old.skills and "Host: Fenrisulfr" in old.skills and old.talents.spent_points() == 0,
+		"old Beastmaster saves lose Fenris Rend and Roc Dive, get Host: Fenrisulfr, and their Roc points come back")
+	rules = null

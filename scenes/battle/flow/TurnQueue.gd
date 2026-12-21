@@ -191,6 +191,11 @@ func _roll_turn_order() -> void:
 	queue.clear()
 	for entry in rolls:
 		queue.append(entry.character)
+	# a hero hosting the Behemoth acts last (SpiritHost)
+	for c in queue.duplicate():
+		if SpiritHost.acts_last(c):
+			queue.erase(c)
+			queue.append(c)
 	# summons act right after their caster (at the end if the caster is down)
 	for c in ordered:
 		if Summons.is_summon(c) and c.is_alive():

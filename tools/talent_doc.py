@@ -45,6 +45,13 @@ def effect(e):
         if e.get("heal_share"): b.append(f"your heals also heal your summons ({pct(e['heal_share'])})")
         if e.get("fall_cleanse"): b.append("a summon that falls cleanses the party")
         return ", ".join(b)
+    if t == "spirit":
+        b = []
+        if e.get("kinship_start"): b.append(f"a hosted spirit starts with {e['kinship_start']} Kinship")
+        if e.get("upkeep"): b.append(f"hosting costs {e['upkeep']} MP less per turn")
+        if e.get("keep_on_switch"): b.append(f"switching spirits keeps {pct(e['keep_on_switch'])} of your Kinship")
+        if e.get("no_drawback_at"): b.append(f"no drawback at {e['no_drawback_at']} Kinship")
+        return ", ".join(b)
     if t == "skill":
         bits = [f"{e[k]:+d} {k.replace('_', ' ')}" for k in ("power", "cooldown", "duration", "mp_cost", "sp_cost") if k in e]
         return f"{e['skill']}: {', '.join(bits)}"

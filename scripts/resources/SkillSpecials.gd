@@ -25,6 +25,8 @@
 #   "special": {"kind": "command"}     every summon of the caster strikes the
 #                                      target next. "sacrifice": 3.0 - give up a
 #                                      summon for x power (before_use).
+#   "special": {"kind": "host", "spirit": "fenrisulfr"} / "drum" / "great_hunt"
+#                                      Spirit Hosting (SpiritHost.gd).
 #   "special": {"kind": "curse_rise", "turns": 2}
 #                                      a target that dies while cursed rises as
 #                                      the caster's summon for `turns` turns.
@@ -46,6 +48,8 @@ static func apply(skill, user: CharacterData, targets: Array) -> String:
 	match String(sp.get("kind", "")):
 		"summon":
 			return _summon(skill, user, sp)
+		"host", "drum", "great_hunt":
+			return SpiritHost.apply(skill, user, sp)
 		"bind":
 			var foe: CharacterData = null
 			for t in targets:

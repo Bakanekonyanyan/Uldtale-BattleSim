@@ -22,6 +22,10 @@
 #       "armor": 0.04 (-4% damage taken per living summon),
 #       "heal_share": 0.5 (your heals also heal your summons by half),
 #       "fall_cleanse": 1 (a summon of yours that falls cleanses the party)
+#   {"type": "spirit", ...}                               Spirit Hosting (SpiritHost):
+#       "kinship_start": 1 (a new spirit starts with 1 Kinship), "upkeep": 1
+#       (1 MP less per turn), "keep_on_switch": 0.5 (switching keeps half the
+#       Kinship), "no_drawback_at": 5 (drawbacks lifted at 5 Kinship)
 #   {"type": "skill", "skill": "Iaido", "power": 10, "cooldown": -1, "duration": 1, "mp_cost": -5, "sp_cost": -5}
 #   {"type": "combo", "combo": "open_wound", "bonus": 0.1} combo multiplier +0.1
 #   {"type": "status_chance", "chance": 0.05}             damage-skill status riders +5%
@@ -276,6 +280,7 @@ func load_save_data(saved: Dictionary) -> void:
 func _rebuild() -> void:
 	_fx = {"stats": {}, "damage": [], "defense": [], "heal_bonus": 0.0, "lifesteal": [],
 		"summons": {"bonus": 0, "power": 0.0, "turns": 0, "skills": [], "drain_share": 0.0, "guard_share": 0.0, "armor": 0.0, "heal_share": 0.0, "fall_cleanse": 0},
+		"spirit": {"kinship_start": 0, "upkeep": 0, "keep_on_switch": 0.0, "no_drawback_at": 0},
 		"skill": {}, "combo": {}, "status_chance": 0.0, "regen": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "mutate": {}}
 	if character == null:
 		return
@@ -313,6 +318,13 @@ func _add_effect(e: Dictionary, r: int) -> void:
 				sm[k] += float(e.get(k, 0.0)) * r
 			if e.has("skill") and not String(e.skill) in sm.skills:
 				sm.skills.append(String(e.skill))
+		"spirit":
+			var sf: Dictionary = _fx.spirit
+			for k in ["kinship_start", "upkeep"]:
+				sf[k] += int(e.get(k, 0)) * r
+			sf.keep_on_switch = max(float(sf.keep_on_switch), float(e.get("keep_on_switch", 0.0)))
+			if int(e.get("no_drawback_at", 0)) > 0:
+				sf.no_drawback_at = int(e.no_drawback_at) if int(sf.no_drawback_at) == 0 else min(int(sf.no_drawback_at), int(e.no_drawback_at))
 		"lifesteal":
 			var d = e.duplicate(); d["fraction"] = float(e.get("fraction", 0.0)) * r
 			_fx.lifesteal.append(d)
@@ -417,6 +429,9 @@ func summon_bonus() -> int:
 
 ## One of the "summons" effect totals (bonus, power, turns, skills, drain_share,
 ## guard_share, armor).
+func spirit_fx(key: String) -> Variant:
+	return _fx.get("spirit", {}).get(key, 0)
+
 func summon_fx(key: String) -> Variant:
 	return _fx.get("summons", {}).get(key, 0)
 
@@ -555,6 +570,11 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				if float(e.get("armor", 0)) > 0: out.append("-%d%% damage taken per summon" % int(round(float(e.armor) * r * 100)))
 				if float(e.get("heal_share", 0)) > 0: out.append("your heals also heal your summons (%d%%)" % int(round(float(e.heal_share) * r * 100)))
 				if int(e.get("fall_cleanse", 0)) > 0: out.append("a summon that falls cleanses the party")
+			"spirit":
+				if int(e.get("kinship_start", 0)) > 0: out.append("a hosted spirit starts with %d Kinship" % (int(e.kinship_start) * r))
+				if int(e.get("upkeep", 0)) > 0: out.append("hosting costs %d MP less per turn" % (int(e.upkeep) * r))
+				if float(e.get("keep_on_switch", 0)) > 0: out.append("switching spirits keeps %d%% of your Kinship" % int(round(float(e.keep_on_switch) * 100)))
+				if int(e.get("no_drawback_at", 0)) > 0: out.append("no drawback at %d Kinship" % int(e.no_drawback_at))
 			"skill":
 				var bits: Array = []
 				for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:

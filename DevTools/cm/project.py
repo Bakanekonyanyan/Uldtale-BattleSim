@@ -16,7 +16,7 @@ SOURCES = (
     "items", "materials", "consumables", "weapons", "armors", "equipment",
     "skills", "classes", "playable_classes", "enemy_classes", "races", "playable_races",
     "enemy_races", "locations", "status_effects", "rarities", "recipes", "armor_types",
-    "item_stats", "combos", "ranks", "summons",
+    "item_stats", "combos", "ranks", "summons", "spirits",
 )
 
 # Lower-case stat keys equipment may put in attribute_target / effects
@@ -322,6 +322,8 @@ class Project:
             return list(_entries(d.get("Armors", {})))
         if name == "combos":
             return list(_entries(d.get("Combos", {}).get("combos", {})))
+        if name == "spirits":
+            return list(_entries(d.get("Spirits", {}).get("spirits", {})))
         if name == "summons":
             return list(_entries(d.get("Summons", {}).get("summons", {})))
         if name == "item_stats":

@@ -381,6 +381,7 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 		restore_power = power
 		power = int(round(power / spread_mult))
 	var pre := SkillSpecials.before_use(self, user) if not special.is_empty() else {"mult": 1.0, "message": ""}
+	pre.mult = float(pre.mult) * SpiritHost.skill_mult(self, user)   # Kinship
 	if float(pre.mult) != 1.0:
 		if restore_power < 0:
 			restore_power = power

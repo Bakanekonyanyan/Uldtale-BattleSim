@@ -320,7 +320,7 @@ class Validator:
                 add("warning", "Combos", ref, "payoff", f"same set-up and payoff as '{seen[key]}' - only the stronger one ever applies")
             seen.setdefault(key, ref.key)
 
-    EFFECT_TYPES = {"stats", "damage", "defense", "heal_bonus", "lifesteal", "skill", "combo", "status_chance", "regen", "mutate", "summons"}
+    EFFECT_TYPES = {"stats", "damage", "defense", "heal_bonus", "lifesteal", "skill", "combo", "status_chance", "regen", "mutate", "summons", "spirit"}
     TARGETS = {"SELF", "ALLY", "ENEMY", "ALL_ALLIES", "ALL_ENEMIES"}
     MUTATE_KEYS = {"type", "skill", "name", "target", "power_mult", "add_status", "set_status", "add_element", "turn_delay", "hp_cost", "after_use", "special"}
     CONDITIONS = {"with", "element", "elements", "damage_type", "ability", "skill", "category", "target_status",

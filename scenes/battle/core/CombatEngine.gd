@@ -151,6 +151,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 					if weapon.try_apply_status_effect(target):
 						status_msg = " and applied %s" % Skill.StatusEffect.keys()[weapon.status_effect_type]
 	
+	status_msg += SpiritHost.on_attack_hit(attacker, target)   # the hosted spirit's wound
 	var mp_restore = int(attacker.max_mp * BattleFormulas.attack_restore(attacker))
 	var sp_restore = int(attacker.max_sp * BattleFormulas.attack_restore(attacker))
 	attacker.restore_mp(mp_restore)
@@ -385,6 +386,7 @@ func process_status_effects(character: CharacterData) -> ActionResult:
 	if character.talents:
 		message += character.talents.on_turn_start()     # talent regeneration
 	message += SkillSpecials.on_turn_start(character)   # vows, holy ground
+	message += SpiritHost.on_turn_start(character)      # hosted spirit: upkeep, Kinship
 	
 	# Capture state AFTER processing
 	var hp_after = character.current_hp

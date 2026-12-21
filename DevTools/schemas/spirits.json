@@ -1,0 +1,207 @@
+{
+ "tab": "Spirits",
+ "file": "data/spirits.json",
+ "order": 50,
+ "description": "Beast spirits a Beastmaster hosts (SpiritHost.gd). A host skill has \"special\": {\"kind\": \"host\", \"spirit\": <id>}.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "max_kinship",
+     "type": "int",
+     "min": 1,
+     "help": "Kinship pips a spirit can reach (+1 per hosted turn)."
+    },
+    {
+     "name": "release_refund",
+     "type": "float",
+     "min": 0,
+     "help": "Releasing a spirit gives back this share of max MP per Kinship pip."
+    },
+    {
+     "name": "skill_per_kinship",
+     "type": "float",
+     "min": 0,
+     "help": "A spirit's skills deal +x per Kinship pip."
+    },
+    {
+     "name": "echo_share",
+     "type": "float",
+     "min": 0,
+     "help": "Allies touched by the spirit drum get this share of the spirit's damage bonus."
+    },
+    {
+     "name": "default_spirit",
+     "type": "str",
+     "help": "Spirit the Great Hunt calls when none is hosted."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Spirits",
+   "path": [
+    "spirits"
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "name": "change",
+     "type": "str",
+     "optional": true,
+     "help": "Log line ending when it is hosted (\"fangs lengthen...\")."
+    },
+    {
+     "name": "upkeep_mp",
+     "type": "int",
+     "min": 0,
+     "help": "MP it costs at the start of each of the host's turns."
+    },
+    {
+     "name": "damage",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Damage dealt +x (at full Kinship; half at 0)."
+    },
+    {
+     "name": "physical_damage",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Physical damage dealt +x."
+    },
+    {
+     "name": "reduce",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "optional": true,
+     "help": "Damage taken -x."
+    },
+    {
+     "name": "regen",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Heals this share of max HP each turn."
+    },
+    {
+     "name": "stats",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "agility",
+       "dodge",
+       "critical_hit_rate",
+       "toughness",
+       "armor_penetration",
+       "accuracy",
+       "spell_ward",
+       "strength",
+       "vitality",
+       "fortitude"
+      ]
+     },
+     "value": {
+      "type": "float"
+     },
+     "optional": true,
+     "help": "Stat bonuses at full Kinship (half at 0)."
+    },
+    {
+     "name": "on_hit",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "status",
+       "type": "enum",
+       "source": "gd:StatusEffect"
+      },
+      {
+       "name": "chance",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "per_kinship",
+       "type": "float",
+       "min": 0,
+       "optional": true
+      },
+      {
+       "name": "turns",
+       "type": "int",
+       "min": 1,
+       "optional": true
+      }
+     ],
+     "help": "A basic attack may inflict this status."
+    },
+    {
+     "name": "skills",
+     "type": "ref_list",
+     "source": "skills",
+     "optional": true,
+     "help": "Skills that grow stronger with this spirit's Kinship."
+    },
+    {
+     "name": "drawbacks",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "no_defend",
+       "type": "bool",
+       "optional": true,
+       "help": "Can't Defend or use items."
+      },
+      {
+       "name": "acts_last",
+       "type": "bool",
+       "optional": true,
+       "help": "Acts last each round."
+      },
+      {
+       "name": "weak_magic",
+       "type": "float",
+       "min": 0,
+       "optional": true,
+       "help": "Magic damage taken +x."
+      },
+      {
+       "name": "weak_physical",
+       "type": "float",
+       "min": 0,
+       "optional": true,
+       "help": "Physical damage taken +x."
+      }
+     ]
+    },
+    {
+     "name": "hunt",
+     "type": "bool",
+     "optional": true,
+     "help": "false: never called as the Great Hunt's second spirit."
+    }
+   ]
+  }
+ ]
+}

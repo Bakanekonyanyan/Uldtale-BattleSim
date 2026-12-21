@@ -484,6 +484,10 @@ func _present_player_actions() -> void:
 func _on_player_action_selected(action: BattleAction) -> void:
 	if not _awaiting_player_action or _action_in_progress or context.battle_over:
 		return
+	if SpiritHost.forbids(action.actor, action.type):
+		ui_controller.add_combat_log("The spirit inside %s won't allow that!" % action.actor.name, "orange")
+		_present_player_actions()
+		return
 	# "Follow my lead": companions go after what you last attacked
 	if action.actor == context.player and action.targets.size() == 1 and action.targets[0] in context.enemies:
 		context.set_meta("focus_target", action.targets[0])

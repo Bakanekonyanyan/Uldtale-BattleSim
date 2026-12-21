@@ -188,7 +188,7 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 			q.advance()
 			continue
 		if ctx.is_hero(actor) and opts.get("potions", false):
-			var potion = potion_policy(actor)
+			var potion = potion_policy(actor) if not SpiritHost.forbids(actor, BattleAction.ActionType.ITEM) else null
 			if potion:
 				var ps = rules.before_action(potion)
 				engine.execute_action(potion)
@@ -253,6 +253,9 @@ static func hero_policy(p: CharacterData, ctx: BattleContext, use_setup := true,
 	if ordered:
 		return ordered
 	var act = _hero_policy_core(p, ctx, use_setup, policy)
+	if act and SpiritHost.forbids(p, act.type):   # Fenrisulfr: no guarding, no items
+		var foes = ctx.get_living_enemies()
+		act = BattleAction.attack(p, foes[0]) if not foes.is_empty() else null
 	if act and not traits.is_empty():
 		act = _temperament_post(p, ctx, traits, act)
 	if act and order != "":
@@ -674,6 +677,16 @@ static func special_action(p: CharacterData, s: Skill, ctx) -> BattleAction:
 			for e in ctx.get_living_enemies():
 				if float(e.current_hp) / max(1, e.max_hp) <= below:
 					return BattleAction.skill(p, s, [e])
+		"host":
+			# take a spirit in when none is hosted (never release mid-fight)
+			if SpiritHost.hosted(p) == "" and p.current_mp >= 15:
+				return BattleAction.skill(p, s, [p])
+		"drum":
+			if SpiritHost.hosted(p) != "" and SpiritHost.kinship(p) <= SpiritHost.max_kinship() - 2:
+				return BattleAction.skill(p, s, [p])
+		"great_hunt":
+			if SpiritHost.hosted(p) != "" and not ctx.get_living_enemies().is_empty():
+				return BattleAction.skill(p, s, [p])
 		"cleanse":
 			var sick = allies.filter(func(h): return Summons.has_harmful(h))
 			if not sick.is_empty():

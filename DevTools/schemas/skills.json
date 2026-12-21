@@ -134,7 +134,7 @@
      "type": "object",
      "optional": true,
      "fields": [
-      {"name": "kind", "type": "enum", "options": ["ward", "vow", "sanctuary", "summon", "cleanse", "bind", "command", "curse_rise"]},
+      {"name": "kind", "type": "enum", "options": ["ward", "vow", "sanctuary", "summon", "cleanse", "bind", "command", "curse_rise", "host", "drum", "great_hunt"]},
       {"name": "id", "type": "ref", "source": "summons", "optional": true, "help": "summon: which creature (data/summons.json)."},
       {"name": "count", "type": "int", "min": 1, "optional": true, "help": "summon: how many at once."},
       {"name": "corpse", "type": "bool", "optional": true, "help": "summon: a corpse pays instead of the HP cost (Raise Dead)."},
@@ -148,11 +148,18 @@
       {"name": "weaken", "type": "float", "min": 0, "optional": true, "help": "bind: the bound foe's attributes x this."},
       {"name": "harvest", "type": "float", "min": 0, "max": 1, "optional": true, "help": "bind: share of max MP back when the bound foe falls."},
       {"name": "sacrifice", "type": "float", "min": 0, "optional": true, "help": "command: give up a summon for x power (Marrow Lance)."},
+      {"name": "spirit", "type": "ref", "source": "spirits", "optional": true, "help": "host: which spirit (data/spirits.json)."},
+      {"name": "kinship", "type": "int", "min": 0, "optional": true, "help": "host: starting Kinship; drum: Kinship gained."},
+      {"name": "potency", "type": "float", "min": 0, "optional": true, "help": "host: the spirit's gifts x this."},
+      {"name": "echo_turns", "type": "int", "min": 0, "optional": true, "help": "drum: turns allies share the spirit's power."},
+      {"name": "calm", "type": "int", "min": 0, "optional": true, "help": "drum: turns the drawback is lifted (Calming Drum)."},
+      {"name": "avatar", "type": "bool", "optional": true, "help": "great_hunt: one spirit at full Kinship, twice as strong."},
+      {"name": "pack", "type": "bool", "optional": true, "help": "great_hunt: the party shares the spirit's power."},
       {"name": "share", "type": "float", "min": 0, "max": 1, "optional": true},
       {"name": "burn", "type": "bool", "optional": true},
       {"name": "stagger", "type": "bool", "optional": true}
      ],
-     "help": "Effects beyond damage, healing and statuses (SkillSpecials.gd). ward: a barrier of power% of the caster's max HP (burn: whoever breaks it burns). vow: the caster takes `share` of the target's damage for duration turns. sanctuary: targets can't drop below 1 HP for duration turns (stagger: attackers reel). summon: call `count` of the creature `id` (Summons). cleanse: remove harmful statuses from the targets. bind: a weakened foe fights for the caster. command: the caster's summons strike the target next. curse_rise: a target that dies under it rises as the caster's summon."
+     "help": "Effects beyond damage, healing and statuses (SkillSpecials.gd). ward: a barrier of power% of the caster's max HP (burn: whoever breaks it burns). vow: the caster takes `share` of the target's damage for duration turns. sanctuary: targets can't drop below 1 HP for duration turns (stagger: attackers reel). summon: call `count` of the creature `id` (Summons). cleanse: remove harmful statuses from the targets. bind: a weakened foe fights for the caster. command: the caster's summons strike the target next. curse_rise: a target that dies under it rises as the caster's summon. host / drum / great_hunt: Spirit Hosting (SpiritHost)."
     },
     {
      "name": "element",

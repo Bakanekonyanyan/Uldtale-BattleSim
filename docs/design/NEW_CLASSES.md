@@ -65,12 +65,12 @@ Pacts with legendary beasts; channels them through the body (claws, fangs, wings
 
 | Skill | What it does | Pact |
 |---|---|---|
-| Fenris Rend | Slash claw hit, may Bleed | Fenrisulfr (strength) |
-| Manticore Sting | Pierce debuff hit: always Poisons, lowers Fortitude | Manticore (ferocity) |
-| Behemoth Hide | Self buff: Endurance + Fortitude up | Behemoth (defense) |
+| Host: Fenrisulfr | Host the wolf spirit: crit, physical damage, bleeding strikes; can't Defend or use items | Fenrisulfr (strength) |
+| Manticore Sting | Pierce debuff hit: always Poisons, lowers Fortitude; stronger with Kinship | Manticore (ferocity) |
+| Host: Behemoth | Host the Behemoth: stone hide, staggering blows; acts last | Behemoth (defense) |
 
-- **Combos:** Manticore Sting and Fenris Rend both pay off **Open Wound** on bleeding targets. Its Poison sets up **Blight** for a Necromancer ally.
-- **Later (talents):** the Roc pact (speed); summoned beasts once there is a party or summon system.
+- **Spirit Hosting** (the class rework, see [CLASS_REWORK.md](CLASS_REWORK.md)): one spirit at a time, Kinship grows each turn, every spirit has an MP upkeep and a drawback.
+- **Combos:** Fenrisulfr's bleeding strikes set up **Open Wound** for Manticore Sting. Its Poison sets up **Blight** for a Necromancer ally.
 
 ## Element changes made with these classes
 - **Water** is a new element. The **Soaked** status (−2 Agility) sets up two combos: **Conduction** (Soaked + Lightning, x1.5) and **Flash Freeze** (Soaked + Ice, x1.35). Djinn are weak to Water.

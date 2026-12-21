@@ -163,6 +163,10 @@ func get_all_flat_bonuses() -> Dictionary:
 		var t = talents.stat_bonuses()
 		for stat in t:
 			total[stat] = total.get(stat, 0.0) + t[stat]
+	# A hosted beast spirit (SpiritHost): crit, dodge, agility...
+	var sp = SpiritHost.flat(self)
+	for stat in sp:
+		total[stat] = total.get(stat, 0.0) + sp[stat]
 	# Injuries from defeats (DefeatManager, data/defeat.json) are negative bonuses
 	if is_player and town_state.has("injuries"):
 		var inj = DefeatManager.injury_stats(self)
