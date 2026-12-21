@@ -142,6 +142,54 @@
       }
      ],
      "help": "Relationships felt in battle (BattleBonds.gd)."
+    },
+    {
+     "name": "tips",
+     "type": "object",
+     "help": "A trusted companion marks one thing on a floor's map the first time you enter it.",
+     "fields": [
+      {
+       "name": "enabled",
+       "type": "bool"
+      },
+      {
+       "name": "tier",
+       "type": "int",
+       "min": 0,
+       "help": "Rapport tier the companion needs (0 Acquainted, 1 Trusted, 2 Bonded)."
+      },
+      {
+       "name": "chance",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "kinds",
+       "type": "enum_list",
+       "options": [
+        "elite",
+        "chest",
+        "campfire"
+       ]
+      },
+      {
+       "name": "lines",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "options": [
+         "elite",
+         "chest",
+         "campfire"
+        ]
+       },
+       "value": {
+        "type": "str"
+       },
+       "help": "kind -> line; %s = companion name"
+      }
+     ]
     }
    ]
   },

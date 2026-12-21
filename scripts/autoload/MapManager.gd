@@ -788,6 +788,54 @@ func start_run(player: CharacterData, location_id: String, floor_num: int) -> vo
 		if String(ft.type) == "elite" and not m.elites.has(ck(c)):
 			run.elites[ck(c)] = {"pos": c, "move": String(ft.get("move", "still")), "route": ft.get("route", [c]), "ri": 0, "rd": 1, "alert": false}
 	reveal(player, location_id, floor_num, f.start, int(f.facing), auto_path(player), auto_walls(player))
+	run["tip"] = companion_tip(player, location_id, floor_num)
+	CampfireMeet.place(player, location_id, floor_num)
+
+## A companion who trusts you (bonds.json "tips") marks one thing they know of
+## on a floor's map the first time you enter it: an Elite, a chest or a
+## campfire. Returns the line to show, or "".
+## `companions` defaults to your party (tests pass their own).
+func companion_tip(player: CharacterData, location_id: String, floor_num: int, companions = null) -> String:
+	var cfg: Dictionary = BondManager.cfg().get("tips", {})
+	if cfg.is_empty() or not bool(cfg.get("enabled", true)):
+		return ""
+	var m = state(player, location_id, floor_num)
+	if bool(m.get("tipped", false)):
+		return ""
+	var guide: Dictionary = {}
+	for n in (PartyManager.members(player) if companions == null else companions):
+		if PartyManager.is_hired(n) or BondManager.tier_reached(n) < int(cfg.get("tier", 1)):
+			continue
+		if guide.is_empty() or int(n.get("rapport", 0)) > int(guide.get("rapport", 0)):
+			guide = n
+	if guide.is_empty():
+		return ""
+	m["tipped"] = true
+	if RandomManager.randf() > float(cfg.get("chance", 1.0)):
+		return ""
+	return mark_tip(player, location_id, floor_num, guide)
+
+## `guide` marks one unfound Elite, chest or campfire (bonds.json tips.kinds)
+## on your map. Returns the line to show, or "" if there's nothing to mark.
+func mark_tip(player: CharacterData, location_id: String, floor_num: int, guide: Dictionary) -> String:
+	var cfg: Dictionary = BondManager.cfg().get("tips", {})
+	var m = state(player, location_id, floor_num)
+	var f = layout(player, location_id, floor_num)
+	for kind in cfg.get("kinds", ["elite", "chest", "campfire"]):
+		var spots: Array = []
+		for c in f.features:
+			if String(f.features[c].type) == kind and not is_done(player, location_id, floor_num, c) and not m.icons.has(ck(c)):
+				spots.append(c)
+		if spots.is_empty():
+			continue
+		var c: Vector2i = spots[RandomManager.randi_range(0, spots.size() - 1)]
+		set_icon(m, c, kind)
+		var who := String(guide.get("name", "Your companion"))
+		var line := String(cfg.get("lines", {}).get(kind, "%s marks something on your map."))
+		if note_at(m, c) == "":
+			set_note(m, c, "%s's tip" % who)
+		return line % who
+	return ""
 
 func _roll_threshold(location_id: String) -> int:
 	var s = FloorGen.settings(location_id)

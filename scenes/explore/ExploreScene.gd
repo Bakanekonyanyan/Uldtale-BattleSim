@@ -75,6 +75,9 @@ func set_player(c: CharacterData) -> void:
 	if String(f.get("intro", "")) != "" and not bool(MapManager.run.get("intro_shown", false)):
 		MapManager.run["intro_shown"] = true
 		_say("[color=#dfa226][b]%s.[/b][/color] %s" % [String(f.get("name", "")), String(f.intro)])
+	if String(MapManager.run.get("tip", "")) != "":
+		_say(message.text + "\n[color=#9fd18b]%s[/color]" % String(MapManager.run.tip))
+		MapManager.run["tip"] = ""
 
 # === BUILD ===
 
@@ -300,7 +303,11 @@ func _action_here() -> Dictionary:
 	match String(ft.type):
 		"exit": return {"id": "exit", "text": "Return to Town"}
 		"stairs": return {"id": "descend", "text": "Descend to Floor %d" % (fl + 1)} if done else {}
-		"campfire": return {} if done else {"id": "rest", "text": "Rest at the Campfire"}
+		"campfire":
+			var camper := CampfireMeet.at(player, pos)
+			if not camper.is_empty():
+				return {"id": "meet", "text": "Talk to %s" % String(camper.name)}
+			return {} if done else {"id": "rest", "text": "Rest at the Campfire"}
 		"chest": return {} if done else {"id": "chest", "text": "Open the Chest"}
 		"gather": return {"text": "Picked clean today"} if done else {"id": "gather", "text": "Gather (%s)" % String(s.get("gather_name", "Gathering spot"))}
 	return {}
@@ -559,6 +566,16 @@ func _act() -> void:
 			MapManager.run.camps[MapManager.ck(pos)] = true
 			SaveManager.save_game(player)
 			SceneManager.explore_rest()
+		"meet":
+			var npc := CampfireMeet.at(player, pos)
+			if npc.is_empty():
+				return
+			busy = true
+			var pick: String = await EncounterManager.choice(self, String(npc.name), CampfireMeet.greeting(player, npc), CampfireMeet.options(player, npc))
+			_say(CampfireMeet.resolve(player, npc, pick, loc, fl))
+			busy = false
+			SaveManager.save_game(player)
+			_refresh()
 		"shortcut":
 			var cut := MapManager.shortcut_ahead(player, loc, fl, pos, int(MapManager.run.facing))
 			MapManager.open_shortcut(player, loc, fl, cut)

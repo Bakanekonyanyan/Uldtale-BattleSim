@@ -33,6 +33,53 @@
     {
      "name": "allow_boss_waves",
      "type": "bool"
+    },
+    {
+     "name": "on_job_weight",
+     "type": "int",
+     "min": 1,
+     "help": "An adventurer on a job in this dungeon is this many times as likely to be the one you meet."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Campfire meetings",
+   "path": [
+    "campfire"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Per floor entered: someone is camped at a campfire."
+    },
+    {
+     "name": "floors",
+     "type": "int",
+     "min": 0,
+     "help": "How far from your floor their job may be."
+    },
+    {
+     "name": "share_rapport",
+     "type": "int",
+     "help": "Rapport for sharing a health potion."
+    },
+    {
+     "name": "maps_rapport",
+     "type": "int",
+     "help": "Rapport they need before they'll mark your map."
+    },
+    {
+     "name": "maps_gain",
+     "type": "int",
+     "help": "Rapport for comparing maps."
     }
    ]
   },

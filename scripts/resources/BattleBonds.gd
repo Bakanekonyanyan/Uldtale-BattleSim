@@ -97,6 +97,7 @@ static func cover(attacker: CharacterData, target: CharacterData, damage: int) -
 	out.damage = 0
 	out.message = "[color=#7bd389]%s throws themself in front of the blow meant for %s (takes %d)![/color]" % [who.name, target.name, taken]
 	_remember(b.player, who, target)
+	ClassMechanic.peak(who, "cover")   # a sacrifice fills the Link gauge too
 	return out
 
 ## The cover is remembered: rapport (you were saved), or affinity and a

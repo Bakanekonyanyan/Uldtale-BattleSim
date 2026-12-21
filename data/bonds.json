@@ -7,6 +7,8 @@
 	],
 	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder.",
 	"battle": { "enabled": true, "cover": { "tier": 1, "below": 0.35, "chance": 0.5, "share": 0.7, "rapport": 3, "affinity": 6 }, "friend_guard": 0.06, "rival_damage": 0.06 },
+	"_tips": "Map tips (MapManager.companion_tip). The first time you enter a floor, your companion with the most rapport, if at tier `tier` or above (0 Acquainted, 1 Trusted, 2 Bonded) and not a hire, marks one unfound thing on your map, trying `kinds` in order. `chance` per floor. `lines` take the companion's name.",
+	"tips": { "enabled": true, "tier": 1, "chance": 0.6, "kinds": ["elite", "chest", "campfire"], "lines": { "elite": "%s taps your map: \"Something big walks this floor. Here.\"", "chest": "%s marks a spot on your map: \"Heard of a cache around here.\"", "campfire": "%s marks your map: \"Safe camp, about there.\"" } },
 	"_opinions": "event -> {trait: rapport change}. Events: press_on, breather, omens (per Omen taken), boss_win, help_wounded, refuse_wounded, confront_thief, let_thief_go, challenge_done.",
 	"opinions": {
 		"press_on": { "reckless": 2, "ambitious": 1, "cautious": -1, "cowardly": -2, "lazy": -1 },

@@ -103,6 +103,13 @@ func roll(battle_data: Dictionary, force_type := "") -> Dictionary:
 		return {}
 	var type = _pick_mode(weights)
 	var pool = candidates(player, type)
+	# the people you meet are the ones out there: an adventurer on a job in
+	# this dungeon is `on_job_weight` times as likely to turn up
+	var here := String(DungeonStateManager.current_location)
+	for n in pool.duplicate():
+		if String(n.get("status", "")) == "job" and String(n.get("job", {}).get("location", "")) == here:
+			for i in range(int(st.get("on_job_weight", 3)) - 1):
+				pool.append(n)
 	var npc: Dictionary = pool[RandomManager.randi() % pool.size()]
 	_count += 1
 	var enc := {"type": type, "npc_id": int(npc.id), "location": DungeonStateManager.current_location}

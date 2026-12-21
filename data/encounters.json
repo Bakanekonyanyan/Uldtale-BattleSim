@@ -6,8 +6,11 @@
 		"skip_waves": [
 			1
 		],
-		"allow_boss_waves": false
+		"allow_boss_waves": false,
+		"on_job_weight": 3
 	},
+	"_campfire": "Meeting adventurers at campfires (CampfireMeet.gd). On entering a floor, `chance` that one on a job in this dungeon within `floors` of your floor is camped at a campfire. Talk: share a health potion (+share_rapport, they remember you helped), compare maps (they mark something if their rapport is at least maps_rapport; +maps_gain), or move on.",
+	"campfire": { "enabled": true, "chance": 0.35, "floors": 1, "share_rapport": 5, "maps_rapport": 0, "maps_gain": 1 },
 	"types": {
 		"helper": {
 			"weight": 3,
