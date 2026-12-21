@@ -145,7 +145,9 @@
       {"name": "provoke", "type": "int", "min": 0, "optional": true, "help": "Berserker: rounds foes are drawn to attack you."},
       {"name": "chi", "type": "enum", "options": ["spend"], "optional": true, "help": "Monk: a finisher that releases all Chi."},
       {"name": "per_chi", "type": "float", "min": 0, "optional": true, "help": "Monk: power per Chi released."},
-      {"name": "stance", "type": "enum", "options": ["tiger", "crane", "verdant"], "optional": true, "help": "Monk: using the skill takes this stance."}
+      {"name": "stance", "type": "enum", "options": ["tiger", "crane", "verdant"], "optional": true, "help": "Monk: using the skill takes this stance."},
+      {"name": "release", "type": "bool", "optional": true, "help": "Shinobi: fires the jutsu the hand seals spell."},
+      {"name": "word", "type": "bool", "optional": true, "help": "Kannagi: a word of power, landing next turn at +40%."}
      ]
     },
     {
@@ -153,7 +155,7 @@
      "type": "object",
      "optional": true,
      "fields": [
-      {"name": "kind", "type": "enum", "options": ["ward", "vow", "sanctuary", "summon", "cleanse", "bind", "command", "curse_rise", "host", "drum", "great_hunt"]},
+      {"name": "kind", "type": "enum", "options": ["ward", "vow", "sanctuary", "summon", "cleanse", "bind", "command", "curse_rise", "host", "drum", "great_hunt", "mechanic"]},
       {"name": "id", "type": "ref", "source": "summons", "optional": true, "help": "summon: which creature (data/summons.json)."},
       {"name": "count", "type": "int", "min": 1, "optional": true, "help": "summon: how many at once."},
       {"name": "corpse", "type": "bool", "optional": true, "help": "summon: a corpse pays instead of the HP cost (Raise Dead)."},

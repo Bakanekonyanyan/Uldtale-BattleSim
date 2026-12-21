@@ -247,13 +247,13 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Chakra Flow | 3 | +2 intelligence, +2 spell power. *Energy guided through the seals.* |
+| 1 | Chakra Flow | 3 | +2 intelligence, +2 spell power; Released jutsu +4% power. *Energy guided through the seals.* |
 | 2 | Phoenix Flower | 1 | **Skill: Phoenix Flower** (Advanced; damage; all enemies; power 30; 25 MP; cd 3; applies burn; Fire). Fire release: a spray of burning flowers. |
 | 3 | Elemental Affinity | 3 | +5% damage (Fire/Water/Lightning). *Your elements answer faster.* |
 | 3 | Phoenix Bloom | 1 | Phoenix Flower: enemy, 160% power. *One great flower instead of many.* |
 | 3 | Water Release | 1 | Phoenix Flower: inflicts soaked, Water. *Change the seal: a drenching spray instead of fire.* |
 | 4 | Conductor | 2 | Conduction +0.15x. *Water and lightning, perfected.* |
-| 4 | Chakra Control | 2 | regen 3% MP per turn. *Not a drop wasted.* |
+| 4 | Chakra Control | 2 | regen 3% MP per turn; One more seal a turn. *Not a drop wasted.* |
 | 5 | Raijin's Descent | 1 | **Skill: Raijin's Descent** (Ultimate; damage; all enemies; power 85; 50 MP; cd 8; applies shock; Lightning). Lightning release: the storm god's strike falls on every foe. |
 | 5 | Raijin's Spear | 1 | Raijin's Descent: enemy, 170% power. *The storm god's strike falls on one foe.* |
 | 5 | Thunder Cloud | 1 | Raijin's Descent: knock back +1. *The thunder leaves them stunned and slow.* |
@@ -264,10 +264,10 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 |---|---|---|---|
 | 1 | Quick Hands | 3 | Lightning Kunai: +5 power, -2 sp cost. *Throw faster, tire less.* |
 | 2 | Shuriken Storm | 1 | **Skill: Shuriken Storm** (Basic; damage; all enemies; power 20; 15 SP; cd 2; applies bleed; Pierce). A fan of shuriken across every foe. |
-| 3 | Vanishing | 3 | +3% dodge. *Gone before the blow lands.* |
+| 3 | Vanishing | 3 | **Skill: Poison Blade** (Skill; debuff; enemy; power 25; 30 SP; cd 4; applies poison, bleed; Earth). Coat your weapon in venom, dealing damage over time. |
 | 3 | Caltrops | 1 | Shuriken Storm: knock back +1. *Scatter spikes as you throw.* |
 | 3 | Blinding Powder | 1 | Shuriken Storm: adds blind. *Each star carries a puff of powder.* |
-| 4 | Poisoned Tools | 2 | +10% status chance. *Everything you throw carries something nasty.* |
+| 4 | Poisoned Tools | 2 | +10% status chance; A second attack action each turn (80% damage). *Everything you throw carries something nasty, and there is always another blade.* |
 | 4 | Smoke and Mirrors | 2 | -4% damage taken. *Always a little harder to hit than they think.* |
 | 5 | Shadow Clone | 1 | **Skill: Shadow Clone** (Ultimate; buff; self; power 60; 40 SP; cd 8; applies evasive, reflect). Split into shadow clones; foes strike the wrong you. |
 | 5 | Clone Assault | 1 | Shadow Clone: adds enraged. *The clones strike too.* |
@@ -422,13 +422,13 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Warding | 3 | +3 spell ward, +2 toughness. *Symbols of protection.* |
+| 1 | Warding | 3 | +3 spell ward, +2 toughness; Talismans +5% stronger. *Symbols of protection.* |
 | 2 | Sacred Seal | 1 | **Skill: Sacred Seal** (Basic; debuff; enemy; power 20; 20 MP; cd 3; applies sealed). Press an ofuda seal onto the foe, binding its spirit. |
 | 3 | Barrier Mastery | 3 | Spirit Barrier: +10 power. *Spirit Barrier grows stronger.* |
 | 3 | Binding Circle | 1 | Sacred Seal: all enemies, 70% power. *Lay a circle of ofuda around every foe.* |
 | 3 | Ward Exchange | 1 | Sacred Seal: after use: self status REFLECT, after use: self turns 2. *What the seal binds, it turns back on them.* |
-| 4 | Sanctuary | 2 | -5% damage taken. *Sacred ground beneath you.* |
-| 4 | Spirit Ward | 2 | regen 2% HP per turn. *The Ancient Ones mend you quietly.* |
+| 4 | Inner Shrine | 2 | -5% damage taken; Faltering talismans fire 5% higher. *A shrine within you: calm ground beneath, and Faltering talismans fire sooner.* |
+| 4 | Spirit Ward | 2 | regen 2% HP per turn; Spite talismans blunt 5% more. *The Ancient Ones mend you quietly.* |
 | 5 | Torii of the Ancients | 1 | **Skill: Torii of the Ancients** (Ultimate; buff; ally; power 70; 45 MP; cd 8; applies reflect, regeneration). Raise a gate of the Ancient Ones over an ally: warded, healing, reflecting. |
 | 5 | Thousand Torii | 1 | Torii of the Ancients: all allies, 60% power. *A gate over every ally.* |
 | 5 | Eternal Gate | 1 | Torii of the Ancients: +2 duration. *The gate stands for a long time.* |
@@ -453,13 +453,13 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
 | 1 | Primal Voice | 3 | +2 arcane; +3% damage (magical attacks). *Your words carry weight.* |
-| 2 | Spirit Lance | 1 | **Skill: Spirit Lance** (Basic; damage; enemy; power 40; 20 MP; cd 2). A spear of pure spirit, unbound by element. |
+| 2 | Spirit Lance | 1 | **Skill: Spirit Lance** (Basic; damage; enemy; power 40; 20 MP; cd 2). A spear of pure spirit, unbound by element. A word of power: it lands at the start of your next turn. |
 | 3 | Exorcist | 3 | Exorcism +0.1x. *Sealed spirits break apart.* |
 | 3 | Spirit Volley | 1 | Spirit Lance: all enemies, 60% power. *Speak the word many times.* |
 | 3 | Binding Word | 1 | Spirit Lance: adds sealed; Spirit Lance: +3 duration. *The lance carries a word that binds.* |
 | 4 | Wrath Mastery | 2 | Wrath of the Ancients: +10 power. *Wrath of the Ancients grows.* |
-| 4 | Word of Power | 2 | +6% damage (magical attacks). *Every word you speak carries weight.* |
-| 5 | Voice of Nyxara | 1 | **Skill: Voice of Nyxara** (Ultimate; damage; all enemies; power 95; 50 MP; cd 8; applies confused). Speak a word from before creation; every foe reels. |
+| 4 | Word of Power | 2 | +6% damage (magical attacks); Words of power land 10% harder. *Every word you speak carries weight.* |
+| 5 | Voice of Nyxara | 1 | **Skill: Voice of Nyxara** (Ultimate; damage; all enemies; power 95; 50 MP; cd 8; applies confused). Speak a word from before creation; every foe reels. A word of power: it lands at the start of your next turn. |
 | 5 | Unspoken Word | 1 | Voice of Nyxara: knock back +1. *The silence after the word pushes them back.* |
 | 5 | Name of Nyxara | 1 | Voice of Nyxara: enemy, 170% power. *Speak her true name - to one foe.* |
 

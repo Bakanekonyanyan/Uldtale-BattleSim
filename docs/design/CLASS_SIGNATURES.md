@@ -22,8 +22,8 @@ earn one at tier 4.
 | Samurai | Warden | Draw and Parry | done |
 | Berserker | Warden | Bloodlust | done |
 | Monk | Martialist | Stances and Chi | done |
-| Shinobi | Martialist | Hand Seals | planned |
-| Kannagi | Mender | Talismans and Kotodama | planned |
+| Shinobi | Martialist | Hand Seals | done |
+| Kannagi | Mender | Talismans and Kotodama | done |
 | Elementalist | Sorcerer | Attunement | planned |
 
 ## Shared engine
@@ -144,17 +144,44 @@ Heavenly Crane take Crane; Nimue's Tide takes Verdant.
 
 ## Shinobi: Hand Seals
 
-Tiger, Dragon, Bird and Rat seals fill a row of three; Release fires the jutsu
-their order spells. A new Shinobi knows one 2-seal order (Tiger-Tiger) and one
-3-seal order (Tiger-Dragon-Bird); the rest are found and logged in the
-Compendium. Vanish; Poison Blade at Shinobi Tools T3; Poisoned Tools (T4)
-gives a second attack action.
+Tiger, Dragon, Bird and Rat seals are free actions (two a turn; Chakra Control
+adds one) that fill a row of three; a fourth pushes the oldest out. Release (a
+new starting skill) fires the jutsu the row spells, checking the whole row,
+then its last two seals, for half the jutsu's MP cost, and clears the row. An
+order that spells nothing fizzles.
+
+- Orders (data/class_mechanics.json "jutsu"): Tiger-Tiger Phoenix Flower and
+  Tiger-Dragon-Bird Raijin's Descent are known from the start. Six more are
+  found by releasing them; each discovery is kept in
+  town_state["seal_orders"] and listed in the Compendium ({list:seal_orders}).
+- Poisoned Tools (Tools T4): a second attack action (80%). Vanishing (Tools T3)
+  now teaches Poison Blade. Chakra Flow: released jutsu +4% per rank.
+- AI: weave toward the longest known damage order the MP allows; release it
+  when the row is complete; act normally in between.
 
 ## Kannagi: Talismans and Kotodama
 
-Talismans on allies fire once on a trigger (Struck, Faltering, Fouled, Spite on
-foes). Words of power land at the start of the next turn at +40%. Barrier Arts'
-Sanctuary talent is renamed Inner Shrine.
+Every heal, buff or revive leaves a talisman on each ally it touches (one per
+ally; a new one replaces the old). It fires once:
+
+- Struck: the bearer's next hit heals it (power 25).
+- Faltering: the bearer dropping below 40% HP heals it (power 50).
+- Fouled: at the start of the Kannagi's turn, an afflicted bearer is cleansed.
+
+The ink (which kind the next cast leaves) is a free action once a turn.
+Damage the Kannagi deals leaves Spite on foes: their next blow is cut by 40%
+and burns them for half of what was cut (ClassMechanic.resolve_hit).
+
+- Kotodama: Wrath of the Ancients, Spirit Lance and Voice of Nyxara are words
+  of power: spoken now (cost and cooldown paid), they land at the start of
+  the Kannagi's next turn at +40%.
+- Barrier Arts' Sanctuary talent is renamed Inner Shrine (Faltering fires 5%
+  higher per rank). Warding (+5% talismans), Spirit Ward (Spite +5%), Word of
+  Power (words +10%).
+- Talisman firings reach the battle log through ClassMechanic.note, which
+  CombatEngine appends to the action's message.
+- AI: Faltering ink while an ally is under 50%, Fouled while one is afflicted,
+  otherwise Struck.
 
 ## Elementalist: Attunement
 

@@ -18,9 +18,23 @@ const KINDS := {
 	"draw": preload("res://scripts/resources/mechanics/SamuraiMech.gd"),
 	"bloodlust": preload("res://scripts/resources/mechanics/BloodlustMech.gd"),
 	"stances": preload("res://scripts/resources/mechanics/MonkMech.gd"),
+	"seals": preload("res://scripts/resources/mechanics/SealsMech.gd"),
+	"talismans": preload("res://scripts/resources/mechanics/TalismanMech.gd"),
 }
 
 static var _cache: Dictionary = {}
+static var _notes: Array = []
+
+## Log text from hooks that can't return any (a talisman firing when an ally
+## is struck); CombatEngine appends it to the action's message.
+static func note(text: String) -> void:
+	if text != "":
+		_notes.append(text)
+
+static func take_notes() -> String:
+	var t := "\n".join(PackedStringArray(_notes))
+	_notes.clear()
+	return t
 
 static func data() -> Dictionary:
 	var d = DataRegistry.get_data("class_mechanics")
@@ -237,6 +251,16 @@ static func resolve_hit(attacker: CharacterData, target: CharacterData, damage: 
 	if mult != 1.0:
 		out.damage = maxi(0, int(round(damage * mult)))
 	out.message = String(st.get("message", ""))
+	# a Spite talisman (Kannagi) on the attacker blunts the blow and bites back
+	if attacker != null and attacker.has_meta("cm_spite"):
+		var sp: Dictionary = attacker.get_meta("cm_spite")
+		attacker.remove_meta("cm_spite")
+		var cut := int(round(int(out.damage) * float(sp.get("cut", 0.5))))
+		out.damage = int(out.damage) - cut
+		var bite := maxi(1, int(round(cut * float(sp.get("recoil", 0.5)))))
+		attacker.take_damage(bite, null)
+		var line := "The Spite talisman on %s flares: the blow is blunted by %d and burns it for %d." % [attacker.name, cut, bite]
+		out.message = (String(out.message) + "\n" + line).strip_edges()
 	return out
 
 ## `target` dodged `attacker`'s blow: its mechanic may answer (counter).

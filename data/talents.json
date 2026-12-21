@@ -2734,6 +2734,11 @@
 								"intelligence": 2,
 								"spell_power": 2
 							}
+						},
+						{
+							"type": "mechanic",
+							"jutsu_power": 0.04,
+							"text": "Released jutsu +4% power"
 						}
 					]
 				},
@@ -2829,6 +2834,11 @@
 						{
 							"type": "regen",
 							"mp": 0.03
+						},
+						{
+							"type": "mechanic",
+							"seal_speed": 1,
+							"text": "One more seal a turn"
 						}
 					]
 				},
@@ -2892,7 +2902,7 @@
 					"name": "Vanishing",
 					"tier": 3,
 					"max_rank": 3,
-					"description": "Gone before the blow lands.",
+					"description": "Gone before the blow lands; and you learn Poison Blade.",
 					"effects": [
 						{
 							"type": "stats",
@@ -2900,17 +2910,23 @@
 								"dodge": 0.03
 							}
 						}
-					]
+					],
+					"skill": "Poison Blade"
 				},
 				"poisoned_tools": {
 					"name": "Poisoned Tools",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "Everything you throw carries something nasty.",
+					"description": "Everything you throw carries something nasty, and there is always another blade.",
 					"effects": [
 						{
 							"type": "status_chance",
 							"chance": 0.1
+						},
+						{
+							"type": "mechanic",
+							"extra_attacks": 1,
+							"text": "A second attack action each turn (80% damage)"
 						}
 					],
 					"choice": "t4"
@@ -3924,6 +3940,11 @@
 								"spell_ward": 3,
 								"toughness": 2
 							}
+						},
+						{
+							"type": "mechanic",
+							"talisman_power": 0.05,
+							"text": "Talismans +5% stronger"
 						}
 					]
 				},
@@ -3948,14 +3969,19 @@
 					]
 				},
 				"sanctuary": {
-					"name": "Sanctuary",
+					"name": "Inner Shrine",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "Sacred ground beneath you.",
+					"description": "A shrine within you: calm ground beneath, and Faltering talismans fire sooner.",
 					"effects": [
 						{
 							"type": "defense",
 							"reduce": 0.05
+						},
+						{
+							"type": "mechanic",
+							"faltering_at": 0.05,
+							"text": "Faltering talismans fire 5% higher"
 						}
 					],
 					"choice": "t4"
@@ -4014,6 +4040,11 @@
 						{
 							"type": "regen",
 							"hp": 0.015
+						},
+						{
+							"type": "mechanic",
+							"spite_cut": 0.05,
+							"text": "Spite talismans blunt 5% more"
 						}
 					]
 				},
@@ -4301,6 +4332,11 @@
 							"type": "damage",
 							"mult": 0.06,
 							"ability": "MAGICAL"
+						},
+						{
+							"type": "mechanic",
+							"word_power": 0.1,
+							"text": "Words of power land 10% harder"
 						}
 					]
 				},

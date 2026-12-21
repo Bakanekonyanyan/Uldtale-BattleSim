@@ -396,14 +396,15 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 		if restore_power < 0:
 			restore_power = power
 		power = int(round(power * float(pre.mult)))
-	var r = {"message": "", "damage": 0, "healing": 0} if SkillSpecials.is_pure(self) else _use(user, targets)
+	# a word of power (Kannagi) is spoken now and lands next turn: cm.cancel
+	var r = {"message": "", "damage": 0, "healing": 0} if SkillSpecials.is_pure(self) or cm.get("cancel", false) else _use(user, targets)
 	if String(pre.message) != "":
 		r["message"] = (String(pre.message) + " " + String(r.get("message", ""))).strip_edges()
 	if not special.is_empty():
 		var sm = SkillSpecials.apply(self, user, targets)
 		if sm != "":
 			r["message"] = (String(r.get("message", "")) + " " + sm).strip_edges()
-		elif String(r.get("message", "")) == "":
+		elif String(r.get("message", "")) == "" and String(cm.get("message", "")) == "":
 			r["message"] = "%s had no effect!" % name
 	if String(cm.get("message", "")) != "":
 		r["message"] = (String(cm.message) + " " + String(r.get("message", ""))).strip_edges()

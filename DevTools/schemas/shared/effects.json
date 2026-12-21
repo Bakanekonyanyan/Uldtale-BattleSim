@@ -649,6 +649,42 @@
         "type": "float",
         "optional": true,
         "help": "Monk: hold more Chi (summed, rounded down)."
+      },
+      {
+        "name": "jutsu_power",
+        "type": "float",
+        "optional": true,
+        "help": "Shinobi: released jutsu +x power."
+      },
+      {
+        "name": "seal_speed",
+        "type": "float",
+        "optional": true,
+        "help": "Shinobi: more seals a turn."
+      },
+      {
+        "name": "talisman_power",
+        "type": "float",
+        "optional": true,
+        "help": "Kannagi: talismans +x stronger."
+      },
+      {
+        "name": "faltering_at",
+        "type": "float",
+        "optional": true,
+        "help": "Kannagi: Faltering talismans fire x higher."
+      },
+      {
+        "name": "spite_cut",
+        "type": "float",
+        "optional": true,
+        "help": "Kannagi: Spite blunts x more."
+      },
+      {
+        "name": "word_power",
+        "type": "float",
+        "optional": true,
+        "help": "Kannagi: words of power land +x harder."
       }
     ]
   }

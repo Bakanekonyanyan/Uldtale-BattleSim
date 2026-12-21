@@ -174,7 +174,41 @@ static func _list(name: String) -> String:
 		"gear_stats": return _gear_stats()
 		"item_names": return _item_names()
 		"archetypes": return _archetypes()
+		"class_mechanics": return _class_mechanics()
+		"seal_orders": return _seal_orders()
 	return "?"
+
+## Every class's signature mechanic (data/class_mechanics.json).
+static func _class_mechanics() -> String:
+	var t := ""
+	var classes: Dictionary = ClassMechanic.data().get("classes", {})
+	for cls in classes:
+		var e: Dictionary = classes[cls]
+		t += "• [b]%s[/b] - [color=#dfa226]%s[/color]: %s\n" % [cls, e.get("name", ""), e.get("description", "")]
+	return t.strip_edges()
+
+## Shinobi seal orders: the taught ones, plus those the current character has
+## found (town_state["seal_orders"]); the rest stay hidden.
+static func _seal_orders() -> String:
+	var conf := ClassMechanic.cfg("Shinobi")
+	var table: Dictionary = conf.get("jutsu", {})
+	var player = CharacterManager.get_current_character() if CharacterManager else null
+	var found: Array = player.town_state.get("seal_orders", []) if player else []
+	var t := ""
+	var hidden := 0
+	for k in table:
+		var j: Dictionary = table[k]
+		if bool(j.get("known", false)) or k in found:
+			var parts := PackedStringArray()
+			for x in String(k).split("-"):
+				parts.append(x.capitalize())
+			var order := " - ".join(parts)
+			t += "• %s: [b]%s[/b]\n" % [order, j.get("name", j.get("skill", ""))]
+		else:
+			hidden += 1
+	if hidden > 0:
+		t += "• [i]%d more order(s) not yet found.[/i]" % hidden
+	return t.strip_edges()
 
 static func _entries(d: Dictionary, extra_key := "", extra_fmt := "") -> String:
 	var t := ""

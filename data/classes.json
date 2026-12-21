@@ -117,7 +117,7 @@
 	  "base_for": 5,
 	  "attack_power_type": "dexterity",
 	  "spell_power_type": "intelligence",
-	  "skills": ["Lightning Kunai", "Water Dragon Jutsu", "Smoke Bomb"],
+	  "skills": ["Lightning Kunai", "Water Dragon Jutsu", "Smoke Bomb", "Release"],
 	  "preferred_weapons": ["dagger", "katana"]
 	},
 	"Berserker": {

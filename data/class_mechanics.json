@@ -123,6 +123,80 @@
 					"tip": "Verdant: mend 3% HP each turn, take 8% less. A finisher heals 3% per Chi."
 				}
 			}
+		},
+		"Shinobi": {
+			"kind": "seals",
+			"name": "Hand Seals",
+			"description": "Weave Tiger, Dragon, Bird and Rat seals (free actions, two a turn) into a row of three; Release fires the jutsu their order spells for half its MP cost. You know Tiger-Tiger and Tiger-Dragon-Bird; the other orders are found by trying them and kept in the Compendium. Poisoned Tools gives a second attack action.",
+			"rules": {
+				"seals_per_turn": 2,
+				"row": 3,
+				"release_cost": 0.5,
+				"second_attack": 0.8
+			},
+			"jutsu": {
+				"tiger-tiger": {
+					"skill": "Phoenix Flower",
+					"known": true
+				},
+				"tiger-dragon-bird": {
+					"skill": "Raijin's Descent",
+					"known": true
+				},
+				"dragon-dragon": {
+					"skill": "Water Dragon Jutsu",
+					"power": 1.3,
+					"name": "Twin Water Dragons"
+				},
+				"bird-bird": {
+					"skill": "Lightning Kunai",
+					"power": 1.5,
+					"name": "Thunder Kunai"
+				},
+				"rat-rat": {
+					"skill": "Smoke Bomb",
+					"name": "Smoke Veil"
+				},
+				"dragon-bird-tiger": {
+					"skill": "Phoenix Flower",
+					"power": 1.8,
+					"name": "Great Phoenix Flower"
+				},
+				"rat-bird-dragon": {
+					"skill": "Shadow Clone",
+					"power": 0.6,
+					"name": "Lesser Shadow Clone"
+				},
+				"bird-rat-tiger": {
+					"skill": "Poison Blade",
+					"power": 1.2,
+					"name": "Venom Seal"
+				}
+			}
+		},
+		"Kannagi": {
+			"kind": "talismans",
+			"name": "Talismans and Kotodama",
+			"description": "Heals, buffs and revives leave a talisman on each ally that fires once: Struck (heals on the next hit), Faltering (a bigger heal below 40% HP) or Fouled (cleanses at the start of your turn); pick the ink as a free action. Your damage leaves Spite on foes: their next blow is blunted and burns them. Words of power (Wrath of the Ancients, Spirit Lance, Voice of Nyxara) land at the start of your next turn at +40%.",
+			"rules": {
+				"spite_cut": 0.4,
+				"spite_recoil": 0.5,
+				"word_bonus": 0.4
+			},
+			"talismans": {
+				"struck": {
+					"power": 25,
+					"tip": "Struck: the bearer's next hit heals it."
+				},
+				"faltering": {
+					"power": 50,
+					"at": 0.4,
+					"tip": "Faltering: a bigger heal when the bearer drops below 40% HP."
+				},
+				"fouled": {
+					"tip": "Fouled: at the start of your turn, cleanse the bearer's afflictions."
+				}
+			}
 		}
 	}
 }

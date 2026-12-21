@@ -31,6 +31,8 @@
 #                                      a target that dies while cursed rises as
 #                                      the caster's summon for `turns` turns.
 #   "special": {"kind": "cleanse"}     remove harmful statuses from the targets.
+#   "special": {"kind": "mechanic"}    nothing here: the class mechanic does the
+#                                      work (Shinobi Release, ClassMechanic.gd).
 #   "special": {"kind": "sanctuary"}   targets can't drop below 1 HP for
 #                                      `duration` of their own turns. "stagger":
 #                                      enemies that strike them are Staggered.

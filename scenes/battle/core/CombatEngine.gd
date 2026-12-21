@@ -21,6 +21,15 @@ func initialize_multi(p_player: CharacterData, p_enemies: Array[CharacterData], 
 
 func execute_action(action: BattleAction) -> ActionResult:
 	"""Main entry point for all combat actions"""
+	ClassMechanic.take_notes()   # drop stale notes
+	var res := _execute_action_core(action)
+	# what class mechanics did on the side (talismans firing...)
+	var notes := ClassMechanic.take_notes()
+	if notes != "" and res != null:
+		res.message = (String(res.message) + "\n" + notes).strip_edges()
+	return res
+
+func _execute_action_core(action: BattleAction) -> ActionResult:
 	if not action.is_valid():
 		return ActionResult.failure_msg("Invalid action")
 	

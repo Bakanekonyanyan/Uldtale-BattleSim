@@ -967,7 +967,7 @@
 		},
 		"Wrath of the Ancients": {
 			"name": "Wrath of the Ancients",
-			"description": "Unleash the primal power that predates the gods. It answers to no element.",
+			"description": "Speak a word of the primal power that predates the gods; it lands at the start of your next turn, stronger for the wait. It answers to no element.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ALL_ENEMIES",
@@ -977,7 +977,10 @@
 			"duration": 0,
 			"mp_cost": 20,
 			"sp_cost": 5,
-			"cooldown": 2
+			"cooldown": 2,
+			"mech": {
+				"word": true
+			}
 		},
 		"Spirit Barrier": {
 			"name": "Spirit Barrier",
@@ -1465,7 +1468,7 @@
 		},
 		"Voice of Nyxara": {
 			"name": "Voice of Nyxara",
-			"description": "Speak a word from before creation; every foe reels.",
+			"description": "Speak a word from before creation; every foe reels. A word of power: it lands at the start of your next turn.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ALL_ENEMIES",
@@ -1475,11 +1478,14 @@
 			"duration": 2,
 			"mp_cost": 50,
 			"sp_cost": 0,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"word": true
+			}
 		},
 		"Spirit Lance": {
 			"name": "Spirit Lance",
-			"description": "A spear of pure spirit, unbound by element.",
+			"description": "A spear of pure spirit, unbound by element. A word of power: it lands at the start of your next turn.",
 			"ability_type": "MAGICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -1488,7 +1494,10 @@
 			"duration": 0,
 			"mp_cost": 20,
 			"sp_cost": 0,
-			"cooldown": 2
+			"cooldown": 2,
+			"mech": {
+				"word": true
+			}
 		},
 		"Communion": {
 			"name": "Communion",
@@ -3455,6 +3464,25 @@
 			"cooldown": 1,
 			"mech": {
 				"edge": true
+			}
+		},
+		"Release": {
+			"name": "Release",
+			"description": "Release the jutsu your hand seals spell. Weave seals first (free actions); the order decides the jutsu. Pays half its MP cost.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ENEMY",
+			"category": "BASIC",
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 0,
+			"special": {
+				"kind": "mechanic"
+			},
+			"mech": {
+				"release": true
 			}
 		}
 	}

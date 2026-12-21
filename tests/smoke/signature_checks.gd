@@ -12,6 +12,8 @@ func _signature_checks() -> void:
 	_draw_checks()
 	_bloodlust_checks()
 	_stance_checks()
+	_seal_checks()
+	_talisman_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -385,3 +387,152 @@ func _stance_checks() -> void:
 	check(pick == "Tiger Claw", "AI: releases 4 Chi with Tiger Claw (%s)" % pick)
 	ClassMechanic.clear(mk)
 	mk.calculate_secondary_attributes()
+
+# ------------------------------------------------------------------ Shinobi
+
+func _seal_checks() -> void:
+	var sh = _sig_hero("Shinobi", "Sh")
+	sh.intelligence += 60
+	sh.calculate_secondary_attributes()
+	sh.current_mp = sh.max_mp
+	var foes = _sig_foes()
+	for f in foes:
+		f.dodge = 0.0
+	var b = _sig_battle(sh, foes)
+	var ctx: BattleContext = b[0]
+	sh.accuracy = 1.0
+	var m = ClassMechanic.of(sh)
+	check(m != null and m.kind == "seals" and m.row(sh).is_empty(), "Shinobi: starts with no seals (%s)" % ClassMechanic.describe(sh))
+	check(m.known(sh).size() == 2, "a new Shinobi knows two orders (%s)" % str(m.known(sh)))
+	var release = sh.get_skill_instance("Release")
+	check(release != null and not ClassMechanic.can_use(release, sh), "Release needs seals first")
+	# two seals a turn; the same seal twice is fine
+	check(ClassMechanic.free_actions(sh).size() == 4, "four seals offered")
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	check(m.row(sh) == ["tiger", "tiger"] and ClassMechanic.free_actions(sh).is_empty(), "Tiger, Tiger woven; no third seal this turn")
+	# Release: Phoenix Flower hits every foe, the row clears, half MP paid
+	var hp0: int = foes[0].current_hp
+	var hp1: int = foes[1].current_hp
+	var mp: int = sh.current_mp
+	var r = release.use(sh, [foes[0]])
+	check(foes[0].current_hp < hp0 and foes[1].current_hp < hp1 and m.row(sh).is_empty() and sh.current_mp < mp,
+		"Tiger-Tiger releases Phoenix Flower on every foe (%s)" % String(r.get("message", "")))
+	check(int(r.get("damage", 0)) > 0, "Release reports the jutsu's damage (%d)" % int(r.get("damage", 0)))
+	# a 3-seal order across two turns
+	ClassMechanic.on_turn_start(sh)
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	ClassMechanic.do_free_action(sh, "seal_dragon")
+	ClassMechanic.on_turn_start(sh)
+	ClassMechanic.do_free_action(sh, "seal_bird")
+	var sp: Dictionary = m.spelled(sh)
+	check(String(sp.get("key", "")) == "tiger-dragon-bird", "Tiger-Dragon-Bird spells Raijin's Descent (%s)" % str(sp.get("key", "")))
+	# discovery: an untaught order is found by releasing it
+	ClassMechanic.clear(sh)
+	ClassMechanic.start(sh)
+	sh.town_state.erase("seal_orders")
+	ClassMechanic.do_free_action(sh, "seal_bird")
+	ClassMechanic.do_free_action(sh, "seal_bird")
+	r = release.use(sh, [foes[0]])
+	check(String(r.get("message", "")).contains("discovered") and "bird-bird" in m.known(sh),
+		"Bird-Bird is discovered and kept (%s)" % String(r.get("message", "")))
+	# nonsense fizzles
+	ClassMechanic.on_turn_start(sh)
+	ClassMechanic.do_free_action(sh, "seal_rat")
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	r = release.use(sh, [foes[0]])
+	check(String(r.get("message", "")).contains("fizzles") and m.row(sh).is_empty(), "an unknown order fizzles (%s)" % String(r.get("message", "")))
+	# Poisoned Tools: a second attack; Vanishing teaches Poison Blade
+	check(ClassMechanic.attacks_left(sh) == 1, "no second attack untrained")
+	_sig_learn(sh, "tools", "poisoned_tools", 1)
+	check(ClassMechanic.note_attack(sh), "Poisoned Tools: a second attack follows")
+	var nodes: Dictionary = DataRegistry.get_data("talents").nodes.Shinobi.tools
+	check(String(nodes.vanishing.get("skill", "")) == "Poison Blade", "Poison Blade at Shinobi Tools tier 3")
+	# AI: weaves toward a known order and releases
+	ClassMechanic.clear(sh)
+	ClassMechanic.start(sh)
+	sh.current_mp = sh.max_mp
+	var acts: Array = ClassMechanic.ai_free(sh, ctx)
+	check(acts == ["seal_tiger", "seal_dragon"], "AI: weaves toward Tiger-Dragon-Bird (%s)" % str(acts))
+	for a in acts:
+		ClassMechanic.do_free_action(sh, a)
+	check(ClassMechanic.ai_pick(sh, ctx) == "", "AI: acts normally while the order is unfinished")
+	ClassMechanic.on_turn_start(sh)
+	acts = ClassMechanic.ai_free(sh, ctx)
+	for a in acts:
+		ClassMechanic.do_free_action(sh, a)
+	check(ClassMechanic.ai_pick(sh, ctx) == "Release", "AI: releases the finished order (%s)" % m.describe(sh))
+	sh.town_state.erase("seal_orders")
+	ClassMechanic.clear(sh)
+
+# ------------------------------------------------------------------ Kannagi
+
+func _talisman_checks() -> void:
+	var kn = _sig_hero("Kannagi", "Kn")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	ally.current_hp = ally.max_hp
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	for f in foes:
+		f.dodge = 0.0
+	var b = _sig_battle(kn, foes, allies)
+	var ctx: BattleContext = b[0]
+	kn.accuracy = 1.0
+	var m = ClassMechanic.of(kn)
+	check(m != null and m.kind == "talismans" and m.ink(kn) == "struck", "Kannagi: Struck ink by default (%s)" % ClassMechanic.describe(kn))
+	# a heal leaves a Struck talisman; the next hit fires it
+	var mend = kn.get_skill_instance("Ancestral Mending")
+	ally.current_hp = int(ally.max_hp * 0.8)
+	var r = mend.use(kn, [ally])
+	check(ally.has_meta("cm_talisman") and String(r.get("message", "")).contains("talisman"), "a heal leaves a talisman (%s)" % String(r.get("message", "")))
+	ClassMechanic.take_notes()
+	var hp: int = ally.current_hp
+	ally.take_damage(20, foes[0])
+	var notes := ClassMechanic.take_notes()
+	check(not ally.has_meta("cm_talisman") and ally.current_hp > hp - 20 and notes.contains("Struck"), "Struck fires on the next hit (%s)" % notes)
+	# ink is a free action, once a turn
+	ClassMechanic.on_turn_start(kn)
+	check(ClassMechanic.free_actions(kn).size() == 2, "two other inks offered")
+	ClassMechanic.do_free_action(kn, "ink_faltering")
+	check(m.ink(kn) == "faltering" and ClassMechanic.free_actions(kn).is_empty(), "Faltering inked; no second change")
+	kn.current_mp = kn.max_mp
+	mend.use(kn, [ally])
+	ally.current_hp = ally.max_hp
+	ally.take_damage(10, foes[0])
+	check(ally.has_meta("cm_talisman"), "Faltering waits while the bearer is healthy")
+	ally.current_hp = int(ally.max_hp * 0.45)
+	hp = ally.current_hp
+	ally.take_damage(int(ally.max_hp * 0.1), foes[0])
+	check(not ally.has_meta("cm_talisman") and ally.current_hp > int(ally.max_hp * 0.35), "Faltering fires below 40%% (%d/%d)" % [ally.current_hp, ally.max_hp])
+	# Fouled cleanses at the start of the Kannagi's turn
+	ClassMechanic.on_turn_start(kn)
+	ClassMechanic.do_free_action(kn, "ink_fouled")
+	kn.current_mp = kn.max_mp
+	kn.reduce_cooldowns()
+	mend.use(kn, [ally])
+	ally.apply_status_effect(Skill.StatusEffect.POISON, 3)
+	var tick := ClassMechanic.on_turn_start(kn)
+	check(not ally.status_manager.has_effect(Skill.StatusEffect.POISON) and tick.contains("Fouled"), "Fouled cleanses (%s)" % tick)
+	# a word of power lands next turn, stronger
+	var wrath = kn.get_skill_instance("Wrath of the Ancients")
+	kn.current_mp = kn.max_mp
+	kn.current_sp = kn.max_sp
+	var f0: int = foes[0].current_hp
+	r = wrath.use(kn, foes)
+	check(foes[0].current_hp == f0 and String(r.get("message", "")).contains("next turn"), "Wrath is spoken: nothing lands yet (%s)" % String(r.get("message", "")))
+	var landed := ClassMechanic.on_turn_start(kn)
+	check(foes[0].current_hp < f0 and landed.contains("word lands"), "the word lands at the start of the next turn (%s)" % landed)
+	# the landed word left Spite: the foe's next blow is blunted and burns it
+	check(foes[0].has_meta("cm_spite"), "damage leaves Spite on the foe")
+	var fhp: int = foes[0].current_hp
+	var hit := ClassMechanic.resolve_hit(foes[0], ally, 100)
+	check(int(hit.damage) == 60 and foes[0].current_hp < fhp and not foes[0].has_meta("cm_spite"), "Spite: the blow is cut to 60 and burns the foe (%s)" % hit.message)
+	# AI picks Faltering ink while an ally is low
+	ally.current_hp = int(ally.max_hp * 0.3)
+	check(ClassMechanic.ai_free(kn, ctx) == ["ink_faltering"], "AI: Faltering ink while an ally is low")
+	ally.current_hp = ally.max_hp
+	for c in [ally, foes[0], foes[1]]:
+		ClassMechanic.clear(c)
+	ClassMechanic.clear(kn)
