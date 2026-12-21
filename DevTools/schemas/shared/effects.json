@@ -553,6 +553,54 @@
         "type": "float",
         "optional": true,
         "help": "Myrmidon: 1 = one swap doesn't break the steady grip."
+      },
+      {
+        "name": "iai",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: Iai strikes +x damage."
+      },
+      {
+        "name": "drawn_agility",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: +x agility while Drawn."
+      },
+      {
+        "name": "zanshin",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: 1 = an Iai kill sheathes the blade again."
+      },
+      {
+        "name": "parry_cut",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: parries stop +x of the blow."
+      },
+      {
+        "name": "parries",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: more parries a round (summed, rounded down)."
+      },
+      {
+        "name": "patient",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: counters +x per round Sheathed (3 max)."
+      },
+      {
+        "name": "party_damage",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: while Drawn, the party deals +x damage."
+      },
+      {
+        "name": "honor",
+        "type": "float",
+        "optional": true,
+        "help": "Samurai: while Sheathed, the party takes x less damage."
       }
     ]
   }

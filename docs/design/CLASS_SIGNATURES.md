@@ -19,7 +19,7 @@ earn one at tier 4.
 | --- | --- | --- | --- |
 | Cleric | Mender | Grace | done |
 | Myrmidon | Martialist | Arsenal | done |
-| Samurai | Warden | Draw and Parry | planned |
+| Samurai | Warden | Draw and Parry | done |
 | Berserker | Warden | Bloodlust | planned |
 | Monk | Martialist | Stances and Chi | planned |
 | Shinobi | Martialist | Hand Seals | planned |
@@ -82,10 +82,27 @@ edge always fires. Gauntlet Strike (starting skill) always fires the edge.
 
 ## Samurai: Draw and Parry
 
-The speed, dodge and counter Warden; never heals. Sheathed: +15% dodge,
-dodges counter, parries one blow aimed at an ally per round. Drawn: +10 speed;
-the first skill from Sheathed is an Iai strike (+35% damage, +15% crit).
-Sheathe is a free action. Bushido buffs the Samurai and the party.
+The speed, dodge and counter Warden; never heals. Battles start Sheathed.
+
+- Sheathed: +15% dodge; a dodge answers with a 60% counter; one single-target
+  blow a round aimed at the Samurai or an ally is parried (cut by 60%, then
+  countered at 80%). Basic attacks keep the blade sheathed.
+- Drawn: +10 speed. The first damage skill used from Sheathed is an Iai strike
+  (+35% damage, +15% crit) and draws the blade.
+- Sheathe is a free action once per turn. The choice each turn: strike with
+  Iai and stand open, or attack and keep the guard.
+- Iai: Swift Draw (Iai +5%, +2 speed Drawn, per rank), Zanshin (an Iai kill
+  sheathes again).
+- Kenjutsu: Parry (parries stop 5% more per rank; a second parry at 3 ranks),
+  Patient Blade (counters +10% per round Sheathed, 3 max).
+- Bushido (party): the Bushido skill now raises the whole party's Dexterity;
+  Way of the Blade (party +5% damage per rank while Drawn), Code of Honor
+  (party takes 4% less per rank while Sheathed).
+- Hooks: ClassMechanic.resolve_hit (before a single blow lands, in
+  CombatEngine and Skill.deal_damage) and on_dodged; party auras through
+  aura_damage / aura_taken.
+- AI: sheathe whenever Drawn; open with the strongest Iai strike; hold the
+  guard (attack) while anyone on the side is under 35% HP.
 
 ## Berserker: Bloodlust
 

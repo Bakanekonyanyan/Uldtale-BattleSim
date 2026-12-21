@@ -726,10 +726,10 @@
 					"description": "The blade is out before the eye can follow.",
 					"effects": [
 						{
-							"type": "stats",
-							"stats": {
-								"critical_hit_rate": 0.03
-							}
+							"type": "mechanic",
+							"iai": 0.05,
+							"drawn_agility": 2,
+							"text": "Iai strikes +5% damage; +2 speed while Drawn"
 						}
 					]
 				},
@@ -819,11 +819,16 @@
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Remaining aware after the cut: you are never caught open.",
+					"description": "Remaining aware after the cut: the blade goes home before the body falls.",
 					"effects": [
 						{
 							"type": "defense",
 							"reduce": 0.05
+						},
+						{
+							"type": "mechanic",
+							"zanshin": 1,
+							"text": "An Iai strike that kills leaves you Sheathed again"
 						}
 					]
 				},
@@ -906,13 +911,18 @@
 					"name": "Code of Honor",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "The creed burns longer.",
+					"description": "The creed burns longer, and the party stands behind your guard.",
 					"effects": [
 						{
 							"type": "skill",
 							"skill": "Bushido",
 							"power": 10,
 							"duration": 1
+						},
+						{
+							"type": "mechanic",
+							"honor": 0.04,
+							"text": "While you're Sheathed, the party takes 4% less damage"
 						}
 					],
 					"choice": "t4"
@@ -966,12 +976,12 @@
 					"max_rank": 2,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Discipline poured into every stroke.",
+					"description": "Your drawn blade sets the party's rhythm.",
 					"effects": [
 						{
-							"type": "damage",
-							"mult": 0.06,
-							"ability": "PHYSICAL"
+							"type": "mechanic",
+							"party_damage": 0.05,
+							"text": "While you're Drawn, the party deals +5% damage"
 						}
 					]
 				},
@@ -1048,6 +1058,12 @@
 							"stats": {
 								"dodge": 0.03
 							}
+						},
+						{
+							"type": "mechanic",
+							"parry_cut": 0.05,
+							"parries": 0.34,
+							"text": "Parries stop 5% more of the blow; at 3 ranks, parry twice a round"
 						}
 					]
 				},
@@ -1125,6 +1141,11 @@
 						{
 							"type": "regen",
 							"sp": 0.03
+						},
+						{
+							"type": "mechanic",
+							"patient": 0.1,
+							"text": "Counters +10% per round spent Sheathed (3 max)"
 						}
 					]
 				},

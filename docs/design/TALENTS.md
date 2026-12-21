@@ -89,13 +89,13 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Swift Draw | 3 | +3% critical hit rate. *The blade is out before the eye can follow.* |
+| 1 | Swift Draw | 3 | Iai strikes +5% damage; +2 speed while Drawn. *The blade is out before the eye can follow.* |
 | 2 | Flash Draw | 1 | **Skill: Flash Draw** (Link; damage; enemy; power 25; 15 SP; cd 1; applies bleed; Slash; x1.2 with katana, x1.2 with great katana). A lightning-quick draw cut that opens a bleeding wound. |
 | 3 | Iai Mastery | 3 | Iaido: +10 power. *Years of drawing the same cut.* |
 | 3 | Sheathed Thunder | 1 | Flash Draw: 140% power; Flash Draw: +1 cooldown. *Wait longer; cut once, perfectly.* |
 | 3 | Crescent Draw | 1 | Flash Draw: all enemies, 60% power. *The draw becomes a sweeping crescent.* |
 | 4 | Killing Intent | 2 | +8% damage (Slash hits, vs bleed). *A wounded foe is a finished foe.* |
-| 4 | Zanshin | 2 | -5% damage taken. *Remaining aware after the cut: you are never caught open.* |
+| 4 | Zanshin | 2 | -5% damage taken; An Iai strike that kills leaves you Sheathed again. *Remaining aware after the cut: the blade goes home before the body falls.* |
 | 5 | Thousand Cuts | 1 | **Skill: Thousand Cuts** (Ultimate; damage; all enemies; power 90; 50 SP; cd 8; applies bleed; Slash; x1.2 with katana, x1.2 with great katana). A storm of draws too fast to see, cutting every foe. |
 | 5 | Single Petal | 1 | Thousand Cuts: enemy, 170% power. *A thousand cuts folded into one.* |
 | 5 | Scattering Blossoms | 1 | Thousand Cuts: adds staggered, knock back +1. *Foes stagger back from the storm of steel.* |
@@ -109,8 +109,8 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | 3 | Unshaken | 3 | +2 toughness, +2 spell ward. *Composure in any storm.* |
 | 3 | Spirit Shout | 1 | Kiai: after use: sp pct 0.15. *The shout steadies your own breath.* |
 | 3 | Piercing Kiai | 1 | Kiai: enemy, 150% power, knock back +1. *Focus the shout on one foe until it breaks.* |
-| 4 | Code of Honor | 2 | Bushido: +10 power, +1 duration. *The creed burns longer.* |
-| 4 | Way of the Blade | 2 | +6% damage (physical attacks). *Discipline poured into every stroke.* |
+| 4 | Code of Honor | 2 | Bushido: +10 power, +1 duration; While you're Sheathed, the party takes 4% less damage. *The creed burns longer, and the party stands behind your guard.* |
+| 4 | Way of the Blade | 2 | While you're Drawn, the party deals +5% damage. *Your drawn blade sets the party's rhythm.* |
 | 5 | Spirit of Amakiri | 1 | **Skill: Spirit of Amakiri** (Ultimate; buff; self; power 60; 50 SP; cd 8; applies enraged, evasive). Channel the founder's spirit: speed, strength and a blade no one can touch. |
 | 5 | Founder's Lesson | 1 | Spirit of Amakiri: all allies, 60% power. *Amakiri's spirit lifts the whole party.* |
 | 5 | Final Stance | 1 | Spirit of Amakiri: +2 duration; Spirit of Amakiri: after use: heal pct 0.2. *The founder's spirit lingers and steadies you.* |
@@ -121,11 +121,11 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 |---|---|---|---|
 | 1 | Blade Form | 3 | +4% damage (Slash hits). *Clean, precise forms.* |
 | 2 | Read the Opponent | 1 | **Skill: Read the Opponent** (Basic; debuff; enemy; power 20; 15 SP; cd 3; applies marked). Study the foe and find the opening for a decisive cut. |
-| 3 | Parry | 3 | +3% dodge. *Turn the blade aside.* |
+| 3 | Parry | 3 | +3% dodge; Parries stop 5% more of the blow; at 3 ranks, parry twice a round. *Turn the blade aside.* |
 | 3 | Mirror Stance | 1 | Read the Opponent: after use: self status EVASIVE, after use: self turns 2. *While you read them, they cannot read you.* |
 | 3 | Exposed Opening | 1 | Read the Opponent: adds staggered; Read the Opponent: +1 duration. *The opening you find throws them off balance.* |
 | 4 | Decisive Strike | 2 | Decisive Cut +0.15x. *When the opening comes, end it.* |
-| 4 | Patient Blade | 2 | regen 3% SP per turn. *Breathe; the moment will come.* |
+| 4 | Patient Blade | 2 | regen 3% SP per turn; Counters +10% per round spent Sheathed (3 max). *Breathe; the moment will come.* |
 | 5 | Heaven Splitter | 1 | **Skill: Heaven Splitter** (Ultimate; damage; enemy; power 130; 55 SP; cd 8; Slash; x1.25 with great katana). One overhead cut said to split the sky. |
 | 5 | Heaven and Earth | 1 | +50% damage (vs marked). *The studied foe is split clean.* |
 | 5 | Sky-Rending Arc | 1 | Heaven Splitter: all enemies, 60% power. *The cut keeps going, through every foe.* |

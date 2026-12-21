@@ -487,6 +487,7 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 	
 	var applied_effects := {}  # names of status effects that actually landed
 	
+	var mech_notes: Array = []   # counters and parries (ClassMechanic)
 	#  PROCESS EACH TARGET (don't early return)
 	for t in targets:
 		var accuracy_check = RandomManager.randf() < user.accuracy
@@ -499,6 +500,9 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 		
 		if dodge_check:
 			target_results.append({"target": t.name, "dodged": true})
+			var answer := ClassMechanic.on_dodged(t, user)   # Samurai counter
+			if answer != "":
+				mech_notes.append(answer)
 			continue
 		
 		# Basic-attack math boosted by skill power (see BattleFormulas)
@@ -527,6 +531,13 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 		var crit_mult = BattleFormulas.roll_crit(user)
 		var crit_check = crit_mult > 1.0
 		damage = BattleFormulas.finalize(damage * crit_mult)
+		
+		# A parry (Samurai) may cut a single-target blow
+		if targets.size() == 1:
+			var parry := ClassMechanic.resolve_hit(user, t, int(damage))
+			damage = int(parry.damage)
+			if parry.message != "":
+				mech_notes.append(parry.message)
 		
 		# Reflection
 		var reflection_info = _track_reflection_damage(user, t, damage)
@@ -606,6 +617,8 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 	# Show status effects
 	if not applied_effects.is_empty():
 		result_msg += "\nApplied: " + ", ".join(PackedStringArray(applied_effects.keys()))
+	for note in mech_notes:
+		result_msg += ("\n" if result_msg else "") + String(note)
 	
 	return {"message": result_msg, "damage": int(total_damage), "healing": 0}
 

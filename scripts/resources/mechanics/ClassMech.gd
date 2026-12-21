@@ -132,6 +132,18 @@ func draw_fire(_c: CharacterData) -> float:
 func intercept(_c: CharacterData, _ally: CharacterData, _attacker: CharacterData, _state: Dictionary) -> float:
 	return 1.0
 
+## The character dodged a blow from `attacker`. Returns log text.
+func on_dodged(_c: CharacterData, _attacker: CharacterData) -> String:
+	return ""
+
+## Party auras: a multiplier on damage `ally` deals / takes because the
+## character is on its side (Samurai Bushido).
+func aura_damage(_c: CharacterData, _ally: CharacterData) -> float:
+	return 1.0
+
+func aura_taken(_c: CharacterData, _ally: CharacterData) -> float:
+	return 1.0
+
 ## HUD line ("" = none).
 func describe(_c: CharacterData) -> String:
 	return ""

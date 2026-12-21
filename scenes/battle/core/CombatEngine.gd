@@ -121,7 +121,11 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 		return ActionResult.missed_attack(attacker, target)
 	
 	if RandomManager.randf() < target.dodge:
-		return ActionResult.dodged_attack(attacker, target)
+		var dodged := ActionResult.dodged_attack(attacker, target)
+		var answer := ClassMechanic.on_dodged(target, attacker)
+		if answer != "":
+			dodged.message += "\n" + answer
+		return dodged
 	
 	# All damage math lives in BattleFormulas
 	var crit_mult = BattleFormulas.roll_crit(attacker)
@@ -134,6 +138,10 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 		attacker.name, target.name, BattleFormulas.physical_offense(attacker),
 		BattleFormulas.physical_defense(target), damage, " CRIT" if is_crit else ""
 	])
+	
+	# a parry (Samurai) may cut the blow before it lands
+	var parry := ClassMechanic.resolve_hit(attacker, target, damage)
+	damage = int(parry.damage)
 	
 	# Track reflection BEFORE applying damage
 	var reflection_info = _track_reflection_damage(attacker, target, damage)

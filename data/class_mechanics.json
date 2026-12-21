@@ -58,6 +58,21 @@
 					"stagger": 0.1
 				}
 			}
+		},
+		"Samurai": {
+			"kind": "draw",
+			"name": "Draw and Parry",
+			"description": "Sheathed: +15% dodge, a dodge answers with a counter, and one blow a round aimed at you or an ally is parried (60% cut, 80% counter). Drawn: +10 speed. The first damage skill from Sheathed is an Iai strike (+35% damage, +15% crit) and draws the blade. Sheathing is a free action.",
+			"rules": {
+				"sheathed_dodge": 0.15,
+				"drawn_agility": 10,
+				"iai_damage": 0.35,
+				"iai_crit": 0.15,
+				"dodge_counter": 0.6,
+				"parries": 1,
+				"parry_cut": 0.6,
+				"parry_counter": 0.8
+			}
 		}
 	}
 }

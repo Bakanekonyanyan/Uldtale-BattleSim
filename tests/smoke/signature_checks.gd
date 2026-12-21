@@ -9,6 +9,7 @@ extends "res://tests/smoke/combat_checks.gd"
 func _signature_checks() -> void:
 	_grace_checks()
 	_arsenal_checks()
+	_draw_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -165,3 +166,80 @@ func _arsenal_checks() -> void:
 	var follow = AutoBattler.follow_up_attack(my, ctx)
 	check(follow != null and follow.type == BattleAction.ActionType.ATTACK and int(my.get_meta("cm_swaps", 0)) == 1, "then swaps weapons and attacks again")
 	ClassMechanic.clear(my)
+
+# ------------------------------------------------------------------ Samurai
+
+func _draw_checks() -> void:
+	var sam = _sig_hero("Samurai", "Sa")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	ally.current_hp = ally.max_hp
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	var b = _sig_battle(sam, foes, allies)
+	var ctx: BattleContext = b[0]
+	var m = ClassMechanic.of(sam)
+	check(m != null and m.kind == "draw" and not m.drawn(sam), "Samurai: starts Sheathed (%s)" % ClassMechanic.describe(sam))
+	check(is_equal_approx(float(m.flat(sam).get("dodge", 0.0)), 0.15) and ClassMechanic.free_actions(sam).is_empty(),
+		"Sheathed: +15% dodge, nothing to sheathe")
+	# an Iai strike: the first damage skill from Sheathed
+	var iaido = sam.get_skill_instance("Iaido")
+	var st := {}
+	var mult := ClassMechanic.before_skill(iaido, sam, [foes[0]], st)
+	check(is_equal_approx(mult, 1.35) and float(m.flat(sam).get("critical_hit_rate", 0.0)) > 0.0,
+		"Iai strike: +35%% damage and crit (x%.2f)" % mult)
+	ClassMechanic.after_skill(iaido, sam, [foes[0]], {}, st)
+	check(m.drawn(sam) and not m.flat(sam).has("critical_hit_rate") and float(m.flat(sam).get("agility", 0)) == 10.0,
+		"after the Iai strike: Drawn, +10 speed, crit back to normal")
+	check(is_equal_approx(ClassMechanic.before_skill(iaido, sam, [foes[0]], {}), 1.0), "no Iai from Drawn")
+	# no parry while Drawn
+	var hit := ClassMechanic.resolve_hit(foes[0], ally, 100)
+	check(int(hit.damage) == 100, "Drawn: no parry (%d)" % int(hit.damage))
+	# Sheathe is a free action, once a turn
+	ClassMechanic.on_turn_start(sam)
+	var acts = ClassMechanic.free_actions(sam)
+	check(acts.size() == 1 and acts[0].id == "sheathe", "Drawn: Sheathe offered as a free action")
+	ClassMechanic.do_free_action(sam, "sheathe")
+	check(not m.drawn(sam) and ClassMechanic.free_actions(sam).is_empty(), "Sheathe: Sheathed again")
+	# a parry: a blow aimed at an ally is cut and countered, once a round
+	var foe_hp: int = foes[0].current_hp
+	hit = ClassMechanic.resolve_hit(foes[0], ally, 100)
+	check(int(hit.damage) == 40 and foes[0].current_hp < foe_hp and String(hit.message).contains("parries"),
+		"parry: the blow at an ally is cut to 40 and countered (%s)" % hit.message)
+	hit = ClassMechanic.resolve_hit(foes[0], sam, 100)
+	check(int(hit.damage) == 100, "one parry a round (%d)" % int(hit.damage))
+	ClassMechanic.on_turn_start(sam)
+	hit = ClassMechanic.resolve_hit(foes[0], sam, 100)
+	check(int(hit.damage) == 40, "the parry comes back next round (%d)" % int(hit.damage))
+	# a dodge answers with a counter (Sheathed only)
+	foe_hp = foes[1].current_hp
+	var answer := ClassMechanic.on_dodged(sam, foes[1])
+	check(answer != "" and foes[1].current_hp < foe_hp, "Sheathed dodge counters (%s)" % answer)
+	# Bushido auras
+	_sig_learn(sam, "bushido", "code_of_honor", 2)
+	var taken := ClassMechanic.damage_mult(foes[0], ally, true)
+	check(is_equal_approx(taken, 0.92), "Code of Honor: the party takes 8%% less while Sheathed (x%.2f)" % taken)
+	_sig_learn(sam, "bushido", "way_of_the_blade", 2)
+	ClassMechanic.before_skill(iaido, sam, [foes[0]], st)
+	ClassMechanic.after_skill(iaido, sam, [foes[0]], {}, st)
+	var dealt := ClassMechanic.damage_mult(ally, foes[0], true)
+	check(is_equal_approx(dealt, 1.1), "Way of the Blade: the party deals +10%% while Drawn (x%.2f)" % dealt)
+	# Zanshin: an Iai kill sheathes again
+	_sig_learn(sam, "iai", "zanshin", 1)
+	ClassMechanic.do_free_action(sam, "sheathe")
+	st = {}
+	ClassMechanic.before_skill(iaido, sam, [foes[1]], st)
+	foes[1].current_hp = 0
+	var z := ClassMechanic.after_skill(iaido, sam, [foes[1]], {}, st)
+	check(not m.drawn(sam) and z.contains("Zanshin"), "Zanshin: an Iai kill leaves the Samurai Sheathed (%s)" % z)
+	# AI: sheathe when Drawn, open with an Iai strike when Sheathed
+	sam.current_sp = sam.max_sp
+	sam.current_mp = sam.max_mp
+	var pick := ClassMechanic.ai_pick(sam, ctx)
+	check(pick != "" and pick != "@attack", "AI: opens with an Iai strike (%s)" % pick)
+	ally.current_hp = int(ally.max_hp * 0.2)
+	check(ClassMechanic.ai_pick(sam, ctx) == "@attack", "AI: holds the guard while an ally is in danger")
+	ally.current_hp = ally.max_hp
+	ClassMechanic.clear(sam)
+	sam.calculate_secondary_attributes()
