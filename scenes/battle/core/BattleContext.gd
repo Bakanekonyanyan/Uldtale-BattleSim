@@ -13,6 +13,9 @@ var player: CharacterData
 ## Recruited party members fighting beside the player (0-2, PartyManager)
 var allies: Array[CharacterData] = []
 var enemies: Array[CharacterData] = []
+## Creatures the heroes called (Summons.gd). On the heroes' side, but not
+## party members: they never count for winning or losing.
+var summons: Array[CharacterData] = []
 ## Party Link gauge (BattleRules): fills from hits, combos and breaks
 var link_gauge: int = 0
 ## Each enemy's planned next action (EnemyTurnPlanner). Kept here, not on the
@@ -70,6 +73,18 @@ func get_living_heroes() -> Array[CharacterData]:
 	for h in get_heroes():
 		if h.is_alive():
 			living.append(h)
+	return living
+
+## A party member or one of their summons.
+func is_hero_side(c: CharacterData) -> bool:
+	return is_hero(c) or c in summons
+
+## Everyone enemies can hit: living heroes and their summons.
+func get_living_side() -> Array[CharacterData]:
+	var living := get_living_heroes()
+	for s in summons:
+		if s.is_alive():
+			living.append(s)
 	return living
 
 func get_living_enemies() -> Array[CharacterData]:

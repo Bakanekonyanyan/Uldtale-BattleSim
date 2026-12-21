@@ -13,6 +13,8 @@ extends RefCounted
 
 var player: CharacterData
 var heroes: Array[CharacterData] = []   # player + party
+## Whose turn it is (current_actor), so advance() moves the right one.
+var _current: CharacterData = null
 var all_combatants: Array[CharacterData] = []
 var queue: Array[CharacterData] = []
 var turn_number: int = 0
@@ -39,7 +41,8 @@ func initialize(p_player: CharacterData, enemies: Array[CharacterData], allies: 
 ## The combatant whose turn it is (null when nobody is left).
 func current_actor() -> CharacterData:
 	remove_dead()
-	return queue[0] if not queue.is_empty() else null
+	_current = queue[0] if not queue.is_empty() else null
+	return _current
 
 func is_player(character: CharacterData) -> bool:
 	return character == player
@@ -55,13 +58,21 @@ func begin_turn() -> int:
 
 ## Move the current actor to the back. Re-rolls order when the round completes.
 func advance() -> void:
+	# The actor whose turn just ended goes to the back. They may already be out
+	# of the queue (died or was dismissed during their own turn): then nobody
+	# else is moved, so the next in line doesn't lose their turn.
+	var actor: CharacterData = _current
+	_current = null
+	if actor == null:   # advance() without current_actor(): the front one
+		remove_dead()
+		actor = queue[0] if not queue.is_empty() else null
+	if actor != null and actor in queue:
+		queue.erase(actor)
+		_acted_this_round[actor] = true
+		queue.push_back(actor)
 	remove_dead()
 	if queue.is_empty():
 		return
-
-	var actor: CharacterData = queue.pop_front()
-	_acted_this_round[actor] = true
-	queue.push_back(actor)
 
 	if _everyone_has_acted() and queue.size() > 1:
 		round_number += 1
@@ -106,6 +117,15 @@ func join(character: CharacterData, is_hero_side: bool) -> void:
 	if is_hero_side and not character in heroes:
 		heroes.append(character)
 	all_combatants.append(character)
+	# a summon acts right after its caster, starting this round
+	var caster = Summons.summoner(character) if Summons.is_summon(character) else null
+	var at = queue.find(caster) if caster else -1
+	if at >= 0:
+		var after = at + 1
+		while after < queue.size() and Summons.is_summon(queue[after]) and Summons.summoner(queue[after]) == caster:
+			after += 1   # behind the caster's earlier summons
+		queue.insert(after, character)
+		return
 	queue.append(character)
 	_acted_this_round[character] = true
 
@@ -161,7 +181,7 @@ func _roll_turn_order() -> void:
 
 	var rolls: Array = []
 	for c in ordered:
-		if not c.is_alive():
+		if not c.is_alive() or Summons.is_summon(c):
 			continue
 		var agi = float(c.agility)
 		rolls.append({"character": c, "roll": agi + RandomManager.randf_range(-agi * 0.1, agi * 0.1)})
@@ -171,5 +191,14 @@ func _roll_turn_order() -> void:
 	queue.clear()
 	for entry in rolls:
 		queue.append(entry.character)
+	# summons act right after their caster (at the end if the caster is down)
+	for c in ordered:
+		if Summons.is_summon(c) and c.is_alive():
+			var caster = Summons.summoner(c)
+			var at = queue.find(caster)
+			var after = at + 1 if at >= 0 else queue.size()
+			while at >= 0 and after < queue.size() and Summons.is_summon(queue[after]) and Summons.summoner(queue[after]) == caster:
+				after += 1
+			queue.insert(after, c)
 
 	Log.debug("battle", "TurnQueue: Turn order - %s" % describe_order())

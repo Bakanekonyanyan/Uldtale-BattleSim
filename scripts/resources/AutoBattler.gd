@@ -159,6 +159,7 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 	engine.initialize_multi(p, enemies, allies)
 	var q = TurnQueue.new()
 	q.initialize(p, enemies, allies)
+	var outer_battle = Summons.ctx()   # a sim run during a real battle gives it back after
 	var rules = BattleRules.new(ctx, q)
 	var planner = EnemyTurnPlanner.new()
 	planner.initialize(ctx)
@@ -177,9 +178,12 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 			q.advance()
 			continue
 		rules.on_turn_start(actor)
+		if not actor.is_alive():   # a summon whose time ran out
+			q.advance()
+			continue
 		if actor.is_stunned:
 			actor.is_stunned = false
-			if not ctx.is_hero(actor):
+			if not ctx.is_hero_side(actor):
 				planner.plan_intent(actor)
 			q.advance()
 			continue
@@ -190,7 +194,9 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 				engine.execute_action(potion)
 				rules.after_action(potion, ps)
 		var action: BattleAction
-		if ctx.is_hero(actor):
+		if Summons.is_summon(actor):
+			action = Summons.choose_action(actor, ctx)
+		elif ctx.is_hero(actor):
 			ctx.set_meta("sim_no_guard", not bool(opts.get("guard", true)))
 			action = hero_policy(actor, ctx, bool(opts.get("setup", true)), String(opts.get("policy", "smart")))
 		else:
@@ -201,7 +207,7 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 			for line in rules.after_action(action, snap):
 				if line.contains("BREAK"):
 					breaks += 1
-		if not ctx.is_hero(actor):
+		if not ctx.is_hero_side(actor):
 			planner.plan_intent(actor)
 		for c in rules.take_spawns():
 			planner.add_enemy(c)
@@ -209,8 +215,11 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 		for c in ctx.get_heroes() + ctx.enemies:
 			if not c.is_alive():
 				q.remove(c)
+		Summons.prune()
 		q.rejoin_revived()
 		q.advance()
+	Summons.dismiss_all(ctx)
+	Summons.bind(outer_battle)
 	return {"won": ctx.did_player_win(), "turns": turns, "breaks": breaks, "hp_frac": float(max(0, p.current_hp)) / max(1, p.max_hp)}
 
 ## Drink a health potion below 40% HP, or a mana potion below 25% MP (casters).

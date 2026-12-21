@@ -454,9 +454,9 @@ func get_allies_for_character(character: CharacterData) -> Array[CharacterData]:
 	"""Get all living allies for a character (including self)"""
 	var allies: Array[CharacterData] = []
 	
-	if character == player or character in self.allies:
-		# The player's side: player + living party members
-		for h in [player] + self.allies:
+	if character == player or character in self.allies or Summons.is_summon(character):
+		# The player's side: player + living party members + their summons
+		for h in [player] + self.allies + Summons.living():
 			if is_alive(h):
 				allies.append(h)
 	else:

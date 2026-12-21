@@ -39,6 +39,11 @@ func handle_deaths(dead_characters: Array[CharacterData]) -> void:
 
 	for dead in dead_characters:
 		combat_engine.check_death_after_action(dead)  # clamps HP to 0
+		if Summons.is_summon(dead):
+			if not dead.get_meta("dismissed", false):
+				ui_controller.add_combat_log("%s falls." % dead.name, "gray")
+			turn_queue.remove(dead)
+			continue
 		if context.is_hero(dead):
 			ui_controller.add_combat_log("%s is knocked out!" % dead.name, "orange")
 			if not context.is_pvp_mode:
@@ -56,6 +61,7 @@ func handle_deaths(dead_characters: Array[CharacterData]) -> void:
 	if visual_manager:
 		visual_manager.shake_on_death()
 
+	Summons.prune()
 	ui_controller.update_all_character_info()
 	await _wait(1.5)
 
@@ -70,6 +76,7 @@ func check_battle_end() -> bool:
 
 	context.battle_over = true
 	ui_controller.disable_actions()
+	Summons.dismiss_all(context)   # summons go home before rewards
 
 	if context.did_player_win():
 		await _handle_victory()

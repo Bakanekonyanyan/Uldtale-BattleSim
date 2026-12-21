@@ -25,6 +25,7 @@ func _phase0_checks() -> void:
 	_philosophy_checks()
 	_class_depth_checks()
 	_class_rework_checks()
+	_summon_checks()
 	_arts_and_armor_checks()
 	_talent_checks()
 	_defeat_checks()

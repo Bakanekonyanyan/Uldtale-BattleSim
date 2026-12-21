@@ -916,3 +916,127 @@ func _status_modifier_checks() -> void:
 	check(p.has_status_effect(Skill.StatusEffect.EVASIVE), "Myrmidon's Evasion grants Evasive")
 
 # ------------------------------------------------------------------ blacksmith
+
+## Summons (Summons.gd, data/summons.json): they fight on the heroes' side,
+## follow their caster's stats, run out, and never decide the battle.
+func _summon_checks() -> void:
+	var nec = CharacterFactory.create_character("N", "Hume", "Necromancer", true)
+	nec.level = 10
+	nec.calculate_secondary_attributes()
+	nec.current_hp = nec.max_hp
+	var g1 = CharacterFactory.create_character("G1", "Goblin", "Minion", false)
+	var g2 = CharacterFactory.create_character("G2", "Goblin", "Minion", false)
+	g2.current_hp = max(1, g2.max_hp / 2)
+	var foes: Array[CharacterData] = [g1, g2]
+	var ctx = BattleContext.new()
+	ctx.player = nec
+	ctx.enemies = foes
+	var q = TurnQueue.new()
+	q.initialize(nec, foes, [])
+	var rules = BattleRules.new(ctx, q)
+	check(Summons.ctx() == ctx, "a battle binds the summon system")
+	# a summon skill calls a skeleton onto the heroes' side
+	var calling = Skill.new()
+	calling.name = "Test Call"
+	calling.type = Skill.SkillType.BUFF
+	calling.target = Skill.TargetType.SELF
+	calling.special = {"kind": "summon", "id": "skeleton_warrior"}
+	var msg = calling.use(nec, [nec]).message
+	check(ctx.summons.size() == 1 and msg.contains("Skeleton Warrior"), "a summon skill calls a Skeleton Warrior (%s)" % msg)
+	var sk: CharacterData = ctx.summons[0] if not ctx.summons.is_empty() else null
+	if sk == null:
+		return
+	check(ctx.is_hero_side(sk) and not ctx.is_hero(sk) and BattleFormulas.is_hero_side(sk), "a summon is on the heroes' side but not in the party")
+	check(sk in q.all_combatants and sk.max_hp > 0 and sk.current_hp == sk.max_hp, "it joins the turn order at full HP (%d)" % sk.max_hp)
+	check(Summons.summoner(sk) == nec and sk in ctx.get_living_side(), "it knows its caster and enemies can target it")
+	# stats follow the caster
+	var strong = CharacterFactory.create_character("N2", "Hume", "Necromancer", true)
+	strong.intelligence += 40
+	strong.calculate_secondary_attributes()
+	var big = Summons.create(strong, "skeleton_warrior")
+	check(big.max_hp > sk.max_hp, "a stronger caster calls a stronger summon (%d > %d HP)" % [big.max_hp, sk.max_hp])
+	# it strikes the weakest foe, or the party's focus
+	var act = Summons.choose_action(sk, ctx)
+	check(act != null and act.targets.size() == 1 and act.targets[0] == g2, "an attacking summon goes for the weakest foe")
+	ctx.set_meta("focus_target", g1)
+	act = Summons.choose_action(sk, ctx)
+	check(act != null and act.targets[0] == g1, "and follows the party's focus")
+	ctx.remove_meta("focus_target")
+	# ALL_ALLIES skills cast by a summon land on the heroes' side
+	var engine = CombatEngine.new()
+	engine.initialize_multi(nec, foes, [])
+	var side = engine.get_allies_for_character(sk)
+	check(nec in side and sk in side and not g1 in side, "a summon's allies are the heroes")
+	# limit: 2 per caster; the oldest makes way
+	Summons.summon(nec, "skeleton_warrior")
+	Summons.summon(nec, "treant")
+	check(Summons.living(nec).size() == 2 and not sk.is_alive() and not sk in ctx.summons, "only 2 summons at once: the oldest makes way")
+	# time runs out
+	var tr: CharacterData = Summons.living(nec)[1]
+	check(tr.get_meta("taunt", false), "a Treant taunts")
+	for i in 3:
+		rules.on_turn_start(tr)
+	check(tr.is_alive(), "a 3-turn summon acts 3 times")
+	var gone = rules.on_turn_start(tr)
+	check(not tr.is_alive() and gone.contains("fades"), "and then fades away (%s)" % gone)
+	# enemies are drawn to a taunting summon
+	var tr2 = Summons.create(nec, "treant")
+	ctx.summons.append(tr2)
+	var ai = EnemyAI.new()
+	ai.initialize(g1, ctx.get_living_side, 1)
+	var drawn := 0
+	for i in 40:
+		if ai.choose_target() == tr2:
+			drawn += 1
+	check(drawn >= 20, "enemies mostly attack a taunting summon (%d/40)" % drawn)
+	# summons never win the fight
+	nec.current_hp = 0
+	check(ctx.is_battle_decided() and not ctx.did_player_win(), "the battle is lost when the heroes fall, summons or not")
+	nec.current_hp = nec.max_hp
+	Summons.dismiss_all(ctx)
+	check(ctx.summons.is_empty(), "dismiss_all sends every summon home")
+	# cleanse removes harmful statuses
+	nec.status_manager.apply_effect(Skill.StatusEffect.POISON, 3)
+	var rinse = Skill.new()
+	rinse.name = "Test Rinse"
+	rinse.type = Skill.SkillType.BUFF
+	rinse.target = Skill.TargetType.ALLY
+	rinse.special = {"kind": "cleanse"}
+	rinse.use(nec, [nec])
+	check(not nec.status_manager.has_effect(Skill.StatusEffect.POISON), "a cleanse skill removes poison")
+	# the turn queue doesn't skip the next actor when the current one leaves mid-turn
+	var a = make_player(); a.name = "A"
+	var b = make_player(); b.name = "B"
+	var c = make_player(); c.name = "C"
+	var tq = TurnQueue.new()
+	var bc: Array[CharacterData] = [b, c]
+	tq.initialize(a, bc, [])
+	var first = tq.current_actor()
+	var second = tq.queue[1]
+	tq.remove(first)
+	tq.advance()
+	check(tq.current_actor() == second, "removing the actor mid-turn doesn't skip the next one")
+	# a summon acts right after its caster, also after the order is re-rolled
+	var nec3 = CharacterFactory.create_character("N3", "Hume", "Necromancer", true)
+	var g3 = CharacterFactory.create_character("G3", "Goblin", "Minion", false)
+	var g4 = CharacterFactory.create_character("G4", "Goblin", "Minion", false)
+	var foes3: Array[CharacterData] = [g3, g4]
+	var ctx3 = BattleContext.new()
+	ctx3.player = nec3
+	ctx3.enemies = foes3
+	var q3 = TurnQueue.new()
+	q3.initialize(nec3, foes3, [])
+	var rules3 = BattleRules.new(ctx3, q3)   # held: the context keeps it only weakly
+	Summons.summon(nec3, "skeleton_warrior")
+	var bones: CharacterData = ctx3.summons[0]
+	check(q3.queue.find(bones) == q3.queue.find(nec3) + 1, "a new summon acts right after its caster")
+	for i in 3:
+		q3.current_actor()
+		q3.advance()
+	q3._roll_turn_order()
+	check(q3.queue.find(bones) == q3.queue.find(nec3) + 1, "and keeps that place when the order is re-rolled")
+	check(Summons.preview(bones, ctx3) in [g3.name, g4.name], "a summon's next move shows like an intent (%s)" % Summons.preview(bones, ctx3))
+	# corpses: a fallen foe can be used once
+	g3.current_hp = 0
+	check(Summons.corpses(ctx3).size() == 1 and Summons.take_corpse(ctx3) == g3 and Summons.corpses(ctx3).is_empty(), "a fallen foe leaves one corpse")
+	Summons.dismiss_all(ctx3)

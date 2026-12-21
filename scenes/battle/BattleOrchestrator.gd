@@ -451,7 +451,9 @@ func _run_turn(actor: CharacterData) -> void:
 	if context.battle_over:
 		return
 
-	if is_player_turn and actor != context.player and actor.get_meta("auto", false):
+	if Summons.is_summon(actor):
+		await _run_summon_turn(actor)
+	elif is_player_turn and actor != context.player and actor.get_meta("auto", false):
 		await _run_auto_hero_turn(actor)
 	elif is_player_turn:
 		await _run_player_turn(actor)
@@ -554,7 +556,7 @@ func _handle_player_main_action(action: BattleAction) -> void:
 func _after_turn(actor: CharacterData) -> void:
 	if not rules or not enemy_planner:
 		return
-	if not context.is_hero(actor):
+	if not context.is_hero_side(actor):
 		enemy_planner.plan_intent(actor)
 	var spawned = rules.take_spawns()
 	for c in spawned:
@@ -639,6 +641,19 @@ func _run_auto_hero_turn(ally: CharacterData) -> void:
 		ally.remove_meta("temperament_bark")
 	if action.type == BattleAction.ActionType.UNISON:
 		ui_controller.add_combat_log("%s calls the party together!" % ally.name, "gold")
+	var result: ActionExecutor.Outcome = await action_executor.execute(action, true)
+	await outcome.handle_deaths(result.dead)
+
+# --- Summons (Summons.gd) ---
+
+func _run_summon_turn(s: CharacterData) -> void:
+	ui_controller.update_turn_display("%s is acting..." % s.name)
+	await get_tree().create_timer(0.5).timeout
+	if not s.is_alive() or context.is_battle_decided():
+		return
+	var action = Summons.choose_action(s, context)
+	if not action:
+		return
 	var result: ActionExecutor.Outcome = await action_executor.execute(action, true)
 	await outcome.handle_deaths(result.dead)
 

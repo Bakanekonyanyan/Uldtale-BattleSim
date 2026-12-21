@@ -10,6 +10,10 @@
 #                                      the caster takes `share` of the damage
 #                                      the target takes, for `duration` of the
 #                                      caster's turns.
+#   "special": {"kind": "summon", "id": "treant", "count": 1}
+#                                      call creatures from data/summons.json
+#                                      (Summons.gd).
+#   "special": {"kind": "cleanse"}     remove harmful statuses from the targets.
 #   "special": {"kind": "sanctuary"}   targets can't drop below 1 HP for
 #                                      `duration` of their own turns. "stagger":
 #                                      enemies that strike them are Staggered.
@@ -25,6 +29,16 @@ const METAS := ["barrier", "ward_burn", "guarded_by", "guard_share", "vow_target
 static func apply(skill, user: CharacterData, targets: Array) -> String:
 	var sp: Dictionary = skill.special
 	match String(sp.get("kind", "")):
+		"summon":
+			return Summons.summon(user, String(sp.get("id", "")), int(sp.get("count", 1)))
+		"cleanse":
+			var names: Array = []
+			for t in targets:
+				if t != null and t.is_alive() and Summons.cleanse(t) > 0:
+					names.append(t.name)
+			if names.is_empty():
+				return ""
+			return "%s washes %s clean." % [skill.name, ", ".join(names)]
 		"ward":
 			var amount := int(round(user.max_hp * float(skill.power) / 100.0))
 			var names: Array = []

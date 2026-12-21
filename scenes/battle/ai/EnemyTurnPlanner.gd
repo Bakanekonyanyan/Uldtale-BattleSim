@@ -21,7 +21,7 @@ func initialize(p_context: BattleContext) -> void:
 		else:
 			ai = EnemyAI.new()
 		# AI reads the current living heroes each turn (party-ready)
-		ai.initialize(enemy, context.get_living_heroes, context.current_floor)
+		ai.initialize(enemy, context.get_living_side, context.current_floor)
 		ai.set_allies_source(context.get_living_enemies)   # healers mend the pack
 		_brains[enemy] = ai
 
@@ -32,7 +32,7 @@ func add_enemy(enemy: CharacterData) -> void:
 	if _brains.has(enemy):
 		return
 	var ai := EnemyAI.new()
-	ai.initialize(enemy, context.get_living_heroes, context.current_floor)
+	ai.initialize(enemy, context.get_living_side, context.current_floor)
 	ai.set_allies_source(context.get_living_enemies)
 	_brains[enemy] = ai
 

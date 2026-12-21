@@ -28,6 +28,7 @@ func _init(p_ctx: BattleContext, p_queue: TurnQueue) -> void:
 	ctx = p_ctx
 	queue = p_queue
 	ctx.rules = self
+	Summons.bind(ctx)
 	for h in ctx.get_heroes():   # hero poise starts fresh every battle
 		clear_break(h)
 		SkillSpecials.clear(h)     # wards, vows and holy ground from the last battle
@@ -84,7 +85,7 @@ func after_action(action: BattleAction, snap: Dictionary) -> Array[String]:
 	if action == null or action.actor == null:
 		return lines
 	var actor = action.actor
-	var hero = ctx.is_hero(actor)
+	var hero = ctx.is_hero_side(actor)
 	var was_charged = actor.get_meta("charged_strike", false)
 	if actor.has_meta("charged_strike"):
 		actor.remove_meta("charged_strike")
@@ -97,7 +98,7 @@ func after_action(action: BattleAction, snap: Dictionary) -> Array[String]:
 	var hit_any := false
 	var tracking = Bestiary.tracks(ctx)
 	for t in ctx.get_heroes() + ctx.enemies:
-		if t == null or ctx.is_hero(t) == hero:
+		if t == null or ctx.is_hero_side(t) == hero:
 			continue
 		var before = int(hp.get(t, t.current_hp))
 		var dealt = before - max(0, t.current_hp)
@@ -319,6 +320,10 @@ func battle_stats() -> Dictionary:
 
 ## Call at the start of `actor`'s turn, before the stun check. Returns a log line.
 func on_turn_start(actor: CharacterData) -> String:
+	if Summons.is_summon(actor):
+		var gone := Summons.on_turn_start(actor)   # its time is up
+		if gone != "":
+			return gone
 	if actor.has_meta("perfect_guard"):
 		actor.remove_meta("perfect_guard")
 	if actor.get_meta("broken", false):

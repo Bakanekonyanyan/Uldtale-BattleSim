@@ -12,7 +12,7 @@ CATEGORIES = [
     ("Heroes", "Who the player can be: races, classes, backgrounds and how heroes grow.",
      ["races", "classes", "backgrounds", "regions", "talents", "thresholds", "weapon_arts", "armor_training"]),
     ("Combat & Enemies", "Skills, the battle rules and what the player fights.",
-     ["skills", "combat", "combos", "status_effects", "damage_types", "enemy_archetypes", "elites"]),
+     ["skills", "combat", "combos", "status_effects", "damage_types", "enemy_archetypes", "elites", "summons"]),
     ("Items & Gear", "Everything that goes in a bag or on a body.",
      ["weapons", "armors", "affixes", "consumables", "materials", "rarities"]),
     ("Town Services", "The shops and crafters in town.",
@@ -60,6 +60,8 @@ GUIDES = {
                          "Edit to change how enemies behave or how tough they are overall."),
     "elites": ("Elite enemies and their affixes (Vampiric, Armoured...), which show up on skull tiles and as rumoured foes.",
                "Edit to add affixes or change how often elites appear."),
+    "summons": ("Creatures heroes call into battle (Necromancer, Druid): how they act, how long they stay and how their stats follow the caster's.",
+                "Edit to add a summon, then give a skill \"special\": {\"kind\": \"summon\", \"id\": ...} to call it."),
     # Items & Gear
     "weapons": ("Weapon and off-hand bases: damage, stats, requirements. Rarity and enchantments are rolled on top.",
                 "Edit to add weapons. Set its damage type in Damage Types."),

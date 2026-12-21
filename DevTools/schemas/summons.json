@@ -1,0 +1,137 @@
+{
+ "tab": "Summons",
+ "file": "data/summons.json",
+ "order": 49,
+ "description": "Creatures heroes call into battle (Summons.gd). A summon skill has \"special\": {\"kind\": \"summon\", \"id\": <summon id>}.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "limit",
+     "type": "int",
+     "min": 1,
+     "help": "Summons one hero may keep at once (talents of type 'summons' add to it). Calling more sends the oldest away."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Summons",
+   "path": [
+    "summons"
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "name": "behaviour",
+     "type": "enum",
+     "options": [
+      "attack",
+      "guard",
+      "heal",
+      "cleanse"
+     ],
+     "help": "attack: strike the party's focus or the weakest foe. guard: Defend and draw attacks. heal: heal the most hurt ally. cleanse: cleanse harmful statuses, else guard."
+    },
+    {
+     "name": "turns",
+     "type": "int",
+     "min": -1,
+     "help": "How many turns it stays (-1 = the whole battle)."
+    },
+    {
+     "name": "hp_mult",
+     "type": "float",
+     "min": 0,
+     "help": "HP multiplier on top of its attributes."
+    },
+    {
+     "name": "attack_type",
+     "type": "enum",
+     "options": [
+      "vitality",
+      "strength",
+      "dexterity",
+      "intelligence",
+      "faith",
+      "mind",
+      "endurance",
+      "arcane",
+      "agility",
+      "fortitude"
+     ],
+     "help": "Attribute its attacks scale from."
+    },
+    {
+     "name": "spell_type",
+     "type": "enum",
+     "options": [
+      "vitality",
+      "strength",
+      "dexterity",
+      "intelligence",
+      "faith",
+      "mind",
+      "endurance",
+      "arcane",
+      "agility",
+      "fortitude"
+     ],
+     "optional": true,
+     "help": "Attribute its spells scale from (default: the caster's)."
+    },
+    {
+     "name": "race",
+     "type": "str",
+     "optional": true,
+     "help": "Shown name of its kind (default Spirit)."
+    },
+    {
+     "name": "skills",
+     "type": "ref_list",
+     "source": "skills",
+     "optional": true,
+     "help": "Skills it can use (besides Attack and Defend)."
+    },
+    {
+     "name": "attrs",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "vitality",
+       "strength",
+       "dexterity",
+       "intelligence",
+       "faith",
+       "mind",
+       "endurance",
+       "arcane",
+       "agility",
+       "fortitude"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0
+     },
+     "help": "Each attribute = the caster's power attribute x this (0.5 when not listed)."
+    }
+   ]
+  }
+ ]
+}

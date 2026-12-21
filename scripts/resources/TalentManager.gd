@@ -14,6 +14,7 @@
 #   {"type": "defense", "reduce": 0.04, <conditions>}     -4% damage taken
 #   {"type": "heal_bonus", "mult": 0.06}                  +6% healing done
 #   {"type": "lifesteal", "fraction": 0.03, <conditions>} heal 3% of damage dealt
+#   {"type": "summons", "bonus": 1}                       keep 1 more summon at once
 #   {"type": "skill", "skill": "Iaido", "power": 10, "cooldown": -1, "duration": 1, "mp_cost": -5, "sp_cost": -5}
 #   {"type": "combo", "combo": "open_wound", "bonus": 0.1} combo multiplier +0.1
 #   {"type": "status_chance", "chance": 0.05}             damage-skill status riders +5%
@@ -266,7 +267,7 @@ func load_save_data(saved: Dictionary) -> void:
 # ------------------------------------------------------------------ effects
 
 func _rebuild() -> void:
-	_fx = {"stats": {}, "damage": [], "defense": [], "heal_bonus": 0.0, "lifesteal": [],
+	_fx = {"stats": {}, "damage": [], "defense": [], "heal_bonus": 0.0, "lifesteal": [], "summons": 0,
 		"skill": {}, "combo": {}, "status_chance": 0.0, "regen": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "mutate": {}}
 	if character == null:
 		return
@@ -296,6 +297,8 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			_fx.defense.append(d)
 		"heal_bonus":
 			_fx.heal_bonus += float(e.get("mult", 0.0)) * r
+		"summons":
+			_fx.summons += int(e.get("bonus", 0)) * r
 		"lifesteal":
 			var d = e.duplicate(); d["fraction"] = float(e.get("fraction", 0.0)) * r
 			_fx.lifesteal.append(d)
@@ -393,6 +396,10 @@ func combo_bonus(combo_id: String) -> float:
 
 func status_chance_bonus() -> float:
 	return float(_fx.get("status_chance", 0.0))
+
+## Extra summons this hero may keep at once (Summons.limit_for).
+func summon_bonus() -> int:
+	return int(_fx.get("summons", 0))
 
 func heal_bonus() -> float:
 	return float(_fx.get("heal_bonus", 0.0))
@@ -516,6 +523,7 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 			"defense": out.append("-%d%% damage taken%s" % [int(round(float(e.reduce) * r * 100)), cond])
 			"heal_bonus": out.append("+%d%% healing done" % int(round(float(e.mult) * r * 100)))
 			"lifesteal": out.append("heal %d%% of damage dealt%s" % [int(round(float(e.fraction) * r * 100)), cond])
+			"summons": out.append("+%d summon%s at once" % [int(e.bonus) * r, "" if int(e.bonus) * r == 1 else "s"])
 			"skill":
 				var bits: Array = []
 				for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:

@@ -13,7 +13,8 @@
     "lifesteal": "heal from damage dealt",
     "combo": "stronger combo payoff",
     "skill": "tweak one skill's numbers",
-    "mutate": "turn a skill into a new version"
+    "mutate": "turn a skill into a new version",
+    "summons": "keep more summons at once"
   },
   "variants": {
     "stats": [
@@ -360,6 +361,14 @@
             "help": "Turns of that status."
           }
         ]
+      }
+    ],
+    "summons": [
+      {
+        "name": "bonus",
+        "type": "int",
+        "min": 0,
+        "help": "Extra summons the hero may keep at once (data/summons.json limit + this)."
       }
     ]
   }

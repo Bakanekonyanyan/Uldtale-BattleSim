@@ -38,6 +38,7 @@ var challenge_label: Label
 var link_bar: ProgressBar
 var link_label: Label
 var link_pct: Label
+var summons_label: Label                  # the party's summons (Summons.gd), one line
 var cards_box: Control
 var cards: Dictionary = {}                # hero -> {root, header, name, cls, hp, mp, sp, hp_txt, mp_txt, sp_txt, status, auto}
 var plates: Dictionary = {}               # enemy -> {root, name, hp, hp_txt, brk, intent, tags}
@@ -354,6 +355,12 @@ func _build_party() -> void:
 	link_pct = HudStyle.label_in(HudStyle.font("caps"), "", 22, HudStyle.GOLD, 3)
 	link_pct.position = Vector2(398, CARDS_Y - 42)
 	add_child(link_pct)
+	summons_label = HudStyle.label_in(HudStyle.font("caps"), "", 16, HudStyle.HERO, 3)
+	summons_label.position = Vector2(470, CARDS_Y - 38)
+	summons_label.size = Vector2(760, 24)
+	summons_label.clip_text = true
+	summons_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(summons_label)
 	cards_box = Control.new()
 	cards_box.position = Vector2(14, CARDS_Y)
 	cards_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -500,6 +507,13 @@ func _refresh_cards() -> void:
 	link_bar.visible = ui.rules != null
 	link_label.visible = ui.rules != null
 	link_pct.visible = ui.rules != null
+	var called: Array = []
+	if ui.battle_context:
+		for s in ui.battle_context.summons:
+			if s.is_alive():
+				called.append(Summons.describe(s, ui.battle_context))
+	summons_label.text = ("Summons: " + "   ".join(called)) if not called.is_empty() else ""
+	summons_label.visible = not called.is_empty()
 
 ## The hero card's on-screen rect (for floating numbers and bubbles).
 func card_rect(h: CharacterData) -> Rect2:

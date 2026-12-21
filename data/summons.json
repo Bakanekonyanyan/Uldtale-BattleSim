@@ -1,0 +1,74 @@
+{
+	"settings": {
+		"limit": 2
+	},
+	"summons": {
+		"skeleton_warrior": {
+			"name": "Skeleton Warrior",
+			"description": "Bones from the nearest grave, held together by the caster's will. Strikes what the party strikes.",
+			"behaviour": "attack",
+			"turns": 3,
+			"hp_mult": 0.6,
+			"attack_type": "strength",
+			"attrs": {
+				"vitality": 0.6,
+				"strength": 0.9,
+				"dexterity": 0.6,
+				"agility": 0.7,
+				"endurance": 0.6,
+				"fortitude": 0.5
+			}
+		},
+		"treant": {
+			"name": "Treant",
+			"description": "A young tree woken to stand in the way. Guards and draws the enemy's blows.",
+			"behaviour": "guard",
+			"turns": 3,
+			"hp_mult": 1.3,
+			"attack_type": "strength",
+			"attrs": {
+				"vitality": 1.1,
+				"strength": 0.5,
+				"agility": 0.3,
+				"endurance": 0.8,
+				"fortitude": 1.0
+			}
+		},
+		"alraune_sprout": {
+			"name": "Alraune Sprout",
+			"description": "A flower spirit with a healing kiss. Tends the most hurt ally.",
+			"behaviour": "heal",
+			"turns": 3,
+			"hp_mult": 0.5,
+			"attack_type": "strength",
+			"skills": [
+				"Alraune's Kiss"
+			],
+			"attrs": {
+				"vitality": 0.5,
+				"faith": 0.9,
+				"mind": 0.9,
+				"intelligence": 0.6,
+				"agility": 0.6
+			}
+		},
+		"grove_wolf": {
+			"name": "Grove Wolf",
+			"description": "A wolf of the deep wood that answers the caster's call. Bites and makes foes bleed.",
+			"behaviour": "attack",
+			"turns": 3,
+			"hp_mult": 0.6,
+			"attack_type": "dexterity",
+			"skills": [
+				"Scratch"
+			],
+			"attrs": {
+				"vitality": 0.6,
+				"strength": 0.7,
+				"dexterity": 0.9,
+				"agility": 1.0,
+				"endurance": 0.8
+			}
+		}
+	}
+}

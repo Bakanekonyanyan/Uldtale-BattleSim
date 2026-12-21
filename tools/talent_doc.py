@@ -33,6 +33,7 @@ def effect(e):
     if t == "defense": return f"-{pct(e['reduce'])} damage taken{cond}"
     if t == "heal_bonus": return f"+{pct(e['mult'])} healing"
     if t == "lifesteal": return f"heal {pct(e['fraction'])} of damage dealt{cond}"
+    if t == "summons": return f"+{e['bonus']} summon{'s' if e['bonus'] != 1 else ''} at once"
     if t == "skill":
         bits = [f"{e[k]:+d} {k.replace('_', ' ')}" for k in ("power", "cooldown", "duration", "mp_cost", "sp_cost") if k in e]
         return f"{e['skill']}: {', '.join(bits)}"
