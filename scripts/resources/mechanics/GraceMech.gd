@@ -60,6 +60,7 @@ func after_skill(skill, c: CharacterData, targets: Array, r: Dictionary, state: 
 					foe.apply_status_effect(Skill.StatusEffect.BURN, 3)
 					bits.append("%s catches holy fire" % foe.name)
 		if spent >= int(cfg.get("shield_at", 5)):
+			ClassMechanic.peak(c, "a full-Grace heal")
 			var shield := int(round(float(r.get("healing", 0)) / maxf(1.0, float(targets.size())) * float(cfg.get("shield_frac", 0.2))))
 			shield = maxi(shield, int(round(BattleFormulas.heal_amount(c, skill.power) * float(cfg.get("shield_frac", 0.2)))))
 			for t in targets:
@@ -124,3 +125,8 @@ func ai_pick(c: CharacterData, _ctx) -> String:
 		if s and s.type == Skill.SkillType.HEAL and c.get_skill_cooldown(sn) <= 0 and s.can_afford(c):
 			return sn
 	return ""
+
+## Break or Perfect Guard: +1 Grace.
+func surge(c: CharacterData, _why: String) -> String:
+	gain(c, 1)
+	return "%s: Grace +1" % c.name

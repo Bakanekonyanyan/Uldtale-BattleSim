@@ -74,6 +74,74 @@
      "name": "link_cost",
      "type": "int",
      "min": 0
+    },
+    {
+     "name": "battle",
+     "type": "object",
+     "fields": [
+      {
+       "name": "enabled",
+       "type": "bool",
+       "help": "Bonds felt in battle at all."
+      },
+      {
+       "name": "cover",
+       "type": "object",
+       "fields": [
+        {
+         "name": "tier",
+         "type": "int",
+         "min": 0,
+         "help": "Rapport tier (0 Acquainted, 1 Trusted, 2 Bonded) a companion needs to cover you."
+        },
+        {
+         "name": "below",
+         "type": "float",
+         "min": 0,
+         "max": 1,
+         "help": "Covers a blow that would leave the target under this HP fraction."
+        },
+        {
+         "name": "chance",
+         "type": "float",
+         "min": 0,
+         "max": 1,
+         "help": "Chance they step in (once a battle each)."
+        },
+        {
+         "name": "share",
+         "type": "float",
+         "min": 0,
+         "help": "The coverer takes this share of the blow."
+        },
+        {
+         "name": "rapport",
+         "type": "int",
+         "help": "Rapport with the companion who covered you."
+        },
+        {
+         "name": "affinity",
+         "type": "int",
+         "help": "Affinity between two companions when one covers the other."
+        }
+       ],
+       "help": "Cover rules."
+      },
+      {
+       "name": "friend_guard",
+       "type": "float",
+       "min": 0,
+       "max": 1,
+       "help": "Friends in the party take this much less damage while both stand."
+      },
+      {
+       "name": "rival_damage",
+       "type": "float",
+       "min": 0,
+       "help": "Rivals in the party deal this much more damage."
+      }
+     ],
+     "help": "Relationships felt in battle (BattleBonds.gd)."
     }
    ]
   },

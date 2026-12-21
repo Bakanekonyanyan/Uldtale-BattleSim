@@ -90,7 +90,8 @@
 				"damage_at_max": 0.2,
 				"frenzy_turns": 2,
 				"dominance_at": 50,
-				"provoke_pull": 0.75
+				"provoke_pull": 0.75,
+				"surge": 15
 			}
 		},
 		"Monk": {
@@ -205,8 +206,13 @@
 			"rules": {
 				"slots": 2,
 				"fusion_bonus": 0.2,
-				"overcharge": 0.3
+				"overcharge": 0.3,
+				"surge": 0.15
 			}
 		}
-	}
+	},
+	"ties": {
+		"peak_link": 10
+	},
+	"_ties": "How the mechanics connect to the rest of combat. A Break by the party, or a Perfect Guard, makes each mechanic surge (Grace +1, Bloodlust +15, Chi +1, a parry, a free swap, a free Release, a Struck talisman, a stronger fusion). A mechanic's peak (a full-Grace heal, Frenzy, a 4+ Chi release, Zanshin, a three-seal jutsu, a word landing, a fusion, a Swap Strike kill) adds peak_link to the party's Link gauge."
 }

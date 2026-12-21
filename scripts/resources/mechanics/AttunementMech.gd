@@ -47,12 +47,13 @@ func blocks_skill(skill, c: CharacterData) -> String:
 
 func before_skill(skill, c: CharacterData, _targets: Array, state: Dictionary) -> float:
 	if fusion_of(skill) != null:
+		ClassMechanic.peak(c, "a fusion")
 		state["message"] = "Fusion: %s!" % " + ".join(PackedStringArray(slots(c).map(func(e): return String(e).capitalize())))
 		set_res(c, "slots", [])
 		var refund := int(round(skill.mp_cost_for(c) * fx(c, "fusion_refund")))
 		if refund > 0:
 			c.restore_mp(refund)
-		return 1.0 + float(cfg.get("fusion_bonus", 0.2)) + fx(c, "fusion_power")
+		return 1.0 + float(cfg.get("fusion_bonus", 0.2)) + fx(c, "fusion_power") + _take_surge(c)
 	var el := String(mech(skill, "attune", ""))
 	if el == "":
 		return 1.0
@@ -60,7 +61,7 @@ func before_skill(skill, c: CharacterData, _targets: Array, state: Dictionary) -
 		state["overcharge"] = true
 		state["message"] = "Overcharge!"
 		set_res(c, "slots", [])
-		return 1.0 + float(cfg.get("overcharge", 0.3)) + fx(c, "overcharge")
+		return 1.0 + float(cfg.get("overcharge", 0.3)) + fx(c, "overcharge") + _take_surge(c)
 	return 1.0
 
 func after_skill(skill, c: CharacterData, _targets: Array, _r: Dictionary, state: Dictionary) -> String:
@@ -73,6 +74,12 @@ func after_skill(skill, c: CharacterData, _targets: Array, _r: Dictionary, state
 		s.pop_front()
 	set_res(c, "slots", s)
 	return " (Attuned: %s)" % describe(c).trim_prefix("Attuned: ")
+
+func _take_surge(c: CharacterData) -> float:
+	if not get_res(c, "surge", false):
+		return 0.0
+	c.remove_meta("cm_surge")
+	return float(cfg.get("surge", 0.15))
 
 func describe(c: CharacterData) -> String:
 	var s := slots(c)
@@ -125,3 +132,8 @@ func ai_pick(c: CharacterData, _ctx) -> String:
 			if String(mech(s, "attune", "")) == String(e):
 				return String(s.name)
 	return ""
+
+## Break or Perfect Guard: the next fusion or Overcharge is +15% stronger.
+func surge(c: CharacterData, _why: String) -> String:
+	set_res(c, "surge", true)
+	return "%s: the next fusion surges" % c.name

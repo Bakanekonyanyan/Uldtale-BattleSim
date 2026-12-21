@@ -148,6 +148,8 @@ func flat(c: CharacterData) -> Dictionary:
 func on_attack_hit(c: CharacterData, target: CharacterData, _damage: int) -> String:
 	var sure := bool(get_res(c, "swap_strike", false))
 	set_res(c, "swap_strike", false)
+	if sure and not target.is_alive():
+		ClassMechanic.peak(c, "a Swap Strike kill")
 	return _edge(c, target, sure, "Swap Strike" if sure else "")
 
 ## Gauntlet Strike: the held weapon's edge always fires.
@@ -235,3 +237,10 @@ func ai_pick(c: CharacterData, ctx) -> String:
 		if sn == "Backstab" and low:
 			return sn
 	return "@attack"
+
+## Break or Perfect Guard: one more free swap this turn (or the next).
+func surge(c: CharacterData, _why: String) -> String:
+	set_res(c, "swaps", maxi(-1, int(get_res(c, "swaps", 0)) - 1))
+	var used: Array = c.get_meta("cm_free_used", []).filter(func(x): return not String(x).begins_with("swap_"))
+	c.set_meta("cm_free_used", used)
+	return "%s: a free swap" % c.name

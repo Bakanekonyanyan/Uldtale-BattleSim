@@ -144,6 +144,11 @@ func aura_damage(_c: CharacterData, _ally: CharacterData) -> float:
 func aura_taken(_c: CharacterData, _ally: CharacterData) -> float:
 	return 1.0
 
+## A surge: a foe was Broken (why = "break") or the character made a
+## Perfect Guard ("guard"). The mechanic gains a little. Returns log text.
+func surge(_c: CharacterData, _why: String) -> String:
+	return ""
+
 ## HUD line ("" = none).
 func describe(_c: CharacterData) -> String:
 	return ""

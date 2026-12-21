@@ -35,6 +35,7 @@ func _init(p_ctx: BattleContext, p_queue: TurnQueue) -> void:
 		SpiritHost.clear(h)        # spirits leave between battles
 	for c in ctx.get_heroes() + ctx.enemies:
 		ClassMechanic.start(c)     # Grace, Bloodlust, stances start over
+	BattleBonds.setup(ctx)         # cover, friends and rivals in the party
 	ctx.link_gauge = min(link_max(), MomentumSystem.get_momentum() * int(_link().get("start_per_momentum", 10)) + int(RunState.add("start_link")))
 
 static func cfg() -> Dictionary:
@@ -206,6 +207,9 @@ func _perfect_guard(guard: CharacterData, attacker: CharacterData, charged: bool
 	var g = _guard()
 	out.append("[color=#90e0ef][b]PERFECT GUARD![/b] %s turns the blow aside.[/color]" % guard.name)
 	stats.guards += 1
+	var surge := ClassMechanic.on_perfect_guard(guard)
+	if surge != "":
+		out.append("[color=#ffd166]%s[/color]" % surge)
 	if attacker.is_alive() and not attacker.get_meta("broken", false):
 		var meter = int(attacker.get_meta("break_meter", 0)) + int(g.get("attacker_pips", 1)) + int(RunState.add("guard_pips"))
 		attacker.set_meta("break_meter", meter)
@@ -294,6 +298,9 @@ func break_unit(e: CharacterData) -> String:
 	if is_hero:
 		return "[color=#ff6b6b][b]BREAK![/b] %s is staggered and loses the next turn.%s[/color]" % [e.name, extra.replace("Its", "The")]
 	add_link(_brk().get("link_gain", 25))
+	var surge := ClassMechanic.on_foe_broken(e)   # Grace, Bloodlust, Chi... feed on it
+	if surge != "":
+		extra += " [color=#ffd166]%s[/color]" % surge
 	return "[b]BREAK![/b] %s is staggered and loses its next turn.%s" % [e.name, extra]
 
 ## Kept for older callers: Break an enemy.

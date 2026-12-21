@@ -15,6 +15,7 @@ func _signature_checks() -> void:
 	_seal_checks()
 	_talisman_checks()
 	_attunement_checks()
+	_tie_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -587,3 +588,59 @@ func _attunement_checks() -> void:
 	pick = ClassMechanic.ai_pick(el, ctx)
 	check(pick == "Volcanic Thunder Storm", "AI: casts the fusion once attuned (%s, %s)" % [pick, ClassMechanic.describe(el)])
 	ClassMechanic.clear(el)
+
+# ------------------------------------------------------------------ ties
+
+## Class mechanics feed on Break and Perfect Guard and fill the Link gauge;
+## companions' bonds matter in battle (BattleBonds).
+func _tie_checks() -> void:
+	var cl = _sig_hero("Cleric", "Cl")
+	var mk = _sig_hero("Monk", "Mk")
+	var bz = _sig_hero("Berserker", "Bz")
+	var allies: Array[CharacterData] = [mk, bz]
+	var foes = _sig_foes()
+	var b = _sig_battle(cl, foes, allies)
+	var ctx: BattleContext = b[0]
+	var rules: BattleRules = b[1]
+	var gm = ClassMechanic.of(cl)
+	var mm = ClassMechanic.of(mk)
+	var bm = ClassMechanic.of(bz)
+	var g0: int = gm.grace(cl)
+	var line := rules.break_unit(foes[0])
+	check(gm.grace(cl) == g0 + 1 and mm.chi(mk) == 1 and bm.lust(bz) == 15 and line.contains("Surge"),
+		"a Break makes every hero's mechanic surge (%s)" % line)
+	var guard := rules._perfect_guard(mk, foes[1], false)
+	check(mm.chi(mk) == 2, "a Perfect Guard makes the guard's mechanic surge (%s)" % " ".join(guard))
+	# a peak fills the Link gauge
+	ClassMechanic.take_notes()
+	var link0: int = ctx.link_gauge
+	bm.set_res(bz, "lust", 95)
+	bm.gain(bz, 10)
+	var notes := ClassMechanic.take_notes()
+	check(ctx.link_gauge > link0 and notes.contains("Link"), "Frenzy fills the Link gauge (%d -> %d)" % [link0, ctx.link_gauge])
+	# bonds: friends take less, rivals hit harder, a Trusted companion covers
+	mk.set_meta("bb_friends", [weakref(bz)])
+	bz.set_meta("bb_rivals", [weakref(mk)])
+	check(is_equal_approx(BattleBonds.damage_mult(foes[1], mk), 0.94), "friends take 6% less while both stand")
+	check(is_equal_approx(BattleBonds.damage_mult(bz, foes[1]), 1.06), "rivals hit 6% harder")
+	var bonds: Dictionary = DataRegistry.get_data("bonds").battle.cover
+	var old_chance = bonds.chance
+	bonds.chance = 1.0
+	mk.set_meta("bb_covers_player", true)
+	ctx.player = cl
+	cl.current_hp = int(cl.max_hp * 0.3)
+	var mk_hp: int = mk.current_hp
+	var cov := BattleBonds.cover(foes[1], cl, 50)
+	check(int(cov.damage) == 0 and mk.current_hp < mk_hp and String(cov.message).contains("throws"), "a Trusted companion covers a blow that would leave you low (%s)" % cov.message)
+	cov = BattleBonds.cover(foes[1], cl, 50)
+	check(int(cov.damage) == 50, "cover happens once a battle")
+	# a friend covers a friend
+	bz.current_hp = int(bz.max_hp * 0.2)
+	bz.set_meta("bb_friends", [weakref(cl)])
+	cov = BattleBonds.cover(foes[1], cl, 50)
+	check(int(cov.damage) == 0 and String(cov.message).contains(bz.name), "a friend covers a friend (%s)" % cov.message)
+	bonds.chance = old_chance
+	for c in [cl, mk, bz]:
+		BattleBonds.clear(c)
+		ClassMechanic.clear(c)
+		c.calculate_secondary_attributes()

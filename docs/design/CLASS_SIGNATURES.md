@@ -41,6 +41,24 @@ earn one at tier 4.
 - Draw fire (Dominance, Provoke) and intercepts (Samurai parry) for targeting.
 - AI: `ai_pick` (a skill, or "@attack") and `ai_free` per mechanic.
 
+## Ties to the rest of combat
+
+- Surge (ClassMech.surge): when the party Breaks a foe, every hero's
+  mechanic gains a little; a Perfect Guard does the same for the guard.
+  Cleric Grace +1, Myrmidon a free swap, Samurai a parry, Berserker Bloodlust
+  +15, Monk Chi +1, Shinobi a free Release, Kannagi a Struck talisman on the
+  most wounded ally, Elementalist the next fusion or Overcharge +15%.
+- Peak (ClassMechanic.peak): a hero's mechanic at its best fills the party's
+  Link gauge (data/class_mechanics.json ties.peak_link, 10): a full-Grace
+  heal, a Swap Strike kill, Zanshin, Frenzy, a 4+ Chi release, a three-seal
+  jutsu, a word of power landing, a fusion.
+- Bonds in battle (scripts/resources/BattleBonds.gd, data/bonds.json
+  "battle"): a Trusted companion may cover a blow that would leave you under
+  35% HP (once a battle); friends cover each other and take 6% less while both
+  stand; rivals deal 6% more. Covers are remembered (rapport, affinity,
+  "saved_me" memories). Hooked in through ClassMechanic.resolve_hit and
+  damage_mult.
+
 ## Cleric: Grace
 
 Holy damage skills and basic attacks store Grace (0-5, starts at 1). A heal

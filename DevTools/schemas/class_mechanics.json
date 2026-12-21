@@ -5,6 +5,25 @@
  "description": "Each class's signature mechanic (ClassMechanic.gd, scripts/resources/mechanics/). 'kind' picks the code; 'rules' are its numbers. Talents add to them with {\"type\": \"mechanic\"} effects; skills tag themselves with a \"mech\" block.",
  "sections": [
   {
+   "kind": "settings",
+   "label": "Ties",
+   "fields": [
+    {
+     "name": "ties",
+     "type": "object",
+     "fields": [
+      {
+       "name": "peak_link",
+       "type": "float",
+       "min": 0,
+       "help": "Link gauge gained when a hero's mechanic peaks (full-Grace heal, Frenzy, fusion...)."
+      }
+     ],
+     "help": "How the mechanics connect to Break, Perfect Guard and the Link gauge."
+    }
+   ]
+  },
+  {
    "kind": "collection",
    "label": "Classes",
    "path": [

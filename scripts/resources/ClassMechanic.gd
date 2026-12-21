@@ -159,6 +159,8 @@ static func damage_mult(attacker: CharacterData, target: CharacterData, physical
 				var tm := of(a)
 				if tm:
 					v *= tm.aura_taken(a, target)
+	# companions' bonds: rivals hit harder, friends take less (BattleBonds)
+	v *= BattleBonds.damage_mult(attacker, target)
 	# a foe whose armour a Myrmidon's axe sundered takes more from everyone
 	if physical and target and target.has_meta("cm_sundered"):
 		v *= 1.0 + float(target.get_meta("cm_sunder_each", 0.05)) * int(target.get_meta("cm_sundered", 0))
@@ -262,12 +264,51 @@ static func resolve_hit(attacker: CharacterData, target: CharacterData, damage: 
 		attacker.take_damage(bite, null)
 		var line := "The Spite talisman on %s flares: the blow is blunted by %d and burns it for %d." % [attacker.name, cut, bite]
 		out.message = (String(out.message) + "\n" + line).strip_edges()
+	# a companion may throw themself in front of it (BattleBonds)
+	var cov := BattleBonds.cover(attacker, target, int(out.damage))
+	if String(cov.message) != "":
+		out.damage = int(cov.damage)
+		out.message = (String(out.message) + "\n" + String(cov.message)).strip_edges()
 	return out
 
 ## `target` dodged `attacker`'s blow: its mechanic may answer (counter).
 static func on_dodged(target: CharacterData, attacker: CharacterData) -> String:
 	var m := of(target)
 	return m.on_dodged(target, attacker) if m and target.is_alive() else ""
+
+# ------------------------------------------------------------------ ties to Break, Guard, Link
+
+## A foe was Broken: every standing hero on the other side surges.
+static func on_foe_broken(foe: CharacterData) -> String:
+	if Summons.ctx() == null or foe == null:
+		return ""
+	var bits: Array = []
+	for h in ClassMech.foes_of(foe):
+		var m := of(h)
+		if m and h.is_alive() and not Summons.is_summon(h):
+			var t := m.surge(h, "break")
+			if t != "":
+				bits.append(t)
+	return "" if bits.is_empty() else "Surge: " + "; ".join(PackedStringArray(bits)) + "."
+
+## `guard` made a Perfect Guard: its mechanic surges.
+static func on_perfect_guard(guard: CharacterData) -> String:
+	var m := of(guard)
+	if m == null:
+		return ""
+	var t := m.surge(guard, "guard")
+	return "" if t == "" else "Surge: %s." % t
+
+## A mechanic reached its peak (a full-Grace heal, Frenzy, a fusion...): the
+## party's Link gauge fills (data/class_mechanics.json "ties.peak_link").
+static func peak(c: CharacterData, what: String) -> void:
+	var b = Summons.ctx()
+	if b == null or c == null or not BattleFormulas.is_hero_side(c) or Summons.is_summon(c):
+		return
+	var n := float(data().get("ties", {}).get("peak_link", 10))
+	if b.rules and n > 0.0:
+		b.rules.add_link(n)
+		note("[color=#ffd166]%s's %s fills the Link gauge (+%d).[/color]" % [c.name, what, int(n)])
 
 static func describe(c: CharacterData) -> String:
 	var m := of(c)

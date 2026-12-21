@@ -161,6 +161,7 @@ func _land(c: CharacterData, w: Dictionary) -> String:
 	s.power = int(round(s.power * (1.0 + float(cfg.get("word_bonus", 0.4)) + fx(c, "word_power"))))
 	var r: Dictionary = s._use(c, tgts)
 	s.power = old
+	ClassMechanic.peak(c, "a word of power")
 	if int(r.get("damage", 0)) > 0:
 		for f in tgts:
 			_spite(c, f)
@@ -187,3 +188,14 @@ func ai_free(c: CharacterData, _ctx) -> Array:
 				if a.status_manager and a.status_manager.has_effect(e):
 					want = "fouled"
 	return [] if want == ink(c) else ["ink_" + want]
+
+## Break or Perfect Guard: a Struck talisman on the most wounded ally.
+func surge(c: CharacterData, _why: String) -> String:
+	var low: CharacterData = null
+	for a in ClassMech.allies_of(c):
+		if low == null or float(a.current_hp) / maxf(1.0, float(a.max_hp)) < float(low.current_hp) / maxf(1.0, float(low.max_hp)):
+			low = a
+	if low == null:
+		return ""
+	low.set_meta("cm_talisman", {"kind": "struck", "from": c.name})
+	return "%s: a Struck talisman on %s" % [c.name, low.name]

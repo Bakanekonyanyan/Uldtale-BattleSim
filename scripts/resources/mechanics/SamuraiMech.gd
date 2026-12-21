@@ -75,6 +75,7 @@ func after_skill(skill, c: CharacterData, targets: Array, _r: Dictionary, state:
 		for t in targets:
 			if t is CharacterData and not t.is_alive():
 				_set_drawn(c, false)
+				ClassMechanic.peak(c, "Zanshin")
 				return "%s sheathes again (Zanshin)." % c.name
 	return ""
 
@@ -157,3 +158,8 @@ func ai_pick(c: CharacterData, _ctx) -> String:
 			best = String(n)
 			best_power = float(s.power)
 	return best
+
+## Break or Perfect Guard: one more parry this round.
+func surge(c: CharacterData, _why: String) -> String:
+	set_res(c, "parries_left", int(get_res(c, "parries_left", 0)) + 1)
+	return "%s: +1 parry" % c.name

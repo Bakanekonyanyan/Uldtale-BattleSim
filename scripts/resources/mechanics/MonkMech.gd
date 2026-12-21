@@ -96,6 +96,8 @@ func before_skill(skill, c: CharacterData, _targets: Array, state: Dictionary) -
 func after_skill(skill, c: CharacterData, _targets: Array, _r: Dictionary, state: Dictionary) -> String:
 	if state.has("chi"):
 		var n := int(state.chi)
+		if n >= 4:
+			ClassMechanic.peak(c, "a %d-Chi release" % n)
 		match stance(c):
 			"crane":
 				if n >= int(sconf(c).get("evasive_at", 3)):
@@ -180,3 +182,8 @@ func ai_pick(c: CharacterData, _ctx) -> String:
 	if last == "@attack" and builder != "":
 		return builder
 	return "@attack"
+
+## Break or Perfect Guard: +1 Chi.
+func surge(c: CharacterData, _why: String) -> String:
+	add_res(c, "chi", 1, top(c))
+	return "%s: Chi +1" % c.name

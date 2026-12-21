@@ -23,6 +23,7 @@ func gain(c: CharacterData, n: int) -> String:
 	if v >= TOP and not get_res(c, "frenzied", false):
 		set_res(c, "frenzied", true)
 		c.apply_status_effect(Skill.StatusEffect.ENRAGED, int(cfg.get("frenzy_turns", 2)))
+		ClassMechanic.peak(c, "Frenzy")
 		return " %s falls into a Frenzy!" % c.name
 	return ""
 
@@ -143,3 +144,8 @@ func ai_pick(c: CharacterData, _ctx) -> String:
 	if bl < 30 and builder != "":
 		return builder
 	return ""
+
+## Break or Perfect Guard: Bloodlust +15.
+func surge(c: CharacterData, _why: String) -> String:
+	var f := gain(c, int(cfg.get("surge", 15)))
+	return ("%s: Bloodlust +%d%s" % [c.name, int(cfg.get("surge", 15)), f]).strip_edges()

@@ -102,7 +102,7 @@ func blocks_skill(skill, c: CharacterData) -> String:
 	if row(c).size() < 2:
 		return "Weave at least two seals first."
 	var sp := spelled(c)
-	if not sp.is_empty() and c.current_mp < _cost(c, sp.jutsu):
+	if not sp.is_empty() and not get_res(c, "free_release", false) and c.current_mp < _cost(c, sp.jutsu):
 		return "Not enough MP for the jutsu."
 	return ""
 
@@ -119,7 +119,10 @@ func before_skill(skill, c: CharacterData, targets: Array, state: Dictionary) ->
 	var js := _jutsu_skill(j)
 	if js == null:
 		return 1.0
-	c.current_mp = maxi(0, c.current_mp - _cost(c, j))
+	if get_res(c, "free_release", false):
+		c.remove_meta("cm_free_release")
+	else:
+		c.current_mp = maxi(0, c.current_mp - _cost(c, j))
 	js.power = int(round(js.power * (float(j.get("power", 1.0)) + fx(c, "jutsu_power"))))
 	var tgts := targets
 	match js.target:
@@ -139,6 +142,8 @@ func before_skill(skill, c: CharacterData, targets: Array, state: Dictionary) ->
 		found.append(String(sp.key))
 		c.town_state["seal_orders"] = found
 		head += " (New jutsu discovered!)"
+	if String(sp.key).split("-").size() >= 3:
+		ClassMechanic.peak(c, "a three-seal jutsu")
 	var r: Dictionary = js._use(c, tgts)
 	state["jutsu_damage"] = int(r.get("damage", 0))
 	state["jutsu_healing"] = int(r.get("healing", 0))
@@ -214,3 +219,8 @@ func ai_pick(c: CharacterData, _ctx) -> String:
 			if s and _is_release(s) and s.can_afford(c):
 				return String(n)
 	return ""
+
+## Break or Perfect Guard: the next Release costs no MP.
+func surge(c: CharacterData, _why: String) -> String:
+	set_res(c, "free_release", true)
+	return "%s: the next Release is free" % c.name
