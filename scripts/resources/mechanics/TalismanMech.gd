@@ -3,7 +3,7 @@
 #
 # Talismans: every heal, buff or revive the Kannagi casts on allies leaves a
 # talisman on them (one each; a new one replaces the old) that fires once:
-#   Struck     the bearer's next hit heals it.
+#   Struck     the bearer's next hit heals it (a share of its max HP).
 #   Faltering  the bearer dropping below 40% HP heals it more.
 #   Fouled     at the start of the Kannagi's turn a bearer with a harmful
 #              status is cleansed.
@@ -104,12 +104,12 @@ func _fire(c: CharacterData, bearer: CharacterData, event: String) -> void:
 		"struck":
 			if event != "hit":
 				return
-			heal = BattleFormulas.heal_amount(c, float(_tconf(kind).get("power", 25)) * _power(c))
+			heal = int(round(bearer.max_hp * float(_tconf(kind).get("heal", 0.08)) * _power(c)))
 		"faltering":
 			var at := float(_tconf(kind).get("at", 0.4)) + fx(c, "faltering_at")
 			if float(bearer.current_hp) / maxf(1.0, float(bearer.max_hp)) >= at:
 				return
-			heal = BattleFormulas.heal_amount(c, float(_tconf(kind).get("power", 50)) * _power(c))
+			heal = int(round(bearer.max_hp * float(_tconf(kind).get("heal", 0.15)) * _power(c)))
 		_:
 			return
 	bearer.remove_meta("cm_talisman")

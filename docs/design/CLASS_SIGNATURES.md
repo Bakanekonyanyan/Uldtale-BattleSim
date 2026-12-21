@@ -198,17 +198,17 @@ order that spells nothing fizzles.
 Every heal, buff or revive leaves a talisman on each ally it touches (one per
 ally; a new one replaces the old). It fires once:
 
-- Struck: the bearer's next hit heals it (power 15).
-- Faltering: the bearer dropping below 40% HP heals it (power 35).
+- Struck: the bearer's next hit heals it (8% of the bearer's max HP).
+- Faltering: the bearer dropping below 40% HP heals it (15% of the bearer's max HP).
 - Fouled: at the start of the Kannagi's turn, an afflicted bearer is cleansed.
 
 The ink (which kind the next cast leaves) is a free action once a turn.
-Damage the Kannagi deals leaves Spite on foes: their next blow is cut by 20%
-and burns them for 30% of what was cut (ClassMechanic.resolve_hit).
+Damage the Kannagi deals leaves Spite on foes: their next blow is cut by 30%
+and burns them for 40% of what was cut (ClassMechanic.resolve_hit).
 
 - Kotodama: Wrath of the Ancients, Spirit Lance and Voice of Nyxara are words
   of power: spoken now (cost and cooldown paid), they land at the start of
-  the Kannagi's next turn at +25%.
+  the Kannagi's next turn at +30%.
 - Barrier Arts' Sanctuary talent is renamed Inner Shrine (Faltering fires 5%
   higher per rank). Warding (+5% talismans), Spirit Ward (Spite +5%), Word of
   Power (words +10%).
@@ -244,14 +244,18 @@ Beastmaster 2.
 
 Changes: Samurai can't sheathe on the turn it drew (no more Iai every turn
 plus the guard on every enemy turn), Sheathed dodge 10%, counters 40%,
-parries cut 40% and counter at 50%. Kannagi Spite 20% / 30% recoil, Struck 15,
-Faltering 35, words +25%. Berserker base stats 71 -> 79 (it had the smallest
+parries cut 40% and counter at 50%. Kannagi: see below. Berserker base stats 71 -> 79 (it had the smallest
 budget), Bloodlust +30% damage and 8% heals at 100, attacks build 10. Monk
 Tiger +15%, Verdant mends 5%.
 
-After: Samurai 35, Berserker 25, Monk 15, Kannagi 47 (unchanged: with its
-mechanic off it clears 12%, but removing Spite, the talisman heals or the word
-bonus one at a time changes little; the delayed word itself seems to carry it -
-to look into). Necromancer, Druid and Beastmaster (earlier reworks) are still
-low solo; they lean on summons and allies, so check them with a party before
-tuning.
+After: Samurai 35, Kannagi 28, Berserker 25, Monk 15.
+
+Kannagi: the auto-pilot never speaks a word at floor 1; it casts Ancestral
+Mending and attacks. Its edge (47% with the mechanic, 7-12% without) was
+the talismans: a talisman healed with the full heal formula (power plus
+spell power), so each Mending healed about twice. Talismans now heal a share
+of the bearer's max HP (Struck 8%, Faltering 15%, x talisman talents), and
+Spite (30% cut, 40% recoil) and words (+30%) went back up part way.
+
+Necromancer, Druid and Beastmaster (earlier reworks) are still low solo; they
+lean on summons and allies, so check them with a party before tuning.

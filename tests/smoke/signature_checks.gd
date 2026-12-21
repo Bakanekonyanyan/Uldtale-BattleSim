@@ -532,7 +532,7 @@ func _talisman_checks() -> void:
 	check(foes[0].has_meta("cm_spite"), "damage leaves Spite on the foe")
 	var fhp: int = foes[0].current_hp
 	var hit := ClassMechanic.resolve_hit(foes[0], ally, 100)
-	check(int(hit.damage) == 80 and foes[0].current_hp < fhp and not foes[0].has_meta("cm_spite"), "Spite: the blow is cut to 80 and burns the foe (%s)" % hit.message)
+	check(int(hit.damage) == 70 and foes[0].current_hp < fhp and not foes[0].has_meta("cm_spite"), "Spite: the blow is cut to 70 and burns the foe (%s)" % hit.message)
 	# AI picks Faltering ink while an ally is low
 	ally.current_hp = int(ally.max_hp * 0.3)
 	check(ClassMechanic.ai_free(kn, ctx) == ["ink_faltering"], "AI: Faltering ink while an ally is low")

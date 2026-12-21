@@ -178,21 +178,21 @@
 		"Kannagi": {
 			"kind": "talismans",
 			"name": "Talismans and Kotodama",
-			"description": "Heals, buffs and revives leave a talisman on each ally that fires once: Struck (heals on the next hit), Faltering (a bigger heal below 40% HP) or Fouled (cleanses at the start of your turn); pick the ink as a free action. Your damage leaves Spite on foes: their next blow is blunted and burns them. Words of power (Wrath of the Ancients, Spirit Lance, Voice of Nyxara) land at the start of your next turn at +25%.",
+			"description": "Heals, buffs and revives leave a talisman on each ally that fires once: Struck (heals on the next hit), Faltering (a bigger heal below 40% HP) or Fouled (cleanses at the start of your turn); pick the ink as a free action. Your damage leaves Spite on foes: their next blow is blunted and burns them. Words of power (Wrath of the Ancients, Spirit Lance, Voice of Nyxara) land at the start of your next turn at +30%.",
 			"rules": {
-				"spite_cut": 0.2,
-				"spite_recoil": 0.3,
-				"word_bonus": 0.25
+				"spite_cut": 0.3,
+				"spite_recoil": 0.4,
+				"word_bonus": 0.3
 			},
 			"talismans": {
 				"struck": {
-					"power": 15,
-					"tip": "Struck: the bearer's next hit heals it."
+					"tip": "Struck: the bearer's next hit heals it (8% of its max HP).",
+					"heal": 0.08
 				},
 				"faltering": {
-					"power": 35,
 					"at": 0.4,
-					"tip": "Faltering: a bigger heal when the bearer drops below 40% HP."
+					"tip": "Faltering: dropping below 40% HP heals the bearer (15% of its max HP).",
+					"heal": 0.15
 				},
 				"fouled": {
 					"tip": "Fouled: at the start of your turn, cleanse the bearer's afflictions."
