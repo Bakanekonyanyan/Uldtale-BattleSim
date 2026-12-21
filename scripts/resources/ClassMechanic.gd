@@ -16,6 +16,8 @@ const KINDS := {
 	"grace": preload("res://scripts/resources/mechanics/GraceMech.gd"),
 	"arsenal": preload("res://scripts/resources/mechanics/ArsenalMech.gd"),
 	"draw": preload("res://scripts/resources/mechanics/SamuraiMech.gd"),
+	"bloodlust": preload("res://scripts/resources/mechanics/BloodlustMech.gd"),
+	"stances": preload("res://scripts/resources/mechanics/MonkMech.gd"),
 }
 
 static var _cache: Dictionary = {}

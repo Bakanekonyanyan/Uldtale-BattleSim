@@ -136,7 +136,7 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Heavy Hands | 3 | +5% damage (with a two handed). *The heavier the weapon, the better.* |
+| 1 | Heavy Hands | 3 | +5% damage (with a two handed); Bloodlust builds 10% faster. *The heavier the weapon, the better.* |
 | 2 | Whirlwind | 1 | **Skill: Whirlwind** (Advanced; damage; all enemies; power 30; 25 SP; cd 3; applies staggered; x1.25 with two handed). Spin with your weapon, battering everything around you. |
 | 3 | Sundering | 3 | +5% armor penetration. *Armor means little to you.* |
 | 3 | Maelstrom | 1 | Whirlwind: 125% power. *Spin harder than your body can bear.* |
@@ -147,18 +147,18 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | 5 | Red Mist | 1 | Berserker Rage: after use: heal pct 0.25. *The rage burns away your wounds.* |
 | 5 | Howling Rage | 1 | Berserker Rage: all allies, 50% power. *Your fury spreads to the war band.* |
 
-**Bloodlust**: Fenrisulfr's hunger: lifesteal and frenzy.
+**Bloodshed**: Fenrisulfr's hunger: lifesteal and frenzy.
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Thirst | 3 | heal 3% of damage dealt. *Every wound you deal feeds you.* |
-| 2 | Rampage | 1 | **Skill: Rampage** (Advanced; damage; enemy; power 45; 25 SP; cd 2; applies bleed; x1.2 with two handed). A savage flurry against one foe; devastating on a bleeding target. |
-| 3 | Frenzy | 3 | +4% damage (below 50% HP). *Pain makes you stronger.* |
+| 1 | Thirst | 3 | heal 3% of damage dealt; Basic attacks heal +1% max HP more at full Bloodlust. *Every wound you deal feeds you.* |
+| 2 | Rampage | 1 | **Skill: Rampage** (Advanced; damage; enemy; power 45; 25 SP; cd 2; applies bleed; x1.2 with two handed). A savage flurry against one foe that spends all your Bloodlust; devastating on a bleeding target. |
+| 3 | Frenzy | 3 | +4% damage (below 50% HP); +3% physical damage at full Bloodlust (scales with it). *Pain makes you stronger.* |
 | 3 | Gorge | 1 | heal 25% of damage dealt. *Feed on every blow.* |
 | 3 | Frenzied Flurry | 1 | Rampage: 85% power; Rampage: -1 cooldown. *Lighter, faster, again and again.* |
 | 4 | Feast of Wolves | 2 | Blood Feast: +10 power. *Blood Feast tears deeper.* |
 | 4 | Blood Scent | 2 | +10% damage (vs targets below 50% HP). *You smell weakness.* |
-| 5 | Fenrisulfr's Maw | 1 | **Skill: Fenrisulfr's Maw** (Ultimate; drain; all enemies; power 70; 50 SP; cd 8; x1.2 with two handed). The Wild Father's jaws close on every foe and drink deep. |
+| 5 | Fenrisulfr's Maw | 1 | **Skill: Fenrisulfr's Maw** (Ultimate; drain; all enemies; power 70; 50 SP; cd 8; x1.2 with two handed). The Wild Father's jaws close on every foe and drink deep, fed by all your Bloodlust. |
 | 5 | Wild Father's Hunger | 1 | Fenrisulfr's Maw: enemy, 180% power. *The jaws close on one foe and do not let go.* |
 | 5 | Pack Feast | 1 | Fenrisulfr's Maw: adds bleed; Fenrisulfr's Maw: +3 duration. *The bites keep bleeding.* |
 
@@ -167,8 +167,8 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
 | 1 | Thick Hide | 3 | +4% max HP, +2 toughness. *Scarred and hardened.* |
-| 2 | War Howl | 1 | **Skill: War Howl** (Basic; debuff; all enemies; power 25; 20 SP; cd 4; applies staggered). Howl like the war wolf; foes lose their nerve and footing. |
-| 3 | Iron Will | 3 | -4% damage taken. *Shrug off blows.* |
+| 2 | War Howl | 1 | **Skill: War Howl** (Basic; debuff; all enemies; power 25; 20 SP; cd 4; applies staggered). Howl like the war wolf: foes lose their nerve and footing, and turn on you for two rounds. |
+| 3 | Iron Will | 3 | -4% damage taken; While Dominant, take 2% less damage. *Shrug off blows.* |
 | 3 | Terrifying Howl | 1 | War Howl: knock back +1. *Foes flinch and fall back.* |
 | 3 | Pack Howl | 1 | War Howl: after use: self status ENRAGED, after use: self turns 2. *The howl wakes the wolf in you.* |
 | 4 | Last Stand | 2 | -12% damage taken (below 30% HP). *Hardest to kill when nearly dead.* |
@@ -190,9 +190,9 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | 3 | Ferocity | 3 | +3% critical hit rate. *Strike where it hurts.* |
 | 3 | Ox Stomp | 1 | Ox Kick: all enemies, 70% power, knock back -1. *Stamp the ground; every foe stumbles.* |
 | 3 | Bone Breaker | 1 | Ox Kick: 150% power, adds bleed. *Kick through the bone.* |
-| 4 | Rending Claws | 2 | Tiger Claw: +10 power. *Tiger Claw tears deeper.* |
-| 4 | Tiger Stance | 2 | +4% critical hit rate. *Low and coiled, ready to pounce.* |
-| 5 | Five Animal Fury | 1 | **Skill: Five Animal Fury** (Ultimate; damage; enemy; power 120; 50 SP; cd 8; applies bleed; Blunt). Tiger, crane, mantis, ox and serpent in one devastating sequence. |
+| 4 | Rending Claws | 2 | Tiger Claw: +10 power; A second attack action each turn (80% damage). *Tiger Claw tears deeper, and the claws strike twice.* |
+| 4 | Tiger Stance | 2 | +4% critical hit rate; Tiger stance +3% damage. *Low and coiled, ready to pounce.* |
+| 5 | Five Animal Fury | 1 | **Skill: Five Animal Fury** (Ultimate; damage; enemy; power 120; 50 SP; cd 8; applies bleed; Blunt). Tiger, crane, mantis, ox and serpent in one devastating sequence that releases all your Chi. |
 | 5 | Sixth Animal | 1 | +50% damage (vs staggered). *The dragon: the staggered do not get up.* |
 | 5 | Stampede | 1 | Five Animal Fury: all enemies, 60% power. *Five animals, every foe.* |
 
@@ -206,7 +206,7 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 | 3 | Riverbend | 1 | Crane Wing Sweep: after use: self status EVASIVE, after use: self turns 2. *After the sweep, you are already elsewhere.* |
 | 3 | Crane Beak | 1 | Crane Wing Sweep: enemy, 160% power, knock back +1. *Fold the wings into a single striking beak.* |
 | 4 | Counterflow | 2 | +10% damage (vs confused). *Punish the off-balance.* |
-| 4 | Still Water | 2 | -5% damage taken. *Blows slide off a calm surface.* |
+| 4 | Still Water | 2 | -5% damage taken; Crane stance counters +10%. *Blows slide off a calm surface.* |
 | 5 | Heavenly Crane | 1 | **Skill: Heavenly Crane** (Ultimate; buff; self; power 60; 40 SP; cd 8; applies evasive, regeneration). Become untouchable: soaring agility and a body that mends itself. |
 | 5 | Flock | 1 | Heavenly Crane: all allies, 60% power. *Lift your companions with you.* |
 | 5 | Endless Sky | 1 | Heavenly Crane: -1 cooldown, +2 duration. *Stay aloft longer, return sooner.* |
@@ -215,12 +215,12 @@ Engine: `scripts/resources/TalentManager.gd`. Lore: `docs/lore/CLASS_PHILOSOPHIE
 
 | Tier | Node | Ranks | Effect |
 |---|---|---|---|
-| 1 | Inner Harmony | 3 | regen 1% HP, 2% SP per turn. *Breath and body in balance.* |
+| 1 | Inner Harmony | 3 | regen 1% HP, 2% SP per turn; Verdant stance mends +0.5% max HP a turn. *Breath and body in balance.* |
 | 2 | Earth Mother's Palm | 1 | **Skill: Earth Mother's Palm** (Basic; damage; enemy; power 35; 20 SP; cd 2; applies poison; Earth; Blunt). A palm strike carrying Elandria's weight; it can shatter what is frozen. |
 | 3 | Spirit Weave | 3 | +2 mind, +2 spell ward. *Nimue's flow guards the mind.* |
 | 3 | Root and Branch | 1 | Earth Mother's Palm: after use: heal pct 0.1. *Draw strength from the earth as you strike.* |
 | 3 | Rippling Palm | 1 | Earth Mother's Palm: adds soaked, Water. *Nimue's water runs through the strike.* |
-| 4 | Balance | 2 | Mantis Strike: +10 power. *Mantis Strike lands truer.* |
+| 4 | Balance | 2 | Mantis Strike: +10 power; At 2 ranks, hold one more Chi. *Mantis Strike lands truer.* |
 | 4 | Fenrisulfr's Breath | 2 | regen 3% SP per turn. *The Wild Father's breath fills your lungs.* |
 | 5 | Nimue's Tide | 1 | **Skill: Nimue's Tide** (Ultimate; heal; self; power 100; 30 MP; cd 8; applies regeneration; Water). Let the Spirit Weaver's tide wash through you, healing deep wounds. |
 | 5 | Spring Tide | 1 | Nimue's Tide: all allies, 60% power. *The tide washes over every ally.* |

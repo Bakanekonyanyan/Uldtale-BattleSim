@@ -85,7 +85,7 @@
 				"order": 0
 			},
 			"bloodlust": {
-				"name": "Bloodlust",
+				"name": "Bloodshed",
 				"description": "Fenrisulfr's hunger: lifesteal and frenzy.",
 				"order": 1
 			},
@@ -1196,6 +1196,11 @@
 							"type": "damage",
 							"mult": 0.05,
 							"with": "two_handed"
+						},
+						{
+							"type": "mechanic",
+							"lust_build": 0.1,
+							"text": "Bloodlust builds 10% faster"
 						}
 					]
 				},
@@ -1343,6 +1348,11 @@
 						{
 							"type": "lifesteal",
 							"fraction": 0.03
+						},
+						{
+							"type": "mechanic",
+							"lust_heal": 0.01,
+							"text": "Basic attacks heal +1% max HP more at full Bloodlust"
 						}
 					]
 				},
@@ -1363,6 +1373,11 @@
 							"type": "damage",
 							"mult": 0.04,
 							"user_hp_below": 0.5
+						},
+						{
+							"type": "mechanic",
+							"lust_damage": 0.03,
+							"text": "+3% physical damage at full Bloodlust (scales with it)"
 						}
 					]
 				},
@@ -1511,6 +1526,11 @@
 						{
 							"type": "defense",
 							"reduce": 0.04
+						},
+						{
+							"type": "mechanic",
+							"dominance_guard": 0.02,
+							"text": "While Dominant, take 2% less damage"
 						}
 					]
 				},
@@ -1672,12 +1692,17 @@
 					"name": "Rending Claws",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "Tiger Claw tears deeper.",
+					"description": "Tiger Claw tears deeper, and the claws strike twice.",
 					"effects": [
 						{
 							"type": "skill",
 							"skill": "Tiger Claw",
 							"power": 10
+						},
+						{
+							"type": "mechanic",
+							"extra_attacks": 1,
+							"text": "A second attack action each turn (80% damage)"
 						}
 					],
 					"choice": "t4"
@@ -1739,6 +1764,11 @@
 							"stats": {
 								"critical_hit_rate": 0.04
 							}
+						},
+						{
+							"type": "mechanic",
+							"tiger_bonus": 0.03,
+							"text": "Tiger stance +3% damage"
 						}
 					]
 				},
@@ -1883,6 +1913,11 @@
 						{
 							"type": "defense",
 							"reduce": 0.05
+						},
+						{
+							"type": "mechanic",
+							"crane_counter": 0.1,
+							"text": "Crane stance counters +10%"
 						}
 					]
 				},
@@ -1931,6 +1966,11 @@
 							"type": "regen",
 							"hp": 0.01,
 							"sp": 0.02
+						},
+						{
+							"type": "mechanic",
+							"verdant_heal": 0.005,
+							"text": "Verdant stance mends +0.5% max HP a turn"
 						}
 					]
 				},
@@ -1966,6 +2006,11 @@
 							"type": "skill",
 							"skill": "Mantis Strike",
 							"power": 10
+						},
+						{
+							"type": "mechanic",
+							"chi_max": 0.5,
+							"text": "At 2 ranks, hold one more Chi"
 						}
 					],
 					"choice": "t4"

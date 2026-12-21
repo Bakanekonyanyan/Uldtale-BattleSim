@@ -601,6 +601,54 @@
         "type": "float",
         "optional": true,
         "help": "Samurai: while Sheathed, the party takes x less damage."
+      },
+      {
+        "name": "lust_build",
+        "type": "float",
+        "optional": true,
+        "help": "Berserker: Bloodlust builds +x faster."
+      },
+      {
+        "name": "lust_heal",
+        "type": "float",
+        "optional": true,
+        "help": "Berserker: attacks heal +x max HP at full Bloodlust."
+      },
+      {
+        "name": "lust_damage",
+        "type": "float",
+        "optional": true,
+        "help": "Berserker: +x physical damage at full Bloodlust."
+      },
+      {
+        "name": "dominance_guard",
+        "type": "float",
+        "optional": true,
+        "help": "Berserker: while Dominant, take x less damage."
+      },
+      {
+        "name": "tiger_bonus",
+        "type": "float",
+        "optional": true,
+        "help": "Monk: Tiger stance +x damage."
+      },
+      {
+        "name": "crane_counter",
+        "type": "float",
+        "optional": true,
+        "help": "Monk: Crane stance counters +x."
+      },
+      {
+        "name": "verdant_heal",
+        "type": "float",
+        "optional": true,
+        "help": "Monk: Verdant stance mends +x max HP a turn."
+      },
+      {
+        "name": "chi_max",
+        "type": "float",
+        "optional": true,
+        "help": "Monk: hold more Chi (summed, rounded down)."
       }
     ]
   }

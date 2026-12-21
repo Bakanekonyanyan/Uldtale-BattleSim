@@ -89,6 +89,10 @@ func choose_target() -> CharacterData:
 	var taunting = heroes.filter(func(h): return h.get_meta("taunt", false))
 	if not taunting.is_empty() and RandomManager.randf() < 0.75:
 		return taunting[0]
+	# a Dominant or provoking Berserker draws fire (ClassMechanic)
+	var pull := ClassMechanic.draw_fire(heroes)
+	if pull.who != null and RandomManager.randf() < float(pull.pull):
+		return pull.who
 	if RandomManager.randf() < intelligence:
 		heroes.sort_custom(func(a, b): return float(a.current_hp) / a.max_hp < float(b.current_hp) / b.max_hp)
 		return heroes[0]

@@ -73,6 +73,56 @@
 				"parry_cut": 0.6,
 				"parry_counter": 0.8
 			}
+		},
+		"Berserker": {
+			"kind": "bloodlust",
+			"name": "Bloodlust",
+			"description": "Bloodlust (0-100) builds from HP lost, allies hit or falling, attacks and damage skills, and drains when nobody touches you. It raises physical damage (+20% at 100) and every basic attack heals with it. Rampage, Blood Feast and Fenrisulfr's Maw spend it all for power. At 100: Frenzy. At 50+ you are Dominant and draw foes' attacks; War Howl provokes them.",
+			"rules": {
+				"start": 0,
+				"decay": 10,
+				"hp_build": 1.0,
+				"ally_hit": 3,
+				"ally_fell": 20,
+				"attack_build": 8,
+				"skill_build": 5,
+				"heal_per": 0.05,
+				"damage_at_max": 0.2,
+				"frenzy_turns": 2,
+				"dominance_at": 50,
+				"provoke_pull": 0.75
+			}
+		},
+		"Monk": {
+			"kind": "stances",
+			"name": "Stances and Chi",
+			"description": "Tiger, Crane or Verdant stance, switched as a free action once a turn. A strike that differs from the last builds Chi (up to 5); Tiger Claw and Five Animal Fury release it all for +12-15% power per Chi. Rending Claws (Tiger) gives a second attack action.",
+			"rules": {
+				"max": 5,
+				"second_attack": 0.8
+			},
+			"stances": {
+				"tiger": {
+					"name": "Tiger Stance",
+					"damage": 0.1,
+					"crit": 0.05,
+					"tip": "Tiger: +10% physical damage, +5% crit."
+				},
+				"crane": {
+					"name": "Crane Stance",
+					"dodge": 0.1,
+					"counter": 0.5,
+					"evasive_at": 3,
+					"tip": "Crane: +10% dodge; dodges counter. A finisher at 3+ Chi leaves you Evasive."
+				},
+				"verdant": {
+					"name": "Verdant Stance",
+					"mend": 0.03,
+					"taken_cut": 0.08,
+					"heal_per_chi": 0.03,
+					"tip": "Verdant: mend 3% HP each turn, take 8% less. A finisher heals 3% per Chi."
+				}
+			}
 		}
 	}
 }

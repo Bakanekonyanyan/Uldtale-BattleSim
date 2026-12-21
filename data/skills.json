@@ -1061,7 +1061,7 @@
 		},
 		"Wolf's Frenzy": {
 			"name": "Wolf's Frenzy",
-			"description": "Let Arathorn's fury take hold: rage floods your body and your strength surges.",
+			"description": "Let Arathorn's fury take hold: rage floods your body, your strength surges and Bloodlust rises.",
 			"ability_type": "PHYSICAL",
 			"type": "BUFF",
 			"target": "SELF",
@@ -1072,11 +1072,14 @@
 			"duration": 3,
 			"mp_cost": 0,
 			"sp_cost": 20,
-			"cooldown": 5
+			"cooldown": 5,
+			"mech": {
+				"bloodlust_gain": 30
+			}
 		},
 		"Blood Feast": {
 			"name": "Blood Feast",
-			"description": "Strike with Fenrisulfr's hunger, tearing life from your foe to mend your own wounds.",
+			"description": "Strike with Fenrisulfr's hunger, spending all your Bloodlust to tear life from your foe and mend your own wounds.",
 			"ability_type": "PHYSICAL",
 			"type": "DRAIN",
 			"target": "ENEMY",
@@ -1091,6 +1094,10 @@
 			"cooldown": 3,
 			"weapon_bonus": {
 				"two_handed": 1.25
+			},
+			"mech": {
+				"bloodlust": "spend",
+				"per_point": 0.004
 			}
 		},
 		"Cleave": {
@@ -1123,7 +1130,10 @@
 			"duration": 3,
 			"mp_cost": 0,
 			"sp_cost": 15,
-			"cooldown": 5
+			"cooldown": 5,
+			"mech": {
+				"stance": "crane"
+			}
 		},
 		"Mantis Strike": {
 			"name": "Mantis Strike",
@@ -1143,7 +1153,7 @@
 		},
 		"Tiger Claw": {
 			"name": "Tiger Claw",
-			"description": "Strike with the ferocity of a tiger: fingers hooked into claws that tear and leave bleeding wounds.",
+			"description": "Strike with the ferocity of a tiger, releasing all your Chi: fingers hooked into claws that tear and leave bleeding wounds.",
 			"ability_type": "PHYSICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -1154,7 +1164,11 @@
 			"duration": 3,
 			"mp_cost": 0,
 			"sp_cost": 25,
-			"cooldown": 2
+			"cooldown": 2,
+			"mech": {
+				"chi": "spend",
+				"per_chi": 0.12
+			}
 		},
 		"Danse Macabre": {
 			"name": "Danse Macabre",
@@ -1944,7 +1958,10 @@
 			"duration": 3,
 			"mp_cost": 30,
 			"sp_cost": 0,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"stance": "verdant"
+			}
 		},
 		"Earth Mother's Palm": {
 			"name": "Earth Mother's Palm",
@@ -1983,7 +2000,10 @@
 			"duration": 4,
 			"mp_cost": 0,
 			"sp_cost": 40,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"stance": "crane"
+			}
 		},
 		"Crane Wing Sweep": {
 			"name": "Crane Wing Sweep",
@@ -2006,7 +2026,7 @@
 		},
 		"Five Animal Fury": {
 			"name": "Five Animal Fury",
-			"description": "Tiger, crane, mantis, ox and serpent in one devastating sequence.",
+			"description": "Tiger, crane, mantis, ox and serpent in one devastating sequence that releases all your Chi.",
 			"ability_type": "PHYSICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -2017,7 +2037,11 @@
 			"duration": 3,
 			"mp_cost": 0,
 			"sp_cost": 50,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"chi": "spend",
+				"per_chi": 0.15
+			}
 		},
 		"Ox Kick": {
 			"name": "Ox Kick",
@@ -2052,7 +2076,7 @@
 		},
 		"War Howl": {
 			"name": "War Howl",
-			"description": "Howl like the war wolf; foes lose their nerve and footing.",
+			"description": "Howl like the war wolf: foes lose their nerve and footing, and turn on you for two rounds.",
 			"ability_type": "PHYSICAL",
 			"type": "DEBUFF",
 			"target": "ALL_ENEMIES",
@@ -2063,11 +2087,15 @@
 			"duration": 2,
 			"mp_cost": 0,
 			"sp_cost": 20,
-			"cooldown": 4
+			"cooldown": 4,
+			"mech": {
+				"provoke": 2,
+				"bloodlust_gain": 20
+			}
 		},
 		"Fenrisulfr's Maw": {
 			"name": "Fenrisulfr's Maw",
-			"description": "The Wild Father's jaws close on every foe and drink deep.",
+			"description": "The Wild Father's jaws close on every foe and drink deep, fed by all your Bloodlust.",
 			"ability_type": "PHYSICAL",
 			"type": "DRAIN",
 			"target": "ALL_ENEMIES",
@@ -2082,11 +2110,15 @@
 			"duration": 0,
 			"mp_cost": 0,
 			"sp_cost": 50,
-			"cooldown": 8
+			"cooldown": 8,
+			"mech": {
+				"bloodlust": "spend",
+				"per_point": 0.005
+			}
 		},
 		"Rampage": {
 			"name": "Rampage",
-			"description": "A savage flurry against one foe; devastating on a bleeding target.",
+			"description": "A savage flurry against one foe that spends all your Bloodlust; devastating on a bleeding target.",
 			"ability_type": "PHYSICAL",
 			"type": "DAMAGE",
 			"target": "ENEMY",
@@ -2099,7 +2131,11 @@
 			"duration": 3,
 			"mp_cost": 0,
 			"sp_cost": 25,
-			"cooldown": 2
+			"cooldown": 2,
+			"mech": {
+				"bloodlust": "spend",
+				"per_point": 0.006
+			}
 		},
 		"Whirlwind": {
 			"name": "Whirlwind",

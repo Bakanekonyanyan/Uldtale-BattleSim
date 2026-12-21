@@ -20,8 +20,8 @@ earn one at tier 4.
 | Cleric | Mender | Grace | done |
 | Myrmidon | Martialist | Arsenal | done |
 | Samurai | Warden | Draw and Parry | done |
-| Berserker | Warden | Bloodlust | planned |
-| Monk | Martialist | Stances and Chi | planned |
+| Berserker | Warden | Bloodlust | done |
+| Monk | Martialist | Stances and Chi | done |
 | Shinobi | Martialist | Hand Seals | planned |
 | Kannagi | Mender | Talismans and Kotodama | planned |
 | Elementalist | Sorcerer | Attunement | planned |
@@ -106,16 +106,41 @@ The speed, dodge and counter Warden; never heals. Battles start Sheathed.
 
 ## Berserker: Bloodlust
 
-0-100; builds from HP lost, allies hit or falling, and attacks; drains when
-untouched. Spent by Bloodlust skills; attacks heal with it; Frenzy at 100.
-Dominance draws foes' attacks above 50; Provoke raises it. The old Bloodlust
-branch is renamed Bloodshed.
+Bloodlust (0-100) builds from HP lost (+1 per 1% of max HP), an ally hit (+3)
+or falling (+20), basic attacks (+8) and damage skills (+5 per foe struck).
+At the start of a turn it drains 10 if nobody touched the Berserker since the
+last one. It raises physical damage (+20% at 100) and every basic attack
+heals with it (5% of max HP at 100). Frenzy at 100: Enraged for 2 turns.
+
+- Spenders (mech "bloodlust": "spend"): Blood Feast (+0.4% power per point),
+  Rampage (+0.6%), Fenrisulfr's Maw (+0.5%). Builders: Wolf's Frenzy (+30),
+  War Howl (+20, and provokes for 2 rounds).
+- Dominance: at 50+ foes are drawn to attack the Berserker (25% of their
+  single-target picks at 50, 75% at 100); provoking pulls 75%. EnemyAI
+  consults ClassMechanic.draw_fire after guardian summons.
+- The old Bloodlust branch is now Bloodshed (key unchanged). Heavy Hands
+  (builds 10% faster per rank), Thirst (attacks heal +1% more at full),
+  Frenzy (+3% damage at full per rank), Iron Will (-2% damage taken while
+  Dominant per rank).
+- AI: attack to heal when under 50% HP with 40+ Bloodlust; spend at 70+;
+  build with Wolf's Frenzy or War Howl under 30.
 
 ## Monk: Stances and Chi
 
-Tiger, Crane and Verdant stances (free switch). Chi (0-5) from strikes that
-differ from the last; finishers cost Chi. Rending Claws (Tiger T4) gives a
-second attack action.
+Tiger (+10% physical damage, +5% crit), Crane (+10% dodge; a dodge counters
+at 50%) and Verdant (mend 3% max HP each turn, take 8% less). Battles start in
+Tiger; changing stance is a free action once per turn. Crane Stance and
+Heavenly Crane take Crane; Nimue's Tide takes Verdant.
+
+- Chi (0-5): a basic attack, or a damage or debuff skill, that differs from
+  the last strike builds 1. Tiger Claw (+12% per Chi) and Five Animal Fury
+  (+15%) release it all. Riders: in Crane, a release at 3+ Chi leaves the Monk
+  Evasive; in Verdant it heals 3% max HP per Chi.
+- Rending Claws (Tiger T4): a second attack action each turn (80%). Tiger
+  Stance (+3% Tiger damage), Still Water (+10% Crane counters), Inner Harmony
+  (+0.5% Verdant mending), Balance (one more Chi at 2 ranks).
+- AI: Verdant under 40% HP, Crane under 65%, otherwise Tiger; release at 4+
+  Chi; after an attack, use a different strike skill to build Chi.
 
 ## Shinobi: Hand Seals
 

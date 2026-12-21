@@ -10,6 +10,8 @@ func _signature_checks() -> void:
 	_grace_checks()
 	_arsenal_checks()
 	_draw_checks()
+	_bloodlust_checks()
+	_stance_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -243,3 +245,143 @@ func _draw_checks() -> void:
 	ally.current_hp = ally.max_hp
 	ClassMechanic.clear(sam)
 	sam.calculate_secondary_attributes()
+
+# ------------------------------------------------------------------ Berserker
+
+func _bloodlust_checks() -> void:
+	var bz = _sig_hero("Berserker", "Bz")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	ally.current_hp = ally.max_hp
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	var b = _sig_battle(bz, foes, allies)
+	var ctx: BattleContext = b[0]
+	var m = ClassMechanic.of(bz)
+	check(m != null and m.kind == "bloodlust" and m.lust(bz) == 0, "Berserker: Bloodlust starts at 0 (%s)" % ClassMechanic.describe(bz))
+	# HP lost builds it: 10% of max HP -> +10
+	bz.take_damage(int(bz.max_hp * 0.1), foes[0])
+	var after_hit: int = m.lust(bz)
+	check(after_hit >= 8 and after_hit <= 12, "losing 10%% HP builds ~10 Bloodlust (%d)" % after_hit)
+	# an ally being hit builds it too
+	ally.take_damage(10, foes[0])
+	check(m.lust(bz) == after_hit + 3, "an ally hit builds 3 (%d)" % m.lust(bz))
+	# untouched for a round: it drains
+	ClassMechanic.on_turn_start(bz)   # touched this round: kept
+	var kept: int = m.lust(bz)
+	ClassMechanic.on_turn_start(bz)   # nobody touched it since: drains
+	check(kept == after_hit + 3 and m.lust(bz) == kept - 10, "untouched for a round drains 10 (%d -> %d)" % [kept, m.lust(bz)])
+	# damage and attack heals scale with it
+	m.set_res(bz, "lust", 100)
+	var dm := ClassMechanic.damage_mult(bz, foes[0], true)
+	check(is_equal_approx(dm, 1.2), "full Bloodlust: +20%% physical damage (x%.2f)" % dm)
+	bz.current_hp = int(bz.max_hp * 0.5)
+	var hp_before: int = bz.current_hp
+	var note := ClassMechanic.on_attack_hit(bz, foes[0], 10)
+	check(bz.current_hp > hp_before and note.contains("heals"), "a basic attack heals with Bloodlust (%s)" % note)
+	# dominance draws fire
+	var pull := ClassMechanic.draw_fire(ctx.get_living_heroes())
+	check(pull.who == bz and float(pull.pull) > 0.5, "Dominant: draws foes' attacks (%.2f)" % float(pull.pull))
+	m.set_res(bz, "lust", 20)
+	pull = ClassMechanic.draw_fire(ctx.get_living_heroes())
+	check(pull.who == null, "below 50: no pull")
+	# War Howl-style provoke, Wolf's Frenzy builds
+	var frenzy = bz.get_skill_instance("Wolf's Frenzy")
+	var fmsg := ClassMechanic.after_skill(frenzy, bz, [bz], {}, {})
+	check(m.lust(bz) == 50, "Wolf's Frenzy builds 30 Bloodlust (%d)" % m.lust(bz))
+	# a spender takes it all for power
+	m.set_res(bz, "lust", 100)
+	var feast = bz.get_skill_instance("Blood Feast")
+	var st := {}
+	var mult := ClassMechanic.before_skill(feast, bz, [foes[0]], st)
+	check(is_equal_approx(mult, 1.4) and m.lust(bz) == 0, "Blood Feast spends 100 Bloodlust for +40%% (x%.2f)" % mult)
+	# Frenzy at 100
+	m.set_res(bz, "lust", 95)
+	var fz: String = m.gain(bz, 10)
+	check(fz.contains("Frenzy") and bz.status_manager.has_effect(Skill.StatusEffect.ENRAGED), "Frenzy at 100 (%s)" % fz)
+	# the enemy AI is drawn to a Dominant Berserker
+	var drawn := 0
+	for i in 40:
+		var ai = EnemyAI.new()
+		ai.enemy = foes[0]
+		ai._heroes_source = [bz, ally]
+		ai.intelligence = 0.0
+		if ai.choose_target() == bz:
+			drawn += 1
+	check(drawn >= 28, "foes go for the Dominant Berserker (%d/40)" % drawn)
+	# AI: spends a full Bloodlust
+	bz.current_hp = bz.max_hp
+	bz.current_sp = bz.max_sp
+	bz.current_mp = bz.max_mp
+	m.set_res(bz, "lust", 90)
+	var pick := ClassMechanic.ai_pick(bz, ctx)
+	check(pick == "Blood Feast", "AI: spends full Bloodlust (%s)" % pick)
+	ClassMechanic.clear(bz)
+
+# ------------------------------------------------------------------ Monk
+
+func _stance_checks() -> void:
+	var mk = _sig_hero("Monk", "Mk")
+	var foes = _sig_foes()
+	var b = _sig_battle(mk, foes)
+	var ctx: BattleContext = b[0]
+	var m = ClassMechanic.of(mk)
+	check(m != null and m.kind == "stances" and m.stance(mk) == "tiger" and m.chi(mk) == 0,
+		"Monk: starts in Tiger with no Chi (%s)" % ClassMechanic.describe(mk))
+	check(is_equal_approx(ClassMechanic.damage_mult(mk, foes[0], true, null), 1.1), "Tiger: +10% physical damage")
+	# Chi: only strikes that differ from the last build it
+	ClassMechanic.on_attack_hit(mk, foes[0], 10)
+	ClassMechanic.on_attack_hit(mk, foes[0], 10)
+	check(m.chi(mk) == 1, "the same strike twice builds Chi once (%d)" % m.chi(mk))
+	var mantis = mk.get_skill_instance("Mantis Strike")
+	ClassMechanic.after_skill(mantis, mk, [foes[0]], {}, {})
+	ClassMechanic.on_attack_hit(mk, foes[0], 10)
+	check(m.chi(mk) == 3, "attack, Mantis, attack: 3 Chi (%d)" % m.chi(mk))
+	# a finisher releases it
+	var claw = mk.get_skill_instance("Tiger Claw")
+	var st := {}
+	var mult := ClassMechanic.before_skill(claw, mk, [foes[0]], st)
+	check(is_equal_approx(mult, 1.36) and m.chi(mk) == 0, "Tiger Claw releases 3 Chi for +36%% (x%.2f)" % mult)
+	# stances are a free action, one change a turn
+	ClassMechanic.on_turn_start(mk)
+	var acts = ClassMechanic.free_actions(mk)
+	check(acts.size() == 2, "two other stances offered (%d)" % acts.size())
+	ClassMechanic.do_free_action(mk, "stance_crane")
+	check(m.stance(mk) == "crane" and ClassMechanic.free_actions(mk).is_empty(), "Crane taken; no second change this turn")
+	check(is_equal_approx(float(m.flat(mk).get("dodge", 0.0)), 0.1), "Crane: +10% dodge")
+	var hp: int = foes[0].current_hp
+	var ans := ClassMechanic.on_dodged(mk, foes[0])
+	check(ans != "" and foes[0].current_hp < hp, "Crane: a dodge counters (%s)" % ans)
+	# Crane finisher at 3+ Chi: Evasive
+	m.set_res(mk, "chi", 3)
+	st = {}
+	ClassMechanic.before_skill(claw, mk, [foes[0]], st)
+	var note := ClassMechanic.after_skill(claw, mk, [foes[0]], {}, st)
+	check(mk.status_manager.has_effect(Skill.StatusEffect.EVASIVE), "Crane finisher at 3 Chi: Evasive (%s)" % note)
+	# Verdant mends each turn and takes less
+	ClassMechanic.on_turn_start(mk)
+	ClassMechanic.do_free_action(mk, "stance_verdant")
+	mk.current_hp = int(mk.max_hp * 0.5)
+	var before: int = mk.current_hp
+	ClassMechanic.on_turn_start(mk)
+	check(mk.current_hp > before and ClassMechanic.damage_mult(foes[0], mk, true) < 1.0, "Verdant: mends each turn, takes less")
+	# Rending Claws: a second attack action at 80%
+	check(ClassMechanic.attacks_left(mk) == 1, "no second attack untrained")
+	_sig_learn(mk, "tiger", "rending_claws", 1)
+	ClassMechanic.on_turn_start(mk)
+	check(ClassMechanic.note_attack(mk), "Rending Claws: a second attack follows")
+	var second := ClassMechanic.damage_mult(mk, foes[0], false, null)
+	check(is_equal_approx(second, 0.8), "the second attack deals 80%% (x%.2f)" % second)
+	# AI: Verdant when hurt; a finisher at 4+ Chi
+	mk.current_hp = int(mk.max_hp * 0.3)
+	check(ClassMechanic.ai_free(mk, ctx).is_empty(), "AI: hurt Monk stays Verdant")
+	mk.current_hp = mk.max_hp
+	check(ClassMechanic.ai_free(mk, ctx) == ["stance_tiger"], "AI: healthy Monk goes Tiger")
+	m.set_res(mk, "chi", 4)
+	mk.current_sp = mk.max_sp
+	mk.current_mp = mk.max_mp
+	var pick := ClassMechanic.ai_pick(mk, ctx)
+	check(pick == "Tiger Claw", "AI: releases 4 Chi with Tiger Claw (%s)" % pick)
+	ClassMechanic.clear(mk)
+	mk.calculate_secondary_attributes()
