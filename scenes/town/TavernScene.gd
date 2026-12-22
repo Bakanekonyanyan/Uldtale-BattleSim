@@ -77,10 +77,10 @@ func _build_ui() -> void:
 	details.size = Vector2(640, 416)
 	panel.add_child(details)
 	# Tavern extras along the bottom (the header row belongs to the details panel)
-	_button(ui, "Rumours", Vector2(496, 644), _on_rumours, Vector2(148, 40))
-	invite_button = _button(ui, "Invitation!", Vector2(652, 644), _on_invitation, Vector2(148, 40))
-	bard_button = _button(ui, "Hear the bard", Vector2(808, 644), _on_bard, Vector2(148, 40))
-	stories_button = _button(ui, "Stories", Vector2(964, 644), _on_stories, Vector2(148, 40))
+	_button(ui, "Rumours", Vector2(496, 644), _on_rumours, Vector2(120, 40))
+	invite_button = _button(ui, "Invitation!", Vector2(622, 644), _on_invitation, Vector2(120, 40))
+	bard_button = _button(ui, "Hear the bard", Vector2(748, 644), _on_bard, Vector2(120, 40))
+	stories_button = _button(ui, "Stories", Vector2(874, 644), _on_stories, Vector2(120, 40))  # Back to Town starts at 1008
 	involve_button = _button(ui, "Get involved...", Vector2(496, 578), _on_involve, Vector2(176, 40))
 	involve_button.tooltip_text = "Their drive, and stepping into their business: introductions, making peace, taking sides."
 	involve_menu = PopupMenu.new()

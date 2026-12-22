@@ -40,7 +40,7 @@ static func options(player: CharacterData, npc: Dictionary) -> Dictionary:
 	var intro: Array = others.filter(func(n): return absi(RelationsManager.affinity(player, npc, n)) < know)
 	intro.sort_custom(func(a, b): return int(a.rapport) > int(b.rapport))
 	if not intro.is_empty():
-		out["introduce"] = intro.slice(0, 8)
+		out["introduce"] = intro.slice(0, 5)
 	var rivals: Array = RelationsManager.rivals(player, npc).filter(func(n): return _here(n))
 	if not rivals.is_empty():
 		out["peace"] = rivals
