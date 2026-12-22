@@ -257,5 +257,11 @@ spell power), so each Mending healed about twice. Talismans now heal a share
 of the bearer's max HP (Struck 8%, Faltering 15%, x talisman talents), and
 Spite (30% cut, 40% recoil) and words (+30%) went back up part way.
 
-Necromancer, Druid and Beastmaster (earlier reworks) are still low solo; they
-lean on summons and allies, so check them with a party before tuning.
+In a party of three (tool --party=2 --floor=1 --runs=100, set-up on; the
+two companions are random from Cleric, Berserker, Elementalist, Samurai,
+Druid, Shinobi): Kannagi 61, Samurai 51, Cleric 49, Druid 48, Paladin 45,
+Berserker 40, Necromancer 39, Myrmidon 39, Monk 38, Beastmaster 37,
+Elementalist 35, Shinobi 34. The summoners, low solo, sit in the pack with a
+party, so they're left as they are. Kannagi leads (its talismans land on the
+whole party); Beastmaster loses more runs early (wave 2) than the others.
+(Floor 3 from level 1 is a wipe for every class, so it isn't a useful test.)
