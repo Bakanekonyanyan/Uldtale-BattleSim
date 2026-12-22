@@ -16,6 +16,11 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://battle_shots"))
 	var player = CharacterFactory.create_character("Mira", "Hume", "Paladin", true)
 	player.level_up_many(6) if player.has_method("level_up_many") else null
+	for id in ["short_sword", "plate_armor", "buckler"]:   # geared like the allies (floor 3)
+		var it = ItemManager.create_equipment_for_floor(id, 3)
+		if it:
+			player.inventory.add_item(it, 1)
+			player.equip_item(it)
 	player.current_hp = player.max_hp
 	player.current_mp = player.max_mp
 	player.current_sp = player.max_sp

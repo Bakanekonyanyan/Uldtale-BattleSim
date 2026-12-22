@@ -94,8 +94,14 @@ func choose_target() -> CharacterData:
 	if pull.who != null and RandomManager.randf() < float(pull.pull):
 		return pull.who
 	if RandomManager.randf() < intelligence:
-		heroes.sort_custom(func(a, b): return float(a.current_hp) / a.max_hp < float(b.current_hp) / b.max_hp)
-		return heroes[0]
+		# go for the weakest, picking at random among near-ties: at full HP
+		# everyone ties, and "the first hero" was always you
+		var frac := func(h): return float(h.current_hp) / max(1.0, float(h.max_hp))
+		var low := 1.0
+		for h in heroes:
+			low = minf(low, frac.call(h))
+		var weakest: Array = heroes.filter(func(h): return frac.call(h) <= low + 0.1)
+		return weakest[RandomManager.randi() % weakest.size()]
 	return heroes[RandomManager.randi() % heroes.size()]
 
 ## Decision logic against `target` (BossAI overrides this).
