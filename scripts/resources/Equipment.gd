@@ -30,6 +30,7 @@ var offhand_exceptions: Array = []
 # === RARITY SYSTEM ===
 var rarity: String = "common"
 var rarity_applied: bool = false
+var _force_rarity := ""
 var stat_modifiers: Dictionary = {}
 ## Secondary-stat affixes ({"critical_hit_rate": 0.02, "dodge": 0.015}); fractions,
 ## added through get_flat_bonuses() like a talisman's dodge.
@@ -110,8 +111,8 @@ func generate_for_floor(floor: int, min_rarity_tier: int = 0):
 	"""Generate equipment for specific floor - delegates to managers"""
 	base_item_level = floor
 	
-	# 1. Assign rarity (with optional minimum)
-	rarity = rarity_generator.roll_rarity(min_rarity_tier)
+	# 1. Assign rarity (with optional minimum, or forced)
+	rarity = _force_rarity if _force_rarity != "" else rarity_generator.roll_rarity(min_rarity_tier)
 	
 	# 2. Calculate item level with rarity bonus
 	item_level = equipment_scaler.calculate_item_level(floor, rarity)
@@ -151,6 +152,7 @@ func _generate_new(data: Dictionary):
 	
 	var floor = data.get("floor_number", item_level)
 	var min_rarity = data.get("min_rarity_tier", 0)
+	_force_rarity = String(data.get("force_rarity", ""))   # starter kits: always plain
 	
 	if floor > 1 or min_rarity > 0:
 		generate_for_floor(floor, min_rarity)

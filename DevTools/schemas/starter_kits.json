@@ -1,0 +1,85 @@
+{
+ "tab": "Starter Kits",
+ "file": "data/starter_kits.json",
+ "order": 58,
+ "description": "What a new hero sets out with (StarterKits.gd), given once at character creation: class equipment (always common, floor 1), spares, and consumables for everyone plus per class.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Everyone",
+   "path": [],
+   "fields": [
+    {
+     "name": "items",
+     "type": "object_list",
+     "help": "Consumables every new hero carries.",
+     "fields": [
+      {
+       "name": "id",
+       "type": "ref",
+       "source": "consumables"
+      },
+      {
+       "name": "qty",
+       "type": "int",
+       "min": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Classes",
+   "path": [
+    "classes"
+   ],
+   "summary": "{equip}",
+   "fields": [
+    {
+     "name": "equip",
+     "type": "ref_list",
+     "source": "equipment",
+     "help": "Put on at creation. Armour should be a weight the class is trained in."
+    },
+    {
+     "name": "pack",
+     "type": "ref_list",
+     "source": "equipment",
+     "optional": true,
+     "help": "Spare equipment carried."
+    },
+    {
+     "name": "items",
+     "type": "object_list",
+     "optional": true,
+     "fields": [
+      {
+       "name": "id",
+       "type": "ref",
+       "source": "consumables"
+      },
+      {
+       "name": "qty",
+       "type": "int",
+       "min": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -302,10 +302,19 @@ func _class_text() -> String:
 	if cl.has("quote"):
 		t += "[i][color=#c9b8ff]\"%s\"[/color][/i]\n" % cl.quote
 	t += "\n[b]Starting skills:[/b] %s\n" % ", ".join(cd.get("skills", []))
+	var kit := StarterKits.kit(String(c))
+	var gear: Array = []
+	for id in kit.get("equip", []) + kit.get("pack", []):
+		gear.append(String(ItemManager.get_equipment_template(String(id)).get("name", String(id).capitalize().replace("_", " "))))
+	for e in StarterKits.cfg().get("items", []) + kit.get("items", []):
+		var it = ItemManager.get_item(String(e.id))
+		gear.append("%s x%d" % [it.display_name if it else String(e.id), int(e.get("qty", 1))])
+	if not gear.is_empty():
+		t += "[b]Starting gear:[/b] %s\n" % ", ".join(gear)
 	var weps: Array = []
 	for w in cd.get("preferred_weapons", []):
-		var it = ItemManager.get_item(String(w))
-		weps.append(it.display_name if it else String(w).replace("_", " "))
+		# the template's plain name (get_item rolls a random named piece)
+		weps.append(String(ItemManager.get_equipment_template(String(w)).get("name", String(w).replace("_", " ").capitalize())))
 	t += "[b]Weapons:[/b] %s\n" % ", ".join(weps)
 	var sig: Dictionary = WeaponArts.cfg().get("signatures", {}).get(c, {})
 	if not sig.is_empty():
@@ -313,7 +322,7 @@ func _class_text() -> String:
 		for fam in sig:
 			arts.append("%s (%s)" % [sig[fam], fam])
 		t += "[b]Signature art%s:[/b] %s\n" % ["s" if sig.size() > 1 else "", ", ".join(arts)]
-	var arm: Dictionary = ArmorTraining.cfg().get("classes", {}).get(c, ArmorTraining.cfg().get("default_start", {}))
+	var arm: Dictionary = ArmorTraining._start(String(c))   # data key is "start", not "classes"
 	t += "[b]Armour training:[/b] up to %s%s\n" % [arm.get("weight", "leather"), " and shields" if arm.get("shield", false) else ""]
 	t += "[b]Power:[/b] attacks scale with %s, spells with %s\n" % [String(cd.get("attack_power_type", "")).capitalize(), String(cd.get("spell_power_type", "")).capitalize()]
 	return t
@@ -433,6 +442,7 @@ func _create() -> void:
 	if choice.permadeath:
 		c.town_state["permadeath"] = true
 	c.currency.copper = STARTING_GOLD
+	StarterKits.apply(c)   # class weapon, plain armour, potions
 	if choice.background != "":
 		Backgrounds.apply_creation(c, choice.background)
 	if choice.world == "" or not WorldShare.join(c, choice.world):

@@ -209,6 +209,19 @@ func create_equipment_for_floor(item_id: String, floor: int, min_rarity_tier: in
 	# This will trigger generation in Equipment._init()
 	return Equipment.new(template_data)
 	
+## A plain (common) piece for floor 1: starter kits.
+func create_starter_equipment(item_id: String) -> Equipment:
+	if not equipment_templates.has(item_id):
+		return null
+	var t: Dictionary = equipment_templates[item_id].duplicate(true)
+	if not t.has("key"):
+		t["key"] = item_id
+	for k in ["rarity", "rarity_applied", "stat_modifiers"]:
+		t.erase(k)
+	t["floor_number"] = 1
+	t["force_rarity"] = "common"
+	return Equipment.new(t)
+
 func get_item(item_id: String) -> Item:
 	"""Get an item - for consumables/materials returns singleton, for equipment creates new instance"""
 	

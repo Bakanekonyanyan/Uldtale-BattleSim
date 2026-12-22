@@ -422,8 +422,11 @@ func equip_item(item: Equipment) -> Equipment:
 	
 	# === DUAL WIELD LOGIC ===
 	if item.dual_wieldable and item.can_dual_wield(self):
-		# Dual wieldable weapon - check preferred slot first
-		if equipment[item.preferred_slot] == null:
+		# Dual wieldable weapon - an empty main hand comes first (a lone dagger
+		# in the off hand left you fighting with nothing), then the preferred slot
+		if item.slot == "main_hand" and equipment["main_hand"] == null:
+			target_slot = "main_hand"
+		elif equipment[item.preferred_slot] == null:
 			target_slot = item.preferred_slot
 		elif item.preferred_slot == "main_hand" and equipment["off_hand"] == null:
 			target_slot = "off_hand"

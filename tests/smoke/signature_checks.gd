@@ -17,6 +17,7 @@ func _signature_checks() -> void:
 	_attunement_checks()
 	_tie_checks()
 	_story_checks()
+	_starter_kit_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -989,3 +990,25 @@ func _story_death_checks(pl: CharacterData, roster: Array, day: int) -> void:
 	var ab := StoryManager.schedule(pl, "drama:ambushed", "who", t, k)
 	StoryManager.apply(pl, ab, {"other_memory": "ambushed_me", "affinity": -30})
 	check(MemoryManager.list(t).any(func(m): return String(m.kind) == "ambushed_me" and String(m.about) == MemoryManager.key_npc(k)), "finding out who did it: they remember")
+
+## Every class sets out with its kit: equipped, common, plus potions.
+func _starter_kit_checks() -> void:
+	var bad: Array = []
+	for cls in StarterKits.cfg().get("classes", {}):
+		var h = CharacterFactory.create_character("Kit", "Hume", cls, true)
+		StarterKits.apply(h)
+		var kit := StarterKits.kit(cls)
+		var worn: Array = h.equipment.values().filter(func(e): return e != null)
+		if worn.size() != kit.get("equip", []).size():
+			bad.append("%s wears %d of %d" % [cls, worn.size(), kit.get("equip", []).size()])
+		if h.equipment["main_hand"] == null:
+			bad.append("%s has no weapon" % cls)
+		if worn.any(func(e): return String(e.rarity) != "common"):
+			bad.append("%s: not all common" % cls)
+		if h.inventory.get_quantity("health_potion") < 3 or h.inventory.get_quantity("mana_potion") < 2:
+			bad.append("%s: potions" % cls)
+		if worn.any(func(e): return not ArmorTraining.is_trained(h, e)):
+			bad.append("%s: untrained armour" % cls)
+		if h.current_hp != h.max_hp:
+			bad.append("%s: not at full HP" % cls)
+	check(bad.is_empty(), "starter kits: every class equipped, common, with potions %s" % str(bad))

@@ -316,6 +316,7 @@ func _temperament_checks() -> void:
 	TemperamentManager.play(p, "teach", prof, day)
 	check(int(pupil.xp) + int(pupil.level) * 100000 > xp0 and MemoryManager.about_of(pupil, MemoryManager.key_npc(prof)).any(func(m): return m.kind == "taught_me"), "the Scholarly teach (XP, remembered)")
 	# the cruel bully, and the decent stand up to them
+	pupil.level = 2   # the lesson may have levelled them up: keep them the weakest in town
 	var brute = mk.call(["cruel"], 14)
 	var stood := false
 	for i in range(20):

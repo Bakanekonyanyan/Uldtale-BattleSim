@@ -1,0 +1,126 @@
+{
+	"_doc": "Starter kits (StarterKits.gd): what a new hero sets out with, given once at character creation. `equip`: equipment ids put on (always common, floor 1; armour in a weight the class is trained in, see armor_training.json), `pack`: spare equipment carried (a Myrmidon's second weapon), `items`: consumables [{id, qty}] - the top-level `items` go to every class, a class's own `items` are added. Background start_items come on top.",
+	"settings": {
+		"enabled": true
+	},
+	"items": [
+		{
+			"id": "health_potion",
+			"qty": 3
+		},
+		{
+			"id": "mana_potion",
+			"qty": 2
+		}
+	],
+	"classes": {
+		"Paladin": {
+			"equip": [
+				"short_sword",
+				"buckler",
+				"mail_hauberk",
+				"mail_chausses"
+			]
+		},
+		"Samurai": {
+			"equip": [
+				"katana",
+				"mail_hauberk",
+				"mail_chausses"
+			]
+		},
+		"Berserker": {
+			"equip": [
+				"great_axe",
+				"mail_hauberk",
+				"mail_chausses"
+			],
+			"items": [
+				{
+					"id": "stamina_potion",
+					"qty": 1
+				}
+			]
+		},
+		"Myrmidon": {
+			"equip": [
+				"spear",
+				"mail_hauberk",
+				"mail_chausses"
+			],
+			"pack": [
+				"short_sword"
+			]
+		},
+		"Cleric": {
+			"equip": [
+				"mace",
+				"relic",
+				"mail_hauberk",
+				"leather_leggings"
+			]
+		},
+		"Monk": {
+			"equip": [
+				"staff",
+				"leather_armor",
+				"leather_leggings"
+			],
+			"items": [
+				{
+					"id": "stamina_potion",
+					"qty": 1
+				}
+			]
+		},
+		"Shinobi": {
+			"equip": [
+				"dagger",
+				"leather_armor",
+				"leather_leggings"
+			],
+			"items": [
+				{
+					"id": "stamina_potion",
+					"qty": 1
+				}
+			]
+		},
+		"Druid": {
+			"equip": [
+				"staff",
+				"leather_armor",
+				"leather_leggings"
+			]
+		},
+		"Kannagi": {
+			"equip": [
+				"spear",
+				"leather_armor",
+				"leather_leggings"
+			]
+		},
+		"Elementalist": {
+			"equip": [
+				"staff",
+				"cloth_robe",
+				"cloth_pants"
+			]
+		},
+		"Beastmaster": {
+			"equip": [
+				"spear",
+				"leather_armor",
+				"leather_leggings"
+			]
+		},
+		"Necromancer": {
+			"equip": [
+				"dagger",
+				"tome",
+				"cloth_robe",
+				"cloth_pants"
+			]
+		}
+	}
+}
