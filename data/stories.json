@@ -1,9 +1,12 @@
 {
-	"_doc": "Chained stories (StoryManager.gd). A story starts from a trigger: quest_done:<drive> (you fulfilled their drive; quest_done:* for any without its own), social:<peace|side|defend> (your Tavern actions), vengeance (an adventurer who swore vengeance on a dungeon and trusts you, checked daily). Each step is due after `delay` days [min, max]; `requires` can skip it (affinity_min between the two, other_not_cowed). A step with `choices` waits at the Tavern; a step without them resolves by itself, with `effects` or with `chance`/`success`/`fail`. A step with `choices` waits at the Tavern (Stories button); one without resolves by itself (repeat: it comes back `repeat` more times, every `delay`). A choice has `effects`, or `chance` {base, rapport_div (your rapport with them / div), level_div ((your level - theirs) / div)} with `success` and `fail` effects. Effects: rapport, other_rapport, affinity (between the two), quest {type boss|find, floor_offset, at_vengeance, offer, found, done, then (step)}, trait_add, trait_remove, levels, gold (copper), gold_back (x the gold you gave them, or the stake), pay_stake (pay the step's stake_per_level x their level), material (qty of a random material), memory {kind, of: npc|other}, cow_other, clear_vengeance, retire, protege_level, protege_affinity, chronicle, news, next (a step to schedule). Text: {name}, {other}, {location}, {floor}, {gold}, {protege}.",
+	"_doc": "Chained stories (StoryManager.gd). A story starts from a trigger: quest_done:<drive> (you fulfilled their drive; quest_done:* for any without its own), social:<peace|side|defend> (your Tavern actions), vengeance (an adventurer who swore vengeance on a dungeon and trusts you, checked daily), vengeance_npc (sworn on another adventurer: {other}), drama:<romance|breakup|company|brawl|hardens> (the Guild's own drama, for whichever of the two you're closer to with `either`, when your rapport reaches drama_rapport). Variants: \"<key>#2\" etc., one picked at random. A choice not taken within expire_days of being due is dropped. At most max_open stories at once, one per person per trigger. Each step is due after `delay` days [min, max]; `requires` can skip it (affinity_min between the two, other_not_cowed, other_active, rapport_min, partners (still together), single (neither has a partner), in_town (waits for them, up to 5 times)). A step with `choices` waits at the Tavern; a step without them resolves by itself, with `effects` or with `chance`/`success`/`fail`. A step with `choices` waits at the Tavern (Stories button); one without resolves by itself (repeat: it comes back `repeat` more times, every `delay`). A choice has `effects`, or `chance` {base, rapport_div (your rapport with them / div), level_div ((your level - theirs) / div)} with `success` and `fail` effects. Effects: rapport, other_rapport, affinity (between the two), quest {type boss|find, floor_offset, at_vengeance, offer, found, done, then (step)}, trait_add, trait_remove, levels, gold (copper), gold_back (x the gold you gave them, or the stake), pay_stake (pay the step's stake_per_level x their level), material (qty of a random material), memory {kind, of: npc|other}, cow_other, clear_vengeance, retire, protege_level, protege_affinity, gold_per_level (copper x their level), injure (days), pair_up (with {other}), brawl ({name} vs {other}, no deaths; next_if_won / next_if_lost), trait_remove \"$trait\" (the trait grief gave them), chronicle, news, next (a step to schedule). Text: {name}, {other}, {location}, {floor}, {gold}, {protege}, {trait}, {company}, {dead}.",
 	"settings": {
 		"enabled": true,
 		"vengeance_rapport": 30,
-		"chronicle_importance": 3
+		"chronicle_importance": 3,
+		"drama_rapport": 25,
+		"max_open": 12,
+		"expire_days": 30
 	},
 	"stories": {
 		"quest_done:lost_mentor": {
@@ -390,6 +393,827 @@
 							"of": "npc"
 						},
 						"chronicle": "You went with {name} into {location} and helped them avenge the one they lost."
+					}
+				}
+			}
+		},
+		"quest_done:champion": {
+			"start": "title_bout",
+			"steps": {
+				"title_bout": {
+					"delay": [
+						6,
+						12
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "A Title Bout",
+					"text": "Word of the guardian got around. The Guild has offered {name} a ranking bout in front of the whole hall. \"Will you train with me first?\"",
+					"choices": [
+						{
+							"id": "train",
+							"label": "Train with them",
+							"effects": {
+								"rapport": 4,
+								"next": "bout_trained"
+							}
+						},
+						{
+							"id": "alone",
+							"label": "\"You don't need me\"",
+							"effects": {
+								"next": "bout_alone"
+							}
+						}
+					]
+				},
+				"bout_trained": {
+					"delay": [
+						3,
+						5
+					],
+					"text": "",
+					"chance": {
+						"base": 0.65,
+						"rapport_div": 300
+					},
+					"success": {
+						"levels": 1,
+						"trait_add": "boastful",
+						"rapport": 5,
+						"chronicle": "{name} won a ranking bout before the whole Guild, after weeks of training with you.",
+						"news": "{name} won the ranking bout! The hall is still cheering."
+					},
+					"fail": {
+						"rapport": 2,
+						"news": "{name} lost the ranking bout, narrowly. They thank you for the training anyway."
+					}
+				},
+				"bout_alone": {
+					"delay": [
+						2,
+						4
+					],
+					"text": "",
+					"chance": {
+						"base": 0.4
+					},
+					"success": {
+						"levels": 1,
+						"news": "{name} won the ranking bout on their own. They look a little disappointed you weren't watching."
+					},
+					"fail": {
+						"injure": 5,
+						"rapport": -2,
+						"news": "{name} was carried out of the ranking bout."
+					}
+				}
+			}
+		},
+		"quest_done:s_rank": {
+			"start": "map",
+			"steps": {
+				"map": {
+					"delay": [
+						4,
+						8
+					],
+					"title": "The Deep Map",
+					"text": "{name} has drawn up everything you saw on {location}, floor {floor}. The Guild cartographers would pay well for it.",
+					"choices": [
+						{
+							"id": "sell",
+							"label": "Sell it to the Guild",
+							"effects": {
+								"gold_per_level": 120,
+								"rapport": -1
+							}
+						},
+						{
+							"id": "keep",
+							"label": "Keep it between the two of you",
+							"effects": {
+								"rapport": 5,
+								"memory": {
+									"kind": "helped_me"
+								},
+								"next": "deeper"
+							}
+						}
+					]
+				},
+				"deeper": {
+					"delay": [
+						14,
+						24
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Deeper Still",
+					"text": "\"Nobody else has the map. Nobody else knows what's past it.\" {name} taps a blank edge of the page.",
+					"choices": [
+						{
+							"id": "go",
+							"label": "Go deeper with them",
+							"effects": {
+								"quest": {
+									"type": "boss",
+									"floor_offset": 2,
+									"offer": "\"{location}, floor {floor}. Past the edge of every map but ours.\"",
+									"done": "{name} inks a new page. Then another.",
+									"then": "legend"
+								}
+							}
+						},
+						{
+							"id": "enough",
+							"label": "\"That's deep enough\"",
+							"effects": {
+								"rapport": -2
+							}
+						}
+					]
+				},
+				"legend": {
+					"delay": [
+						1,
+						3
+					],
+					"text": "",
+					"effects": {
+						"trait_add": "ambitious",
+						"rapport": 5,
+						"chronicle": "You and {name} mapped {location} past floor {floor}, deeper than any S-Rank on record.",
+						"news": "{name} has filed a map of {location} the Guild didn't know existed."
+					}
+				}
+			}
+		},
+		"quest_done:avenge": {
+			"start": "ashes",
+			"steps": {
+				"ashes": {
+					"delay": [
+						5,
+						10
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Ashes",
+					"text": "It's done, and {name} doesn't know what to do with their hands. They've stopped coming down for meals.",
+					"choices": [
+						{
+							"id": "stay",
+							"label": "Sit with them a while",
+							"effects": {
+								"rapport": 6,
+								"trait_add": "kind",
+								"memory": {
+									"kind": "helped_me"
+								},
+								"chronicle": "When {name}'s vengeance was done, you sat with them until they came back to themselves."
+							}
+						},
+						{
+							"id": "push",
+							"label": "\"Find a new reason. Now.\"",
+							"chance": {
+								"base": 0.5,
+								"rapport_div": 200
+							},
+							"success": {
+								"trait_add": "ambitious",
+								"rapport": 3,
+								"news": "{name} is back at the job board, with a look in their eye."
+							},
+							"fail": {
+								"rapport": -4,
+								"trait_add": "aloof",
+								"news": "{name} has gone quiet. They don't come to the Tavern much any more."
+							}
+						}
+					]
+				}
+			}
+		},
+		"quest_done:family_name": {
+			"start": "dinner",
+			"steps": {
+				"dinner": {
+					"delay": [
+						5,
+						10
+					],
+					"title": "The Family Comes Calling",
+					"text": "{name}'s family has sent a letter on good paper. They would be honoured to have you to dinner.",
+					"choices": [
+						{
+							"id": "go",
+							"label": "Go to dinner",
+							"effects": {
+								"rapport": 5,
+								"material": 2,
+								"next": "heirloom"
+							}
+						},
+						{
+							"id": "decline",
+							"label": "Decline politely",
+							"effects": {
+								"rapport": -1
+							}
+						}
+					]
+				},
+				"heirloom": {
+					"delay": [
+						10,
+						20
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "The Heirloom",
+					"text": "At dinner, {name}'s grandmother mentioned a family blade lost on {location}. {name} hasn't stopped thinking about it.",
+					"choices": [
+						{
+							"id": "find",
+							"label": "Help them find it",
+							"effects": {
+								"quest": {
+									"type": "find",
+									"floor_offset": 0,
+									"offer": "\"Grandmother says it was lost on {location}, floor {floor}. I've marked where.\"",
+									"found": "A sword with {name}'s family crest on the pommel, under a century of dust.",
+									"done": "The blade hangs over {name}'s family hearth again.",
+									"then": "restored"
+								}
+							}
+						},
+						{
+							"id": "let",
+							"label": "\"Some things stay lost\"",
+							"effects": {
+								"rapport": -2
+							}
+						}
+					]
+				},
+				"restored": {
+					"delay": [
+						2,
+						5
+					],
+					"text": "",
+					"effects": {
+						"gold_per_level": 150,
+						"rapport": 4,
+						"chronicle": "You returned {name}'s family blade from {location}. The family toasts you by name."
+					}
+				}
+			}
+		},
+		"quest_done:thrill": {
+			"start": "never_enough",
+			"steps": {
+				"never_enough": {
+					"delay": [
+						8,
+						14
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Never Enough",
+					"text": "{name} is restless again. \"I heard about something worse. Much worse. Floor {floor}'s guardian was a warm-up.\"",
+					"choices": [
+						{
+							"id": "go",
+							"label": "Go with them",
+							"effects": {
+								"quest": {
+									"type": "boss",
+									"floor_offset": 3,
+									"offer": "\"{location}, floor {floor}. They say no one's come back.\"",
+									"done": "{name} laughs the whole way home, bleeding.",
+									"then": "afterglow"
+								}
+							}
+						},
+						{
+							"id": "talk",
+							"label": "Talk them down",
+							"chance": {
+								"base": 0.35,
+								"rapport_div": 200
+							},
+							"success": {
+								"rapport": 3,
+								"trait_remove": "reckless",
+								"news": "{name} has taken up fishing. Apparently it's also thrilling."
+							},
+							"fail": {
+								"next": "solo"
+							}
+						},
+						{
+							"id": "shrug",
+							"label": "\"Your neck\"",
+							"effects": {
+								"next": "solo"
+							}
+						}
+					]
+				},
+				"solo": {
+					"delay": [
+						4,
+						8
+					],
+					"text": "",
+					"chance": {
+						"base": 0.5
+					},
+					"success": {
+						"levels": 1,
+						"news": "{name} went after something terrible alone, and came back. Barely."
+					},
+					"fail": {
+						"injure": 10,
+						"news": "{name} went after something terrible alone. They were carried home."
+					}
+				},
+				"afterglow": {
+					"delay": [
+						1,
+						3
+					],
+					"text": "",
+					"effects": {
+						"rapport": 5,
+						"chronicle": "You and {name} beat the guardian of {location} floor {floor}, the one no one came back from."
+					}
+				}
+			}
+		},
+		"quest_done:redemption#2": {
+			"start": "family",
+			"steps": {
+				"family": {
+					"delay": [
+						6,
+						12
+					],
+					"title": "The Family at the Gate",
+					"text": "The family of the adventurer {name} left behind are at the Guild gate. They want to meet the one who brought the tags home: you.",
+					"choices": [
+						{
+							"id": "meet",
+							"label": "Meet them with {name}",
+							"effects": {
+								"rapport": 6,
+								"trait_add": "loyal",
+								"chronicle": "You stood with {name} before the family of the one they left behind. The family forgave them."
+							}
+						},
+						{
+							"id": "send",
+							"label": "Send {name} alone",
+							"chance": {
+								"base": 0.5
+							},
+							"success": {
+								"trait_add": "loyal",
+								"news": "{name} met the family alone. They came back steadier."
+							},
+							"fail": {
+								"trait_add": "aloof",
+								"news": "The family turned {name} away. They took it hard."
+							}
+						}
+					]
+				}
+			}
+		},
+		"quest_done:family_debt#2": {
+			"start": "collectors",
+			"steps": {
+				"collectors": {
+					"delay": [
+						8,
+						14
+					],
+					"title": "The Collectors",
+					"text": "The debt is paid, but the collectors want 'interest'. Two of them are waiting for {name} outside the Tavern.",
+					"choices": [
+						{
+							"id": "face",
+							"label": "Step outside with {name}",
+							"chance": {
+								"base": 0.6,
+								"rapport_div": 400
+							},
+							"success": {
+								"rapport": 6,
+								"chronicle": "You and {name} threw the debt collectors out of town."
+							},
+							"fail": {
+								"injure": 5,
+								"rapport": 3,
+								"news": "The collectors beat {name} badly before you could stop it. They've left town, at least."
+							}
+						},
+						{
+							"id": "pay",
+							"label": "Pay them off ({gold})",
+							"effects": {
+								"pay_stake": true,
+								"rapport": 4,
+								"news": "The collectors took the money and left. {name} won't look at you for shame, then hugs you."
+							}
+						}
+					],
+					"stake_per_level": 120
+				}
+			}
+		},
+		"social:introduce": {
+			"start": "sparks",
+			"steps": {
+				"sparks": {
+					"delay": [
+						10,
+						20
+					],
+					"requires": {
+						"affinity_min": 30,
+						"single": true,
+						"other_active": true
+					},
+					"title": "Sparks",
+					"text": "{name} and {other} have been sitting together every night since you introduced them. Everyone has noticed but them.",
+					"choices": [
+						{
+							"id": "nudge",
+							"label": "Give them a nudge",
+							"chance": {
+								"base": 0.5,
+								"rapport_div": 300
+							},
+							"success": {
+								"pair_up": true,
+								"rapport": 4,
+								"other_rapport": 4
+							},
+							"fail": {
+								"affinity": -10,
+								"rapport": -2,
+								"news": "{name} and {other} are mortified. They're sitting at opposite ends of the Tavern now."
+							}
+						},
+						{
+							"id": "leave",
+							"label": "Let them work it out",
+							"effects": {
+								"affinity": 5
+							}
+						}
+					]
+				}
+			}
+		},
+		"drama:romance": {
+			"either": true,
+			"start": "handfasting",
+			"steps": {
+				"handfasting": {
+					"delay": [
+						20,
+						40
+					],
+					"requires": {
+						"partners": true,
+						"in_town": true
+					},
+					"title": "A Handfasting",
+					"text": "{name} and {other} are tying the knot, Guild-style: a cord, a cup, and a witness. They've asked you.",
+					"choices": [
+						{
+							"id": "witness",
+							"label": "Stand as witness",
+							"effects": {
+								"rapport": 6,
+								"other_rapport": 6,
+								"affinity": 15,
+								"chronicle": "You stood witness at the handfasting of {name} and {other}."
+							}
+						},
+						{
+							"id": "gift",
+							"label": "Witness, and pay for the feast ({gold})",
+							"effects": {
+								"pay_stake": true,
+								"rapport": 10,
+								"other_rapport": 10,
+								"affinity": 15,
+								"chronicle": "You stood witness at the handfasting of {name} and {other}, and paid for a feast the Guild still talks about.",
+								"news": "The whole Tavern ate and drank at {name} and {other}'s handfasting, on your coin."
+							}
+						},
+						{
+							"id": "no",
+							"label": "\"I can't make it\"",
+							"effects": {
+								"rapport": -3,
+								"other_rapport": -3
+							}
+						}
+					],
+					"stake_per_level": 60
+				}
+			}
+		},
+		"drama:breakup": {
+			"either": true,
+			"start": "pieces",
+			"steps": {
+				"pieces": {
+					"delay": [
+						1,
+						3
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Picking Up the Pieces",
+					"text": "{name} is three drinks into the night after {other} left them, and hasn't said a word.",
+					"choices": [
+						{
+							"id": "comfort",
+							"label": "Sit with them",
+							"effects": {
+								"rapport": 5,
+								"other_rapport": -2,
+								"memory": {
+									"kind": "helped_me"
+								}
+							}
+						},
+						{
+							"id": "both",
+							"label": "Stay friends with both",
+							"effects": {
+								"rapport": 1
+							}
+						},
+						{
+							"id": "blame",
+							"label": "\"{other} never deserved you\"",
+							"effects": {
+								"rapport": 7,
+								"other_rapport": -8,
+								"affinity": -15,
+								"memory": {
+									"kind": "sided_against_me",
+									"of": "other"
+								}
+							}
+						}
+					]
+				}
+			}
+		},
+		"drama:company": {
+			"either": true,
+			"start": "banner",
+			"steps": {
+				"banner": {
+					"delay": [
+						3,
+						8
+					],
+					"title": "A Company Banner",
+					"text": "{name} and {other} have formed {company}, but they can't afford a proper banner. They're hinting.",
+					"choices": [
+						{
+							"id": "fund",
+							"label": "Pay for the banner ({gold})",
+							"effects": {
+								"pay_stake": true,
+								"rapport": 6,
+								"other_rapport": 6,
+								"chronicle": "You paid for the banner of {company}. Your name is stitched on the back."
+							}
+						},
+						{
+							"id": "wish",
+							"label": "Wish them luck",
+							"effects": {
+								"rapport": 1
+							}
+						}
+					],
+					"stake_per_level": 80
+				}
+			}
+		},
+		"drama:brawl": {
+			"start": "wounds",
+			"steps": {
+				"wounds": {
+					"delay": [
+						4,
+						8
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Licking Wounds",
+					"text": "{name} lost the fight with {other} and can't stand the looks they're getting. \"Teach me. I want a rematch.\"",
+					"choices": [
+						{
+							"id": "train",
+							"label": "Train them for the rematch",
+							"effects": {
+								"levels": 1,
+								"rapport": 4,
+								"next": "rematch"
+							}
+						},
+						{
+							"id": "drop",
+							"label": "\"Let it go\"",
+							"chance": {
+								"base": 0.5,
+								"rapport_div": 300
+							},
+							"success": {
+								"rapport": 2,
+								"affinity": 10,
+								"news": "{name} bought {other} a drink. It's over."
+							},
+							"fail": {
+								"rapport": -3,
+								"next": "rematch"
+							}
+						}
+					]
+				},
+				"rematch": {
+					"delay": [
+						5,
+						10
+					],
+					"requires": {
+						"other_active": true,
+						"in_town": true
+					},
+					"text": "",
+					"effects": {
+						"brawl": true,
+						"next_if_won": "won",
+						"next_if_lost": "lost"
+					}
+				},
+				"won": {
+					"delay": [
+						0,
+						0
+					],
+					"text": "",
+					"effects": {
+						"rapport": 4,
+						"chronicle": "{name} beat {other} in their rematch, after you trained them."
+					}
+				},
+				"lost": {
+					"delay": [
+						0,
+						0
+					],
+					"text": "",
+					"effects": {
+						"rapport": -1,
+						"news": "{name} lost to {other} again. They're taking it badly."
+					}
+				}
+			}
+		},
+		"drama:hardens": {
+			"start": "cold",
+			"steps": {
+				"cold": {
+					"delay": [
+						6,
+						12
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Something Went Cold",
+					"text": "{name} hasn't been the same since {dead} died. They laugh at the wrong things now.",
+					"choices": [
+						{
+							"id": "reach",
+							"label": "Reach out to them",
+							"chance": {
+								"base": 0.35,
+								"rapport_div": 150
+							},
+							"success": {
+								"trait_remove": "$trait",
+								"rapport": 6,
+								"chronicle": "You brought {name} back from the cold after {dead} died."
+							},
+							"fail": {
+								"rapport": -2,
+								"news": "{name} told you to leave them alone. Not kindly."
+							}
+						},
+						{
+							"id": "space",
+							"label": "Give them space",
+							"effects": {
+								"rapport": 1
+							}
+						}
+					]
+				}
+			}
+		},
+		"vengeance_npc": {
+			"start": "oath",
+			"steps": {
+				"oath": {
+					"delay": [
+						0,
+						2
+					],
+					"title": "A Debt in Blood",
+					"text": "{name} has sworn to make {other} pay. They want you there when they do it.",
+					"choices": [
+						{
+							"id": "stand",
+							"label": "Stand with them",
+							"effects": {
+								"brawl": true,
+								"clear_vengeance": true,
+								"other_rapport": -10,
+								"rapport": 5,
+								"next_if_won": "settled",
+								"next_if_lost": "beaten"
+							}
+						},
+						{
+							"id": "talk",
+							"label": "Talk them down",
+							"chance": {
+								"base": 0.25,
+								"rapport_div": 150
+							},
+							"success": {
+								"clear_vengeance": true,
+								"rapport": 3,
+								"chronicle": "You talked {name} out of their vengeance on {other}."
+							},
+							"fail": {
+								"rapport": -3
+							}
+						},
+						{
+							"id": "warn",
+							"label": "Warn {other}",
+							"effects": {
+								"rapport": -15,
+								"other_rapport": 10,
+								"memory": {
+									"kind": "sided_against_me"
+								}
+							}
+						}
+					]
+				},
+				"settled": {
+					"delay": [
+						0,
+						0
+					],
+					"text": "",
+					"effects": {
+						"chronicle": "{name} beat {other} with you at their back. The blood debt is settled."
+					}
+				},
+				"beaten": {
+					"delay": [
+						0,
+						0
+					],
+					"text": "",
+					"effects": {
+						"news": "{name} went for {other} and lost. The grudge isn't over."
 					}
 				}
 			}

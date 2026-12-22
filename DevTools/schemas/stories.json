@@ -25,6 +25,23 @@
      "type": "int",
      "min": 0,
      "help": "Importance of story lines in your Chronicle (3+ is kept)."
+    },
+    {
+     "name": "drama_rapport",
+     "type": "int",
+     "help": "Rapport before the Guild's drama becomes your story."
+    },
+    {
+     "name": "max_open",
+     "type": "int",
+     "min": 1,
+     "help": "Most stories open at once."
+    },
+    {
+     "name": "expire_days",
+     "type": "int",
+     "min": 1,
+     "help": "Days a story waits for your choice before the moment passes."
     }
    ]
   },
@@ -40,6 +57,12 @@
     {
      "name": "start",
      "type": "str"
+    },
+    {
+     "name": "either",
+     "type": "bool",
+     "optional": true,
+     "help": "drama: told by whichever of the two you're closer to."
     },
     {
      "name": "steps",
@@ -98,6 +121,34 @@
           "name": "other_not_cowed",
           "type": "bool",
           "optional": true
+         },
+         {
+          "name": "other_active",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "rapport_min",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "partners",
+          "type": "bool",
+          "optional": true,
+          "help": "Still together."
+         },
+         {
+          "name": "single",
+          "type": "bool",
+          "optional": true,
+          "help": "Neither has a partner."
+         },
+         {
+          "name": "in_town",
+          "type": "bool",
+          "optional": true,
+          "help": "Waits for them (up to 5 times)."
          }
         ]
        },
@@ -192,7 +243,9 @@
             "name": "trait_remove",
             "type": "enum",
             "optional": true,
-            "source": "traits"
+            "source": "traits",
+            "allow_custom": true,
+            "help": "A trait, or \"$trait\" for the one grief gave them."
            },
            {
             "name": "levels",
@@ -309,6 +362,40 @@
             "type": "str",
             "optional": true,
             "help": "Step to schedule next."
+           },
+           {
+            "name": "gold_per_level",
+            "type": "int",
+            "optional": true,
+            "help": "Copper x their level, to you."
+           },
+           {
+            "name": "injure",
+            "type": "int",
+            "optional": true,
+            "help": "Days they're hurt."
+           },
+           {
+            "name": "pair_up",
+            "type": "bool",
+            "optional": true,
+            "help": "{name} and {other} get together."
+           },
+           {
+            "name": "brawl",
+            "type": "bool",
+            "optional": true,
+            "help": "{name} fights {other} (no deaths)."
+           },
+           {
+            "name": "next_if_won",
+            "type": "str",
+            "optional": true
+           },
+           {
+            "name": "next_if_lost",
+            "type": "str",
+            "optional": true
            }
           ]
          },
@@ -416,7 +503,9 @@
             "name": "trait_remove",
             "type": "enum",
             "optional": true,
-            "source": "traits"
+            "source": "traits",
+            "allow_custom": true,
+            "help": "A trait, or \"$trait\" for the one grief gave them."
            },
            {
             "name": "levels",
@@ -533,6 +622,40 @@
             "type": "str",
             "optional": true,
             "help": "Step to schedule next."
+           },
+           {
+            "name": "gold_per_level",
+            "type": "int",
+            "optional": true,
+            "help": "Copper x their level, to you."
+           },
+           {
+            "name": "injure",
+            "type": "int",
+            "optional": true,
+            "help": "Days they're hurt."
+           },
+           {
+            "name": "pair_up",
+            "type": "bool",
+            "optional": true,
+            "help": "{name} and {other} get together."
+           },
+           {
+            "name": "brawl",
+            "type": "bool",
+            "optional": true,
+            "help": "{name} fights {other} (no deaths)."
+           },
+           {
+            "name": "next_if_won",
+            "type": "str",
+            "optional": true
+           },
+           {
+            "name": "next_if_lost",
+            "type": "str",
+            "optional": true
            }
           ]
          },
@@ -614,7 +737,9 @@
             "name": "trait_remove",
             "type": "enum",
             "optional": true,
-            "source": "traits"
+            "source": "traits",
+            "allow_custom": true,
+            "help": "A trait, or \"$trait\" for the one grief gave them."
            },
            {
             "name": "levels",
@@ -731,6 +856,40 @@
             "type": "str",
             "optional": true,
             "help": "Step to schedule next."
+           },
+           {
+            "name": "gold_per_level",
+            "type": "int",
+            "optional": true,
+            "help": "Copper x their level, to you."
+           },
+           {
+            "name": "injure",
+            "type": "int",
+            "optional": true,
+            "help": "Days they're hurt."
+           },
+           {
+            "name": "pair_up",
+            "type": "bool",
+            "optional": true,
+            "help": "{name} and {other} get together."
+           },
+           {
+            "name": "brawl",
+            "type": "bool",
+            "optional": true,
+            "help": "{name} fights {other} (no deaths)."
+           },
+           {
+            "name": "next_if_won",
+            "type": "str",
+            "optional": true
+           },
+           {
+            "name": "next_if_lost",
+            "type": "str",
+            "optional": true
            }
           ]
          }
@@ -814,7 +973,9 @@
           "name": "trait_remove",
           "type": "enum",
           "optional": true,
-          "source": "traits"
+          "source": "traits",
+          "allow_custom": true,
+          "help": "A trait, or \"$trait\" for the one grief gave them."
          },
          {
           "name": "levels",
@@ -931,6 +1092,40 @@
           "type": "str",
           "optional": true,
           "help": "Step to schedule next."
+         },
+         {
+          "name": "gold_per_level",
+          "type": "int",
+          "optional": true,
+          "help": "Copper x their level, to you."
+         },
+         {
+          "name": "injure",
+          "type": "int",
+          "optional": true,
+          "help": "Days they're hurt."
+         },
+         {
+          "name": "pair_up",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} and {other} get together."
+         },
+         {
+          "name": "brawl",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} fights {other} (no deaths)."
+         },
+         {
+          "name": "next_if_won",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "next_if_lost",
+          "type": "str",
+          "optional": true
          }
         ]
        },
@@ -1038,7 +1233,9 @@
           "name": "trait_remove",
           "type": "enum",
           "optional": true,
-          "source": "traits"
+          "source": "traits",
+          "allow_custom": true,
+          "help": "A trait, or \"$trait\" for the one grief gave them."
          },
          {
           "name": "levels",
@@ -1155,6 +1352,40 @@
           "type": "str",
           "optional": true,
           "help": "Step to schedule next."
+         },
+         {
+          "name": "gold_per_level",
+          "type": "int",
+          "optional": true,
+          "help": "Copper x their level, to you."
+         },
+         {
+          "name": "injure",
+          "type": "int",
+          "optional": true,
+          "help": "Days they're hurt."
+         },
+         {
+          "name": "pair_up",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} and {other} get together."
+         },
+         {
+          "name": "brawl",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} fights {other} (no deaths)."
+         },
+         {
+          "name": "next_if_won",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "next_if_lost",
+          "type": "str",
+          "optional": true
          }
         ]
        },
@@ -1236,7 +1467,9 @@
           "name": "trait_remove",
           "type": "enum",
           "optional": true,
-          "source": "traits"
+          "source": "traits",
+          "allow_custom": true,
+          "help": "A trait, or \"$trait\" for the one grief gave them."
          },
          {
           "name": "levels",
@@ -1353,6 +1586,40 @@
           "type": "str",
           "optional": true,
           "help": "Step to schedule next."
+         },
+         {
+          "name": "gold_per_level",
+          "type": "int",
+          "optional": true,
+          "help": "Copper x their level, to you."
+         },
+         {
+          "name": "injure",
+          "type": "int",
+          "optional": true,
+          "help": "Days they're hurt."
+         },
+         {
+          "name": "pair_up",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} and {other} get together."
+         },
+         {
+          "name": "brawl",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} fights {other} (no deaths)."
+         },
+         {
+          "name": "next_if_won",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "next_if_lost",
+          "type": "str",
+          "optional": true
          }
         ]
        }

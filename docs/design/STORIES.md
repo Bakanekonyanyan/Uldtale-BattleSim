@@ -42,8 +42,14 @@ One per adventurer per day, both in town, from "Get involved...":
 
 ## Chained stories (StoryManager.gd, data/stories.json)
 
-Triggers: quest_done:<drive> (or quest_done:*), social:<peace|side|defend>,
-vengeance (someone sworn on a dungeon with rapport 30+, checked daily).
+Triggers: quest_done:<drive> (or quest_done:*), social:<introduce|peace|side|defend>,
+vengeance (someone sworn on a dungeon with rapport 30+, checked daily),
+vengeance_npc (sworn on another adventurer), and drama:<romance|breakup|
+company|brawl|hardens> from DramaManager, for whichever of the two you know
+better once your rapport reaches 25. A trigger can have variants
+("key#2"), picked at random. At most 12 open, one per person per trigger;
+a choice left waiting 30 days past due is dropped. Steps can wait for
+someone away on a job (requires in_town).
 Steps are due after a delay. Steps with choices wait at the Tavern
 ("Stories (N)" button); others resolve by themselves. Effects cover rapport,
 affinity, traits, levels, gold, materials, memories, retiring, cowing a
@@ -67,9 +73,31 @@ Stories so far:
 - Calling out a bully: if they weren't cowed, they come back: face them
   (chance by level) or let it go.
 - Vengeance: go with them (story quest at that dungeon) or talk them down.
+- Champion: a ranking bout before the Guild: train with them first (better
+  odds, they turn Boastful) or let them go alone (they may get hurt).
+- S-Rank: sell their deep map to the Guild, or keep it secret and later go
+  past the edge of it together (story quest +2 floors).
+- Avenge: when it's over they're empty: sit with them (Kind) or push them
+  on (Ambitious, or Aloof if it goes wrong).
+- Family name: dinner with the family, then the lost family blade (find
+  quest), then a reward.
+- Thrill: something worse: go with them (+3 floors), talk them down, or
+  let them go alone (and maybe come back hurt).
+- Redemption (variant): meet the family of the one they left behind.
+- Family debt (variant): the collectors want interest: fight or pay.
+- Introduce: if they hit it off (affinity 30+, both single), nudge them
+  together, which can become a romance.
+- Romance: stand witness at their handfasting, or pay for the feast.
+- Breakup: comfort them, stay friends with both, or take their side.
+- Company: pay for their banner.
+- Brawl: train the loser for a rematch (an actual fight), or help them
+  let it go.
+- Grief hardens someone: reach out and maybe undo the trait it gave them.
+- Vengeance on an adventurer: stand with them (a fight), talk them down,
+  or warn the target.
 
 ## Ideas for later
 
-- More stories per drive, and stories from drama (romance, companies, grief).
+- More variants per drive; stories for the other drama (jealousy, deaths).
 - Rumours (RumorManager) spread what you did; the bard sings it.
 - Quests from adventurers who dislike you (a test, a dare).

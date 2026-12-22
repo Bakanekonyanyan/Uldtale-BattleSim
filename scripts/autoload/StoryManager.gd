@@ -5,6 +5,10 @@
 #   quest_done:<drive>  you fulfilled someone's drive (DriveQuests.quest_done)
 #   social:<action>     a Tavern action (SocialActions)
 #   vengeance           someone who swore vengeance on a dungeon trusts you
+#   vengeance_npc       ... or on another adventurer
+#   drama:<kind>        the Guild's own drama, when you know them (rapport):
+#                       romance, breakup, company, brawl, hardens (DramaManager)
+# A trigger can have variants ("<key>#2", "<key>#3"): one is picked at random.
 # and moves through steps. A step is a beat due on a day: one with choices
 # waits for you at the Tavern (pending()), one without resolves by itself
 # (news, the Chronicle). Choices can hand out a story quest (DriveQuests),
@@ -44,10 +48,15 @@ func beats(player: CharacterData) -> Array:
 func start(player: CharacterData, key: String, npc: Dictionary, other: Dictionary = {}, data: Dictionary = {}) -> Dictionary:
 	if not bool(settings().get("enabled", true)) or player == null or npc.is_empty():
 		return {}
-	var st := story(key)
-	if st.is_empty():
+	var keys: Array = cfg().get("stories", {}).keys().filter(func(k): return k == key or String(k).begins_with(key + "#"))
+	if keys.is_empty():
 		return {}
-	return schedule(player, key, String(st.get("start", "")), npc, other, data)
+	if beats(player).size() >= int(settings().get("max_open", 12)):
+		return {}
+	if beats(player).any(func(b): return int(b.npc) == int(npc.id) and String(b.story).get_slice("#", 0) == key):
+		return {}
+	var pick := String(keys[RandomManager.randi() % keys.size()])
+	return schedule(player, pick, String(story(pick).get("start", "")), npc, other, data)
 
 func schedule(player: CharacterData, key: String, step: String, npc: Dictionary, other: Dictionary = {}, data: Dictionary = {}, n := 0) -> Dictionary:
 	var sd: Dictionary = story(key).get("steps", {}).get(step, {})
@@ -73,6 +82,21 @@ func _on_quest_done(player: CharacterData, npc: Dictionary) -> void:
 		key = "quest_done:*"
 	start(player, key, npc, {}, data)
 
+## The Guild's own drama (DramaManager). Only for people you know: the one
+## of the two you're closer to, if your rapport reaches drama_rapport.
+func on_drama(player: CharacterData, kind: String, a: Dictionary, b: Dictionary = {}, data: Dictionary = {}) -> void:
+	if player == null or a.is_empty():
+		return
+	var gate := int(settings().get("drama_rapport", 25))
+	var npc := a
+	var other := b
+	if not b.is_empty() and bool(story("drama:" + kind).get("either", false)) and int(b.get("rapport", 0)) > int(a.get("rapport", 0)):
+		npc = b
+		other = a
+	if int(npc.get("rapport", 0)) < gate:
+		return
+	start(player, "drama:" + kind, npc, other, data)
+
 ## A Tavern action (SocialActions).
 func on_social(player: CharacterData, action: String, npc: Dictionary, other: Dictionary) -> void:
 	start(player, "social:%s" % action, npc, other)
@@ -82,9 +106,12 @@ func on_social(player: CharacterData, action: String, npc: Dictionary, other: Di
 func _on_day(player: CharacterData, day: int) -> void:
 	if player == null:
 		return
+	var expire := int(settings().get("expire_days", 30))
 	for beat in beats(player).duplicate():
 		if int(beat.due) <= day and not step_def(beat).has("choices"):
 			_resolve_auto(player, beat)
+		elif step_def(beat).is_empty() or (step_def(beat).has("choices") and day > int(beat.due) + expire):
+			beats(player).erase(beat)   # the moment passed (or the step is gone from the data)
 	_check_vengeance(player)
 
 ## Someone who swore vengeance on a dungeon, and trusts you, asks you along.
@@ -93,12 +120,18 @@ func _check_vengeance(player: CharacterData) -> void:
 		return
 	for n in AdventurerManager.active(player):
 		var v: Dictionary = n.get("vengeance", {})
-		if not v.has("location") or n.has("asked_vengeance") or int(n.get("rapport", 0)) < int(settings().get("vengeance_rapport", 30)):
+		if v.is_empty() or n.has("asked_vengeance") or int(n.get("rapport", 0)) < int(settings().get("vengeance_rapport", 30)):
 			continue
 		if String(n.get("quest", {}).get("status", "")) == "active":
 			continue
-		n["asked_vengeance"] = true
-		start(player, "vengeance", n, {}, {"location": String(v.location), "floor": int(v.floor)})
+		if v.has("location"):
+			n["asked_vengeance"] = true
+			start(player, "vengeance", n, {}, {"location": String(v.location), "floor": int(v.floor)})
+		elif v.has("npc"):
+			var target := AdventurerManager.get_npc(player, int(v.npc))
+			if AdventurerManager.is_active(target):
+				n["asked_vengeance"] = true
+				start(player, "vengeance_npc", n, target)
 
 ## Beats waiting for your choice, due now (npc still around).
 func pending(player: CharacterData) -> Array:
@@ -114,7 +147,8 @@ func fmt(player: CharacterData, beat: Dictionary, text: String) -> String:
 	var pr := AdventurerManager.get_npc(player, int(d.get("protege", -1)))
 	return text.format({"name": String(npc.get("name", "Someone")), "other": String(other.get("name", "someone")),
 		"location": LocationManager.get_display_name(String(d.get("location", ""))) if String(d.get("location", "")) != "" else "the depths",
-		"floor": int(d.get("floor", 1)), "gold": Currency.format_copper(_stake(player, beat)), "protege": String(pr.get("name", "their protege"))})
+		"floor": int(d.get("floor", 1)), "gold": Currency.format_copper(_stake(player, beat)), "protege": String(pr.get("name", "their protege")),
+		"trait": String(d.get("trait", "cold")).capitalize(), "company": String(d.get("company", "their company")), "dead": String(d.get("dead", "their friend"))})
 
 func _stake(player: CharacterData, beat: Dictionary) -> int:
 	var sd := step_def(beat)
@@ -154,6 +188,11 @@ func _resolve_auto(player: CharacterData, beat: Dictionary) -> void:
 	beats(player).erase(beat)
 	var sd := step_def(beat)
 	if not _requires_ok(player, beat, sd.get("requires", {})):
+		# away on a job: wait for them (up to `wait` times), else the moment passed
+		if bool(sd.get("requires", {}).get("in_town", false)) and int(beat.get("waited", 0)) < 5:
+			beat["waited"] = int(beat.get("waited", 0)) + 1
+			beat.due = WorldClock.day(player) + 3
+			beats(player).append(beat)
 		return
 	var npc := AdventurerManager.get_npc(player, int(beat.npc))
 	if npc.is_empty():
@@ -173,6 +212,16 @@ func _requires_ok(player: CharacterData, beat: Dictionary, req: Dictionary) -> b
 	if req.has("affinity_min") and RelationsManager.affinity(player, npc, other) < int(req.affinity_min):
 		return false
 	if bool(req.get("other_not_cowed", false)) and (other.is_empty() or other.has("bully_cowed") or not AdventurerManager.is_active(other)):
+		return false
+	if bool(req.get("other_active", false)) and not AdventurerManager.is_active(other):
+		return false
+	if req.has("rapport_min") and int(npc.get("rapport", 0)) < int(req.rapport_min):
+		return false
+	if bool(req.get("partners", false)) and (other.is_empty() or int(npc.get("partner", -1)) != int(other.id)):
+		return false
+	if bool(req.get("single", false)) and (npc.has("partner") or other.is_empty() or other.has("partner")):
+		return false
+	if bool(req.get("in_town", false)) and not AdventurerManager.in_town(npc):
 		return false
 	return true
 
@@ -209,7 +258,8 @@ func apply(player: CharacterData, beat: Dictionary, fx: Dictionary) -> String:
 	if fx.has("trait_add") and not String(fx.trait_add) in npc.traits:
 		npc.traits.append(String(fx.trait_add))
 	if fx.has("trait_remove"):
-		npc.traits.erase(String(fx.trait_remove))
+		var tr := String(fx.trait_remove)
+		npc.traits.erase(String(d.get("trait", "")) if tr == "$trait" else tr)
 	if fx.has("levels"):
 		npc.level = int(npc.level) + int(fx.levels)
 	if bool(fx.get("pay_stake", false)):
@@ -218,6 +268,20 @@ func apply(player: CharacterData, beat: Dictionary, fx: Dictionary) -> String:
 		d["gold"] = st
 	if fx.has("gold"):
 		player.currency.add(int(fx.gold))
+	if fx.has("gold_per_level"):
+		var gp: int = int(fx.gold_per_level) * maxi(1, int(npc.get("level", 1)))
+		player.currency.add(gp)
+		lines.append("You receive %s." % Currency.format_copper(gp))
+	if fx.has("injure"):
+		npc.status = "injured"
+		npc.injured_until = day + int(fx.injure)
+		AdventurerManager._history(npc, day, "Hurt (%d days to recover)." % int(fx.injure))
+	if bool(fx.get("pair_up", false)) and not other.is_empty() and not npc.has("partner") and not other.has("partner"):
+		DramaManager.pair_up(player, npc, other, day)
+	if bool(fx.get("brawl", false)) and AdventurerManager.is_active(other) and AdventurerManager.in_town(other):
+		var res: Dictionary = DramaManager.confront(player, npc, other, day, false)
+		lines.append("%s won the fight." % String(res.winner.name))
+		d["won"] = res.winner == npc
 	if fx.has("gold_back"):
 		var g := int(round(int(d.get("gold", 0)) * float(fx.gold_back)))
 		if g > 0:
@@ -273,4 +337,8 @@ func apply(player: CharacterData, beat: Dictionary, fx: Dictionary) -> String:
 		lines.append(t)
 	if fx.has("next"):
 		schedule(player, String(beat.story), String(fx.next), npc, other, d)
+	if fx.has("next_if_won") and bool(d.get("won", false)):
+		schedule(player, String(beat.story), String(fx.next_if_won), npc, other, d)
+	if fx.has("next_if_lost") and d.has("won") and not bool(d.won):
+		schedule(player, String(beat.story), String(fx.next_if_lost), npc, other, d)
 	return "\n".join(PackedStringArray(lines.filter(func(l): return String(l) != "")))

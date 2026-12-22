@@ -91,6 +91,7 @@ func _new_company(player: CharacterData, a: Dictionary, b: Dictionary, day: int)
 	for n in [a, b]:
 		AdventurerManager._history(n, day, "Founded %s with %s." % [c.name, (b if n == a else a).name])
 	WorldClock.add_news(player, "%s and %s have formed a company: %s." % [a.name, b.name, c.name], "adventurer")
+	StoryManager.on_drama(player, "company", a, b, {"company": c.name})
 	return c
 
 func _leave_company(player: CharacterData, npc: Dictionary, day: int, why := "") -> void:
@@ -296,6 +297,7 @@ func pair_up(player: CharacterData, a: Dictionary, b: Dictionary, day: int) -> v
 	AdventurerManager._history(a, day, "Fell for %s." % b.name)
 	AdventurerManager._history(b, day, "Fell for %s." % a.name)
 	WorldClock.add_news(player, "Word at the Tavern: %s and %s are together now." % [a.name, b.name], "adventurer")
+	StoryManager.on_drama(player, "romance", a, b)
 
 func separate(player: CharacterData, a: Dictionary, b: Dictionary, day: int) -> void:
 	a.erase("partner")
@@ -303,6 +305,7 @@ func separate(player: CharacterData, a: Dictionary, b: Dictionary, day: int) -> 
 	AdventurerManager._history(a, day, "Split up with %s." % b.name)
 	AdventurerManager._history(b, day, "Split up with %s." % a.name)
 	WorldClock.add_news(player, "%s and %s have split up - badly." % [a.name, b.name], "adventurer")
+	StoryManager.on_drama(player, "breakup", a, b)
 
 # ================================================================== DEATH AND GRIEF
 
@@ -434,6 +437,7 @@ func _apply_grief(player: CharacterData, n: Dictionary, outcome: String, dead: D
 			n.traits.append(t)
 			AdventurerManager._history(n, day, "Something in them went cold after losing %s." % who)
 			WorldClock.add_news(player, "%s hasn't been the same since %s died." % [n.name, who], "adventurer")
+			StoryManager.on_drama(player, "hardens", n, {}, {"trait": t, "dead": who})
 		_:
 			AdventurerManager._history(n, day, "Raised a cup to %s and carried on." % who)
 
@@ -528,6 +532,7 @@ func confront(player: CharacterData, a: Dictionary, b: Dictionary, day: int, for
 		AdventurerManager._history(loser, day, "Beaten by %s in a brawl (%d days to recover)." % [winner.name, days])
 		AdventurerManager._history(winner, day, "Beat %s in a brawl." % loser.name)
 		WorldClock.add_news(player, "%s and %s finally came to blows. %s won." % [a.name, b.name, winner.name], "rival")
+		StoryManager.on_drama(player, "brawl", loser, winner)
 	return {"winner": winner, "loser": loser, "lethal": lethal}
 
 func _punish_killer(player: CharacterData, killer: Dictionary, day: int) -> void:

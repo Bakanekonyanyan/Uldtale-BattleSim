@@ -780,6 +780,11 @@ func _story_checks() -> void:
 	pl.currency.copper = owe
 	r = DriveQuests.deliver(pl, b)
 	check(r.ok and pl.currency.copper == 0 and DriveQuests.status(b) == "done", "handing over the gold fulfils it")
+	var debt_beats: Array = StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(b.id))
+	check(debt_beats.size() == 1 and String(debt_beats[0].story).begins_with("quest_done:family_debt"), "family debt: one of its stories starts (%s)" % str(debt_beats.map(func(x): return x.story)))
+	for bt in debt_beats:   # pin the original (a variant may have been picked)
+		StoryManager.beats(pl).erase(bt)
+	StoryManager.schedule(pl, "quest_done:family_debt", "repaid", b, {}, {"gold": owe})
 	for bt in StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(b.id)):
 		bt.due = day
 	StoryManager._on_day(pl, day)
@@ -830,4 +835,96 @@ func _story_checks() -> void:
 		StoryManager.choose(pl, vb[0], "hunt")
 		var vq := DriveQuests.quest(f)
 		check(String(vq.type) == "boss" and String(vq.location) == loc and int(vq.floor) == 3, "going with them: the guardian of %s floor 3" % loc)
+	_story_more_checks(pl, roster, day)
 	pl.town_state = keep_town
+
+## Drama triggers, variants, the new effects, and that every story links up.
+func _story_more_checks(pl: CharacterData, roster: Array, day: int) -> void:
+	# content: every step a story names exists, every trait is real
+	var traits: Dictionary = DataRegistry.get_data("adventurers").get("traits", {})
+	var bad: Array = []
+	for key in StoryManager.cfg().get("stories", {}):
+		var st: Dictionary = StoryManager.story(key)
+		var steps: Dictionary = st.get("steps", {})
+		if not steps.has(String(st.get("start", ""))):
+			bad.append("%s: start" % key)
+		for sid in steps:
+			var outs: Array = [steps[sid]]
+			for c in steps[sid].get("choices", []):
+				outs.append(c)
+			var fxs: Array = []
+			for o in outs:
+				for k in ["effects", "success", "fail"]:
+					if o.has(k):
+						fxs.append(o[k])
+			for fx in fxs:
+				for k in ["next", "next_if_won", "next_if_lost"]:
+					if fx.has(k) and not steps.has(String(fx[k])):
+						bad.append("%s/%s: %s" % [key, sid, fx[k]])
+				if fx.has("quest") and fx.quest.has("then") and not steps.has(String(fx.quest.then)):
+					bad.append("%s/%s: then %s" % [key, sid, fx.quest.then])
+				if fx.has("trait_add") and not traits.has(String(fx.trait_add)):
+					bad.append("%s/%s: trait %s" % [key, sid, fx.trait_add])
+	check(bad.is_empty(), "stories: every step and trait they name exists %s" % str(bad))
+	pl.town_state["stories"] = []
+	var g: Dictionary = roster[0]
+	var h: Dictionary = roster[1]
+	for n in [g, h]:
+		n.status = "idle"
+		n.erase("partner")
+		n.erase("vengeance")
+		n.erase("asked_vengeance")
+	# drama: only for people you know, once per person
+	g.rapport = 5
+	h.rapport = 5
+	StoryManager.on_drama(pl, "romance", g, h)
+	check(StoryManager.beats(pl).is_empty(), "drama: strangers' romances aren't your story")
+	h.rapport = 40
+	StoryManager.on_drama(pl, "romance", g, h)
+	StoryManager.on_drama(pl, "romance", g, h)
+	var rb: Array = StoryManager.beats(pl)
+	check(rb.size() == 1 and int(rb[0].npc) == int(h.id), "drama: the one you know better tells you, once")
+	# a step that needs them in town waits while they're away
+	pl.town_state["stories"] = []
+	g.rapport = 40
+	var hb := StoryManager.start(pl, "drama:hardens", g, {}, {"trait": "cruel", "dead": "Someone"})
+	check(not hb.is_empty() and StoryManager.text(pl, hb).contains("Someone"), "grief that hardens someone: a story about who they lost")
+	g.traits.append("cruel")
+	StoryManager.apply(pl, hb, {"trait_remove": "$trait"})
+	check(not "cruel" in g.traits, "reaching them takes back the trait grief gave them")
+	# variants: either story for the same trigger, never both
+	pl.town_state["stories"] = []
+	var seen := {}
+	for i in range(16):
+		pl.town_state["stories"] = []
+		var vb2 := StoryManager.start(pl, "quest_done:redemption", g)
+		seen[String(vb2.get("story", ""))] = true
+	check(seen.has("quest_done:redemption") and seen.has("quest_done:redemption#2"), "variants: both stories turn up (%s)" % str(seen.keys()))
+	# vengeance on another adventurer: stand with them, a brawl, it's settled
+	pl.town_state["stories"] = []
+	g.rapport = 40
+	g["vengeance"] = {"npc": int(h.id), "for": -1, "until": day + 100}
+	StoryManager._check_vengeance(pl)
+	var vn: Array = StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(g.id))
+	for x in vn:
+		x.due = day
+	check(vn.size() == 1 and String(vn[0].story) == "vengeance_npc" and int(vn[0].other) == int(h.id), "vengeance on an adventurer: they want you there")
+	if vn.size() == 1:
+		var said := StoryManager.choose(pl, vn[0], "stand")
+		check(not g.has("vengeance") and said.contains("won the fight") and (g.status == "injured" or h.status == "injured"), "standing with them: a fight, and the oath is done (%s)" % said.replace("\n", " / "))
+	# introductions that spark: a nudge can pair them up
+	pl.town_state["stories"] = []
+	for n in [g, h]:
+		n.status = "idle"
+		n.erase("partner")
+	RelationsManager.change(pl, g, h, 50 - RelationsManager.affinity(pl, g, h), day)
+	var ib := StoryManager.schedule(pl, "social:introduce", "sparks", g, h)
+	ib.due = day
+	StoryManager.apply(pl, ib, {"pair_up": true})
+	check(int(g.get("partner", -1)) == int(h.id), "a nudge: they're together")
+	check(StoryManager.beats(pl).any(func(x): return String(x.story) == "drama:romance"), "and their romance becomes your story too")
+	var old: Dictionary = StoryManager.beats(pl).filter(func(x): return String(x.story) == "drama:romance")[0] if StoryManager.beats(pl).any(func(x): return String(x.story) == "drama:romance") else {}
+	if not old.is_empty():
+		old.due = day - 31
+		StoryManager._on_day(pl, day)
+		check(not StoryManager.beats(pl).has(old), "a story left waiting a month is dropped")
