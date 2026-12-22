@@ -42,6 +42,12 @@
      "type": "int",
      "min": 1,
      "help": "Days a story waits for your choice before the moment passes."
+    },
+    {
+     "name": "cooldown_days",
+     "type": "int",
+     "min": 0,
+     "help": "Days before the same trigger can start a story for the same person again."
     }
    ]
   },
@@ -396,6 +402,56 @@
             "name": "next_if_lost",
             "type": "str",
             "optional": true
+           },
+           {
+            "name": "retire_note",
+            "type": "str",
+            "optional": true
+           },
+           {
+            "name": "stay",
+            "type": "bool",
+            "optional": true,
+            "help": "They don't leave after all."
+           },
+           {
+            "name": "unbreak",
+            "type": "bool",
+            "optional": true,
+            "help": "A jealous one who snapped comes back."
+           },
+           {
+            "name": "other_memory",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "saved_me",
+             "helped_me",
+             "fought_beside",
+             "gifted_me",
+             "abandoned_me",
+             "robbed_me",
+             "ambushed_me",
+             "betrayed_me",
+             "beat_me",
+             "took_my_bounty",
+             "killed_my_friend",
+             "avenged_me",
+             "lost_companion",
+             "shared_victory",
+             "shared_hardship",
+             "jealous_of",
+             "slandered",
+             "bullied_me",
+             "taught_me",
+             "stood_up_for_me",
+             "fulfilled_drive",
+             "made_peace",
+             "introduced_us",
+             "sided_against_me",
+             "shamed_me"
+            ],
+            "help": "A memory {name} gets about {other}."
            }
           ]
          },
@@ -656,6 +712,56 @@
             "name": "next_if_lost",
             "type": "str",
             "optional": true
+           },
+           {
+            "name": "retire_note",
+            "type": "str",
+            "optional": true
+           },
+           {
+            "name": "stay",
+            "type": "bool",
+            "optional": true,
+            "help": "They don't leave after all."
+           },
+           {
+            "name": "unbreak",
+            "type": "bool",
+            "optional": true,
+            "help": "A jealous one who snapped comes back."
+           },
+           {
+            "name": "other_memory",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "saved_me",
+             "helped_me",
+             "fought_beside",
+             "gifted_me",
+             "abandoned_me",
+             "robbed_me",
+             "ambushed_me",
+             "betrayed_me",
+             "beat_me",
+             "took_my_bounty",
+             "killed_my_friend",
+             "avenged_me",
+             "lost_companion",
+             "shared_victory",
+             "shared_hardship",
+             "jealous_of",
+             "slandered",
+             "bullied_me",
+             "taught_me",
+             "stood_up_for_me",
+             "fulfilled_drive",
+             "made_peace",
+             "introduced_us",
+             "sided_against_me",
+             "shamed_me"
+            ],
+            "help": "A memory {name} gets about {other}."
            }
           ]
          },
@@ -890,6 +996,56 @@
             "name": "next_if_lost",
             "type": "str",
             "optional": true
+           },
+           {
+            "name": "retire_note",
+            "type": "str",
+            "optional": true
+           },
+           {
+            "name": "stay",
+            "type": "bool",
+            "optional": true,
+            "help": "They don't leave after all."
+           },
+           {
+            "name": "unbreak",
+            "type": "bool",
+            "optional": true,
+            "help": "A jealous one who snapped comes back."
+           },
+           {
+            "name": "other_memory",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "saved_me",
+             "helped_me",
+             "fought_beside",
+             "gifted_me",
+             "abandoned_me",
+             "robbed_me",
+             "ambushed_me",
+             "betrayed_me",
+             "beat_me",
+             "took_my_bounty",
+             "killed_my_friend",
+             "avenged_me",
+             "lost_companion",
+             "shared_victory",
+             "shared_hardship",
+             "jealous_of",
+             "slandered",
+             "bullied_me",
+             "taught_me",
+             "stood_up_for_me",
+             "fulfilled_drive",
+             "made_peace",
+             "introduced_us",
+             "sided_against_me",
+             "shamed_me"
+            ],
+            "help": "A memory {name} gets about {other}."
            }
           ]
          }
@@ -1126,6 +1282,56 @@
           "name": "next_if_lost",
           "type": "str",
           "optional": true
+         },
+         {
+          "name": "retire_note",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "stay",
+          "type": "bool",
+          "optional": true,
+          "help": "They don't leave after all."
+         },
+         {
+          "name": "unbreak",
+          "type": "bool",
+          "optional": true,
+          "help": "A jealous one who snapped comes back."
+         },
+         {
+          "name": "other_memory",
+          "type": "enum",
+          "optional": true,
+          "options": [
+           "saved_me",
+           "helped_me",
+           "fought_beside",
+           "gifted_me",
+           "abandoned_me",
+           "robbed_me",
+           "ambushed_me",
+           "betrayed_me",
+           "beat_me",
+           "took_my_bounty",
+           "killed_my_friend",
+           "avenged_me",
+           "lost_companion",
+           "shared_victory",
+           "shared_hardship",
+           "jealous_of",
+           "slandered",
+           "bullied_me",
+           "taught_me",
+           "stood_up_for_me",
+           "fulfilled_drive",
+           "made_peace",
+           "introduced_us",
+           "sided_against_me",
+           "shamed_me"
+          ],
+          "help": "A memory {name} gets about {other}."
          }
         ]
        },
@@ -1386,6 +1592,56 @@
           "name": "next_if_lost",
           "type": "str",
           "optional": true
+         },
+         {
+          "name": "retire_note",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "stay",
+          "type": "bool",
+          "optional": true,
+          "help": "They don't leave after all."
+         },
+         {
+          "name": "unbreak",
+          "type": "bool",
+          "optional": true,
+          "help": "A jealous one who snapped comes back."
+         },
+         {
+          "name": "other_memory",
+          "type": "enum",
+          "optional": true,
+          "options": [
+           "saved_me",
+           "helped_me",
+           "fought_beside",
+           "gifted_me",
+           "abandoned_me",
+           "robbed_me",
+           "ambushed_me",
+           "betrayed_me",
+           "beat_me",
+           "took_my_bounty",
+           "killed_my_friend",
+           "avenged_me",
+           "lost_companion",
+           "shared_victory",
+           "shared_hardship",
+           "jealous_of",
+           "slandered",
+           "bullied_me",
+           "taught_me",
+           "stood_up_for_me",
+           "fulfilled_drive",
+           "made_peace",
+           "introduced_us",
+           "sided_against_me",
+           "shamed_me"
+          ],
+          "help": "A memory {name} gets about {other}."
          }
         ]
        },
@@ -1620,8 +1876,350 @@
           "name": "next_if_lost",
           "type": "str",
           "optional": true
+         },
+         {
+          "name": "retire_note",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "stay",
+          "type": "bool",
+          "optional": true,
+          "help": "They don't leave after all."
+         },
+         {
+          "name": "unbreak",
+          "type": "bool",
+          "optional": true,
+          "help": "A jealous one who snapped comes back."
+         },
+         {
+          "name": "other_memory",
+          "type": "enum",
+          "optional": true,
+          "options": [
+           "saved_me",
+           "helped_me",
+           "fought_beside",
+           "gifted_me",
+           "abandoned_me",
+           "robbed_me",
+           "ambushed_me",
+           "betrayed_me",
+           "beat_me",
+           "took_my_bounty",
+           "killed_my_friend",
+           "avenged_me",
+           "lost_companion",
+           "shared_victory",
+           "shared_hardship",
+           "jealous_of",
+           "slandered",
+           "bullied_me",
+           "taught_me",
+           "stood_up_for_me",
+           "fulfilled_drive",
+           "made_peace",
+           "introduced_us",
+           "sided_against_me",
+           "shamed_me"
+          ],
+          "help": "A memory {name} gets about {other}."
          }
         ]
+       },
+       {
+        "name": "expire",
+        "type": "int",
+        "optional": true,
+        "min": 1,
+        "help": "Days this choice waits (instead of expire_days)."
+       },
+       {
+        "name": "on_expire",
+        "type": "object",
+        "optional": true,
+        "fields": [
+         {
+          "name": "rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "other_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "affinity",
+          "type": "int",
+          "optional": true,
+          "help": "Between the two."
+         },
+         {
+          "name": "quest",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "type",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "boss",
+             "find"
+            ]
+           },
+           {
+            "name": "floor_offset",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "at_vengeance",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "offer",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "found",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "done",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "then",
+            "type": "str",
+            "optional": true,
+            "help": "Step to schedule when it's done."
+           }
+          ]
+         },
+         {
+          "name": "trait_add",
+          "type": "enum",
+          "optional": true,
+          "source": "traits"
+         },
+         {
+          "name": "trait_remove",
+          "type": "enum",
+          "optional": true,
+          "source": "traits",
+          "allow_custom": true,
+          "help": "A trait, or \"$trait\" for the one grief gave them."
+         },
+         {
+          "name": "levels",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "gold",
+          "type": "int",
+          "optional": true,
+          "help": "Copper to you."
+         },
+         {
+          "name": "gold_back",
+          "type": "float",
+          "optional": true,
+          "help": "x the gold you gave them (or the stake)."
+         },
+         {
+          "name": "pay_stake",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "material",
+          "type": "int",
+          "optional": true,
+          "help": "How many of a random material."
+         },
+         {
+          "name": "memory",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "kind",
+            "type": "enum",
+            "options": [
+             "saved_me",
+             "helped_me",
+             "fought_beside",
+             "gifted_me",
+             "abandoned_me",
+             "robbed_me",
+             "ambushed_me",
+             "betrayed_me",
+             "beat_me",
+             "took_my_bounty",
+             "killed_my_friend",
+             "avenged_me",
+             "lost_companion",
+             "shared_victory",
+             "shared_hardship",
+             "jealous_of",
+             "slandered",
+             "bullied_me",
+             "taught_me",
+             "stood_up_for_me",
+             "fulfilled_drive",
+             "made_peace",
+             "introduced_us",
+             "sided_against_me",
+             "shamed_me"
+            ]
+           },
+           {
+            "name": "of",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "npc",
+             "other"
+            ]
+           }
+          ]
+         },
+         {
+          "name": "cow_other",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "clear_vengeance",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "retire",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "protege_level",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "protege_affinity",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "chronicle",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "news",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "next",
+          "type": "str",
+          "optional": true,
+          "help": "Step to schedule next."
+         },
+         {
+          "name": "gold_per_level",
+          "type": "int",
+          "optional": true,
+          "help": "Copper x their level, to you."
+         },
+         {
+          "name": "injure",
+          "type": "int",
+          "optional": true,
+          "help": "Days they're hurt."
+         },
+         {
+          "name": "pair_up",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} and {other} get together."
+         },
+         {
+          "name": "brawl",
+          "type": "bool",
+          "optional": true,
+          "help": "{name} fights {other} (no deaths)."
+         },
+         {
+          "name": "next_if_won",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "next_if_lost",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "retire_note",
+          "type": "str",
+          "optional": true
+         },
+         {
+          "name": "stay",
+          "type": "bool",
+          "optional": true,
+          "help": "They don't leave after all."
+         },
+         {
+          "name": "unbreak",
+          "type": "bool",
+          "optional": true,
+          "help": "A jealous one who snapped comes back."
+         },
+         {
+          "name": "other_memory",
+          "type": "enum",
+          "optional": true,
+          "options": [
+           "saved_me",
+           "helped_me",
+           "fought_beside",
+           "gifted_me",
+           "abandoned_me",
+           "robbed_me",
+           "ambushed_me",
+           "betrayed_me",
+           "beat_me",
+           "took_my_bounty",
+           "killed_my_friend",
+           "avenged_me",
+           "lost_companion",
+           "shared_victory",
+           "shared_hardship",
+           "jealous_of",
+           "slandered",
+           "bullied_me",
+           "taught_me",
+           "stood_up_for_me",
+           "fulfilled_drive",
+           "made_peace",
+           "introduced_us",
+           "sided_against_me",
+           "shamed_me"
+          ],
+          "help": "A memory {name} gets about {other}."
+         }
+        ],
+        "help": "Effects when the choice is never taken."
        }
       ]
      },

@@ -897,6 +897,7 @@ func _story_more_checks(pl: CharacterData, roster: Array, day: int) -> void:
 	var seen := {}
 	for i in range(16):
 		pl.town_state["stories"] = []
+		pl.town_state["story_last"] = {}
 		var vb2 := StoryManager.start(pl, "quest_done:redemption", g)
 		seen[String(vb2.get("story", ""))] = true
 	check(seen.has("quest_done:redemption") and seen.has("quest_done:redemption#2"), "variants: both stories turn up (%s)" % str(seen.keys()))
@@ -928,3 +929,63 @@ func _story_more_checks(pl: CharacterData, roster: Array, day: int) -> void:
 		old.due = day - 31
 		StoryManager._on_day(pl, day)
 		check(not StoryManager.beats(pl).has(old), "a story left waiting a month is dropped")
+	_story_death_checks(pl, roster, day)
+
+## Deaths, grief and jealousy as stories.
+func _story_death_checks(pl: CharacterData, roster: Array, day: int) -> void:
+	pl.town_state["stories"] = []
+	pl.town_state["story_last"] = {}
+	var g: Dictionary = roster[2]
+	var h: Dictionary = roster[3]
+	var k: Dictionary = roster[4]
+	for n in [g, h, k]:
+		n.status = "idle"
+		for f in ["partner", "grief", "leaving", "broken", "rival", "widowed"]:
+			n.erase(f)
+	# a close friend dies: the one who knew them (and trusts you) wants a wake
+	g.rapport = 40
+	RelationsManager.change(pl, g, h, 60 - RelationsManager.affinity(pl, g, h), day)
+	h.status = "dead"
+	DramaManager.on_death(pl, h, day)
+	var mb: Array = StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(g.id))
+	check(mb.size() == 1 and String(mb[0].story).begins_with("drama:mourning") and StoryManager.text(pl, mb[0]).contains(String(h.name)), "a friend dies: mourning them is a story (%s)" % str(mb.map(func(x): return x.story)))
+	# grief makes them leave: they say goodbye first, and you can ask them to stay
+	pl.town_state["stories"] = []
+	g.erase("grief")
+	DramaManager._apply_grief(pl, g, "withdraws", h, day)
+	var wb: Array = StoryManager.pending(pl).filter(func(x): return String(x.story) == "drama:withdraws")
+	check(AdventurerManager.is_active(g) and g.has("leaving") and wb.size() == 1, "grief: they come to say goodbye before leaving")
+	if wb.size() == 1:
+		StoryManager.apply(pl, wb[0], {"stay": true})
+		StoryManager.beats(pl).erase(wb[0])
+		check(not g.has("leaving") and AdventurerManager.is_active(g), "asked to stay, they stay")
+	g.erase("leaving")
+	pl.town_state["story_last"] = {}
+	DramaManager._apply_grief(pl, g, "withdraws", h, day)
+	for x in StoryManager.beats(pl):
+		x.due = day - 8
+	StoryManager._on_day(pl, day)
+	check(String(g.status) == "retired", "never answered: they leave without saying goodbye")
+	# jealousy: the jealous one confronts you about the one you favour
+	pl.town_state["stories"] = []
+	pl.town_state["story_last"] = {}
+	k.rapport = 60
+	var t: Dictionary = roster[5]
+	t.status = "idle"
+	t.rapport = 70
+	DramaManager.jealousy_step(pl, k, day)
+	var jb: Array = StoryManager.beats(pl).filter(func(x): return String(x.story) == "drama:jealous" and int(x.npc) == int(k.id))
+	check(jb.size() == 1 and int(jb[0].other) == int(t.id), "jealousy: they confront you about %s" % t.name)
+	pl.town_state["stories"] = []
+	DramaManager.jealousy_step(pl, k, day)
+	check(not StoryManager.beats(pl).any(func(x): return String(x.story) == "drama:jealous"), "and not again next week (cooldown)")
+	# someone who snapped can be brought back
+	k["broken"] = true
+	k["rival"] = true
+	var sb := StoryManager.start(pl, "drama:snapped", k)
+	StoryManager.apply(pl, sb, {"unbreak": true})
+	check(not k.has("broken") and not k.has("rival"), "reaching someone who snapped brings them back")
+	# an ambush with no culprit: finding out gives the victim a memory of who
+	var ab := StoryManager.schedule(pl, "drama:ambushed", "who", t, k)
+	StoryManager.apply(pl, ab, {"other_memory": "ambushed_me", "affinity": -30})
+	check(MemoryManager.list(t).any(func(m): return String(m.kind) == "ambushed_me" and String(m.about) == MemoryManager.key_npc(k)), "finding out who did it: they remember")

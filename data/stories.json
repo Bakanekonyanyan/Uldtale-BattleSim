@@ -1,12 +1,13 @@
 {
-	"_doc": "Chained stories (StoryManager.gd). A story starts from a trigger: quest_done:<drive> (you fulfilled their drive; quest_done:* for any without its own), social:<peace|side|defend> (your Tavern actions), vengeance (an adventurer who swore vengeance on a dungeon and trusts you, checked daily), vengeance_npc (sworn on another adventurer: {other}), drama:<romance|breakup|company|brawl|hardens> (the Guild's own drama, for whichever of the two you're closer to with `either`, when your rapport reaches drama_rapport). Variants: \"<key>#2\" etc., one picked at random. A choice not taken within expire_days of being due is dropped. At most max_open stories at once, one per person per trigger. Each step is due after `delay` days [min, max]; `requires` can skip it (affinity_min between the two, other_not_cowed, other_active, rapport_min, partners (still together), single (neither has a partner), in_town (waits for them, up to 5 times)). A step with `choices` waits at the Tavern; a step without them resolves by itself, with `effects` or with `chance`/`success`/`fail`. A step with `choices` waits at the Tavern (Stories button); one without resolves by itself (repeat: it comes back `repeat` more times, every `delay`). A choice has `effects`, or `chance` {base, rapport_div (your rapport with them / div), level_div ((your level - theirs) / div)} with `success` and `fail` effects. Effects: rapport, other_rapport, affinity (between the two), quest {type boss|find, floor_offset, at_vengeance, offer, found, done, then (step)}, trait_add, trait_remove, levels, gold (copper), gold_back (x the gold you gave them, or the stake), pay_stake (pay the step's stake_per_level x their level), material (qty of a random material), memory {kind, of: npc|other}, cow_other, clear_vengeance, retire, protege_level, protege_affinity, gold_per_level (copper x their level), injure (days), pair_up (with {other}), brawl ({name} vs {other}, no deaths; next_if_won / next_if_lost), trait_remove \"$trait\" (the trait grief gave them), chronicle, news, next (a step to schedule). Text: {name}, {other}, {location}, {floor}, {gold}, {protege}, {trait}, {company}, {dead}.",
+	"_doc": "Chained stories (StoryManager.gd). A story starts from a trigger: quest_done:<drive> (you fulfilled their drive; quest_done:* for any without its own), social:<peace|side|defend> (your Tavern actions), vengeance (an adventurer who swore vengeance on a dungeon and trusts you, checked daily), vengeance_npc (sworn on another adventurer: {other}), drama:<romance|breakup|company|brawl|hardens|mourning|widowed|withdraws|jealous|slandered|ambushed|snapped> (the Guild's own drama, for whichever of the two you're closer to with `either`, when your rapport reaches drama_rapport). Variants: \"<key>#2\" etc., one picked at random. A choice not taken within expire_days (or the step's `expire`) of being due is dropped, applying the step's `on_expire` effects. The same trigger for the same person rests cooldown_days. At most max_open stories at once, one per person per trigger. Each step is due after `delay` days [min, max]; `requires` can skip it (affinity_min between the two, other_not_cowed, other_active, rapport_min, partners (still together), single (neither has a partner), in_town (waits for them, up to 5 times)). A step with `choices` waits at the Tavern; a step without them resolves by itself, with `effects` or with `chance`/`success`/`fail`. A step with `choices` waits at the Tavern (Stories button); one without resolves by itself (repeat: it comes back `repeat` more times, every `delay`). A choice has `effects`, or `chance` {base, rapport_div (your rapport with them / div), level_div ((your level - theirs) / div)} with `success` and `fail` effects. Effects: rapport, other_rapport, affinity (between the two), quest {type boss|find, floor_offset, at_vengeance, offer, found, done, then (step)}, trait_add, trait_remove, levels, gold (copper), gold_back (x the gold you gave them, or the stake), pay_stake (pay the step's stake_per_level x their level), material (qty of a random material), memory {kind, of: npc|other}, cow_other, clear_vengeance, retire, protege_level, protege_affinity, gold_per_level (copper x their level), injure (days), pair_up (with {other}), brawl ({name} vs {other}, no deaths; next_if_won / next_if_lost), trait_remove \"$trait\" (the trait grief gave them), retire_note (with retire), stay (they don't leave after all), unbreak (a jealous one who snapped comes back), other_memory (a memory kind {name} gets about {other}), chronicle, news, next (a step to schedule). Text: {name}, {other}, {location}, {floor}, {gold}, {protege}, {trait}, {company}, {dead}.",
 	"settings": {
 		"enabled": true,
 		"vengeance_rapport": 30,
 		"chronicle_importance": 3,
 		"drama_rapport": 25,
 		"max_open": 12,
-		"expire_days": 30
+		"expire_days": 30,
+		"cooldown_days": 30
 	},
 	"stories": {
 		"quest_done:lost_mentor": {
@@ -1215,6 +1216,383 @@
 					"effects": {
 						"news": "{name} went for {other} and lost. The grudge isn't over."
 					}
+				}
+			}
+		},
+		"drama:mourning": {
+			"start": "wake",
+			"steps": {
+				"wake": {
+					"delay": [
+						2,
+						5
+					],
+					"requires": {
+						"in_town": true
+					},
+					"stake_per_level": 40,
+					"title": "A Wake for {dead}",
+					"text": "{name} wants to give {dead} a proper send-off, but grief and coin are both running short.",
+					"choices": [
+						{
+							"id": "pay",
+							"label": "Pay for the wake ({gold})",
+							"effects": {
+								"pay_stake": true,
+								"rapport": 7,
+								"memory": {
+									"kind": "helped_me"
+								},
+								"chronicle": "You paid for {dead}'s wake. {name} gave the toast; the whole Guild came.",
+								"news": "The Guild drank to {dead} until dawn."
+							}
+						},
+						{
+							"id": "cup",
+							"label": "Raise a cup with {name}",
+							"effects": {
+								"rapport": 3
+							}
+						},
+						{
+							"id": "away",
+							"label": "Stay away",
+							"effects": {
+								"rapport": -2
+							}
+						}
+					]
+				}
+			}
+		},
+		"drama:mourning#2": {
+			"start": "letter",
+			"steps": {
+				"letter": {
+					"delay": [
+						4,
+						10
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "{dead}'s Last Letter",
+					"text": "Going through {dead}'s pack, {name} found a letter that was never sent. It has your name on it.",
+					"choices": [
+						{
+							"id": "read",
+							"label": "Read it together",
+							"effects": {
+								"rapport": 5,
+								"chronicle": "{dead} left you a letter. You read it with {name} by the Tavern fire, and neither of you said much after."
+							}
+						},
+						{
+							"id": "keep",
+							"label": "Let {name} keep it",
+							"effects": {
+								"rapport": 3,
+								"trait_add": "loyal"
+							}
+						}
+					]
+				}
+			}
+		},
+		"drama:widowed": {
+			"start": "things",
+			"steps": {
+				"things": {
+					"delay": [
+						5,
+						10
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "{dead}'s Things",
+					"text": "{name} can't bring themselves to open {dead}'s footlocker. They ask if you'll do it with them.",
+					"choices": [
+						{
+							"id": "help",
+							"label": "Go through it together",
+							"effects": {
+								"rapport": 6,
+								"material": 2,
+								"next": "after"
+							}
+						},
+						{
+							"id": "not_yet",
+							"label": "\"Not yet. When you're ready\"",
+							"effects": {
+								"rapport": 2,
+								"next": "after"
+							}
+						}
+					]
+				},
+				"after": {
+					"delay": [
+						20,
+						40
+					],
+					"text": "",
+					"chance": {
+						"base": 0.5,
+						"rapport_div": 200
+					},
+					"success": {
+						"rapport": 3,
+						"news": "{name} laughed at the Tavern last night, for the first time since {dead}."
+					},
+					"fail": {
+						"trait_add": "aloof",
+						"news": "{name} has stopped talking about {dead}. They've stopped talking about much at all."
+					}
+				}
+			}
+		},
+		"drama:withdraws": {
+			"start": "goodbye",
+			"steps": {
+				"goodbye": {
+					"delay": [
+						0,
+						0
+					],
+					"expire": 7,
+					"title": "Leaving the Guild",
+					"text": "{name} is packing. \"Without {dead}, there's no point. I wanted to say goodbye to you, at least.\"",
+					"choices": [
+						{
+							"id": "ask",
+							"label": "Ask them to stay",
+							"chance": {
+								"base": 0.3,
+								"rapport_div": 150
+							},
+							"success": {
+								"stay": true,
+								"rapport": 6,
+								"chronicle": "{name} almost left the Guild after {dead} died. You asked them to stay, and they did."
+							},
+							"fail": {
+								"retire": true,
+								"retire_note": "Left the Guild, still grieving.",
+								"news": "{name} has left the Guild, still grieving {dead}. They hugged you at the gate."
+							}
+						},
+						{
+							"id": "go",
+							"label": "Let them go, with your blessing",
+							"effects": {
+								"retire": true,
+								"retire_note": "Left the Guild, still grieving.",
+								"memory": {
+									"kind": "helped_me"
+								},
+								"news": "{name} has left the Guild, still grieving {dead}. You saw them off at the gate."
+							}
+						}
+					],
+					"on_expire": {
+						"retire": true,
+						"retire_note": "Left the Guild, still grieving.",
+						"news": "{name} has left the Guild, still grieving {dead}. They didn't say goodbye."
+					}
+				}
+			}
+		},
+		"drama:jealous": {
+			"start": "too_close",
+			"steps": {
+				"too_close": {
+					"delay": [
+						0,
+						3
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Too Close",
+					"text": "{name} corners you by the stairs. \"You spend a lot of time with {other}.\" Their smile doesn't reach their eyes.",
+					"choices": [
+						{
+							"id": "reassure",
+							"label": "Reassure them",
+							"chance": {
+								"base": 0.45,
+								"rapport_div": 200
+							},
+							"success": {
+								"rapport": 6,
+								"news": "{name} hums all evening. Whatever you said, it worked. For now."
+							},
+							"fail": {
+								"rapport": 2,
+								"affinity": -5
+							}
+						},
+						{
+							"id": "distance",
+							"label": "Keep away from {other} a while",
+							"effects": {
+								"rapport": 8,
+								"other_rapport": -6
+							}
+						},
+						{
+							"id": "cold",
+							"label": "\"That's none of your business\"",
+							"effects": {
+								"rapport": -10
+							}
+						}
+					]
+				}
+			}
+		},
+		"drama:slandered": {
+			"start": "bad_words",
+			"steps": {
+				"bad_words": {
+					"delay": [
+						2,
+						5
+					],
+					"requires": {
+						"in_town": true
+					},
+					"title": "Bad Words",
+					"text": "Someone has been spreading lies about {name}. You know who: {other}.",
+					"choices": [
+						{
+							"id": "clear",
+							"label": "Set the record straight",
+							"chance": {
+								"base": 0.5,
+								"rapport_div": 300
+							},
+							"success": {
+								"rapport": 5,
+								"other_rapport": -4,
+								"news": "You spoke up for {name} at the Tavern. The whispers have stopped."
+							},
+							"fail": {
+								"rapport": 2,
+								"news": "You spoke up for {name}, but people believe what they like."
+							}
+						},
+						{
+							"id": "tell",
+							"label": "Tell {name} who it was",
+							"effects": {
+								"rapport": 3,
+								"affinity": -25,
+								"other_memory": "slandered",
+								"next": "showdown"
+							}
+						},
+						{
+							"id": "ignore",
+							"label": "Stay out of it",
+							"effects": {}
+						}
+					]
+				},
+				"showdown": {
+					"delay": [
+						2,
+						6
+					],
+					"requires": {
+						"other_active": true,
+						"in_town": true
+					},
+					"text": "",
+					"effects": {
+						"brawl": true
+					}
+				}
+			}
+		},
+		"drama:ambushed": {
+			"start": "who",
+			"steps": {
+				"who": {
+					"delay": [
+						1,
+						4
+					],
+					"title": "Who Did This?",
+					"text": "{name} was jumped in an alley and never saw the face. \"You hear things. Find out who.\"",
+					"choices": [
+						{
+							"id": "look",
+							"label": "Ask around",
+							"chance": {
+								"base": 0.5
+							},
+							"success": {
+								"rapport": 6,
+								"affinity": -30,
+								"other_memory": "ambushed_me",
+								"news": "You found out who jumped {name}: {other}. {name} knows now.",
+								"chronicle": "You found out it was {other} who ambushed {name} in the alley."
+							},
+							"fail": {
+								"rapport": 2,
+								"news": "Nobody's talking about who jumped {name}."
+							}
+						},
+						{
+							"id": "drop",
+							"label": "\"Let it go\"",
+							"effects": {
+								"rapport": -2
+							}
+						}
+					]
+				}
+			}
+		},
+		"drama:snapped": {
+			"start": "reach",
+			"steps": {
+				"reach": {
+					"delay": [
+						5,
+						12
+					],
+					"title": "What's Left of {name}",
+					"text": "{name} watches you across the Tavern and doesn't look away. Some nights they leave a flower on your table; some nights a knife.",
+					"choices": [
+						{
+							"id": "reach",
+							"label": "Try to reach them",
+							"chance": {
+								"base": 0.2,
+								"rapport_div": 100
+							},
+							"success": {
+								"unbreak": true,
+								"rapport": 25,
+								"chronicle": "{name} turned on you, and you brought them back anyway."
+							},
+							"fail": {
+								"news": "{name} laughed in your face. Then cried. Then left."
+							}
+						},
+						{
+							"id": "guild",
+							"label": "Report them to the Guild",
+							"effects": {
+								"rapport": -15,
+								"news": "The Guild has warned {name} to keep their distance from you."
+							}
+						}
+					]
 				}
 			}
 		}

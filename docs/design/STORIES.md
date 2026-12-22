@@ -45,10 +45,12 @@ One per adventurer per day, both in town, from "Get involved...":
 Triggers: quest_done:<drive> (or quest_done:*), social:<introduce|peace|side|defend>,
 vengeance (someone sworn on a dungeon with rapport 30+, checked daily),
 vengeance_npc (sworn on another adventurer), and drama:<romance|breakup|
-company|brawl|hardens> from DramaManager, for whichever of the two you know
+company|brawl|hardens|mourning|widowed|withdraws|jealous|slandered|ambushed|
+snapped> from DramaManager, for whichever of the two you know
 better once your rapport reaches 25. A trigger can have variants
 ("key#2"), picked at random. At most 12 open, one per person per trigger;
-a choice left waiting 30 days past due is dropped. Steps can wait for
+a choice left waiting 30 days past due is dropped (a step's on_expire
+effects then apply); the same trigger for the same person rests 30 days. Steps can wait for
 someone away on a job (requires in_town).
 Steps are due after a delay. Steps with choices wait at the Tavern
 ("Stories (N)" button); others resolve by themselves. Effects cover rapport,
@@ -95,9 +97,23 @@ Stories so far:
 - Grief hardens someone: reach out and maybe undo the trait it gave them.
 - Vengeance on an adventurer: stand with them (a fight), talk them down,
   or warn the target.
+- Mourning (a close friend died): pay for the wake, or raise a cup.
+  Variant: the dead friend's unsent letter, addressed to you.
+- Widowed: go through their partner's things with them; weeks later they
+  either recover or go Aloof.
+- Grief makes them leave: they come to say goodbye first (7 days). Ask
+  them to stay (chance by rapport) or give your blessing; ignore it and
+  they leave without a word.
+- Jealous (the yandere's weekly jealousy): reassure them, keep away from
+  the one they envy, or tell them it's none of their business.
+- Slandered (jealous gossip): set the record straight, or tell them who
+  it was (a grudge, and a fight).
+- Ambushed with no culprit: ask around; if you find out, they remember.
+- Snapped (the jealous one turned on you): try to reach them (low odds,
+  brings them back) or report them to the Guild.
 
 ## Ideas for later
 
-- More variants per drive; stories for the other drama (jealousy, deaths).
+- More variants per drive and per drama.
 - Rumours (RumorManager) spread what you did; the bard sings it.
 - Quests from adventurers who dislike you (a test, a dare).

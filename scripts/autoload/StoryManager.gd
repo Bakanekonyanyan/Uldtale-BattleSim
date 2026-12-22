@@ -7,7 +7,9 @@
 #   vengeance           someone who swore vengeance on a dungeon trusts you
 #   vengeance_npc       ... or on another adventurer
 #   drama:<kind>        the Guild's own drama, when you know them (rapport):
-#                       romance, breakup, company, brawl, hardens (DramaManager)
+#                       romance, breakup, company, brawl, hardens, mourning,
+#                       widowed, withdraws, jealous, slandered, ambushed,
+#                       snapped (DramaManager)
 # A trigger can have variants ("<key>#2", "<key>#3"): one is picked at random.
 # and moves through steps. A step is a beat due on a day: one with choices
 # waits for you at the Tavern (pending()), one without resolves by itself
@@ -55,6 +57,13 @@ func start(player: CharacterData, key: String, npc: Dictionary, other: Dictionar
 		return {}
 	if beats(player).any(func(b): return int(b.npc) == int(npc.id) and String(b.story).get_slice("#", 0) == key):
 		return {}
+	# the same trigger for the same person rests a while (jealousy is weekly)
+	var last: Dictionary = player.town_state.get("story_last", {})
+	var lk := "%d:%s" % [int(npc.id), key]
+	if last.has(lk) and WorldClock.day(player) - int(last[lk]) < int(settings().get("cooldown_days", 30)):
+		return {}
+	last[lk] = WorldClock.day(player)
+	player.town_state["story_last"] = last
 	var pick := String(keys[RandomManager.randi() % keys.size()])
 	return schedule(player, pick, String(story(pick).get("start", "")), npc, other, data)
 
@@ -84,9 +93,9 @@ func _on_quest_done(player: CharacterData, npc: Dictionary) -> void:
 
 ## The Guild's own drama (DramaManager). Only for people you know: the one
 ## of the two you're closer to, if your rapport reaches drama_rapport.
-func on_drama(player: CharacterData, kind: String, a: Dictionary, b: Dictionary = {}, data: Dictionary = {}) -> void:
+func on_drama(player: CharacterData, kind: String, a: Dictionary, b: Dictionary = {}, data: Dictionary = {}) -> Dictionary:
 	if player == null or a.is_empty():
-		return
+		return {}
 	var gate := int(settings().get("drama_rapport", 25))
 	var npc := a
 	var other := b
@@ -94,8 +103,8 @@ func on_drama(player: CharacterData, kind: String, a: Dictionary, b: Dictionary 
 		npc = b
 		other = a
 	if int(npc.get("rapport", 0)) < gate:
-		return
-	start(player, "drama:" + kind, npc, other, data)
+		return {}
+	return start(player, "drama:" + kind, npc, other, data)
 
 ## A Tavern action (SocialActions).
 func on_social(player: CharacterData, action: String, npc: Dictionary, other: Dictionary) -> void:
@@ -110,8 +119,10 @@ func _on_day(player: CharacterData, day: int) -> void:
 	for beat in beats(player).duplicate():
 		if int(beat.due) <= day and not step_def(beat).has("choices"):
 			_resolve_auto(player, beat)
-		elif step_def(beat).is_empty() or (step_def(beat).has("choices") and day > int(beat.due) + expire):
+		elif step_def(beat).is_empty() or (step_def(beat).has("choices") and day > int(beat.due) + int(step_def(beat).get("expire", expire))):
 			beats(player).erase(beat)   # the moment passed (or the step is gone from the data)
+			if step_def(beat).has("on_expire"):
+				apply(player, beat, step_def(beat).on_expire)
 	_check_vengeance(player)
 
 ## Someone who swore vengeance on a dungeon, and trusts you, asks you along.
@@ -307,9 +318,20 @@ func apply(player: CharacterData, beat: Dictionary, fx: Dictionary) -> String:
 		if not pr.is_empty():
 			pr.level = int(pr.level) + int(fx.get("protege_level", 0))
 			RelationsManager.change(player, npc, pr, int(fx.get("protege_affinity", 0)), day)
-	if bool(fx.get("retire", false)) and not PartyManager.is_member(player, int(npc.id)):
+	if bool(fx.get("retire", false)) and not PartyManager.is_member(player, int(npc.id)) and AdventurerManager.is_active(npc):
 		npc.status = "retired"
-		AdventurerManager._history(npc, day, "Retired.")
+		npc.erase("leaving")
+		AdventurerManager._history(npc, day, String(fx.get("retire_note", "Retired.")))
+		DramaManager.on_retire(player, npc, day)
+	if bool(fx.get("stay", false)):
+		npc.erase("leaving")
+	if bool(fx.get("unbreak", false)):
+		npc.erase("broken")
+		npc.erase("rival")
+		npc["rivalry"] = 0
+		AdventurerManager._history(npc, day, "Came back to themselves.")
+	if fx.has("other_memory") and not other.is_empty():
+		MemoryManager.add(npc, String(fx.other_memory), MemoryManager.key_npc(other), day, null, "", player)
 	if fx.has("quest"):
 		var q: Dictionary = fx.quest.duplicate(true)
 		q["story"] = String(beat.story)

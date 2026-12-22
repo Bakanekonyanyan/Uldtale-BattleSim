@@ -326,11 +326,14 @@ func on_death(player: CharacterData, dead: Dictionary, day: int, killer: Diction
 			RelationsManager.change(player, m, killer, int(_c("feuds").get("killer_affinity", -50)), day)
 		m["grief"] = {"about": int(dead.id), "until": day + _range(g.get("days", [14, 28])), "partner": int(m.get("partner", -1)) == int(dead.id)}
 		TemperamentManager.tag(player, m, "friend_died", day)
+		if not m.grief.partner:
+			StoryManager.on_drama(player, "mourning", m, dead, {"dead": String(dead.name)})
 	if int(dead.get("partner", -1)) >= 0:
 		var p = partner_of(player, dead)
 		if not p.is_empty():
 			p.erase("partner")
 			p["widowed"] = int(dead.id)
+			StoryManager.on_drama(player, "widowed", p, dead, {"dead": String(dead.name)})
 		dead.erase("partner")
 	# you remember those you were close to
 	if int(dead.get("rapport", 0)) >= int(MemoryManager.cfg().get("memory", {}).get("full_view_rapport", 40)):
@@ -424,6 +427,11 @@ func _apply_grief(player: CharacterData, n: Dictionary, outcome: String, dead: D
 				return
 			_apply_grief(player, n, "carries_on", dead, day)
 		"withdraws":
+			# someone who trusts you comes to say goodbye first: you can ask them to stay
+			if not n.has("leaving") and not StoryManager.on_drama(player, "withdraws", n, dead, {"dead": who}).is_empty():
+				n["leaving"] = day
+				AdventurerManager._history(n, day, "Thinking of leaving the Guild, without %s." % who)
+				return
 			n.status = "retired"
 			AdventurerManager._history(n, day, "Couldn't go on without %s. Left the Guild." % who)
 			WorldClock.add_news(player, "%s has left the Guild, still grieving %s." % [n.name, who], "adventurer")
@@ -567,6 +575,7 @@ func _jealousy_week(player: CharacterData, day: int) -> void:
 			y.rivalry = max(int(y.get("rivalry", 0)), int(jc.get("break_rivalry", 5)))
 			AdventurerManager._history(y, day, "Something in them snapped.")
 			WorldClock.add_news(player, "Something in %s has snapped. They've turned on you." % y.name, "rival")
+			StoryManager.start(player, "drama:snapped", y)
 			continue
 		jealousy_step(player, y, day)
 
@@ -581,6 +590,7 @@ func jealousy_step(player: CharacterData, y: Dictionary, day: int) -> String:
 		return ""
 	var key = MemoryManager.key_npc(target)
 	MemoryManager.add(y, "jealous_of", key, day)
+	StoryManager.on_drama(player, "jealous", y, target)
 	RelationsManager.change(player, y, target, int(jc.get("affinity", -8)), day)
 	var feeling = MemoryManager.opinion(y, key)
 	var did = "resent"
@@ -591,6 +601,7 @@ func jealousy_step(player: CharacterData, y: Dictionary, day: int) -> String:
 			MemoryManager.add(ear, "slandered", key, day, null, MemoryManager.key_npc(y))
 			RelationsManager.change(player, ear, target, int(jc.get("gossip_affinity", -4)), day)
 		did = "gossip"
+		StoryManager.on_drama(player, "slandered", target, y)
 	if feeling <= float(jc.get("sabotage_at", -40)) and String(target.status) == "idle" and RandomManager.randf() < float(jc.get("sabotage_chance", 0.25)):
 		var days = _range(jc.get("injury_days", [3, 6]))
 		target.status = "injured"
@@ -600,6 +611,8 @@ func jealousy_step(player: CharacterData, y: Dictionary, day: int) -> String:
 		if RandomManager.randf() < float(jc.get("caught_chance", 0.5)):
 			MemoryManager.add(target, "ambushed_me", MemoryManager.key_npc(y), day, null, "", player)
 			RelationsManager.change(player, target, y, int(jc.get("caught_affinity", -30)), day)
+		else:
+			StoryManager.on_drama(player, "ambushed", target, y)   # they don't know who: you could find out
 		did = "sabotage"
 	return did
 
@@ -617,6 +630,8 @@ func describe(player: CharacterData, npc: Dictionary) -> String:
 		t += "[color=#ff9fbf]Together with %s.[/color]\n" % p.name
 	if is_grieving(npc):
 		t += "[color=#9fb4ff]Grieving %s.[/color]\n" % AdventurerManager.get_npc(player, int(npc.grief.about)).get("name", "a friend")
+	if npc.has("leaving"):
+		t += "[color=#9fb4ff]Thinking of leaving the Guild (Stories).[/color]\n"
 	var v: Dictionary = npc.get("vengeance", {})
 	if v.has("location"):
 		t += "[color=#ff9f6b]Has sworn to slay the boss of %s floor %d.[/color]\n" % [LocationManager.get_display_name(String(v.location)), int(v.floor)]
