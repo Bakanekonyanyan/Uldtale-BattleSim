@@ -1,0 +1,1366 @@
+{
+ "tab": "Stories",
+ "file": "data/stories.json",
+ "order": 57,
+ "description": "Chained stories (StoryManager.gd): what happens after you help someone or step into their business. See the file's _doc for triggers, steps and effects.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "vengeance_rapport",
+     "type": "int",
+     "help": "Rapport before an avenger asks you along."
+    },
+    {
+     "name": "chronicle_importance",
+     "type": "int",
+     "min": 0,
+     "help": "Importance of story lines in your Chronicle (3+ is kept)."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Stories",
+   "path": [
+    "stories"
+   ],
+   "key_style": "free",
+   "summary": "starts at {start}",
+   "fields": [
+    {
+     "name": "start",
+     "type": "str"
+    },
+    {
+     "name": "steps",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "delay",
+        "type": "list",
+        "item": {
+         "type": "int",
+         "min": 0
+        },
+        "labels": [
+         "min",
+         "max"
+        ]
+       },
+       {
+        "name": "title",
+        "type": "str",
+        "optional": true
+       },
+       {
+        "name": "text",
+        "type": "text",
+        "optional": true
+       },
+       {
+        "name": "repeat",
+        "type": "int",
+        "optional": true,
+        "min": 0
+       },
+       {
+        "name": "stake_per_level",
+        "type": "int",
+        "optional": true,
+        "min": 0
+       },
+       {
+        "name": "requires",
+        "type": "object",
+        "optional": true,
+        "fields": [
+         {
+          "name": "affinity_min",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "other_not_cowed",
+          "type": "bool",
+          "optional": true
+         }
+        ]
+       },
+       {
+        "name": "choices",
+        "type": "object_list",
+        "optional": true,
+        "fields": [
+         {
+          "name": "id",
+          "type": "str"
+         },
+         {
+          "name": "label",
+          "type": "str"
+         },
+         {
+          "name": "effects",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "rapport",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "other_rapport",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "affinity",
+            "type": "int",
+            "optional": true,
+            "help": "Between the two."
+           },
+           {
+            "name": "quest",
+            "type": "object",
+            "optional": true,
+            "fields": [
+             {
+              "name": "type",
+              "type": "enum",
+              "optional": true,
+              "options": [
+               "boss",
+               "find"
+              ]
+             },
+             {
+              "name": "floor_offset",
+              "type": "int",
+              "optional": true
+             },
+             {
+              "name": "at_vengeance",
+              "type": "bool",
+              "optional": true
+             },
+             {
+              "name": "offer",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "found",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "done",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "then",
+              "type": "str",
+              "optional": true,
+              "help": "Step to schedule when it's done."
+             }
+            ]
+           },
+           {
+            "name": "trait_add",
+            "type": "enum",
+            "optional": true,
+            "source": "traits"
+           },
+           {
+            "name": "trait_remove",
+            "type": "enum",
+            "optional": true,
+            "source": "traits"
+           },
+           {
+            "name": "levels",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "gold",
+            "type": "int",
+            "optional": true,
+            "help": "Copper to you."
+           },
+           {
+            "name": "gold_back",
+            "type": "float",
+            "optional": true,
+            "help": "x the gold you gave them (or the stake)."
+           },
+           {
+            "name": "pay_stake",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "material",
+            "type": "int",
+            "optional": true,
+            "help": "How many of a random material."
+           },
+           {
+            "name": "memory",
+            "type": "object",
+            "optional": true,
+            "fields": [
+             {
+              "name": "kind",
+              "type": "enum",
+              "options": [
+               "saved_me",
+               "helped_me",
+               "fought_beside",
+               "gifted_me",
+               "abandoned_me",
+               "robbed_me",
+               "ambushed_me",
+               "betrayed_me",
+               "beat_me",
+               "took_my_bounty",
+               "killed_my_friend",
+               "avenged_me",
+               "lost_companion",
+               "shared_victory",
+               "shared_hardship",
+               "jealous_of",
+               "slandered",
+               "bullied_me",
+               "taught_me",
+               "stood_up_for_me",
+               "fulfilled_drive",
+               "made_peace",
+               "introduced_us",
+               "sided_against_me",
+               "shamed_me"
+              ]
+             },
+             {
+              "name": "of",
+              "type": "enum",
+              "optional": true,
+              "options": [
+               "npc",
+               "other"
+              ]
+             }
+            ]
+           },
+           {
+            "name": "cow_other",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "clear_vengeance",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "retire",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "protege_level",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "protege_affinity",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "chronicle",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "news",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "next",
+            "type": "str",
+            "optional": true,
+            "help": "Step to schedule next."
+           }
+          ]
+         },
+         {
+          "name": "chance",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "base",
+            "type": "float",
+            "optional": true,
+            "min": 0,
+            "max": 1
+           },
+           {
+            "name": "rapport_div",
+            "type": "float",
+            "optional": true,
+            "min": 1
+           },
+           {
+            "name": "level_div",
+            "type": "float",
+            "optional": true,
+            "min": 1
+           }
+          ]
+         },
+         {
+          "name": "success",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "rapport",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "other_rapport",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "affinity",
+            "type": "int",
+            "optional": true,
+            "help": "Between the two."
+           },
+           {
+            "name": "quest",
+            "type": "object",
+            "optional": true,
+            "fields": [
+             {
+              "name": "type",
+              "type": "enum",
+              "optional": true,
+              "options": [
+               "boss",
+               "find"
+              ]
+             },
+             {
+              "name": "floor_offset",
+              "type": "int",
+              "optional": true
+             },
+             {
+              "name": "at_vengeance",
+              "type": "bool",
+              "optional": true
+             },
+             {
+              "name": "offer",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "found",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "done",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "then",
+              "type": "str",
+              "optional": true,
+              "help": "Step to schedule when it's done."
+             }
+            ]
+           },
+           {
+            "name": "trait_add",
+            "type": "enum",
+            "optional": true,
+            "source": "traits"
+           },
+           {
+            "name": "trait_remove",
+            "type": "enum",
+            "optional": true,
+            "source": "traits"
+           },
+           {
+            "name": "levels",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "gold",
+            "type": "int",
+            "optional": true,
+            "help": "Copper to you."
+           },
+           {
+            "name": "gold_back",
+            "type": "float",
+            "optional": true,
+            "help": "x the gold you gave them (or the stake)."
+           },
+           {
+            "name": "pay_stake",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "material",
+            "type": "int",
+            "optional": true,
+            "help": "How many of a random material."
+           },
+           {
+            "name": "memory",
+            "type": "object",
+            "optional": true,
+            "fields": [
+             {
+              "name": "kind",
+              "type": "enum",
+              "options": [
+               "saved_me",
+               "helped_me",
+               "fought_beside",
+               "gifted_me",
+               "abandoned_me",
+               "robbed_me",
+               "ambushed_me",
+               "betrayed_me",
+               "beat_me",
+               "took_my_bounty",
+               "killed_my_friend",
+               "avenged_me",
+               "lost_companion",
+               "shared_victory",
+               "shared_hardship",
+               "jealous_of",
+               "slandered",
+               "bullied_me",
+               "taught_me",
+               "stood_up_for_me",
+               "fulfilled_drive",
+               "made_peace",
+               "introduced_us",
+               "sided_against_me",
+               "shamed_me"
+              ]
+             },
+             {
+              "name": "of",
+              "type": "enum",
+              "optional": true,
+              "options": [
+               "npc",
+               "other"
+              ]
+             }
+            ]
+           },
+           {
+            "name": "cow_other",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "clear_vengeance",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "retire",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "protege_level",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "protege_affinity",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "chronicle",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "news",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "next",
+            "type": "str",
+            "optional": true,
+            "help": "Step to schedule next."
+           }
+          ]
+         },
+         {
+          "name": "fail",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "rapport",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "other_rapport",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "affinity",
+            "type": "int",
+            "optional": true,
+            "help": "Between the two."
+           },
+           {
+            "name": "quest",
+            "type": "object",
+            "optional": true,
+            "fields": [
+             {
+              "name": "type",
+              "type": "enum",
+              "optional": true,
+              "options": [
+               "boss",
+               "find"
+              ]
+             },
+             {
+              "name": "floor_offset",
+              "type": "int",
+              "optional": true
+             },
+             {
+              "name": "at_vengeance",
+              "type": "bool",
+              "optional": true
+             },
+             {
+              "name": "offer",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "found",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "done",
+              "type": "text",
+              "optional": true
+             },
+             {
+              "name": "then",
+              "type": "str",
+              "optional": true,
+              "help": "Step to schedule when it's done."
+             }
+            ]
+           },
+           {
+            "name": "trait_add",
+            "type": "enum",
+            "optional": true,
+            "source": "traits"
+           },
+           {
+            "name": "trait_remove",
+            "type": "enum",
+            "optional": true,
+            "source": "traits"
+           },
+           {
+            "name": "levels",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "gold",
+            "type": "int",
+            "optional": true,
+            "help": "Copper to you."
+           },
+           {
+            "name": "gold_back",
+            "type": "float",
+            "optional": true,
+            "help": "x the gold you gave them (or the stake)."
+           },
+           {
+            "name": "pay_stake",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "material",
+            "type": "int",
+            "optional": true,
+            "help": "How many of a random material."
+           },
+           {
+            "name": "memory",
+            "type": "object",
+            "optional": true,
+            "fields": [
+             {
+              "name": "kind",
+              "type": "enum",
+              "options": [
+               "saved_me",
+               "helped_me",
+               "fought_beside",
+               "gifted_me",
+               "abandoned_me",
+               "robbed_me",
+               "ambushed_me",
+               "betrayed_me",
+               "beat_me",
+               "took_my_bounty",
+               "killed_my_friend",
+               "avenged_me",
+               "lost_companion",
+               "shared_victory",
+               "shared_hardship",
+               "jealous_of",
+               "slandered",
+               "bullied_me",
+               "taught_me",
+               "stood_up_for_me",
+               "fulfilled_drive",
+               "made_peace",
+               "introduced_us",
+               "sided_against_me",
+               "shamed_me"
+              ]
+             },
+             {
+              "name": "of",
+              "type": "enum",
+              "optional": true,
+              "options": [
+               "npc",
+               "other"
+              ]
+             }
+            ]
+           },
+           {
+            "name": "cow_other",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "clear_vengeance",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "retire",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "protege_level",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "protege_affinity",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "chronicle",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "news",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "next",
+            "type": "str",
+            "optional": true,
+            "help": "Step to schedule next."
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "name": "effects",
+        "type": "object",
+        "optional": true,
+        "fields": [
+         {
+          "name": "rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "other_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "affinity",
+          "type": "int",
+          "optional": true,
+          "help": "Between the two."
+         },
+         {
+          "name": "quest",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "type",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "boss",
+             "find"
+            ]
+           },
+           {
+            "name": "floor_offset",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "at_vengeance",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "offer",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "found",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "done",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "then",
+            "type": "str",
+            "optional": true,
+            "help": "Step to schedule when it's done."
+           }
+          ]
+         },
+         {
+          "name": "trait_add",
+          "type": "enum",
+          "optional": true,
+          "source": "traits"
+         },
+         {
+          "name": "trait_remove",
+          "type": "enum",
+          "optional": true,
+          "source": "traits"
+         },
+         {
+          "name": "levels",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "gold",
+          "type": "int",
+          "optional": true,
+          "help": "Copper to you."
+         },
+         {
+          "name": "gold_back",
+          "type": "float",
+          "optional": true,
+          "help": "x the gold you gave them (or the stake)."
+         },
+         {
+          "name": "pay_stake",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "material",
+          "type": "int",
+          "optional": true,
+          "help": "How many of a random material."
+         },
+         {
+          "name": "memory",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "kind",
+            "type": "enum",
+            "options": [
+             "saved_me",
+             "helped_me",
+             "fought_beside",
+             "gifted_me",
+             "abandoned_me",
+             "robbed_me",
+             "ambushed_me",
+             "betrayed_me",
+             "beat_me",
+             "took_my_bounty",
+             "killed_my_friend",
+             "avenged_me",
+             "lost_companion",
+             "shared_victory",
+             "shared_hardship",
+             "jealous_of",
+             "slandered",
+             "bullied_me",
+             "taught_me",
+             "stood_up_for_me",
+             "fulfilled_drive",
+             "made_peace",
+             "introduced_us",
+             "sided_against_me",
+             "shamed_me"
+            ]
+           },
+           {
+            "name": "of",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "npc",
+             "other"
+            ]
+           }
+          ]
+         },
+         {
+          "name": "cow_other",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "clear_vengeance",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "retire",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "protege_level",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "protege_affinity",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "chronicle",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "news",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "next",
+          "type": "str",
+          "optional": true,
+          "help": "Step to schedule next."
+         }
+        ]
+       },
+       {
+        "name": "chance",
+        "type": "object",
+        "optional": true,
+        "fields": [
+         {
+          "name": "base",
+          "type": "float",
+          "optional": true,
+          "min": 0,
+          "max": 1
+         },
+         {
+          "name": "rapport_div",
+          "type": "float",
+          "optional": true,
+          "min": 1
+         },
+         {
+          "name": "level_div",
+          "type": "float",
+          "optional": true,
+          "min": 1
+         }
+        ]
+       },
+       {
+        "name": "success",
+        "type": "object",
+        "optional": true,
+        "fields": [
+         {
+          "name": "rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "other_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "affinity",
+          "type": "int",
+          "optional": true,
+          "help": "Between the two."
+         },
+         {
+          "name": "quest",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "type",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "boss",
+             "find"
+            ]
+           },
+           {
+            "name": "floor_offset",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "at_vengeance",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "offer",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "found",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "done",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "then",
+            "type": "str",
+            "optional": true,
+            "help": "Step to schedule when it's done."
+           }
+          ]
+         },
+         {
+          "name": "trait_add",
+          "type": "enum",
+          "optional": true,
+          "source": "traits"
+         },
+         {
+          "name": "trait_remove",
+          "type": "enum",
+          "optional": true,
+          "source": "traits"
+         },
+         {
+          "name": "levels",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "gold",
+          "type": "int",
+          "optional": true,
+          "help": "Copper to you."
+         },
+         {
+          "name": "gold_back",
+          "type": "float",
+          "optional": true,
+          "help": "x the gold you gave them (or the stake)."
+         },
+         {
+          "name": "pay_stake",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "material",
+          "type": "int",
+          "optional": true,
+          "help": "How many of a random material."
+         },
+         {
+          "name": "memory",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "kind",
+            "type": "enum",
+            "options": [
+             "saved_me",
+             "helped_me",
+             "fought_beside",
+             "gifted_me",
+             "abandoned_me",
+             "robbed_me",
+             "ambushed_me",
+             "betrayed_me",
+             "beat_me",
+             "took_my_bounty",
+             "killed_my_friend",
+             "avenged_me",
+             "lost_companion",
+             "shared_victory",
+             "shared_hardship",
+             "jealous_of",
+             "slandered",
+             "bullied_me",
+             "taught_me",
+             "stood_up_for_me",
+             "fulfilled_drive",
+             "made_peace",
+             "introduced_us",
+             "sided_against_me",
+             "shamed_me"
+            ]
+           },
+           {
+            "name": "of",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "npc",
+             "other"
+            ]
+           }
+          ]
+         },
+         {
+          "name": "cow_other",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "clear_vengeance",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "retire",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "protege_level",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "protege_affinity",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "chronicle",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "news",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "next",
+          "type": "str",
+          "optional": true,
+          "help": "Step to schedule next."
+         }
+        ]
+       },
+       {
+        "name": "fail",
+        "type": "object",
+        "optional": true,
+        "fields": [
+         {
+          "name": "rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "other_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "affinity",
+          "type": "int",
+          "optional": true,
+          "help": "Between the two."
+         },
+         {
+          "name": "quest",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "type",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "boss",
+             "find"
+            ]
+           },
+           {
+            "name": "floor_offset",
+            "type": "int",
+            "optional": true
+           },
+           {
+            "name": "at_vengeance",
+            "type": "bool",
+            "optional": true
+           },
+           {
+            "name": "offer",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "found",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "done",
+            "type": "text",
+            "optional": true
+           },
+           {
+            "name": "then",
+            "type": "str",
+            "optional": true,
+            "help": "Step to schedule when it's done."
+           }
+          ]
+         },
+         {
+          "name": "trait_add",
+          "type": "enum",
+          "optional": true,
+          "source": "traits"
+         },
+         {
+          "name": "trait_remove",
+          "type": "enum",
+          "optional": true,
+          "source": "traits"
+         },
+         {
+          "name": "levels",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "gold",
+          "type": "int",
+          "optional": true,
+          "help": "Copper to you."
+         },
+         {
+          "name": "gold_back",
+          "type": "float",
+          "optional": true,
+          "help": "x the gold you gave them (or the stake)."
+         },
+         {
+          "name": "pay_stake",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "material",
+          "type": "int",
+          "optional": true,
+          "help": "How many of a random material."
+         },
+         {
+          "name": "memory",
+          "type": "object",
+          "optional": true,
+          "fields": [
+           {
+            "name": "kind",
+            "type": "enum",
+            "options": [
+             "saved_me",
+             "helped_me",
+             "fought_beside",
+             "gifted_me",
+             "abandoned_me",
+             "robbed_me",
+             "ambushed_me",
+             "betrayed_me",
+             "beat_me",
+             "took_my_bounty",
+             "killed_my_friend",
+             "avenged_me",
+             "lost_companion",
+             "shared_victory",
+             "shared_hardship",
+             "jealous_of",
+             "slandered",
+             "bullied_me",
+             "taught_me",
+             "stood_up_for_me",
+             "fulfilled_drive",
+             "made_peace",
+             "introduced_us",
+             "sided_against_me",
+             "shamed_me"
+            ]
+           },
+           {
+            "name": "of",
+            "type": "enum",
+            "optional": true,
+            "options": [
+             "npc",
+             "other"
+            ]
+           }
+          ]
+         },
+         {
+          "name": "cow_other",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "clear_vengeance",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "retire",
+          "type": "bool",
+          "optional": true
+         },
+         {
+          "name": "protege_level",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "protege_affinity",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "chronicle",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "news",
+          "type": "text",
+          "optional": true
+         },
+         {
+          "name": "next",
+          "type": "str",
+          "optional": true,
+          "help": "Step to schedule next."
+         }
+        ]
+       }
+      ]
+     },
+     "help": "step id -> the step."
+    }
+   ]
+  }
+ ]
+}

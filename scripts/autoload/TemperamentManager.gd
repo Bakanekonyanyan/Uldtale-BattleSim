@@ -217,6 +217,8 @@ func _scene_celebrate(player: CharacterData, a: Dictionary, s: Dictionary, day: 
 	return true
 
 func _scene_bully(player: CharacterData, a: Dictionary, s: Dictionary, day: int) -> bool:
+	if a.has("bully_cowed"):   # someone faced them down (SocialActions, StoryManager)
+		return false
 	var weak = _town_others(player, a).filter(func(n): return int(n.level) < int(a.level) and RelationsManager.affinity(player, a, n) < 40)
 	if weak.is_empty():
 		return false

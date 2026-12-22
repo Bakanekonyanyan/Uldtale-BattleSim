@@ -296,6 +296,9 @@ func _action_here() -> Dictionary:
 	var ft = MapManager.feature_at(player, loc, fl, pos)
 	if MapManager.shortcut_ahead(player, loc, fl, pos, int(MapManager.run.facing)).x >= 0:
 		return {"id": "shortcut", "text": "Clear the Shortcut"}
+	var asker := DriveQuests.find_here(player, loc, fl, pos)
+	if not asker.is_empty():
+		return {"id": "quest", "text": "Search here (%s's request)" % String(asker.name)}
 	if ft.is_empty():
 		return {}
 	var done = MapManager.is_done(player, loc, fl, pos)
@@ -574,6 +577,14 @@ func _act() -> void:
 			var pick: String = await EncounterManager.choice(self, String(npc.name), CampfireMeet.greeting(player, npc), CampfireMeet.options(player, npc))
 			_say(CampfireMeet.resolve(player, npc, pick, loc, fl))
 			busy = false
+			SaveManager.save_game(player)
+			_refresh()
+		"quest":
+			var asker := DriveQuests.find_here(player, loc, fl, pos)
+			if asker.is_empty():
+				return
+			Sound.play("loot")
+			_say("[color=#ffd166]%s[/color]" % DriveQuests.search(player, asker))
 			SaveManager.save_game(player)
 			_refresh()
 		"shortcut":

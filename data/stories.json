@@ -1,0 +1,398 @@
+{
+	"_doc": "Chained stories (StoryManager.gd). A story starts from a trigger: quest_done:<drive> (you fulfilled their drive; quest_done:* for any without its own), social:<peace|side|defend> (your Tavern actions), vengeance (an adventurer who swore vengeance on a dungeon and trusts you, checked daily). Each step is due after `delay` days [min, max]; `requires` can skip it (affinity_min between the two, other_not_cowed). A step with `choices` waits at the Tavern; a step without them resolves by itself, with `effects` or with `chance`/`success`/`fail`. A step with `choices` waits at the Tavern (Stories button); one without resolves by itself (repeat: it comes back `repeat` more times, every `delay`). A choice has `effects`, or `chance` {base, rapport_div (your rapport with them / div), level_div ((your level - theirs) / div)} with `success` and `fail` effects. Effects: rapport, other_rapport, affinity (between the two), quest {type boss|find, floor_offset, at_vengeance, offer, found, done, then (step)}, trait_add, trait_remove, levels, gold (copper), gold_back (x the gold you gave them, or the stake), pay_stake (pay the step's stake_per_level x their level), material (qty of a random material), memory {kind, of: npc|other}, cow_other, clear_vengeance, retire, protege_level, protege_affinity, chronicle, news, next (a step to schedule). Text: {name}, {other}, {location}, {floor}, {gold}, {protege}.",
+	"settings": {
+		"enabled": true,
+		"vengeance_rapport": 30,
+		"chronicle_importance": 3
+	},
+	"stories": {
+		"quest_done:lost_mentor": {
+			"start": "journal",
+			"steps": {
+				"journal": {
+					"delay": [
+						3,
+						6
+					],
+					"title": "The Mentor's Journal",
+					"text": "{name} has read the journal a dozen times. Their mentor didn't fall by accident: the last pages describe the thing that hunted them, still on {location}, floor {floor}.",
+					"choices": [
+						{
+							"id": "hunt",
+							"label": "Hunt it down together",
+							"effects": {
+								"quest": {
+									"type": "boss",
+									"floor_offset": 2,
+									"offer": "\"It's still down there. Floor {floor}. For my mentor.\"",
+									"done": "The thing that killed {name}'s mentor is dead. {name} leaves the journal on its body.",
+									"then": "rest"
+								}
+							}
+						},
+						{
+							"id": "rest",
+							"label": "Let the dead rest",
+							"effects": {
+								"rapport": 3,
+								"chronicle": "You helped {name} let their mentor rest."
+							}
+						}
+					]
+				},
+				"rest": {
+					"delay": [
+						0,
+						0
+					],
+					"title": "",
+					"text": "",
+					"effects": {
+						"chronicle": "With you beside them, {name} avenged the mentor who taught them everything.",
+						"trait_add": "honorable"
+					}
+				}
+			}
+		},
+		"quest_done:knowledge": {
+			"start": "whispers",
+			"steps": {
+				"whispers": {
+					"delay": [
+						4,
+						8
+					],
+					"title": "The Tome Whispers",
+					"text": "{name} hasn't slept since you brought them the tome. They say it talks. They say it's teaching them.",
+					"choices": [
+						{
+							"id": "burn",
+							"label": "Burn it",
+							"effects": {
+								"rapport": -6,
+								"chronicle": "You burned the forbidden tome before it could finish with {name}.",
+								"news": "{name} is furious, but sleeping again."
+							}
+						},
+						{
+							"id": "keep",
+							"label": "Let them keep it",
+							"effects": {
+								"levels": 2,
+								"trait_add": "aloof",
+								"chronicle": "{name} kept the forbidden tome. They came back from it stronger, and colder.",
+								"news": "{name} has grown frighteningly strong, and stopped laughing."
+							}
+						}
+					]
+				}
+			}
+		},
+		"quest_done:quiet_life": {
+			"start": "farm",
+			"steps": {
+				"farm": {
+					"delay": [
+						4,
+						8
+					],
+					"text": "",
+					"effects": {
+						"retire": true,
+						"news": "{name} has hung up their sword for a farm outside town.",
+						"chronicle": "You helped {name} buy the quiet life they wanted.",
+						"next": "harvest"
+					}
+				},
+				"harvest": {
+					"delay": [
+						7,
+						7
+					],
+					"repeat": 4,
+					"text": "",
+					"effects": {
+						"material": 2,
+						"news": "A crate arrives from {name}'s farm, with a note: \"For the one who made it possible.\""
+					}
+				}
+			}
+		},
+		"quest_done:family_debt": {
+			"start": "repaid",
+			"steps": {
+				"repaid": {
+					"delay": [
+						20,
+						30
+					],
+					"text": "",
+					"effects": {
+						"gold_back": 2.0,
+						"rapport": 5,
+						"news": "{name} pays you back twice over. \"My family keeps its word now.\""
+					}
+				}
+			}
+		},
+		"quest_done:wealth": {
+			"start": "venture",
+			"steps": {
+				"venture": {
+					"delay": [
+						6,
+						10
+					],
+					"stake_per_level": 300,
+					"title": "A Business Proposal",
+					"text": "{name} wants to put the money to work: a share in a caravan. \"Put in {gold} and we'll double it. Probably.\"",
+					"choices": [
+						{
+							"id": "invest",
+							"label": "Buy in ({gold})",
+							"effects": {
+								"pay_stake": true,
+								"rapport": 3,
+								"next": "caravan"
+							}
+						},
+						{
+							"id": "pass",
+							"label": "Wish them luck",
+							"effects": {
+								"rapport": 1
+							}
+						}
+					]
+				},
+				"caravan": {
+					"delay": [
+						14,
+						20
+					],
+					"text": "",
+					"chance": {
+						"base": 0.65
+					},
+					"success": {
+						"gold_back": 2.0,
+						"news": "The caravan came in. {name} brings you double your stake with a grin."
+					},
+					"fail": {
+						"rapport": 2,
+						"news": "The caravan never arrived. {name} is mortified, and swears to make it up to you."
+					}
+				}
+			}
+		},
+		"quest_done:redemption": {
+			"start": "sworn",
+			"steps": {
+				"sworn": {
+					"delay": [
+						2,
+						5
+					],
+					"text": "",
+					"effects": {
+						"trait_add": "loyal",
+						"news": "{name} has sworn never to leave anyone behind again.",
+						"chronicle": "You helped {name} make amends for the one they left behind."
+					}
+				}
+			}
+		},
+		"quest_done:protect": {
+			"start": "grown",
+			"steps": {
+				"grown": {
+					"delay": [
+						10,
+						20
+					],
+					"text": "",
+					"effects": {
+						"protege_level": 1,
+						"protege_affinity": 30,
+						"news": "{protege} has grown into a fine adventurer. {name} pretends not to be proud."
+					}
+				}
+			}
+		},
+		"quest_done:*": {
+			"start": "legend",
+			"steps": {
+				"legend": {
+					"delay": [
+						0,
+						0
+					],
+					"text": "",
+					"effects": {
+						"chronicle": "You stood beside {name} when they did what they set out to do."
+					}
+				}
+			}
+		},
+		"social:peace": {
+			"start": "together",
+			"steps": {
+				"together": {
+					"delay": [
+						10,
+						20
+					],
+					"requires": {
+						"affinity_min": 0
+					},
+					"text": "",
+					"effects": {
+						"affinity": 15,
+						"news": "{name} and {other}, of all people, took a job together. It went well."
+					}
+				}
+			}
+		},
+		"social:side": {
+			"start": "grudge",
+			"steps": {
+				"grudge": {
+					"delay": [
+						5,
+						12
+					],
+					"title": "A Grudge",
+					"text": "{other} has been telling the Tavern you're no friend of theirs since you took {name}'s side.",
+					"choices": [
+						{
+							"id": "apologise",
+							"label": "Apologise to {other}",
+							"effects": {
+								"other_rapport": 12,
+								"rapport": -5,
+								"memory": {
+									"kind": "helped_me",
+									"of": "other"
+								}
+							}
+						},
+						{
+							"id": "stand",
+							"label": "Stand by it",
+							"effects": {
+								"rapport": 4,
+								"memory": {
+									"kind": "sided_against_me",
+									"of": "other"
+								}
+							}
+						}
+					]
+				}
+			}
+		},
+		"social:defend": {
+			"start": "returns",
+			"steps": {
+				"returns": {
+					"delay": [
+						7,
+						14
+					],
+					"requires": {
+						"other_not_cowed": true
+					},
+					"title": "The Bully Returns",
+					"text": "{other} has gone back to picking on {name}, and makes sure you hear about it.",
+					"choices": [
+						{
+							"id": "face",
+							"label": "Face {other}",
+							"chance": {
+								"base": 0.5,
+								"level_div": 12
+							},
+							"success": {
+								"cow_other": true,
+								"rapport": 6,
+								"chronicle": "You faced down {other} for {name}'s sake, and {other} backed off for good."
+							},
+							"fail": {
+								"rapport": 2,
+								"other_rapport": -5,
+								"news": "{other} knocked you flat in front of the Tavern. {name} helped you up."
+							}
+						},
+						{
+							"id": "leave",
+							"label": "Let it go",
+							"effects": {
+								"rapport": -4
+							}
+						}
+					]
+				}
+			}
+		},
+		"vengeance": {
+			"start": "oath",
+			"steps": {
+				"oath": {
+					"delay": [
+						0,
+						0
+					],
+					"title": "Sworn Vengeance",
+					"text": "{name} is going back to {location}, floor {floor}, for the one they lost. They'd rather not go alone.",
+					"choices": [
+						{
+							"id": "hunt",
+							"label": "Go with them",
+							"effects": {
+								"quest": {
+									"type": "boss",
+									"at_vengeance": true,
+									"offer": "\"{location}, floor {floor}. We end it.\"",
+									"done": "It's over. {name} sits on the stairs for a long time before they can stand.",
+									"then": "avenged"
+								}
+							}
+						},
+						{
+							"id": "talk",
+							"label": "Talk them out of it",
+							"chance": {
+								"base": 0.25,
+								"rapport_div": 150
+							},
+							"success": {
+								"clear_vengeance": true,
+								"rapport": 5,
+								"news": "{name} has let go of their vengeance. For now."
+							},
+							"fail": {
+								"rapport": -3,
+								"news": "{name} went to {location} anyway."
+							}
+						}
+					]
+				},
+				"avenged": {
+					"delay": [
+						0,
+						0
+					],
+					"text": "",
+					"effects": {
+						"clear_vengeance": true,
+						"memory": {
+							"kind": "avenged_me",
+							"of": "npc"
+						},
+						"chronicle": "You went with {name} into {location} and helped them avenge the one they lost."
+					}
+				}
+			}
+		}
+	}
+}

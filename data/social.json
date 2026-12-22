@@ -171,6 +171,44 @@
 			"you_text": "You stood up for them",
 			"mine_text": "{about} stood up for you",
 			"hint": "seems to think you're one of the good ones"
+		},
+		"fulfilled_drive": {
+			"weight": 30,
+			"cap": 60,
+			"core": true,
+			"text": "{about} helped them with what they live for",
+			"you_text": "You helped them with what they live for",
+			"hint": "would follow you anywhere"
+		},
+		"made_peace": {
+			"weight": 10,
+			"cap": 30,
+			"text": "{about} made peace between them and a rival",
+			"you_text": "You made peace for them",
+			"hint": "nods to you warmly"
+		},
+		"introduced_us": {
+			"weight": 4,
+			"cap": 12,
+			"text": "{about} introduced them to a friend",
+			"you_text": "You introduced them to someone",
+			"hint": ""
+		},
+		"sided_against_me": {
+			"weight": -20,
+			"cap": -50,
+			"grudge": true,
+			"text": "{about} sided against them",
+			"you_text": "You sided against them",
+			"hint": "won't meet your eye"
+		},
+		"shamed_me": {
+			"weight": -20,
+			"cap": -50,
+			"grudge": true,
+			"text": "{about} called them out in front of everyone",
+			"you_text": "You called them out in public",
+			"hint": "glares at you"
 		}
 	},
 	"heard_hint": "has heard things about you",
@@ -296,6 +334,38 @@
 		"pair_with_acquaintance": 0.15,
 		"weekly_drift": 1,
 		"clash_mult": 2
+	},
+	"_actions": "Your social actions at the Tavern (SocialActions.gd), one per adventurer per day, both in town. introduce: two adventurers who barely know each other (|affinity| < know_below) meet: affinity base + chemistry x chem_mult (a clash can sour it). peace: a rival or feud pair; chance = base + (your rapport with both)/rapport_div + peacemaker traits; success raises affinity and rapport, failure costs rapport. side: take their side against a rival: rapport with them up, with the rival down (a grudge, so the rival may come for you on an expedition). defend: call out someone who bullied them: rapport with them up, the bully resents you; a bully who is cowardly or below your level backs down for good.",
+	"actions": {
+		"introduce": {
+			"know_below": 20,
+			"base": 8,
+			"chem_mult": 6,
+			"rapport": 1
+		},
+		"peace": {
+			"base": 0.3,
+			"rapport_div": 400,
+			"peacemaker_traits": [
+				"honorable",
+				"kind",
+				"loyal"
+			],
+			"trait_bonus": 0.15,
+			"affinity": 35,
+			"rapport": 4,
+			"fail_rapport": -3
+		},
+		"side": {
+			"affinity": -10,
+			"rapport": 8,
+			"rival_rapport": -10
+		},
+		"defend": {
+			"days": 30,
+			"rapport": 8,
+			"bully_rapport": -6
+		}
 	},
 	"drama": {
 		"_doc": "Phase 3 drama (DramaManager.gd; LIVING_WORLD.md A, F): companies, invitations, romance, grief, lethal feuds, jealousy.",

@@ -320,6 +320,126 @@
   },
   {
    "kind": "settings",
+   "label": "Social actions",
+   "path": [
+    "actions"
+   ],
+   "fields": [
+    {
+     "name": "introduce",
+     "type": "object",
+     "help": "Introduce two who barely know each other.",
+     "fields": [
+      {
+       "name": "know_below",
+       "type": "int",
+       "min": 0,
+       "help": "Only pairs whose affinity is within this of 0."
+      },
+      {
+       "name": "base",
+       "type": "int",
+       "help": "Affinity when they meet (no clash)."
+      },
+      {
+       "name": "chem_mult",
+       "type": "int",
+       "help": "Affinity per point of trait chemistry (a clash counts against)."
+      },
+      {
+       "name": "rapport",
+       "type": "int",
+       "help": "Rapport with each when they hit it off."
+      }
+     ]
+    },
+    {
+     "name": "peace",
+     "type": "object",
+     "help": "Make peace between rivals.",
+     "fields": [
+      {
+       "name": "base",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "rapport_div",
+       "type": "float",
+       "min": 1,
+       "help": "Chance + (your rapport with both) / this."
+      },
+      {
+       "name": "peacemaker_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "trait_bonus",
+       "type": "float",
+       "min": 0,
+       "max": 1,
+       "help": "Chance per peacemaker among the two."
+      },
+      {
+       "name": "affinity",
+       "type": "int"
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "fail_rapport",
+       "type": "int"
+      }
+     ]
+    },
+    {
+     "name": "side",
+     "type": "object",
+     "help": "Take their side against a rival.",
+     "fields": [
+      {
+       "name": "affinity",
+       "type": "int"
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "rival_rapport",
+       "type": "int"
+      }
+     ]
+    },
+    {
+     "name": "defend",
+     "type": "object",
+     "help": "Call out a bully.",
+     "fields": [
+      {
+       "name": "days",
+       "type": "int",
+       "min": 1,
+       "help": "How far back a bullying counts."
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "bully_rapport",
+       "type": "int"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
    "label": "Drama",
    "path": [
     "drama"

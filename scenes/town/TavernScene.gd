@@ -21,6 +21,10 @@ var gift_button: Button
 var hire_button: Button
 var party_button: Button
 var invite_button: Button
+var involve_button: Button
+var stories_button: Button
+var involve_menu: PopupMenu
+var _involve_acts: Array = []   # Callables, by menu id
 var bard_button: Button
 var gift_menu: PopupMenu
 var status_label: Label
@@ -76,6 +80,14 @@ func _build_ui() -> void:
 	_button(ui, "Rumours", Vector2(496, 644), _on_rumours, Vector2(148, 40))
 	invite_button = _button(ui, "Invitation!", Vector2(652, 644), _on_invitation, Vector2(148, 40))
 	bard_button = _button(ui, "Hear the bard", Vector2(808, 644), _on_bard, Vector2(148, 40))
+	stories_button = _button(ui, "Stories", Vector2(964, 644), _on_stories, Vector2(148, 40))
+	involve_button = _button(ui, "Get involved...", Vector2(496, 578), _on_involve, Vector2(176, 40))
+	involve_button.tooltip_text = "Their drive, and stepping into their business: introductions, making peace, taking sides."
+	involve_menu = PopupMenu.new()
+	involve_menu.id_pressed.connect(func(id: int):
+		if id >= 0 and id < _involve_acts.size():
+			_involve_acts[id].call())
+	ui.add_child(involve_menu)
 	chat_button = _button(ui, "Chat", Vector2(496, 526), _on_chat, Vector2(112, 40))
 	drink_button = _button(ui, "Buy a Drink", Vector2(616, 526), _on_drink, Vector2(176, 40))
 	gift_button = _button(ui, "Give a Gift...", Vector2(800, 526), _on_gift_pressed, Vector2(128, 40))
@@ -87,8 +99,8 @@ func _build_ui() -> void:
 	gift_menu.id_pressed.connect(_on_gift_chosen)
 	ui.add_child(gift_menu)
 	status_label = Label.new()
-	status_label.position = Vector2(496, 578)
-	status_label.size = Vector2(670, 60)
+	status_label.position = Vector2(680, 578)
+	status_label.size = Vector2(486, 60)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	status_label.add_theme_font_size_override("font_size", 16)
 	ui.add_child(status_label)
@@ -115,6 +127,9 @@ func _refresh() -> void:
 	header_label.text = "%s   Party: %d/%d   Money: %s" % [WorldClock.short_date(p), PartyManager.party_ids(p).size(), PartyManager.slots(p), p.currency.get_formatted()]
 	invite_button.visible = not DramaManager.invitation(p).is_empty()
 	bard_button.visible = not LegendManager.all().is_empty()
+	var waiting := StoryManager.pending(p).size()
+	stories_button.visible = waiting > 0
+	stories_button.text = "Stories (%d)" % waiting
 	for i in range(tab_buttons.size()):
 		tab_buttons[i].button_pressed = i == tab
 	var all = AdventurerManager.all_adventurers(p)
@@ -184,7 +199,7 @@ func _update_details() -> void:
 	var day = WorldClock.day(p)
 	if n.is_empty():
 		details.text = "[i]Nobody here.[/i]" if tab == Tab.ROSTER else "[i]No one has fallen or retired yet.[/i]"
-		for b in [chat_button, drink_button, gift_button, party_button]:
+		for b in [chat_button, drink_button, gift_button, party_button, involve_button]:
 			b.disabled = true
 		return
 	var t = "[b][font_size=22]%s[/font_size][/b]\n%s\n" % [n.name, AdventurerManager.title_line(n)]
@@ -192,6 +207,10 @@ func _update_details() -> void:
 	var tg = AdventurerManager.tags(n)
 	t += "[b]Rapport:[/b] %s%s\n" % [_rapport_bar(int(n.rapport)), ("   " + ", ".join(tg)) if not tg.is_empty() else ""]
 	t += PersonalityManager.describe(n)
+	if DriveQuests.status(n) == "active":
+		t += "[b]Helping them:[/b] [color=#ffd166]%s[/color]\n" % DriveQuests.task_text(p, n)
+	elif DriveQuests.can_offer(p, n):
+		t += "[color=#ffd166]They want to ask you something (Get involved...).[/color]\n"
 	t += MemoryManager.tavern_text(n, p)
 	t += RelationsManager.describe(p, n)
 	t += DramaManager.describe(p, n)
@@ -228,6 +247,7 @@ func _update_details() -> void:
 	drink_button.text = "Buy a Drink (%s)" % Currency.format_short(AdventurerManager.drink_price(p))
 	drink_button.tooltip_text = "A round costs %s." % Currency.format_copper(AdventurerManager.drink_price(p))
 	gift_button.disabled = not here or int(n.gift_day) == day
+	involve_button.disabled = not here
 	var member = PartyManager.is_member(p, int(n.id))
 	var hired = PartyManager.is_hired(n)
 	party_button.text = ("Let Go" if hired else "Dismiss") if member else "Invite to Team"
@@ -279,6 +299,87 @@ func _on_invitation() -> void:
 		status_label.text = DramaManager.decline_invitation(p)
 		_refresh()
 		d.queue_free())
+
+## Their drive (DriveQuests) and your social actions (SocialActions).
+func _on_involve() -> void:
+	var p = player_character
+	var n = _selected()
+	if n.is_empty():
+		return
+	involve_menu.clear()
+	_involve_acts.clear()
+	var add := func(text: String, act: Callable, disabled: bool, tip: String):
+		involve_menu.add_item(text, _involve_acts.size())
+		var i := involve_menu.get_item_index(_involve_acts.size())
+		involve_menu.set_item_disabled(i, disabled)
+		if tip != "":
+			involve_menu.set_item_tooltip(i, tip)
+		_involve_acts.append(act)
+	# their drive
+	var st := DriveQuests.status(n)
+	if st == "active":
+		if DriveQuests.can_deliver(p, n):
+			add.call("Hand it over: %s" % DriveQuests.task_text(p, n), func(): _after(DriveQuests.deliver(p, n)), false, "")
+		else:
+			add.call("Helping: %s" % DriveQuests.task_text(p, n), func(): pass, true, "")
+	else:
+		var why := DriveQuests.why_not(p, n)
+		if why == "":
+			add.call("Ask about their drive...", func(): _ask_drive(n), false, "")
+		elif why != "-":
+			add.call("Their drive", func(): pass, true, why)
+	# social actions
+	var opts := SocialActions.options(p, n)
+	if not opts.is_empty():
+		involve_menu.add_separator()
+	for id in opts:
+		for other in opts[id]:
+			var tip := ""
+			if id == "peace":
+				tip = "About %d%% to work." % int(round(SocialActions.peace_chance(p, n, other) * 100))
+			add.call(SocialActions.label(id, other), func(): _after(SocialActions.act(p, n, id, other)), false, tip)
+	var sw := SocialActions.why_not(p, n)
+	if opts.is_empty() and sw != "":
+		add.call(sw, func(): pass, true, "")
+	if _involve_acts.is_empty():
+		add.call("Nothing to get involved in right now.", func(): pass, true, "")
+	involve_menu.position = Vector2i(500, 330)
+	involve_menu.popup()
+
+func _ask_drive(n: Dictionary) -> void:
+	var p = player_character
+	var d = UiKit.info(self, n.name, "%s\n\n[color=gray]%s[/color]" % [DriveQuests.offer_text(p, n), DriveQuests.task_text(p, n)])
+	d.ok_button_text = "I'll help"
+	d.add_cancel_button("Not now")
+	d.confirmed.connect(func(): _after(DriveQuests.accept(p, n)))
+
+## A story beat waiting for your choice (StoryManager).
+func _on_stories() -> void:
+	var p = player_character
+	var waiting := StoryManager.pending(p)
+	if waiting.is_empty():
+		_refresh()
+		return
+	var beat: Dictionary = waiting[0]
+	var ch := StoryManager.choices(p, beat)
+	var d = UiKit.info(self, StoryManager.title(p, beat), StoryManager.text(p, beat), 560)
+	if ch.is_empty():
+		return
+	d.ok_button_text = String(ch[0][1])
+	d.confirmed.connect(func(): _story_result(StoryManager.choose(p, beat, String(ch[0][0]))))
+	for c in ch.slice(1):
+		d.add_button(String(c[1]), true, String(c[0]))
+	d.custom_action.connect(func(a):
+		d.queue_free()
+		_story_result(StoryManager.choose(p, beat, String(a))))
+
+func _story_result(text: String) -> void:
+	SaveManager.save_game(player_character)
+	_refresh()
+	if selected_id >= 0:
+		_update_details()
+	if text != "":
+		UiKit.info(self, "", text)
 
 func _after(r: Dictionary) -> void:
 	status_label.text = r.reason

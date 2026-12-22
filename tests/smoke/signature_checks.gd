@@ -16,6 +16,7 @@ func _signature_checks() -> void:
 	_talisman_checks()
 	_attunement_checks()
 	_tie_checks()
+	_story_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -714,3 +715,119 @@ func _tie_checks() -> void:
 		BattleBonds.clear(c)
 		ClassMechanic.clear(c)
 		c.calculate_secondary_attributes()
+
+## Drive quests (DriveQuests), social actions (SocialActions) and chained
+## stories (StoryManager), on a real roster.
+func _story_checks() -> void:
+	var pl = _sig_hero("Paladin", "Pl")
+	var keep_town: Dictionary = pl.town_state.duplicate(true)
+	var roster: Array = AdventurerManager.active(pl)
+	if roster.size() < 6:
+		check(false, "stories: the test roster needs 6 adventurers (%d)" % roster.size())
+		return
+	for n in roster:
+		n.status = "idle"
+		n.erase("quest")
+		n.erase("vengeance")
+	var day := WorldClock.day(pl)
+	var loc := "goblin_forest"
+	# --- a find quest: the lost mentor
+	var a: Dictionary = roster[0]
+	a.personality.drive = "lost_mentor"
+	a.personality.drive_done = false
+	a.personality.place = loc
+	a.rapport = 10
+	a.chats = 0
+	check(DriveQuests.why_not(pl, a) != "", "drive quest: not offered before you know their drive or have their trust")
+	a.chats = 5
+	a.rapport = 60
+	check(DriveQuests.can_offer(pl, a), "drive quest: offered once you know the drive and rapport >= 50 (%s)" % DriveQuests.why_not(pl, a))
+	var q := DriveQuests.offer(pl, a)
+	check(String(q.type) == "find" and DriveQuests.offer_text(pl, a).contains("mentor"), "lost mentor: a find quest (%s)" % DriveQuests.offer_text(pl, a))
+	var r := DriveQuests.accept(pl, a)
+	q = DriveQuests.quest(a)
+	var spot := MapManager.parse_ck(String(q.get("pos", "-1,-1")))
+	var m = MapManager.state(pl, String(q.location), int(q.floor))
+	check(r.ok and DriveQuests.status(a) == "active" and m.icons.has(String(q.pos)), "accepting marks the spot on your map (%s)" % r.reason)
+	check(DriveQuests.find_here(pl, String(q.location), int(q.floor), spot) == a, "standing on the spot: Search here")
+	var rap0 := int(a.rapport)
+	var found := DriveQuests.search(pl, a)
+	check(DriveQuests.status(a) == "done" and bool(a.personality.drive_done) and int(a.rapport) > rap0 and not m.icons.has(String(q.pos)), "searching fulfils their drive (%s)" % found.replace("\n", " / "))
+	# --- the story carries on: the mentor's journal
+	var bs: Array = StoryManager.beats(pl).filter(func(b): return int(b.npc) == int(a.id))
+	check(bs.size() == 1 and String(bs[0].step) == "journal", "a fulfilled drive starts its story (%s)" % str(bs.map(func(b): return b.step)))
+	if bs.size() == 1:
+		bs[0].due = day
+		check(StoryManager.pending(pl).has(bs[0]) and StoryManager.choices(pl, bs[0]).size() == 2, "the journal waits at the Tavern with two choices")
+		var said := StoryManager.choose(pl, bs[0], "hunt")
+		var sq := DriveQuests.quest(a)
+		check(DriveQuests.status(a) == "active" and String(sq.get("story", "")) == "quest_done:lost_mentor" and String(sq.type) == "boss", "hunting it down: a story quest (%s)" % said.replace("\n", " / "))
+		PartyManager.party_ids(pl).append(int(a.id))
+		var chron0 := ChronicleManager.entries(pl).size()
+		GameEvents.floor_cleared.emit(pl, String(sq.location), int(sq.floor))
+		check(DriveQuests.status(a) == "done" and "honorable" in a.traits and ChronicleManager.entries(pl).size() > chron0, "beating the guardian ends the story: honorable, and it's in your Chronicle")
+		PartyManager.party_ids(pl).erase(int(a.id))
+	# --- a delivery: the family debt, paid back later
+	var b: Dictionary = roster[1]
+	b.personality.drive = "family_debt"
+	b.personality.drive_done = false
+	b.chats = 5
+	b.rapport = 60
+	DriveQuests.accept(pl, b)
+	var owe := int(DriveQuests.quest(b).get("gold", 0))
+	pl.currency.copper = 0
+	check(owe > 0 and not DriveQuests.can_deliver(pl, b), "family debt: needs %d copper you don't have" % owe)
+	pl.currency.copper = owe
+	r = DriveQuests.deliver(pl, b)
+	check(r.ok and pl.currency.copper == 0 and DriveQuests.status(b) == "done", "handing over the gold fulfils it")
+	for bt in StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(b.id)):
+		bt.due = day
+	StoryManager._on_day(pl, day)
+	check(pl.currency.copper == owe * 2, "and they pay you back twice over (%d)" % pl.currency.copper)
+	# --- protect: the weakest adventurer in town must come too
+	var c: Dictionary = roster[2]
+	c.personality.drive = "protect"
+	c.personality.drive_done = false
+	c.chats = 5
+	c.rapport = 60
+	check(DriveQuests.offer(pl, c).has("protege") and DriveQuests.offer_text(pl, c).contains("Take them"), "protect: names a protege (%s)" % DriveQuests.offer_text(pl, c))
+	c.erase("quest")
+	# --- social actions
+	var d: Dictionary = roster[3]
+	var e: Dictionary = roster[4]
+	for n in [d, e]:
+		n.erase("social_day")
+	RelationsManager.change(pl, d, e, -RelationsManager.affinity(pl, d, e), day)
+	var opts := SocialActions.options(pl, d)
+	check(opts.has("introduce") and opts.introduce.all(func(x): return absi(RelationsManager.affinity(pl, d, x)) < 20), "introduce: offered for people who barely know each other")
+	r = SocialActions.act(pl, d, "introduce", e)
+	check(r.ok and RelationsManager.affinity(pl, d, e) != 0, "introducing them changes how they get on (%s)" % r.reason)
+	check(not SocialActions.act(pl, d, "introduce", e).ok, "one action a day per adventurer")
+	d.erase("social_day")
+	RelationsManager.change(pl, d, e, -50 - RelationsManager.affinity(pl, d, e), day)
+	opts = SocialActions.options(pl, d)
+	check(opts.has("peace") and opts.has("side"), "rivals: make peace or take a side")
+	r = SocialActions.act(pl, d, "side", e)
+	check(r.ok and not MemoryManager.grudge(e).is_empty(), "taking a side: the rival holds a grudge (%s)" % r.reason)
+	check(StoryManager.beats(pl).any(func(x): return String(x.story) == "social:side"), "and the grudge becomes a story")
+	d.erase("social_day")
+	MemoryManager.add(d, "bullied_me", MemoryManager.key_npc(e), day)
+	opts = SocialActions.options(pl, d)
+	check(opts.has("defend") and e in opts.defend, "someone bullied them: call the bully out")
+	e.level = 1
+	pl.level = 30
+	r = SocialActions.act(pl, d, "defend", e)
+	check(r.ok and e.has("bully_cowed") and SocialActions.bullies_of(pl, d).is_empty(), "a weaker bully backs down for good (%s)" % r.reason)
+	# --- vengeance: someone who trusts you asks you along
+	var f: Dictionary = roster[5]
+	f.rapport = 40
+	f.erase("asked_vengeance")
+	f["vengeance"] = {"location": loc, "floor": 3, "for": -1, "until": day + 100}
+	StoryManager._check_vengeance(pl)
+	var vb: Array = StoryManager.pending(pl).filter(func(x): return int(x.npc) == int(f.id))
+	check(vb.size() == 1 and StoryManager.text(pl, vb[0]).contains("floor 3"), "sworn vengeance: they ask you along")
+	if vb.size() == 1:
+		StoryManager.choose(pl, vb[0], "hunt")
+		var vq := DriveQuests.quest(f)
+		check(String(vq.type) == "boss" and String(vq.location) == loc and int(vq.floor) == 3, "going with them: the guardian of %s floor 3" % loc)
+	pl.town_state = keep_town
