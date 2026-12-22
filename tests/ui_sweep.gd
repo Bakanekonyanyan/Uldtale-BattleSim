@@ -88,7 +88,11 @@ func _sweep() -> void:
 				await _settle()
 				await _check("town_list_" + v, scene)
 			scene._show_districts()
-			for o in [JournalScreen.open(scene, player), CompendiumScreen.open(scene), LedgerBoard.open(scene, player), CommissionBoard.open(scene, player), BestiaryGuide.open(scene, player)]:
+			# one at a time (an array literal would open them all at once)
+			var openers := [func(): return JournalScreen.open(scene, player), func(): return CompendiumScreen.open(scene),
+				func(): return LedgerBoard.open(scene, player), func(): return CommissionBoard.open(scene, player), func(): return BestiaryGuide.open(scene, player)]
+			for opener in openers:
+				var o = opener.call()
 				await _settle()
 				await _check("town_%s" % o.get_class() if o.get_script() == null else "town_" + String(o.get_script().resource_path.get_file().get_basename()), o)
 				o.queue_free()

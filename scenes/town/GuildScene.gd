@@ -44,9 +44,14 @@ func _build_ui() -> void:
 	header_label = ScreenChrome.attach(self, "Adventurers' Guild", _on_back_pressed).info_label
 
 	for i in range(TAB_NAMES.size()):
-		var b = _button(ui, TAB_NAMES[i], Vector2(32 + i * 63, 72), func(): _set_tab(i), Vector2(61, 36))
+		# two rows (4 + 3) under the list's width, so the labels stay readable
+		var row := 0 if i < 4 else 1
+		var per := 4 if row == 0 else 3
+		var w := (440.0 - (per - 1) * 4.0) / per
+		var col := i if row == 0 else i - 4
+		var b = _button(ui, TAB_NAMES[i], Vector2(32 + col * (w + 4), 72 + row * 38), func(): _set_tab(i), Vector2(w, 34))
 		b.toggle_mode = true
-		b.add_theme_font_size_override("font_size", 13)   # seven tabs share the list's width
+		b.add_theme_font_size_override("font_size", 16)
 		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			var sb: StyleBox = b.get_theme_stylebox(st)
 			if sb == null:
@@ -58,7 +63,7 @@ func _build_ui() -> void:
 		tab_buttons.append(b)
 
 	bounty_list = ItemList.new()
-	ScreenChrome.place(bounty_list, ScreenChrome.LIST_RECT)
+	ScreenChrome.place(bounty_list, Rect2(32, 154, 440, 470))   # under the two tab rows
 	bounty_list.item_selected.connect(_on_bounty_selected)
 	ui.add_child(bounty_list)
 

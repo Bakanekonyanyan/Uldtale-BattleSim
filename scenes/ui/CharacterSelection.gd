@@ -107,6 +107,7 @@ func _refresh() -> void:
 	detail.text = _detail_text(c) if c else "[color=#a89cb0]No characters yet. Create one to begin.[/color]"
 	for card in cards_box.get_children():
 		card.set_pressed_no_signal(card.get_meta("who") == (c.name if c else ""))
+		_paint(card)
 
 # === CARDS ===
 
@@ -120,6 +121,8 @@ func _fill_cards() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.set_meta("who", c.name)
 		b.pressed.connect(_select.bind(c))
+		b.mouse_entered.connect(func(): _paint(b, true))
+		b.mouse_exited.connect(func(): _paint(b))
 		var box := VBoxContainer.new()
 		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -131,12 +134,22 @@ func _fill_cards() -> void:
 		var born = String(c.town_state.get("birthplace", ""))
 		_label(box, "Day %d%s" % [WorldClock.day(c), "  ·  from %s" % born if born != "" else ""], 15, ScreenChrome.MUTED)
 		cards_box.add_child(b)
+		_paint(b)
+
+## A selected or hovered card turns gold: its text turns dark to stay readable.
+func _paint(card: Button, hover := false) -> void:
+	var dark := card.button_pressed or hover
+	for box in card.get_children():
+		for l in box.get_children():
+			if l is Label:
+				l.add_theme_color_override("font_color", Color(0.047, 0.039, 0.051) if dark else l.get_meta("col", Color.WHITE))
 
 func _label(parent: Node, t: String, size: int, col: Color) -> void:
 	var l := Label.new()
 	l.text = t
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
+	l.set_meta("col", col)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.clip_text = true
 	parent.add_child(l)

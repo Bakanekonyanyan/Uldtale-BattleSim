@@ -33,6 +33,10 @@ func _ready():
 	print("SMOKE RESULT: %d passed, %d failed" % [passes, failures.size()])
 	for f in failures:
 		print("  FAILED -> ", f)
+	# test characters never stay in the player's character list
+	for f in DirAccess.get_files_at("user://saves/"):
+		if f.begins_with("ZZ_SmokeTest") and f.ends_with(".json"):
+			SaveManager.delete_character(f.get_basename())
 	for f in DirAccess.get_files_at("user://smoke_worlds/"):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://smoke_worlds/" + f))
 	get_tree().quit(1 if failures.size() > 0 else 0)
