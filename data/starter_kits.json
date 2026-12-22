@@ -1,5 +1,5 @@
 {
-	"_doc": "Starter kits (StarterKits.gd): what a new hero sets out with, given once at character creation. `equip`: equipment ids put on (always common, floor 1; armour in a weight the class is trained in, see armor_training.json), `pack`: spare equipment carried (a Myrmidon's second weapon), `items`: consumables [{id, qty}] - the top-level `items` go to every class, a class's own `items` are added. Background start_items come on top.",
+	"_doc": "Starter kits (StarterKits.gd): what a new hero sets out with, given once at character creation. `equip`: equipment ids put on (always common, floor 1; armour in a weight the class is trained in, see armor_training.json), `pack`: spare equipment carried (a Myrmidon's second weapon), `items`: consumables [{id, qty}] - the top-level `items` go to every class, a class's own `items` are added. Background start_items come on top. Characters made before starter kits get theirs once on load, into empty slots only (nothing they wear is replaced, no spares, HP kept), with a news line.",
 	"settings": {
 		"enabled": true
 	},

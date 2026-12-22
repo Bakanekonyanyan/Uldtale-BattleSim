@@ -455,6 +455,7 @@ func load_game(character_name: String) -> CharacterData:
 		player.initialize_racial_elementals(true)
 	
 	# Recalculate stats to ensure everything is up to date
+	StarterKits.grant_existing(player)   # characters from before starter kits: once, empty slots only
 	player.calculate_secondary_attributes()
 	
 	return player

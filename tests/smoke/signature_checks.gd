@@ -1012,3 +1012,14 @@ func _starter_kit_checks() -> void:
 		if h.current_hp != h.max_hp:
 			bad.append("%s: not at full HP" % cls)
 	check(bad.is_empty(), "starter kits: every class equipped, common, with potions %s" % str(bad))
+	# an existing character: empty slots only, nothing they wear replaced, once
+	var old = CharacterFactory.create_character("Old", "Hume", "Necromancer", true)
+	var gs = ItemManager.create_equipment_for_floor("staff", 3)
+	old.inventory.add_item(gs, 1)
+	old.equip_item(gs)
+	old.current_hp = 10
+	var got := StarterKits.grant_existing(old)
+	check(old.equipment["main_hand"] == gs and old.equipment["off_hand"] == null and old.equipment["chest"] != null and old.equipment["legs"] != null,
+		"existing heroes: kit fills empty slots, keeps their staff, no dagger or tome (%s)" % str(got))
+	check(old.inventory.get_quantity("health_potion") == 3 and old.current_hp == 10, "and they get the potions, HP untouched")
+	check(StarterKits.grant_existing(old).is_empty(), "only once")
