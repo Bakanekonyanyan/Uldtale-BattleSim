@@ -108,6 +108,11 @@ func use_armor(armor_type: String) -> String:
 	
 	var level_up_msg = _check_armor_level_up(armor_type)
 	if level_up_msg != "":
+		var art_line := ArmorArts.unlock_line(character, armor_type, int(armor_proficiencies[armor_type]["level"]))
+		if art_line != "":
+			level_up_msg += "\n" + art_line   # an armour art tier (ArmorArts)
+			if character.is_player and not character.has_meta("npc_hero"):
+				character.calculate_secondary_attributes()   # e.g. Light Step's dodge
 		return level_up_msg
 	
 	return ""

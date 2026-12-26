@@ -167,6 +167,10 @@ func get_all_flat_bonuses() -> Dictionary:
 	var sp = SpiritHost.flat(self)
 	for stat in sp:
 		total[stat] = total.get(stat, 0.0) + sp[stat]
+	# The armour art of the weight you wear (ArmorArts): dodge
+	var aa = ArmorArts.flat(self)
+	for stat in aa:
+		total[stat] = total.get(stat, 0.0) + aa[stat]
 	# A class mechanic's stance or state (ClassMechanic): dodge, speed...
 	var cm = ClassMechanic.flat(self)
 	for stat in cm:

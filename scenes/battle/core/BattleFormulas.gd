@@ -130,6 +130,8 @@ static func hit_damage(attacker: CharacterData, target: CharacterData, is_physic
 			raw *= target.talents.defense_mult(ctx)
 	# A hosted beast spirit (SpiritHost): its power, its hide, its weakness
 	raw *= SpiritHost.damage_mult(attacker, is_physical) * SpiritHost.taken_mult(target, is_physical)
+	# The target's armour art (ArmorArts): Iron Skin
+	raw *= ArmorArts.taken_mult(target)
 	# Class mechanics (ClassMechanic): stances, Grace's armour, Bloodlust...
 	raw *= ClassMechanic.damage_mult(attacker, target, is_physical, skill)
 	# A riposte after a Perfect Guard (combat.json rhythm)

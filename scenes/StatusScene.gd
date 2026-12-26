@@ -325,9 +325,58 @@ func _proficiency_text() -> String:
 	var pm = current_character.proficiency_manager
 	if pm == null:
 		return ""
-	var t := "[color=%s]Using a weapon or armor type levels it up (max level %d).[/color]\n\n" % [MUTED, pm.MAX_LEVEL]
-	t += "[b]Weapons & off-hands[/b]\n" + _prof_table(pm, pm.get_available_weapon_types(), true)
+	var t := "[color=%s]Using a weapon or armor type levels it up (max level %d), and levels unlock arts.[/color]\n\n" % [MUTED, pm.MAX_LEVEL]
+	t += _weapon_arts_text(current_character) + "\n" + _armor_arts_text(current_character)
+	t += "\n[b]Weapons & off-hands[/b]\n" + _prof_table(pm, pm.get_available_weapon_types(), true)
 	t += "\n[b]Armor[/b]\n" + _prof_table(pm, pm.get_available_armor_types(), false)
+	return t
+
+## Weapon arts (WeaponArts): your class's signature families plus any family
+## you've used, with what each unlocks at. Arts need that weapon in hand.
+func _weapon_arts_text(c: CharacterData) -> String:
+	var wa := WeaponArts.cfg()
+	var u: Dictionary = wa.get("unlock", {})
+	var th: Array = ProficiencyManager.LEVEL_THRESHOLDS
+	var sig: Dictionary = wa.get("signatures", {}).get(c.character_class, {})
+	var t := "[b]Weapon arts[/b]  [color=%s](skills a weapon family teaches; use them with that weapon in hand)[/color]\n" % MUTED
+	var fams: Array = []
+	for fam in wa.get("families", {}):
+		if sig.has(fam) or WeaponArts.family_uses(c, fam) > 0:
+			fams.append(fam)
+	for fam in fams:
+		var lv := WeaponArts.family_level(c, fam)
+		var rows: Array = []
+		if sig.has(fam):
+			rows.append([String(sig[fam]), int(u.get("signature", 2)), "signature"])
+		var arts: Array = wa.get("arts", {}).get(fam, [])
+		for i in range(min(2, arts.size())):
+			rows.append([String(arts[i]), int(u.get("first" if i == 0 else "second", 3 + i)), ""])
+		var cells: Array = []
+		for r in rows:
+			var need: int = r[1]
+			var known := c.skills.has(r[0])
+			cells.append(("[color=%s]%s[/color]" % [ACCENT, r[0]]) if known else ("[color=%s]%s (Lv %d, %d uses)[/color]" % [MUTED, r[0], need, int(th[need - 2])]))
+		t += "%s Lv %d: %s\n" % [String(wa.families[fam].get("name", fam)), lv, ", ".join(cells)]
+	return t
+
+## Armour arts (ArmorArts): passives for the weight most of your armour is.
+func _armor_arts_text(c: CharacterData) -> String:
+	var cfg := ArmorArts.cfg()
+	var names: Array = cfg.get("settings", {}).get("tier_names", [])
+	var worn := ArmorArts.worn_weight(c)
+	var t := "[b]Armour arts[/b]  [color=%s](passive, for the weight most of your armour is: at least %d pieces)[/color]\n" % [MUTED, int(cfg.get("settings", {}).get("min_pieces", 2))]
+	for w in ArmorArts.WEIGHTS:
+		var a := ArmorArts.art(w)
+		if a.is_empty():
+			continue
+		var i := ArmorArts.tier_index(w, ArmorArts.prof_level(c, w))
+		var tiers: Array = a.get("tiers", [])
+		var now := ("%s: %s" % [names[i] if i < names.size() else str(i + 1), ArmorArts.effect_text(tiers[i])]) if i >= 0 else "not yet"
+		var nxt := ""
+		if i + 1 < tiers.size():
+			nxt = "  [color=%s]next at Lv %d: %s[/color]" % [MUTED, int(tiers[i + 1].level), ArmorArts.effect_text(tiers[i + 1])]
+		var tag := "  [color=%s](worn)[/color]" % ACCENT if w == worn else ""
+		t += "%s (%s): %s%s%s\n" % [String(a.get("name", w)), w.capitalize(), now, nxt, tag]
 	return t
 
 func _prof_table(pm, keys: Array, weapons: bool) -> String:

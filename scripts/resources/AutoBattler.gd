@@ -10,6 +10,7 @@ extends RefCounted
 ## (from `branch_index` onward) and class-appropriate gear for `gear_floor`.
 static func build_hero(npc: Dictionary) -> CharacterData:
 	var p = CharacterFactory.create_character(String(npc.name), String(npc.race), String(npc.cls), true)
+	p.set_meta("npc_hero", true)   # arts by level, not proficiency (WeaponArts, ArmorArts)
 	p.level_up_many(int(npc.level) - 1)
 	spend_new_points(p, npc)
 	if not npc.get("traits", []).is_empty():

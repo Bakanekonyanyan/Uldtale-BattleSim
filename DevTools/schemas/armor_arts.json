@@ -1,0 +1,110 @@
+{
+ "tab": "Armour Arts",
+ "file": "data/armor_arts.json",
+ "order": 60,
+ "description": "Armour arts (ArmorArts.gd): passive bonuses by armour proficiency for the weight you wear. Tiers replace each other.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "min_pieces",
+     "type": "int",
+     "min": 1,
+     "max": 5,
+     "help": "Pieces of a weight needed for its arts."
+    },
+    {
+     "name": "tier_names",
+     "type": "list",
+     "item": {
+      "type": "str"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "NPC levels",
+   "path": [],
+   "fields": [
+    {
+     "name": "npc_levels",
+     "type": "list",
+     "item": {
+      "type": "int",
+      "min": 1
+     },
+     "help": "Character level at which NPC adventurers reach each tier."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Arts",
+   "path": [
+    "arts"
+   ],
+   "summary": "{name}",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "blurb",
+     "type": "text"
+    },
+    {
+     "name": "tiers",
+     "type": "object_list",
+     "fields": [
+      {
+       "name": "level",
+       "type": "int",
+       "min": 2,
+       "max": 6,
+       "help": "Proficiency level."
+      },
+      {
+       "name": "damage_reduction",
+       "type": "float",
+       "min": 0,
+       "max": 0.9,
+       "optional": true
+      },
+      {
+       "name": "dodge",
+       "type": "float",
+       "min": 0,
+       "max": 0.5,
+       "optional": true
+      },
+      {
+       "name": "sp_regen",
+       "type": "float",
+       "min": 0,
+       "max": 0.5,
+       "optional": true
+      },
+      {
+       "name": "mp_regen",
+       "type": "float",
+       "min": 0,
+       "max": 0.5,
+       "optional": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

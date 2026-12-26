@@ -406,6 +406,7 @@ func process_status_effects(character: CharacterData) -> ActionResult:
 	message += SkillSpecials.on_turn_start(character)   # vows, holy ground
 	message += SpiritHost.on_turn_start(character)      # hosted spirit: upkeep, Kinship
 	message += ClassMechanic.on_turn_start(character)   # class mechanic: stances, words...
+	message += ArmorArts.on_turn_start(character)       # armour art: Second Wind, Mana Weave
 	
 	# Capture state AFTER processing
 	var hp_after = character.current_hp

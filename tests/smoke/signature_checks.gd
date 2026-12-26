@@ -20,6 +20,7 @@ func _signature_checks() -> void:
 	_starter_kit_checks()
 	_npc_build_checks()
 	_class_skill_load_checks()
+	_armor_art_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -1090,3 +1091,34 @@ func _class_skill_load_checks() -> void:
 	l = SaveManager.load_game("ZZ_SmokeTest_Skills")
 	check(l.skills.has("Blood Feast") and not l.skills.has("Wolf's Frenzy"), "save load: level 3 has the second class skill, not the third (%s)" % str(l.skills))
 	SaveManager.delete_character("ZZ_SmokeTest_Skills")
+
+
+func _armor_art_checks() -> void:
+	var c = CharacterFactory.create_character("ZZ_Arts", "Hume", "Paladin", true)
+	for id in ["mail_hauberk", "mail_chausses"]:
+		var it = ItemManager.create_starter_equipment(id)
+		c.inventory.add_item(it, 1)
+		c.equip_item(it)
+	check(ArmorArts.worn_weight(c) == "mail" and ArmorArts.active(c).is_empty(), "armour arts: mail worn, nothing before proficiency 2")
+	var line := ""
+	for i in range(10):
+		var m = c.proficiency_manager.use_armor("mail")
+		if m != "":
+			line = m
+	var a = ArmorArts.active(c)
+	check(not a.is_empty() and a.name == "Second Wind" and a.sp_regen > 0.0 and line.contains("Second Wind"), "armour arts: mail proficiency 2 unlocks Second Wind, announced (%s)" % line)
+	c.current_sp = 0
+	check(ArmorArts.on_turn_start(c).contains("SP") and c.current_sp > 0, "armour arts: Second Wind restores SP at turn start")
+	# plate: less damage taken; leather: dodge
+	var pl = CharacterFactory.create_character("ZZ_Plate", "Hume", "Paladin", true)
+	for id in ["plate_armor", "plate_greaves"]:
+		var it = ItemManager.create_starter_equipment(id)
+		pl.inventory.add_item(it, 1)
+		pl.equip_item(it)
+	pl.proficiency_manager.armor_proficiencies["plate"] = {"level": 4, "uses": 250}
+	check(ArmorArts.worn_weight(pl) == "plate" and is_equal_approx(ArmorArts.taken_mult(pl), 0.93), "armour arts: Iron Skin Adept takes 7%% off damage (%s)" % ArmorArts.worn_weight(pl))
+	var npc = AutoBattler.build_hero({"name": "N", "race": "Hume", "cls": "Monk", "level": 16, "gear_floor": 5})
+	var w := ArmorArts.worn_weight(npc)
+	check(w == "" or ArmorArts.active(npc).get("tier", -1) == 1, "armour arts: NPC heroes get tiers by level (level 16 -> Adept, %s)" % w)
+	pl.is_player = false   # an enemy in the same plate
+	check(ArmorArts.active(pl).is_empty(), "armour arts: enemies have none")
