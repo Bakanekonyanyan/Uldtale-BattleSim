@@ -170,6 +170,9 @@ func _on_press_on(xp_gained: int) -> void:
 
 	var level_before = context.player.level
 	context.player.gain_xp(xp_gained)
+	var ally_lines: Array = PartyManager.grant_xp(xp_gained)
+	if DungeonStateManager.exploring:   # shown on the map (ExploreScene spoils card)
+		RewardsManager.last_spoils = {"xp": xp_gained, "level": context.player.level if context.player.level > level_before else 0, "allies": ally_lines}
 	if context.player.level > level_before:
 		await _show_level_up_overlay()
 
@@ -179,6 +182,7 @@ func _on_press_on(xp_gained: int) -> void:
 func _on_take_breather(xp_gained: int) -> void:
 	# Momentum is reset by SceneManager AFTER the Breather payout is calculated
 	var momentum_before = MomentumSystem.get_momentum()
+	RewardsManager.last_ally_levels = PartyManager.grant_xp(xp_gained)   # the reward screen lists them
 
 	if momentum_before >= 3:
 		context.player.set_meta("taking_breather_with_bonus", true)

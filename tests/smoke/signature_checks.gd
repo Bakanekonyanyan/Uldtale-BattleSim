@@ -18,6 +18,7 @@ func _signature_checks() -> void:
 	_tie_checks()
 	_story_checks()
 	_starter_kit_checks()
+	_npc_build_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -1023,3 +1024,51 @@ func _starter_kit_checks() -> void:
 		"existing heroes: kit fills empty slots, keeps their staff, no dagger or tome (%s)" % str(got))
 	check(old.inventory.get_quantity("health_potion") == 3 and old.current_hp == 10, "and they get the potions, HP untouched")
 	check(StarterKits.grant_existing(old).is_empty(), "only once")
+
+
+func _npc_build_checks() -> void:
+	# playstyles: traits pick one, it's kept, and points follow it
+	var kind := {"id": 901, "name": "Mira", "race": "Hume", "cls": "Cleric", "level": 8, "traits": ["kind", "devout"], "gear_floor": 2, "rank": "E"}
+	var brute := {"id": 902, "name": "Dask", "race": "Hume", "cls": "Cleric", "level": 8, "traits": ["reckless", "boastful"], "gear_floor": 2}
+	var healers := 0
+	var priests := 0
+	for i in range(40):
+		healers += 1 if NpcBuilds.pick({"id": i, "name": "K%d" % i, "cls": "Cleric", "traits": ["kind", "devout"]}) == "restoration" else 0
+		priests += 1 if NpcBuilds.pick({"id": i, "name": "B%d" % i, "cls": "Cleric", "traits": ["reckless", "boastful"]}) == "battle_priest" else 0
+	check(healers >= 20 and priests >= 15, "npc builds: kind clerics lean Healer (%d/40), reckless ones Battle Priest (%d/40)" % [healers, priests])
+	kind["style"] = "restoration"
+	brute["style"] = "battle_priest"
+	var h = AutoBattler.build_hero(kind)
+	var b = AutoBattler.build_hero(brute)
+	var base = CharacterFactory.create_character("B", "Hume", "Cleric", true)
+	base.level_up_many(7)
+	check(h.faith - base.faith > h.strength - base.strength and b.strength - base.strength > b.faith - base.faith and h.attribute_points == 0,
+		"npc builds: a Healer puts points in faith, a Battle Priest in strength (healer +%d fai +%d str, priest +%d str +%d fai)" % [h.faith - base.faith, h.strength - base.strength, b.strength - base.strength, b.faith - base.faith])
+	check(h.talents.spent_in_branch("restoration") > 0 and b.talents.spent_in_branch("battle_priest") > 0, "npc builds: talents start in their playstyle's branch")
+	check(AdventurerManager.title_line(kind).contains("(Healer)"), "npc builds: the playstyle shows in their title")
+	var gen = AdventurerManager.generate(CharacterFactory.create_character("G", "Hume", "Paladin", true))
+	check(NpcBuilds.styles(String(gen.cls)).has(String(gen.get("style", ""))), "npc builds: new adventurers get a playstyle")
+
+	# hired hands level up in your fights and spend their own points
+	var you = CharacterFactory.create_character("ZZ_Hirer", "Hume", "Berserker", true)
+	var npc := {"id": 903, "name": "Ilsa", "race": "Hume", "cls": "Elementalist", "level": 1, "xp": 0, "traits": ["scholarly"], "gear_floor": 1, "rank": "F", "rapport": 0, "history": []}
+	you.town_state["adventurers"] = {"list": [npc], "next_id": 904}
+	var saved_player = DungeonStateManager.active_player
+	DungeonStateManager.active_player = you
+	var ally = AutoBattler.build_hero(npc)
+	ally.set_meta("npc_id", 903)
+	var saved_allies = PartyManager.allies.duplicate()
+	PartyManager.allies.clear()
+	PartyManager.allies.append(ally)
+	var lines: Array = PartyManager.grant_xp(LevelSystem.calculate_xp_for_level(1) + LevelSystem.calculate_xp_for_level(2) + 5)
+	check(int(npc.level) == 3 and ally.level == 3 and ally.skills.size() >= 2 and ally.attribute_points == 0,
+		"hired hands: XP from your fights levels them, new skills and points spent (%s)" % str(lines))
+	check(lines.size() == 1 and String(lines[0]).contains("level 3"), "hired hands: the level-up is reported")
+	PartyManager.allies.clear()
+	PartyManager.allies.append_array(saved_allies)
+	DungeonStateManager.active_player = saved_player
+
+	# hiring costs by rank, affordable for a new hero
+	check(PartyManager.hire_fee(you, {"rank": "F", "level": 3}) <= 50 and PartyManager.hire_fee(you, {"rank": "E", "level": 6}) <= 100
+		and PartyManager.hire_fee(you, {"rank": "C", "level": 11}) > PartyManager.hire_fee(you, {"rank": "E", "level": 6}),
+		"hire fees: by rank, F and E within a new hero's 100 copper")

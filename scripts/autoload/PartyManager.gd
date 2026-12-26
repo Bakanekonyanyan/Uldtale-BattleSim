@@ -2,14 +2,15 @@
 # Your party (data/adventurers.json "party", GAME_ROADMAP.md B2).
 #
 # - From F-Rank: HIRE an adventurer for one expedition at the Tavern (a fee
-#   by their level, half for friends; a bigger share of the gold; up to one
+#   by their rank, half for friends; a bigger share of the gold; up to one
 #   rank above yours). They go back to work when the expedition ends, or after
 #   hire_days if you never set out.
 # - From D-Rank: RECRUIT a permanent team at Friend rapport (rank
 #   team_slots). Party size (you, team and hires) is the rank's party_size.
 #   Team members stop taking Guild jobs while with you.
 # - Recruits level with you (never below your level); gear and talents are
-#   automatic (AutoBattler.build_hero). They share your pack.
+#   automatic (AutoBattler.build_hero, NpcBuilds playstyles). They share your
+#   pack. Everyone in the party earns XP from your fights (grant_xp).
 # - Each Breather payout they take their share of the gold (by rank, traits).
 # - Expeditions move rapport: a good one raises it, knock-outs lower it.
 #   Below leave_below they may walk away (Loyal rarely do).
@@ -92,7 +93,8 @@ func why_not_recruit(player: CharacterData, id: int) -> String:
 
 ## What hiring `npc` for one expedition costs you (copper).
 func hire_fee(player: CharacterData, npc: Dictionary) -> int:
-	var fee = int(_c().get("hire_copper_per_level", 20)) * max(1, int(npc.get("level", 1)))
+	var by_rank: Dictionary = _c().get("hire_fee_by_rank", {})
+	var fee = int(by_rank.get(String(npc.get("rank", "F")), 40)) + int(_c().get("hire_copper_per_level", 0)) * max(1, int(npc.get("level", 1)))
 	if int(npc.get("rapport", 0)) >= int(_c().get("recruit_rapport", 40)):
 		fee = int(round(fee * (1.0 - float(_c().get("hire_friend_discount", 0.5)))))
 	return fee
@@ -225,6 +227,7 @@ func _on_expedition_started(_location_id: String, _floor: int) -> void:
 		if not is_hired(n):   # hired hands fight at their own level
 			_sync_level(player, n)
 		var hero = AutoBattler.build_hero(n)
+		hero.xp = int(n.get("xp", 0))              # progress toward their next level
 		hero.inventory = player.inventory          # one shared pack
 		hero.set_meta("npc_id", int(n.id))
 		hero.set_meta("auto", bool(n.get("auto", false)))
@@ -275,6 +278,35 @@ func set_auto(c: CharacterData, on: bool) -> void:
 func on_hero_knocked_out(c: CharacterData) -> void:
 	var key = int(c.get_meta("npc_id")) if c.has_meta("npc_id") else -1
 	_kos[key] = int(_kos.get(key, 0)) + 1
+
+## A won fight: every companion earns the same XP you did. A level-up spends
+## its points their own way (NpcBuilds via AutoBattler.spend_new_points) and
+## is saved on the adventurer. Returns lines like "Mira reached level 3 and
+## learned Frost Shard." for the spoils.
+func grant_xp(xp: int) -> Array:
+	var lines: Array = []
+	var player = DungeonStateManager.active_player
+	if xp <= 0 or player == null:
+		return lines
+	for a in allies:
+		var n = npc_of(a, player)
+		if n.is_empty():
+			continue
+		var before: int = a.level
+		var known: Array = a.skills.duplicate()
+		var hp_frac: float = float(a.current_hp) / max(1, a.max_hp)
+		a.gain_xp(xp)
+		if a.level > before:
+			AutoBattler.spend_new_points(a, n)
+			WeaponArts.grant_npc(a)
+			a.current_hp = max(1, int(round(a.max_hp * hp_frac))) if a.current_hp > 0 else 0
+			var learned: Array = a.skills.filter(func(sk): return not sk in known).map(func(sk): return sk.name if sk is Object else String(sk))
+			lines.append("%s reached level %d%s." % [a.name, a.level, (" and learned " + ", ".join(learned)) if not learned.is_empty() else ""])
+			AdventurerManager._history(n, WorldClock.day(player), "Reached level %d on an expedition with %s." % [a.level, player.name])
+		n.level = a.level
+		n.xp = a.xp
+		n.gear_floor = max(int(n.gear_floor), int(a.level * float(AdventurerManager._s("jobs").get("gear_floor_per_level", 0.6))))
+	return lines
 
 ## Take the party's share out of a Breather payout. Returns the copper taken.
 func take_share(player: CharacterData, rewards: Dictionary) -> int:

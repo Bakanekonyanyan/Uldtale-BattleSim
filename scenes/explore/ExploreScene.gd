@@ -50,6 +50,7 @@ var note_panel: PanelContainer
 var note_edit: LineEdit
 var note_cell := Vector2i(-1, -1)
 var hover_note: RichTextLabel
+var spoils_panel: PanelContainer
 
 func _ready() -> void:
 	Sound.music("explore")
@@ -78,6 +79,68 @@ func set_player(c: CharacterData) -> void:
 	if String(MapManager.run.get("tip", "")) != "":
 		_say(message.text + "\n[color=#9fd18b]%s[/color]" % String(MapManager.run.tip))
 		MapManager.run["tip"] = ""
+	if RewardsManager.last_spoils.has("rewards"):
+		_show_spoils(RewardsManager.last_spoils)
+	RewardsManager.last_spoils = {}
+
+## After a won fight: what it paid (carried until you rest), XP and level-ups.
+func _show_spoils(sp: Dictionary) -> void:
+	if spoils_panel:
+		spoils_panel.queue_free()
+	spoils_panel = PanelContainer.new()
+	var sb := HudStyle.panel(HudStyle.PANEL, HudStyle.ACCENT, 9)
+	sb.tape = 3
+	spoils_panel.add_theme_stylebox_override("panel", sb)
+	spoils_panel.custom_minimum_size = Vector2(400, 0)
+	add_child(spoils_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	spoils_panel.add_child(v)
+	v.add_child(HudStyle.label_in(HudStyle.font("title"), "Victory - Spoils", 24, HudStyle.GOLD))
+	var t := RichTextLabel.new()
+	t.bbcode_enabled = true
+	t.fit_content = true
+	t.scroll_active = false
+	t.custom_minimum_size = Vector2(380, 0)
+	t.add_theme_font_size_override("normal_font_size", 16)
+	var r: Dictionary = sp.get("rewards", {})
+	var lines: Array = []
+	if int(r.get("currency", 0)) > 0:
+		lines.append("[color=#ffd700]%s[/color]" % Currency.format_copper(int(r.currency)))
+	for k in r:
+		if k in ["currency", "equipment_instances", "xp"]:
+			continue
+		var it = ItemManager.get_item(String(k))
+		lines.append("%s x%d" % [it.display_name if it else String(k).capitalize(), int(r[k])])
+	for e in r.get("equipment_instances", []):
+		if e:
+			lines.append("[color=%s]%s[/color]" % [e.get_rarity_color() if e.has_method("get_rarity_color") else "#ffffff", e.display_name])
+	if lines.is_empty():
+		lines.append("[color=#a89cb0]Nothing worth carrying.[/color]")
+	if int(sp.get("xp", 0)) > 0:
+		lines.append("[color=#88ff88]+%d XP[/color]" % int(sp.xp))
+	if int(sp.get("level", 0)) > 0:
+		lines.append("[color=#9fd18b][b]You reached level %d.[/b][/color]" % int(sp.level))
+	for l in sp.get("allies", []):
+		lines.append("[color=#9fd18b]%s[/color]" % l)
+	lines.append("[color=#a89cb0]Carried until you rest at a campfire or leave. Lost if you fall.[/color]")
+	t.text = "\n".join(lines)
+	v.add_child(t)
+	var ok := Button.new()
+	ok.text = "Continue (Enter)"
+	ok.focus_mode = Control.FOCUS_NONE
+	ok.custom_minimum_size = Vector2(160, 34)
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_END
+	ok.pressed.connect(_close_spoils)
+	v.add_child(ok)
+	spoils_panel.reset_size()
+	spoils_panel.position = VIEW_RECT.position + (VIEW_RECT.size - spoils_panel.get_combined_minimum_size()) / 2.0
+	_refresh()
+
+func _close_spoils() -> void:
+	if spoils_panel:
+		spoils_panel.queue_free()
+		spoils_panel = null
 
 # === BUILD ===
 
@@ -390,6 +453,11 @@ func _describe_ground() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo and event.keycode in [KEY_M, KEY_SPACE, KEY_ENTER]:
+		return
+	if spoils_panel:   # the spoils card first: any confirm or move key closes it
+		if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE, KEY_E, KEY_W, KEY_UP]:
+			_close_spoils()
+		get_viewport().set_input_as_handled()
 		return
 	if map_overlay and map_overlay.visible:
 		if note_panel and note_panel.visible:

@@ -329,10 +329,23 @@
      "help": "Rapport needed to recruit (Friend)."
     },
     {
+     "name": "hire_fee_by_rank",
+     "type": "map",
+     "key": {
+      "type": "ref",
+      "source": "ranks"
+     },
+     "value": {
+      "type": "int",
+      "min": 0
+     },
+     "help": "Hiring someone for one expedition: a fee by their rank (copper). Keep F and E within a new hero's 100 copper."
+    },
+    {
      "name": "hire_copper_per_level",
      "type": "int",
      "min": 0,
-     "help": "Hiring someone for one expedition costs this x their level."
+     "help": "Added to the rank fee: this x their level."
     },
     {
      "name": "hire_friend_discount",

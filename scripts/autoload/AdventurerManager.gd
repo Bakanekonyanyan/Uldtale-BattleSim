@@ -120,6 +120,7 @@ func generate(player: CharacterData, level_range = [1, 3], rival := false) -> Di
 	npc.rapport = clamp(int(npc.rapport) + Backgrounds.rapport_for(player, npc), -100, 100)   # your past, their temperament
 	PersonalityManager.assign(npc)
 	PersonalityManager.apply_start(npc)
+	NpcBuilds.style_id(npc)   # their playstyle, by traits (how they spend points)
 	LegendManager.maybe_heir(npc, player)   # sometimes, the heir of a past legend
 	return npc
 
@@ -202,7 +203,8 @@ func alignment_known(npc: Dictionary) -> bool:
 	return int(npc.get("chats", 0)) >= int(_s("social").get("alignment_known_after_chats", 3)) or int(npc.rapport) >= int(_s("social").get("friend_at", 40))
 
 func title_line(npc: Dictionary) -> String:
-	return "Level %d %s %s, %s-Rank" % [int(npc.level), npc.race, npc.cls, npc.rank]
+	var st := NpcBuilds.style_name(npc)
+	return "Level %d %s %s%s, %s-Rank" % [int(npc.level), npc.race, npc.cls, (" (%s)" % st) if st != "" else "", npc.rank]
 
 func tags(npc: Dictionary) -> Array:
 	var soc: Dictionary = _s("social")

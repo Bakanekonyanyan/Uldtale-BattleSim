@@ -11,8 +11,7 @@ extends RefCounted
 static func build_hero(npc: Dictionary) -> CharacterData:
 	var p = CharacterFactory.create_character(String(npc.name), String(npc.race), String(npc.cls), true)
 	p.level_up_many(int(npc.level) - 1)
-	_spend_points(p)
-	_spend_talents(p, int(npc.get("branch", 0)), npc)
+	spend_new_points(p, npc)
 	if not npc.get("traits", []).is_empty():
 		p.set_meta("traits", npc.get("traits", []).duplicate())   # temperament in battle
 	var floor_num = max(1, int(npc.get("gear_floor", 1)))
@@ -91,6 +90,13 @@ static func _equip(p: CharacterData, id: String, floor_num: int) -> void:
 		p.equip_item(item)
 
 ## Spend every attribute point the way _spend_point would, recalculating once.
+## Spend unspent attribute and talent points the way this adventurer would:
+## their playstyle and traits (NpcBuilds). Also after a level-up mid-expedition.
+static func spend_new_points(p: CharacterData, npc: Dictionary) -> void:
+	if not (bool(NpcBuilds.cfg().get("settings", {}).get("enabled", true)) and NpcBuilds.spend_points(p, npc)):
+		_spend_points(p)
+	_spend_talents(p, NpcBuilds.branch_index(p, npc) if not NpcBuilds.style(npc).is_empty() else int(npc.get("branch", 0)), npc)
+
 static func _spend_points(p: CharacterData) -> void:
 	if p.attribute_points <= 0:
 		return

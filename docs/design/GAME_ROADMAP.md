@@ -619,7 +619,11 @@ Hand-drawn layered characters (`docs/ART_PIPELINE.md`): class and shopkeeper bas
 
 - **F-rank: hire 1. E-rank: hire 2.** At the Tavern, "Hire" takes an
   adventurer along for one expedition.
-  - **Fee:** 20 copper × their level; half price for friends (rapport 40+).
+  - **Fee:** by their rank (F 40, E 75, D 150, C 300, B 600, A 1000, S 1500
+    copper), so a new hero's 100 copper covers an F or E hand; half price for
+    friends (rapport 40+).
+  - **Experience:** hires and team members earn the XP you do in each won
+    fight; a level-up spends its points their own way (playstyle, below).
   - **Share:** a bigger cut of Breather gold than a team member (20–30% by
     their rank).
   - **Who:** anyone up to one rank above you, unless they hold a grudge.
@@ -633,3 +637,13 @@ Hand-drawn layered characters (`docs/ART_PIPELINE.md`): class and shopkeeper bas
   party_size / team_slots).
 - **Settings:** `adventurers.json` party, hire_* (Content Manager →
   Adventurers).
+- **Playstyles (how NPCs build):** every adventurer has a playstyle, one per
+  talent branch of their class (e.g. a Cleric is a Battle Priest, Healer or
+  Inquisitor), picked by their traits and kept. Attribute points follow the
+  playstyle's stat weights, shifted by traits (reckless skimp on vitality,
+  cautious stack it); talents start in its branch and forks follow temperament.
+  It shows in their title ("Level 4 Hume Cleric (Healer)"). `data/npc_builds.json`
+  (Content Manager → NPC Builds), `NpcBuilds.gd`.
+- **Exploration spoils:** each won fight on the map shows a Spoils card (gold,
+  items, gear, XP, your and your companions' level-ups). Spoils are carried
+  until you rest or leave, as before.

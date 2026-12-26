@@ -1,0 +1,609 @@
+{
+	"_doc": "How NPC adventurers build their characters (NpcBuilds.gd). Each class has playstyles, one per talent branch; an adventurer's traits weigh which one they take (traits x weight), and it stays theirs. Attribute points go by the playstyle's stat weights (plus base_stats), shifted by trait_stats; talents start in the playstyle's branch, and forks follow temperament (bold traits take power, careful ones protection). Hired hands and teammates earn XP in your fights and spend new points the same way.",
+	"settings": {
+		"enabled": true,
+		"base_stats": {
+			"vitality": 1.0
+		}
+	},
+	"trait_stats": {
+		"reckless": {
+			"vitality": 0.6,
+			"fortitude": 0.7
+		},
+		"cautious": {
+			"vitality": 1.5,
+			"fortitude": 1.4
+		},
+		"cowardly": {
+			"vitality": 1.4,
+			"agility": 1.4
+		},
+		"boastful": {
+			"strength": 1.2,
+			"dexterity": 1.2
+		},
+		"scholarly": {
+			"mind": 1.3,
+			"intelligence": 1.2
+		},
+		"devout": {
+			"faith": 1.3
+		},
+		"lazy": {
+			"endurance": 0.7
+		},
+		"cheerful": {
+			"agility": 1.2
+		},
+		"loyal": {
+			"vitality": 1.2
+		},
+		"greedy": {
+			"dexterity": 1.1
+		}
+	},
+	"classes": {
+		"Paladin": {
+			"bulwark": {
+				"name": "Shieldbearer",
+				"branch": "bulwark",
+				"blurb": "Stands in front so the party doesn't have to.",
+				"stats": {
+					"vitality": 3,
+					"fortitude": 2,
+					"strength": 2,
+					"faith": 1
+				},
+				"traits": {
+					"loyal": 2,
+					"cautious": 1.8,
+					"honorable": 1.5,
+					"kind": 1.3
+				}
+			},
+			"crusader": {
+				"name": "Crusader",
+				"branch": "crusader",
+				"blurb": "Takes the fight to the enemy, two-hander high.",
+				"stats": {
+					"strength": 3,
+					"faith": 2,
+					"vitality": 1.5
+				},
+				"traits": {
+					"ambitious": 1.8,
+					"reckless": 1.6,
+					"boastful": 1.6,
+					"devout": 1.3
+				}
+			},
+			"sanctuary": {
+				"name": "Warden",
+				"branch": "sanctuary",
+				"blurb": "No one falls while they stand.",
+				"stats": {
+					"faith": 3,
+					"mind": 2,
+					"vitality": 2
+				},
+				"traits": {
+					"kind": 2,
+					"devout": 1.8,
+					"loyal": 1.5
+				}
+			}
+		},
+		"Samurai": {
+			"iai": {
+				"name": "Duelist",
+				"branch": "iai",
+				"blurb": "One perfect cut, then sheathe.",
+				"stats": {
+					"dexterity": 3,
+					"agility": 2,
+					"strength": 1
+				},
+				"traits": {
+					"reckless": 1.8,
+					"ambitious": 1.6,
+					"boastful": 1.6,
+					"aloof": 1.4
+				}
+			},
+			"bushido": {
+				"name": "Disciple",
+				"branch": "bushido",
+				"blurb": "Discipline first, the blade second.",
+				"stats": {
+					"dexterity": 2,
+					"mind": 2,
+					"endurance": 2,
+					"vitality": 1.5
+				},
+				"traits": {
+					"honorable": 2,
+					"devout": 1.6,
+					"cautious": 1.4
+				}
+			},
+			"kenjutsu": {
+				"name": "Swordmaster",
+				"branch": "kenjutsu",
+				"blurb": "Reads the opponent, then the great katana.",
+				"stats": {
+					"dexterity": 2.5,
+					"strength": 2,
+					"vitality": 1.5
+				},
+				"traits": {
+					"scholarly": 1.8,
+					"cautious": 1.4,
+					"honorable": 1.3
+				}
+			}
+		},
+		"Berserker": {
+			"carnage": {
+				"name": "Reaver",
+				"branch": "carnage",
+				"blurb": "Wide arcs, big weapons, no plan.",
+				"stats": {
+					"strength": 3,
+					"vitality": 1.5,
+					"endurance": 1
+				},
+				"traits": {
+					"reckless": 2,
+					"boastful": 1.6,
+					"cruel": 1.4
+				}
+			},
+			"bloodlust": {
+				"name": "Bloodhound",
+				"branch": "bloodlust",
+				"blurb": "Heals by hurting.",
+				"stats": {
+					"strength": 3,
+					"agility": 1,
+					"vitality": 1
+				},
+				"traits": {
+					"cruel": 2,
+					"greedy": 1.5,
+					"reckless": 1.4
+				}
+			},
+			"war_wolf": {
+				"name": "Ironhide",
+				"branch": "war_wolf",
+				"blurb": "The one who will not fall.",
+				"stats": {
+					"vitality": 3,
+					"strength": 2,
+					"fortitude": 2
+				},
+				"traits": {
+					"loyal": 2,
+					"cautious": 1.6,
+					"honorable": 1.4
+				}
+			}
+		},
+		"Monk": {
+			"tiger": {
+				"name": "Tiger",
+				"branch": "tiger",
+				"blurb": "Ferocity in every strike.",
+				"stats": {
+					"dexterity": 3,
+					"strength": 1.5,
+					"agility": 1
+				},
+				"traits": {
+					"reckless": 1.8,
+					"ambitious": 1.6,
+					"boastful": 1.3
+				}
+			},
+			"crane": {
+				"name": "Crane",
+				"branch": "crane",
+				"blurb": "Never there when the blow lands.",
+				"stats": {
+					"agility": 3,
+					"dexterity": 2,
+					"fortitude": 1
+				},
+				"traits": {
+					"cautious": 1.8,
+					"aloof": 1.5,
+					"cheerful": 1.4,
+					"cowardly": 1.4
+				}
+			},
+			"verdant_heart": {
+				"name": "Pilgrim",
+				"branch": "verdant_heart",
+				"blurb": "In harmony with the old spirits.",
+				"stats": {
+					"arcane": 3,
+					"mind": 2,
+					"vitality": 1
+				},
+				"traits": {
+					"kind": 2,
+					"devout": 1.8,
+					"cheerful": 1.2
+				}
+			}
+		},
+		"Myrmidon": {
+			"arms_master": {
+				"name": "Arms Master",
+				"branch": "arms_master",
+				"blurb": "Every weapon, used well.",
+				"stats": {
+					"dexterity": 3,
+					"strength": 2,
+					"vitality": 1
+				},
+				"traits": {
+					"ambitious": 1.8,
+					"honorable": 1.5,
+					"scholarly": 1.3
+				}
+			},
+			"skirmisher": {
+				"name": "Skirmisher",
+				"branch": "skirmisher",
+				"blurb": "Two blades and quick feet.",
+				"stats": {
+					"agility": 3,
+					"dexterity": 2.5
+				},
+				"traits": {
+					"reckless": 1.6,
+					"cheerful": 1.6,
+					"boastful": 1.3
+				}
+			},
+			"mercenary": {
+				"name": "Sellsword",
+				"branch": "mercenary",
+				"blurb": "Paid to survive, and to win dirty.",
+				"stats": {
+					"dexterity": 2,
+					"vitality": 2,
+					"endurance": 2
+				},
+				"traits": {
+					"greedy": 2,
+					"cruel": 1.5,
+					"lazy": 1.4
+				}
+			}
+		},
+		"Shinobi": {
+			"kage": {
+				"name": "Assassin",
+				"branch": "kage",
+				"blurb": "Shadows first, then a knife.",
+				"stats": {
+					"dexterity": 3,
+					"agility": 2
+				},
+				"traits": {
+					"cruel": 1.8,
+					"aloof": 1.6,
+					"ambitious": 1.4
+				}
+			},
+			"ninjutsu": {
+				"name": "Jutsu Adept",
+				"branch": "ninjutsu",
+				"blurb": "Fire, water and lightning from the hands.",
+				"stats": {
+					"intelligence": 3,
+					"mind": 1.5,
+					"dexterity": 1
+				},
+				"traits": {
+					"scholarly": 2,
+					"ambitious": 1.4,
+					"boastful": 1.2
+				}
+			},
+			"tools": {
+				"name": "Tinkerer",
+				"branch": "tools",
+				"blurb": "Kunai, smoke, and distance.",
+				"stats": {
+					"dexterity": 2.5,
+					"agility": 2,
+					"endurance": 1
+				},
+				"traits": {
+					"greedy": 1.6,
+					"cautious": 1.6,
+					"cowardly": 1.4
+				}
+			}
+		},
+		"Druid": {
+			"grove": {
+				"name": "Grovekeeper",
+				"branch": "grove",
+				"blurb": "Lets the grove's spirits do the fighting.",
+				"stats": {
+					"arcane": 3,
+					"vitality": 2,
+					"mind": 1
+				},
+				"traits": {
+					"loyal": 1.8,
+					"kind": 1.5,
+					"cautious": 1.3
+				}
+			},
+			"alraune": {
+				"name": "Bloomtender",
+				"branch": "alraune",
+				"blurb": "Healing that keeps growing.",
+				"stats": {
+					"faith": 3,
+					"mind": 2
+				},
+				"traits": {
+					"kind": 2,
+					"devout": 1.6,
+					"cheerful": 1.5
+				}
+			},
+			"purifier": {
+				"name": "Purifier",
+				"branch": "purifier",
+				"blurb": "Cleanses friends, thorns for foes.",
+				"stats": {
+					"arcane": 2,
+					"faith": 2,
+					"fortitude": 1.5
+				},
+				"traits": {
+					"honorable": 1.8,
+					"cautious": 1.4,
+					"devout": 1.3
+				}
+			}
+		},
+		"Cleric": {
+			"battle_priest": {
+				"name": "Battle Priest",
+				"branch": "battle_priest",
+				"blurb": "Mace first, prayers after.",
+				"stats": {
+					"strength": 3,
+					"faith": 1.5,
+					"vitality": 1.5
+				},
+				"traits": {
+					"boastful": 1.6,
+					"reckless": 1.5,
+					"honorable": 1.4
+				}
+			},
+			"restoration": {
+				"name": "Healer",
+				"branch": "restoration",
+				"blurb": "Keeps everyone standing.",
+				"stats": {
+					"faith": 3,
+					"mind": 2.5,
+					"vitality": 1
+				},
+				"traits": {
+					"kind": 2.2,
+					"devout": 1.8,
+					"loyal": 1.5,
+					"cowardly": 1.3
+				}
+			},
+			"inquisitor": {
+				"name": "Inquisitor",
+				"branch": "inquisitor",
+				"blurb": "Judgement, by fire.",
+				"stats": {
+					"faith": 3,
+					"mind": 1.5,
+					"fortitude": 1
+				},
+				"traits": {
+					"cruel": 1.8,
+					"devout": 1.6,
+					"ambitious": 1.4
+				}
+			}
+		},
+		"Kannagi": {
+			"barrier_arts": {
+				"name": "Sealkeeper",
+				"branch": "barrier_arts",
+				"blurb": "Wards up before the first blow.",
+				"stats": {
+					"arcane": 2.5,
+					"fortitude": 2,
+					"vitality": 1.5
+				},
+				"traits": {
+					"cautious": 1.8,
+					"loyal": 1.6
+				}
+			},
+			"ancestral_spirits": {
+				"name": "Medium",
+				"branch": "ancestral_spirits",
+				"blurb": "The ancestors mend and refill.",
+				"stats": {
+					"arcane": 2,
+					"mind": 2.5,
+					"faith": 1
+				},
+				"traits": {
+					"kind": 1.8,
+					"devout": 1.8
+				}
+			},
+			"kotodama": {
+				"name": "Word-Speaker",
+				"branch": "kotodama",
+				"blurb": "Words older than the gods.",
+				"stats": {
+					"arcane": 3,
+					"mind": 1.5
+				},
+				"traits": {
+					"scholarly": 2,
+					"ambitious": 1.5,
+					"aloof": 1.4
+				}
+			}
+		},
+		"Elementalist": {
+			"conflux": {
+				"name": "Pyromancer",
+				"branch": "conflux",
+				"blurb": "Fire and ice, as loud as possible.",
+				"stats": {
+					"intelligence": 3,
+					"mind": 1.5,
+					"vitality": 1
+				},
+				"traits": {
+					"reckless": 1.8,
+					"ambitious": 1.6,
+					"boastful": 1.6
+				}
+			},
+			"stormcalling": {
+				"name": "Stormcaller",
+				"branch": "stormcalling",
+				"blurb": "Water, wind and lightning.",
+				"stats": {
+					"intelligence": 3,
+					"agility": 1,
+					"mind": 1.5
+				},
+				"traits": {
+					"cheerful": 1.6,
+					"aloof": 1.5,
+					"cruel": 1.2
+				}
+			},
+			"fifth_element": {
+				"name": "Aetherist",
+				"branch": "fifth_element",
+				"blurb": "Turns the four toward the fifth.",
+				"stats": {
+					"intelligence": 2.5,
+					"arcane": 1.5,
+					"mind": 2
+				},
+				"traits": {
+					"scholarly": 2,
+					"devout": 1.4,
+					"cautious": 1.3
+				}
+			}
+		},
+		"Beastmaster": {
+			"predator": {
+				"name": "Hunter",
+				"branch": "predator",
+				"blurb": "Hosts the hunters.",
+				"stats": {
+					"arcane": 3,
+					"agility": 1.5
+				},
+				"traits": {
+					"cruel": 1.8,
+					"reckless": 1.6,
+					"ambitious": 1.3
+				}
+			},
+			"behemoth": {
+				"name": "Beastwarden",
+				"branch": "behemoth",
+				"blurb": "Hosts the great beasts and soaks the hits.",
+				"stats": {
+					"arcane": 2,
+					"vitality": 2.5,
+					"fortitude": 1
+				},
+				"traits": {
+					"loyal": 1.8,
+					"cautious": 1.6,
+					"kind": 1.2
+				}
+			},
+			"rites": {
+				"name": "Shaman",
+				"branch": "rites",
+				"blurb": "Drums, paint and offerings.",
+				"stats": {
+					"arcane": 2.5,
+					"mind": 2,
+					"faith": 1
+				},
+				"traits": {
+					"devout": 2,
+					"kind": 1.6,
+					"cheerful": 1.3
+				}
+			}
+		},
+		"Necromancer": {
+			"curses": {
+				"name": "Hexer",
+				"branch": "curses",
+				"blurb": "Curses that outlive their victims.",
+				"stats": {
+					"intelligence": 3,
+					"mind": 1.5
+				},
+				"traits": {
+					"cruel": 2,
+					"scholarly": 1.5
+				}
+			},
+			"binder": {
+				"name": "Binder",
+				"branch": "binder",
+				"blurb": "Lets a bound partner do the work.",
+				"stats": {
+					"intelligence": 2,
+					"mind": 2,
+					"vitality": 1.5
+				},
+				"traits": {
+					"loyal": 1.6,
+					"lazy": 1.6,
+					"kind": 1.2
+				}
+			},
+			"gravecaller": {
+				"name": "Gravecaller",
+				"branch": "gravecaller",
+				"blurb": "An army of the dead.",
+				"stats": {
+					"intelligence": 3,
+					"mind": 2
+				},
+				"traits": {
+					"ambitious": 1.8,
+					"aloof": 1.5,
+					"cruel": 1.3
+				}
+			}
+		}
+	}
+}

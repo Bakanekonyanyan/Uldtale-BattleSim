@@ -395,7 +395,8 @@ func _on_battle_completed(player_won: bool, xp_gained: int) -> void:
 			"boss":
 				MapManager.mark_boss_beaten(hero, loc, fl)
 				BondManager.react_to_news(hero, "boss_win")
-		RewardsManager.bank_wave_rewards(DungeonStateManager.get_battle_data())
+		var won := RewardsManager.bank_wave_rewards(DungeonStateManager.get_battle_data())
+		RewardsManager.last_spoils["rewards"] = won   # ExploreScene shows the spoils card
 		MomentumSystem.apply_momentum_effects(hero)
 		DungeonStateManager.explore_kind = ""
 		SaveManager.save_game(hero)

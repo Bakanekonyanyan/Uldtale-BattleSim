@@ -65,13 +65,20 @@ func roll_wave_rewards(battle_data: Dictionary) -> Dictionary:
 
 ## Press On: no reward screen, so bank this wave's rewards for the next Breather.
 ## Banked rewards are lost if the player dies.
-func bank_wave_rewards(battle_data: Dictionary) -> void:
-	MomentumSystem.bank_rewards(roll_wave_rewards(battle_data))
+func bank_wave_rewards(battle_data: Dictionary) -> Dictionary:
+	var r := roll_wave_rewards(battle_data)
+	MomentumSystem.bank_rewards(r)
+	return r
 
 ## Momentum bonus applied to the last Breather payout (for the reward screen).
 var last_momentum_bonus: float = 0.0
 ## Copper your party took from the last Breather payout (PartyManager).
 var last_party_share: int = 0
+## Companions who levelled up in the last fight before a Breather (PartyManager.grant_xp).
+var last_ally_levels: Array = []
+## Exploration: the last won fight's spoils, shown on the map, then cleared.
+## {xp, level (0 = no level-up), allies (level-up lines), rewards}
+var last_spoils: Dictionary = {}
 
 ## Breather: this wave + everything banked during the Press-On streak, with gold
 ## and item quantities boosted by the momentum reached (+10%/level, max +50%).

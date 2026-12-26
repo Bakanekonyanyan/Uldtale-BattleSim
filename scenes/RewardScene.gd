@@ -162,6 +162,9 @@ func display_rewards():
 			auto_text += "[color=#FFD700]+%d Gold[/color]\n" % rewards["currency"]
 		if RewardsManager.last_party_share > 0:
 			auto_text += "[color=#b8c0ff]Party's share: %s[/color]\n" % Currency.format_copper(RewardsManager.last_party_share)
+		for line in RewardsManager.last_ally_levels:
+			auto_text += "[color=#9fd18b]%s[/color]\n" % line
+		RewardsManager.last_ally_levels = []
 		if RewardsManager.last_momentum_bonus > 0.0:
 			auto_text += "[color=#FF9944]Momentum bonus: +%d%% gold and items[/color]\n" % int(round(RewardsManager.last_momentum_bonus * 100))
 		if auto_rewards_given:
