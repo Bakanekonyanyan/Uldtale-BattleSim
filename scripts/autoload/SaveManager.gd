@@ -278,12 +278,19 @@ func load_game(character_name: String) -> CharacterData:
 	else:
 		Log.debug("save", "Warning: Skills data not found or invalid")
 	
-	# Class skills added since the save was made (e.g. the Monk's animal-style kit)
+	# Class skills by level (progression.json class_skill_levels): learn any
+	# added since the save was made, and take back any the character isn't
+	# high enough for yet (an older version of this step gave the whole list
+	# on load, ignoring levels). Talents load below and re-grant their own.
 	var cls_data = DataRegistry.get_data("classes")
-	var class_skills = cls_data.get("playable", {}).get(player.character_class, {}).get("skills", []) if cls_data is Dictionary else []
-	var missing = class_skills.filter(func(s): return not player.skills.has(s))
-	if not missing.is_empty():
-		player.add_skills(missing)
+	var class_skills: Array = cls_data.get("playable", {}).get(player.character_class, {}).get("skills", []) if cls_data is Dictionary else []
+	var prog = DataRegistry.get_data("progression")
+	var at: Array = prog.get("class_skill_levels", [1, 1, 1]) if prog is Dictionary else [1, 1, 1]
+	for i in range(class_skills.size()):
+		var need := int(at[min(i, at.size() - 1)]) if not at.is_empty() else 1
+		if player.level < need and player.skills.has(String(class_skills[i])):
+			player.remove_skill(String(class_skills[i]))
+	player.learn_class_skills()
 	
 	# Talents (spent points; unlock their skills) and the battle loadout
 	if player.talents:

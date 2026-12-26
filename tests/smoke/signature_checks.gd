@@ -19,6 +19,7 @@ func _signature_checks() -> void:
 	_story_checks()
 	_starter_kit_checks()
 	_npc_build_checks()
+	_class_skill_load_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -1072,3 +1073,20 @@ func _npc_build_checks() -> void:
 	check(PartyManager.hire_fee(you, {"rank": "F", "level": 3}) <= 50 and PartyManager.hire_fee(you, {"rank": "E", "level": 6}) <= 100
 		and PartyManager.hire_fee(you, {"rank": "C", "level": 11}) > PartyManager.hire_fee(you, {"rank": "E", "level": 6}),
 		"hire fees: by rank, F and E within a new hero's 100 copper")
+
+
+func _class_skill_load_checks() -> void:
+	# loading a save gives class skills by level only (it used to give the whole list)
+	var c = CharacterFactory.create_character("ZZ_SmokeTest_Skills", "Hume", "Berserker", true)
+	SaveManager.save_game(c)
+	var l = SaveManager.load_game("ZZ_SmokeTest_Skills")
+	check(l.skills == ["Cleave"], "save load: a new level-1 Berserker keeps one class skill (%s)" % str(l.skills))
+	l.add_skills(["Blood Feast", "Wolf's Frenzy"])   # a save from the old bug
+	SaveManager.save_game(l)
+	l = SaveManager.load_game("ZZ_SmokeTest_Skills")
+	check(l.skills == ["Cleave"], "save load: skills above their level are taken back (%s)" % str(l.skills))
+	l.level_up_many(2)
+	SaveManager.save_game(l)
+	l = SaveManager.load_game("ZZ_SmokeTest_Skills")
+	check(l.skills.has("Blood Feast") and not l.skills.has("Wolf's Frenzy"), "save load: level 3 has the second class skill, not the third (%s)" % str(l.skills))
+	SaveManager.delete_character("ZZ_SmokeTest_Skills")
