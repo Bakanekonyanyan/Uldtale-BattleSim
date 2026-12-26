@@ -5,6 +5,11 @@ enum ItemCategory { ALL, CONSUMABLES, WEAPONS, ARMOR, BUYBACK }
 
 var player_character: CharacterData
 var current_category: ItemCategory = ItemCategory.ALL
+## "shop" (the Market shop) or "bazaar" (the Wandering Bazaar, ShopManager)
+var mode := "shop"
+var qty_spin: SpinBox
+var qty_label: Label
+var status_label: Label
 
 @onready var item_list = $UI/ItemList
 @onready var sell_item_list = $UI/SellItemList
@@ -24,7 +29,7 @@ var armor_tab: Button
 var buyback_tab: Button
 
 func _ready():
-	print("ShopScene: _ready called")
+	Log.debug("shop", "ShopScene: _ready called")
 	
 	# Enable multi-select
 	if item_list:
@@ -37,32 +42,107 @@ func _ready():
 	if not buy_button.pressed.is_connected(_on_buy_pressed):
 		buy_button.pressed.connect(_on_buy_pressed)
 	if exit_button:
-		exit_button.connect("pressed", Callable(self, "_on_exit_pressed"))
+		exit_button.pressed.connect(_on_exit_pressed)
 	if item_list:
-		item_list.connect("item_clicked", Callable(self, "_on_shop_item_clicked"))
+		item_list.item_clicked.connect(_on_shop_item_clicked)
 	if sell_button:
 		sell_button.text = "Sell Selected"
-		sell_button.connect("pressed", Callable(self, "_on_sell_pressed"))
+		sell_button.pressed.connect(_on_sell_pressed)
 	if sell_all_button:
-		sell_all_button.text = "Sell All Selected (Full Stack)"
-		sell_all_button.connect("pressed", Callable(self, "_on_sell_all_pressed"))
+		sell_all_button.text = "Sell Whole Stacks"
+		sell_all_button.pressed.connect(_on_sell_all_pressed)
 	if sell_item_list:
-		sell_item_list.connect("item_clicked", Callable(self, "_on_sell_item_clicked"))
+		sell_item_list.item_clicked.connect(_on_sell_item_clicked)
 	
 	player_character = CharacterManager.get_current_character()
 	if player_character == null:
-		print("Error: No character selected")
-		SceneManager.change_scene("res://scenes/ui/CharacterSelection.tscn")
+		Log.debug("shop", "Error: No character selected")
+		SceneManager.change_to_character_selection()
 		return
 	
 	# Update buyback based on current floor
 	ShopManager.clear_buyback_on_floor_change(player_character.current_floor)
 	
+	_apply_chrome()
 	refresh_shop_display()
 	refresh_sell_items()
 	clear_item_info()
 	
-	print("ShopScene: Multi-select enabled")
+	Log.debug("shop", "ShopScene: Multi-select enabled")
+
+var chrome: ScreenChrome
+
+func _apply_chrome():
+	chrome = ScreenChrome.attach(self, "Shop", _on_exit_pressed)
+	exit_button.visible = false
+	player_currency_label.visible = false
+	ScreenChrome.tab_row(tab_container, Rect2(32, 72, 440, 36))
+	var for_sale = $UI/ShopLabel
+	for_sale.text = "For Sale"
+	ScreenChrome.place(for_sale, Rect2(32, 114, 440, 24))
+	for_sale.add_theme_color_override("font_color", ScreenChrome.MUTED)
+	ScreenChrome.place(item_list, Rect2(32, 140, 440, 220))
+	var pack_label = $UI/InventoryLabel
+	pack_label.text = "Your Pack (sells for half value)"
+	ScreenChrome.place(pack_label, Rect2(32, 372, 440, 24))
+	pack_label.add_theme_color_override("font_color", ScreenChrome.MUTED)
+	ScreenChrome.place(sell_item_list, Rect2(32, 398, 440, 226))
+	ScreenChrome.place(item_info_label, Rect2(496, 72, 672, 430))
+	item_info_label.bbcode_enabled = true
+	_build_qty_row()
+	ScreenChrome.place(buy_button, Rect2(496, 576, 200, 44))
+	ScreenChrome.place(sell_button, Rect2(712, 576, 200, 44))
+	ScreenChrome.place(sell_all_button, Rect2(928, 576, 240, 44))
+	chrome.set_info(ScreenChrome.money_text(player_character))
+
+## Amount to buy of each selected stackable item, with quick buttons.
+func _build_qty_row() -> void:
+	var ui = $UI
+	qty_label = Label.new()
+	qty_label.text = "Amount"
+	ScreenChrome.place(qty_label, Rect2(496, 520, 70, 40))
+	qty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ui.add_child(qty_label)
+	qty_spin = SpinBox.new()
+	qty_spin.min_value = 1
+	qty_spin.max_value = 99
+	qty_spin.value = 1
+	ScreenChrome.place(qty_spin, Rect2(570, 520, 110, 40))
+	qty_spin.value_changed.connect(func(_v): _show_selected())
+	ui.add_child(qty_spin)
+	var x := 692
+	for q in [1, 5, 10]:
+		var b := Button.new()
+		b.text = "×%d" % q
+		ScreenChrome.place(b, Rect2(x, 520, 64, 40))
+		b.pressed.connect(func(): qty_spin.value = min(q, qty_spin.max_value))
+		ui.add_child(b)
+		x += 72
+	var mx := Button.new()
+	mx.text = "Max"
+	ScreenChrome.place(mx, Rect2(x, 520, 72, 40))
+	mx.pressed.connect(func(): qty_spin.value = qty_spin.max_value)
+	ui.add_child(mx)
+	status_label = Label.new()
+	ScreenChrome.place(status_label, Rect2(x + 84, 520, 1168 - (x + 84), 40))
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_label.add_theme_color_override("font_color", ScreenChrome.MUTED)
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui.add_child(status_label)
+
+## SceneManager: open as the Wandering Bazaar.
+func set_mode(m: String) -> void:
+	mode = m
+	if qty_spin:
+		qty_spin.value = 1
+	if mode == "bazaar":
+		if chrome:
+			chrome.set_title(String(DataRegistry.get_data("bazaar").get("name", "Wandering Bazaar")))
+		consumables_tab.text = "Materials"
+		buyback_tab.visible = false
+		$UI/ShopLabel.text = "This week only"
+	refresh_shop_display()
+	clear_item_info()
 
 func setup_tabs():
 	"""Setup category tabs with enhanced visuals"""
@@ -111,28 +191,7 @@ func _on_category_changed(category: ItemCategory):
 
 func _update_tab_visuals():
 	"""Enhanced tab highlighting with background colors and borders"""
-	var tabs = [all_tab, consumables_tab, weapons_tab, armor_tab, buyback_tab]
-	
-	for i in range(tabs.size()):
-		if not tabs[i]:
-			continue
-		
-		var style_normal = StyleBoxFlat.new()
-		style_normal.corner_radius_top_left = 4
-		style_normal.corner_radius_top_right = 4
-		
-		if i == current_category:
-			# Active tab: Brighter with gold border
-			style_normal.bg_color = Color("#4A4A3A")
-			style_normal.border_width_bottom = 3
-			style_normal.border_color = Color("#FFD700")
-			tabs[i].add_theme_stylebox_override("normal", style_normal)
-			tabs[i].modulate = Color(1, 1, 1)
-		else:
-			# Inactive tab: Darker
-			style_normal.bg_color = Color("#2A2A2A")
-			tabs[i].add_theme_stylebox_override("normal", style_normal)
-			tabs[i].modulate = Color(0.7, 0.7, 0.7)
+	ScreenChrome.set_active_tab([all_tab, consumables_tab, weapons_tab, armor_tab, buyback_tab], current_category)
 
 func refresh_shop_display():
 	"""Refresh shop items with enhanced formatting"""
@@ -160,7 +219,7 @@ func refresh_shop_display():
 					item_list.add_item(display_text)
 					
 					if item is Equipment:
-						var rarity_color = Color(item.get_rarity_color())
+						var rarity_color = ScreenChrome.rarity_color(item)
 						item_list.set_item_custom_fg_color(index, rarity_color)
 					
 					# Store buyback data in metadata
@@ -183,27 +242,27 @@ func refresh_shop_display():
 			
 			# Add consumables if showing ALL or CONSUMABLES
 			if current_category == ItemCategory.ALL or current_category == ItemCategory.CONSUMABLES:
-				for item_id in ShopManager.consumable_inventory:
-					var item = ShopManager.get_consumable_item(item_id)
-					if item:
-						var price = ShopManager.get_consumable_price(item_id)
-						var display_text = _format_shop_item(item, price)
-						item_list.add_item(display_text)
-						item_list.set_item_metadata(index, {
-							"type": "consumable",
-							"id": item_id,
-							"item": item,
-							"price": price
-						})
-						index += 1
+				for c in ShopManager.consumables_for_sale(player_character, mode):
+					var left := int(c.left)
+					item_list.add_item("%s   (%s)" % [_format_shop_item(c.item, int(c.price)), "%d left" % left if left > 0 else "sold out"])
+					if left <= 0:
+						item_list.set_item_custom_fg_color(index, Color(0.5, 0.47, 0.5))
+					item_list.set_item_metadata(index, {
+						"type": "consumable",
+						"id": String(c.id),
+						"item": c.item,
+						"price": int(c.price),
+						"left": left
+					})
+					index += 1
 			
 			# Add equipment if showing ALL, WEAPONS, or ARMOR
 			if current_category in [ItemCategory.ALL, ItemCategory.WEAPONS, ItemCategory.ARMOR]:
-				var equipment_list = ShopManager.get_equipment_list()
+				var equipment_list = ShopManager.gear_for_sale(player_character, mode)
 				for equip_data in equipment_list:
 					var equipment = equip_data["equipment"]
 					var price = equip_data["price"]
-					var key = equip_data["key"]
+					var key = equip_data["index"]
 					
 					var should_show = false
 					if current_category == ItemCategory.ALL:
@@ -217,7 +276,7 @@ func refresh_shop_display():
 						var display_text = _format_shop_item(equipment, price)
 						item_list.add_item(display_text)
 						
-						var rarity_color = Color(equipment.get_rarity_color())
+						var rarity_color = ScreenChrome.rarity_color(equipment)
 						item_list.set_item_custom_fg_color(index, rarity_color)
 						
 						item_list.set_item_metadata(index, {
@@ -238,6 +297,8 @@ func refresh_shop_display():
 		elif copper < 500:
 			color = "#FFAA44"  # Orange if medium
 		
+		if chrome:
+			chrome.set_info(ScreenChrome.money_text(player_character))
 		player_currency_label.text = "[color=%s] Your Gold: %s[/color]" % [
 			color,
 			player_character.currency.get_formatted()
@@ -245,24 +306,7 @@ func refresh_shop_display():
 
 func _format_shop_item(item: Item, price: int, quantity: int = 1) -> String:
 	"""Format shop item display for better readability"""
-	var display = ""
-	
-	if item is Equipment:
-		display = "%s  [%s]  (ilvl %d)" % [
-			item.display_name,
-			item.rarity.capitalize(),
-			item.item_level
-		]
-		if quantity > 1:
-			display += "  ×%d" % quantity
-		display += "  —  %d copper" % price
-	else:
-		display = "%s" % item.display_name
-		if quantity > 1:
-			display += "  ×%d" % quantity
-		display += "  —  %d copper" % price
-	
-	return display
+	return ScreenChrome.item_row(item, quantity, price)
 
 func refresh_sell_items():
 	"""Refresh sell items with enhanced formatting"""
@@ -281,49 +325,51 @@ func refresh_sell_items():
 				var item = item_data.item
 				
 				if item:
-					var sell_value = item.value / 2
+					var sell_value = ShopManager.sell_price(item, player_character)
 					var display_text = _format_sell_item(item, sell_value, item_data.quantity)
 					sell_item_list.add_item(display_text)
 					
 					if item is Equipment:
-						var rarity_color = Color(item.get_rarity_color())
+						var rarity_color = ScreenChrome.rarity_color(item)
 						sell_item_list.set_item_custom_fg_color(index, rarity_color)
 					
 					index += 1
 
 func _format_sell_item(item: Item, sell_value: int, quantity: int) -> String:
 	"""Format sell item display for better readability"""
-	var display = ""
-	
-	if item is Equipment:
-		display = "%s  [%s]" % [item.display_name, item.rarity.capitalize()]
-		if quantity > 1:
-			display += "  ×%d" % quantity
-		display += "  —  %d copper" % sell_value
-	else:
-		display = "%s" % item.display_name
-		if quantity > 1:
-			display += "  ×%d" % quantity
-		display += "  —  %d copper" % sell_value
-	
-	return display
+	return ScreenChrome.item_row(item, quantity, sell_value)
 
 func _on_shop_item_clicked(index: int, _at_position: Vector2, _mouse_button_index: int):
 	var metadata = item_list.get_item_metadata(index)
 	if not metadata:
 		return
 	
-	var item = metadata["item"]
-	var price = metadata["price"]
-	
-	print("Shop item selected: %s" % item.display_name)
-	display_item_info(item, price, true)
+	_show_selected()
+
+## The details panel for the clicked shop row; the amount box follows the
+## stock of a single selected stackable item.
+func _show_selected() -> void:
+	var sel = item_list.get_selected_items()
+	if sel.is_empty():
+		return
+	var metadata = item_list.get_item_metadata(sel[sel.size() - 1])
+	if not metadata:
+		return
+	var stack: bool = metadata["type"] == "consumable"
+	if qty_spin:
+		qty_spin.editable = stack
+		if stack:
+			qty_spin.max_value = max(1, int(metadata.get("left", 1)))
+	display_item_info(metadata["item"], metadata["price"], true)
+	if stack and item_info_label:
+		var q := int(qty_spin.value) if qty_spin else 1
+		item_info_label.text += "\n[color=#bfb4c6]In stock this week: %d   ·   %d for %s[/color]" % [int(metadata.get("left", 0)), q, Currency.format_copper(int(metadata["price"]) * q)]
 
 func _on_sell_item_clicked(index: int, _at_position: Vector2, _mouse_button_index: int):
 	var item_id = player_character.inventory.items.keys()[index]
 	var item = player_character.inventory.items[item_id].item
 	
-	display_item_info(item, item.value / 2, false)
+	display_item_info(item, ShopManager.sell_price(item, player_character), false)
 
 func display_item_info(item: Item, price: int, is_buying: bool):
 	"""Enhanced item info display"""
@@ -343,25 +389,9 @@ func display_item_info(item: Item, price: int, is_buying: bool):
 			info_text += "[color=#CCCCCC]%s[/color]\n\n" % item.description
 			
 			if item.item_type == Item.ItemType.CONSUMABLE:
-				info_text += "[color=#00DDFF][b]═══ EFFECT ═══[/b][/color]\n"
+				info_text += "[color=#00DDFF][b]EFFECT [/b][/color]\n"
 				
-				match item.consumable_type:
-					Item.ConsumableType.DAMAGE:
-						info_text += "[color=#FF6666] Deals %d damage[/color]\n" % item.effect_power
-						if item.status_effect != Skill.StatusEffect.NONE:
-							var effect_name = Skill.StatusEffect.keys()[item.status_effect]
-							info_text += "[color=#BB88FF]✦ Inflicts %s for %d turns[/color]\n" % [effect_name, item.effect_duration]
-					Item.ConsumableType.HEAL:
-						info_text += "[color=#66FF66] Restores %d HP[/color]\n" % item.effect_power
-					Item.ConsumableType.RESTORE:
-						info_text += "[color=#6666FF] Restores %d MP/SP[/color]\n" % item.effect_power
-					Item.ConsumableType.BUFF:
-						info_text += "[color=#FFDD66] Increases %s by %d for %d turns[/color]\n" % [item.buff_type, item.effect_power, item.effect_duration]
-					Item.ConsumableType.CURE:
-						info_text += "[color=#66FFDD] Cures all status effects[/color]\n"
-						if item.effect_power > 0:
-							info_text += "[color=#66FF66] Restores %d HP[/color]\n" % item.effect_power
-				
+				info_text += "[color=#9fe0a0]%s[/color]\n" % ItemTips.effect_line(item)
 				info_text += "\n"
 		
 		# Show price with appropriate color
@@ -396,72 +426,57 @@ func clear_item_info():
 		item_info_label.text = empty_message
 
 func _on_buy_pressed():
-	"""Batch buy selected items"""
+	"""Buy the selected rows: `Amount` of each stackable item, one of each piece of gear."""
 	var selected_items = item_list.get_selected_items()
 	if selected_items.is_empty():
 		return
-	
-	# Cache metadata BEFORE processing
-	var items_to_buy = []
-	var total_cost = 0
-	
+	var q := int(qty_spin.value) if qty_spin else 1
+	var rows: Array = []
+	var total_cost := 0
 	for item_index in selected_items:
 		var metadata = item_list.get_item_metadata(item_index)
 		if metadata:
-			items_to_buy.append(metadata)
-			total_cost += metadata["price"]
-	
-	# Check if player can afford
+			rows.append(metadata)
+			if metadata["type"] == "consumable":
+				total_cost += int(metadata["price"]) * min(q, max(0, int(metadata.get("left", 0))))
+			else:
+				total_cost += int(metadata["price"])
 	if player_character.currency.copper < total_cost:
-		print("Not enough gold!")
-		var dialog = AcceptDialog.new()
-		dialog.dialog_text = "[color=#FF4444]Not enough gold![/color]\n\nNeed: %d copper\nHave: %d copper" % [total_cost, player_character.currency.copper]
-		dialog.title = "Cannot Purchase"
-		add_child(dialog)
-		dialog.popup_centered()
+		UiKit.info(self, "Cannot Purchase", "[color=#FF4444]Not enough money![/color]\n\nNeed: %s\nHave: %s" % [Currency.format_copper(total_cost), Currency.format_copper(player_character.currency.copper)], 360)
 		return
-	
-	# Process purchases
-	for item_data in items_to_buy:
-		if item_data["type"] == "consumable":
-			var item = item_data["item"]
-			var price = item_data["price"]
-			player_character.currency.subtract(price)
-			player_character.inventory.add_item(item)
-			print("ShopScene: Purchased consumable: %s" % item.display_name)
-		
-		elif item_data["type"] == "equipment":
-			var equipment = item_data["item"]
-			var key = item_data["key"]
-			var price = item_data["price"]
-			
-			player_character.currency.subtract(price)
-			player_character.inventory.add_item(equipment, 1)
-			ShopManager.purchase_equipment(key)
-			print("ShopScene: Purchased equipment: %s" % equipment.display_name)
-		
-		elif item_data["type"] == "buyback":
-			var item = item_data["item"]
-			var key = item_data["key"]
-			var price = item_data["price"]
-			
-			var result = ShopManager.buyback_item(key, 1)
-			if result["success"]:
-				player_character.currency.subtract(price)
-				player_character.inventory.add_item(result["item"], result["quantity"])
-				print("ShopScene: Bought back: %s" % item.display_name)
-	
+	var said: Array = []
+	# gear by index, highest first, so earlier removals don't shift later ones
+	var gear_rows: Array = rows.filter(func(r): return r["type"] == "equipment")
+	gear_rows.sort_custom(func(a, b): return int(a["key"]) > int(b["key"]))
+	rows = rows.filter(func(r): return r["type"] != "equipment") + gear_rows
+	for row in rows:
+		match row["type"]:
+			"consumable":
+				var r = ShopManager.buy_consumable(player_character, String(row["id"]), q, mode)
+				said.append(String(r.reason))
+			"equipment":
+				var r = ShopManager.buy_gear(player_character, int(row["key"]), mode)
+				said.append(String(r.reason))
+			"buyback":
+				var result = ShopManager.buyback_item(row["key"], 1)
+				if result["success"]:
+					player_character.currency.subtract(int(row["price"]))
+					player_character.add_to_pack(result["item"], result["quantity"])
+					said.append("Bought back %s." % row["item"].display_name)
+	if status_label:
+		status_label.text = " ".join(said) if said.size() <= 2 else "Bought %d things." % said.size()
+	Sound.play("coin")
+	if qty_spin:
+		qty_spin.value = 1
 	refresh_shop_display()
 	refresh_sell_items()
 	clear_item_info()
-	
-	print("Purchased %d items for %d copper" % [items_to_buy.size(), total_cost])
 
 func _on_sell_pressed():
 	"""Sell selected items (one of each) - FIXED"""
 	var selected_items = sell_item_list.get_selected_items()
 	if selected_items.is_empty():
-		print("No items selected")
+		Log.debug("shop", "No items selected")
 		return
 	
 	# Sort indices in DESCENDING order to avoid index shifting
@@ -475,13 +490,13 @@ func _on_sell_pressed():
 		var current_keys = player_character.inventory.items.keys()
 		
 		if item_index >= current_keys.size():
-			print("Index %d out of range, skipping" % item_index)
+			Log.debug("shop", "Index %d out of range, skipping" % item_index)
 			continue
 		
 		var item_id = current_keys[item_index]
 		var item_data = player_character.inventory.items[item_id]
 		var item = item_data.item
-		var sell_value = item.value / 2
+		var sell_value = ShopManager.sell_price(item, player_character)
 		
 		# Add to buyback BEFORE removing
 		ShopManager.add_to_buyback(item, sell_value, 1)
@@ -494,13 +509,13 @@ func _on_sell_pressed():
 	refresh_shop_display()
 	clear_item_info()
 	
-	print("Sold %d items for %d copper" % [selected_items.size(), total_earned])
+	Log.debug("shop", "Sold %d items for %d copper" % [selected_items.size(), total_earned])
 
 func _on_sell_all_pressed():
 	"""Sell all selected items (full stacks) - FIXED"""
 	var selected_items = sell_item_list.get_selected_items()
 	if selected_items.is_empty():
-		print("No items selected")
+		Log.debug("shop", "No items selected")
 		return
 	
 	# Sort indices in DESCENDING order
@@ -514,14 +529,14 @@ func _on_sell_all_pressed():
 		var current_keys = player_character.inventory.items.keys()
 		
 		if item_index >= current_keys.size():
-			print("Index %d out of range, skipping" % item_index)
+			Log.debug("shop", "Index %d out of range, skipping" % item_index)
 			continue
 		
 		var item_id = current_keys[item_index]
 		var item_data = player_character.inventory.items[item_id]
 		var item = item_data.item
 		var quantity = item_data.quantity
-		var sell_value = item.value / 2
+		var sell_value = ShopManager.sell_price(item, player_character)
 		
 		# Add to buyback BEFORE removing
 		ShopManager.add_to_buyback(item, sell_value, quantity)
@@ -534,7 +549,7 @@ func _on_sell_all_pressed():
 	refresh_shop_display()
 	clear_item_info()
 	
-	print("Sold all quantities of %d items for %d copper" % [selected_items.size(), total_earned])
+	Log.debug("shop", "Sold all quantities of %d items for %d copper" % [selected_items.size(), total_earned])
 
 func _on_exit_pressed():
 	CharacterManager.save_character(player_character)

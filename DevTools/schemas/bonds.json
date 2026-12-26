@@ -1,0 +1,252 @@
+{
+ "tab": "Bonds",
+ "file": "data/bonds.json",
+ "order": 52,
+ "description": "Companion bonds, duo techs and opinions (BondManager.gd).",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Bonds",
+   "fields": [
+    {
+     "type": "object_list",
+     "item_label": "tier",
+     "fields": [
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "name",
+       "type": "str"
+      }
+     ],
+     "name": "tiers",
+     "help": "[{rapport, name}] - each tier plays a scene; the last unlocks the duo tech."
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "map",
+      "key": {
+       "type": "enum",
+       "source": "traits"
+      },
+      "value": {
+       "type": "int"
+      }
+     },
+     "name": "opinions",
+     "help": "event -> {trait: rapport change}"
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "up",
+       "type": "str"
+      },
+      {
+       "name": "down",
+       "type": "str"
+      }
+     ],
+     "name": "opinion_lines"
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "text"
+      }
+     },
+     "name": "scenes",
+     "help": "trait -> one line per tier; {name} = companion"
+    },
+    {
+     "name": "link_cost",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "name": "battle",
+     "type": "object",
+     "fields": [
+      {
+       "name": "enabled",
+       "type": "bool",
+       "help": "Bonds felt in battle at all."
+      },
+      {
+       "name": "cover",
+       "type": "object",
+       "fields": [
+        {
+         "name": "tier",
+         "type": "int",
+         "min": 0,
+         "help": "Rapport tier (0 Acquainted, 1 Trusted, 2 Bonded) a companion needs to cover you."
+        },
+        {
+         "name": "below",
+         "type": "float",
+         "min": 0,
+         "max": 1,
+         "help": "Covers a blow that would leave the target under this HP fraction."
+        },
+        {
+         "name": "chance",
+         "type": "float",
+         "min": 0,
+         "max": 1,
+         "help": "Chance they step in (once a battle each)."
+        },
+        {
+         "name": "share",
+         "type": "float",
+         "min": 0,
+         "help": "The coverer takes this share of the blow."
+        },
+        {
+         "name": "rapport",
+         "type": "int",
+         "help": "Rapport with the companion who covered you."
+        },
+        {
+         "name": "affinity",
+         "type": "int",
+         "help": "Affinity between two companions when one covers the other."
+        }
+       ],
+       "help": "Cover rules."
+      },
+      {
+       "name": "friend_guard",
+       "type": "float",
+       "min": 0,
+       "max": 1,
+       "help": "Friends in the party take this much less damage while both stand."
+      },
+      {
+       "name": "rival_damage",
+       "type": "float",
+       "min": 0,
+       "help": "Rivals in the party deal this much more damage."
+      }
+     ],
+     "help": "Relationships felt in battle (BattleBonds.gd)."
+    },
+    {
+     "name": "tips",
+     "type": "object",
+     "help": "A trusted companion marks one thing on a floor's map the first time you enter it.",
+     "fields": [
+      {
+       "name": "enabled",
+       "type": "bool"
+      },
+      {
+       "name": "tier",
+       "type": "int",
+       "min": 0,
+       "help": "Rapport tier the companion needs (0 Acquainted, 1 Trusted, 2 Bonded)."
+      },
+      {
+       "name": "chance",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "kinds",
+       "type": "enum_list",
+       "options": [
+        "elite",
+        "chest",
+        "campfire"
+       ]
+      },
+      {
+       "name": "lines",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "options": [
+         "elite",
+         "chest",
+         "campfire"
+        ]
+       },
+       "value": {
+        "type": "str"
+       },
+       "help": "kind -> line; %s = companion name"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Duo techs",
+   "path": [
+    "duo_techs"
+   ],
+   "key_label": "Class",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "str"
+    },
+    {
+     "name": "ability_type",
+     "type": "str"
+    },
+    {
+     "name": "type",
+     "type": "str"
+    },
+    {
+     "name": "target",
+     "type": "str"
+    },
+    {
+     "name": "element",
+     "type": "str",
+     "optional": true
+    },
+    {
+     "name": "status_effect",
+     "type": "str"
+    },
+    {
+     "name": "power",
+     "type": "int"
+    },
+    {
+     "name": "duration",
+     "type": "int"
+    },
+    {
+     "name": "damage_type",
+     "type": "str",
+     "optional": true
+    }
+   ],
+   "name_field": "name",
+   "key_help": "class -> skill fields (name, description, ability_type, type, target, element/damage_type, status_effect, power, duration)"
+  }
+ ]
+}

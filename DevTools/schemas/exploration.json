@@ -1,0 +1,911 @@
+{
+ "tab": "Exploration",
+ "file": "data/exploration.json",
+ "order": 42,
+ "description": "Exploration mode (Etrian Odyssey style) for locations with mode 'explore': how floors are generated, what's on them, map completion and the Guild map trade.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Floor rules (all locations)",
+   "path": [
+    "defaults"
+   ],
+   "fields": [
+    {
+     "name": "size_base",
+     "type": "int",
+     "min": 7,
+     "help": "Floor 1 is this many tiles across (odd)."
+    },
+    {
+     "name": "size_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per +2 tiles of size."
+    },
+    {
+     "name": "size_max",
+     "type": "int",
+     "min": 7,
+     "help": "Largest floor size."
+    },
+    {
+     "name": "walls",
+     "type": "enum",
+     "options": [
+      "edge",
+      "tile"
+     ],
+     "help": "tile (default): corridors one tile wide with a solid tile between them, plus wide rooms. edge: thin walls on the lines between tiles, every tile is ground."
+    },
+    {
+     "name": "edge_scale",
+     "type": "float",
+     "min": 0.3,
+     "max": 1,
+     "help": "Thin-walled floors are this much of the tile size across (every tile is ground, so 0.7 walks about the same)."
+    },
+    {
+     "name": "obstacles",
+     "type": "int",
+     "min": 0,
+     "help": "Solid tiles (thickets, boulders) in a thin-walled floor."
+    },
+    {
+     "name": "obstacles_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra obstacle."
+    },
+    {
+     "name": "clearing_size",
+     "type": "int",
+     "min": 2,
+     "max": 4,
+     "help": "Width of a clearing in a thin-walled floor (tiles)."
+    },
+    {
+     "name": "loop_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance to knock out a wall between two paths (more loops, fewer dead ends)."
+    },
+    {
+     "name": "clearings",
+     "type": "int",
+     "min": 0,
+     "help": "Wide open rooms per floor (room_min to room_max tiles across in tile floors, clearing_size across in thin-walled ones)."
+    },
+    {
+     "name": "clearings_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra room."
+    },
+    {
+     "name": "room_min",
+     "type": "int",
+     "min": 3,
+     "max": 9,
+     "help": "Smallest room side in a tile floor (odd, tiles)."
+    },
+    {
+     "name": "room_max",
+     "type": "int",
+     "min": 3,
+     "max": 11,
+     "help": "Largest room side in a tile floor (odd, tiles; capped by the floor's size)."
+    },
+    {
+     "name": "room_entrances",
+     "type": "int",
+     "min": 1,
+     "help": "Most doorways into a room in a tile floor (more stay open if closing one would cut the floor apart)."
+    },
+    {
+     "name": "chests",
+     "type": "int",
+     "min": 0,
+     "help": "Treasure chests per floor (in dead ends, farthest first)."
+    },
+    {
+     "name": "gather_spots",
+     "type": "int",
+     "min": 0,
+     "help": "Gathering spots per floor (once per day each)."
+    },
+    {
+     "name": "elites",
+     "type": "int",
+     "min": 0,
+     "help": "Elite foes on floor 1."
+    },
+    {
+     "name": "elites_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 Elite every this many floors."
+    },
+    {
+     "name": "campfires",
+     "type": "int",
+     "min": 0,
+     "help": "Campfires per floor (rest once per visit)."
+    },
+    {
+     "name": "doors",
+     "type": "int",
+     "min": 0,
+     "help": "Doors per floor (on straight corridors). You can't see past a closed door."
+    },
+    {
+     "name": "one_ways",
+     "type": "int",
+     "min": 0,
+     "help": "One-way ledges on floor 1 (you can slide down toward the entrance but not climb back). Only placed where the floor stays connected both ways."
+    },
+    {
+     "name": "one_ways_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "One more ledge every this many floors."
+    },
+    {
+     "name": "shortcuts",
+     "type": "int",
+     "min": 0,
+     "help": "Shortcuts on floor 1: walls between far-apart paths, cleared from the deep side only."
+    },
+    {
+     "name": "shortcuts_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 shortcut every this many floors."
+    },
+    {
+     "name": "secrets",
+     "type": "int",
+     "min": 0,
+     "help": "Secret areas on floor 1: a dead end walled off by a hidden passage, with a richer chest."
+    },
+    {
+     "name": "secrets_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 secret area every this many floors."
+    },
+    {
+     "name": "elite_moves",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "still",
+       "patrol",
+       "wander",
+       "chase"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0
+     },
+     "help": "How Elites move, by weight: still (guards), patrol (walks its beat), wander, chase (comes for you when close)."
+    },
+    {
+     "name": "patrol_length",
+     "type": "int",
+     "min": 2,
+     "help": "Tiles in a patrolling Elite's beat."
+    },
+    {
+     "name": "chase_range",
+     "type": "int",
+     "min": 1,
+     "help": "Steps away at which a chasing Elite notices you."
+    },
+    {
+     "name": "stalker_from_floor",
+     "type": "int",
+     "min": 0,
+     "help": "First floor with a Stalker (0 = never). It follows you in and hunts you from anywhere."
+    },
+    {
+     "name": "stalker_after_steps",
+     "type": "int",
+     "min": 1,
+     "help": "Steps on a floor before the Stalker enters at the entrance."
+    },
+    {
+     "name": "stalker_step_every",
+     "type": "int",
+     "min": 1,
+     "help": "The Stalker moves once every this many of your steps (2 = half your speed)."
+    },
+    {
+     "name": "stalker_power",
+     "type": "float",
+     "min": 1,
+     "help": "Stalker fight: the lead enemy's HP and level are scaled by this."
+    },
+    {
+     "name": "stalker_name",
+     "type": "str",
+     "help": "What the Stalker is called in messages and fights."
+    },
+    {
+     "name": "encounter_min",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed for a random fight: low end."
+    },
+    {
+     "name": "encounter_max",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed: high end."
+    },
+    {
+     "name": "danger_per_step_min",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: low end."
+    },
+    {
+     "name": "danger_per_step_max",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: high end."
+    },
+    {
+     "name": "view_depth",
+     "type": "int",
+     "min": 1,
+     "max": 4,
+     "help": "Tiles you can see ahead (1-4)."
+    },
+    {
+     "name": "gather_per_day",
+     "type": "int",
+     "min": 1,
+     "help": "Harvests per spot per day."
+    },
+    {
+     "name": "theme",
+     "type": "object",
+     "fields": [
+      {
+       "name": "sky",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "ground",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall_edge",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "fog",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "help": "Colours (#rrggbb) for the blocked-out view until the art exists."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Per location",
+   "path": [
+    "locations"
+   ],
+   "key_style": "snake",
+   "help": "Overrides for one location (key = location id). Leave a field out to use the default.",
+   "fields": [
+    {
+     "name": "size_base",
+     "type": "int",
+     "min": 7,
+     "help": "Floor 1 is this many tiles across (odd).",
+     "optional": true
+    },
+    {
+     "name": "size_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per +2 tiles of size.",
+     "optional": true
+    },
+    {
+     "name": "size_max",
+     "type": "int",
+     "min": 7,
+     "help": "Largest floor size.",
+     "optional": true
+    },
+    {
+     "name": "walls",
+     "type": "enum",
+     "options": [
+      "edge",
+      "tile"
+     ],
+     "help": "tile (default): corridors one tile wide with a solid tile between them, plus wide rooms. edge: thin walls on the lines between tiles, every tile is ground.",
+     "optional": true
+    },
+    {
+     "name": "edge_scale",
+     "type": "float",
+     "min": 0.3,
+     "max": 1,
+     "help": "Thin-walled floors are this much of the tile size across (every tile is ground, so 0.7 walks about the same).",
+     "optional": true
+    },
+    {
+     "name": "obstacles",
+     "type": "int",
+     "min": 0,
+     "help": "Solid tiles (thickets, boulders) in a thin-walled floor.",
+     "optional": true
+    },
+    {
+     "name": "obstacles_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra obstacle.",
+     "optional": true
+    },
+    {
+     "name": "clearing_size",
+     "type": "int",
+     "min": 2,
+     "max": 4,
+     "help": "Width of a clearing in a thin-walled floor (tiles).",
+     "optional": true
+    },
+    {
+     "name": "loop_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance to knock out a wall between two paths (more loops, fewer dead ends).",
+     "optional": true
+    },
+    {
+     "name": "clearings",
+     "type": "int",
+     "min": 0,
+     "help": "Wide open rooms per floor (room_min to room_max tiles across in tile floors, clearing_size across in thin-walled ones).",
+     "optional": true
+    },
+    {
+     "name": "clearings_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "Floors per extra room.",
+     "optional": true
+    },
+    {
+     "name": "room_min",
+     "type": "int",
+     "min": 3,
+     "max": 9,
+     "help": "Smallest room side in a tile floor (odd, tiles).",
+     "optional": true
+    },
+    {
+     "name": "room_max",
+     "type": "int",
+     "min": 3,
+     "max": 11,
+     "help": "Largest room side in a tile floor (odd, tiles; capped by the floor's size).",
+     "optional": true
+    },
+    {
+     "name": "room_entrances",
+     "type": "int",
+     "min": 1,
+     "help": "Most doorways into a room in a tile floor (more stay open if closing one would cut the floor apart).",
+     "optional": true
+    },
+    {
+     "name": "chests",
+     "type": "int",
+     "min": 0,
+     "help": "Treasure chests per floor (in dead ends, farthest first).",
+     "optional": true
+    },
+    {
+     "name": "gather_spots",
+     "type": "int",
+     "min": 0,
+     "help": "Gathering spots per floor (once per day each).",
+     "optional": true
+    },
+    {
+     "name": "elites",
+     "type": "int",
+     "min": 0,
+     "help": "Elite foes on floor 1.",
+     "optional": true
+    },
+    {
+     "name": "elites_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 Elite every this many floors.",
+     "optional": true
+    },
+    {
+     "name": "campfires",
+     "type": "int",
+     "min": 0,
+     "help": "Campfires per floor (rest once per visit).",
+     "optional": true
+    },
+    {
+     "name": "doors",
+     "type": "int",
+     "min": 0,
+     "help": "Doors per floor (on straight corridors). You can't see past a closed door.",
+     "optional": true
+    },
+    {
+     "name": "one_ways",
+     "type": "int",
+     "min": 0,
+     "help": "One-way ledges on floor 1 (you can slide down toward the entrance but not climb back). Only placed where the floor stays connected both ways.",
+     "optional": true
+    },
+    {
+     "name": "one_ways_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "One more ledge every this many floors.",
+     "optional": true
+    },
+    {
+     "name": "shortcuts",
+     "type": "int",
+     "min": 0,
+     "help": "Shortcuts on floor 1: walls between far-apart paths, cleared from the deep side only.",
+     "optional": true
+    },
+    {
+     "name": "shortcuts_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 shortcut every this many floors.",
+     "optional": true
+    },
+    {
+     "name": "secrets",
+     "type": "int",
+     "min": 0,
+     "help": "Secret areas on floor 1: a dead end walled off by a hidden passage, with a richer chest.",
+     "optional": true
+    },
+    {
+     "name": "secrets_per_floors",
+     "type": "int",
+     "min": 1,
+     "help": "+1 secret area every this many floors.",
+     "optional": true
+    },
+    {
+     "name": "elite_moves",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "still",
+       "patrol",
+       "wander",
+       "chase"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0
+     },
+     "help": "How Elites move, by weight: still (guards), patrol (walks its beat), wander, chase (comes for you when close).",
+     "optional": true
+    },
+    {
+     "name": "patrol_length",
+     "type": "int",
+     "min": 2,
+     "help": "Tiles in a patrolling Elite's beat.",
+     "optional": true
+    },
+    {
+     "name": "chase_range",
+     "type": "int",
+     "min": 1,
+     "help": "Steps away at which a chasing Elite notices you.",
+     "optional": true
+    },
+    {
+     "name": "stalker_from_floor",
+     "type": "int",
+     "min": 0,
+     "help": "First floor with a Stalker (0 = never). It follows you in and hunts you from anywhere.",
+     "optional": true
+    },
+    {
+     "name": "stalker_after_steps",
+     "type": "int",
+     "min": 1,
+     "help": "Steps on a floor before the Stalker enters at the entrance.",
+     "optional": true
+    },
+    {
+     "name": "stalker_step_every",
+     "type": "int",
+     "min": 1,
+     "help": "The Stalker moves once every this many of your steps (2 = half your speed).",
+     "optional": true
+    },
+    {
+     "name": "stalker_power",
+     "type": "float",
+     "min": 1,
+     "help": "Stalker fight: the lead enemy's HP and level are scaled by this.",
+     "optional": true
+    },
+    {
+     "name": "stalker_name",
+     "type": "str",
+     "help": "What the Stalker is called in messages and fights.",
+     "optional": true
+    },
+    {
+     "name": "encounter_min",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed for a random fight: low end.",
+     "optional": true
+    },
+    {
+     "name": "encounter_max",
+     "type": "int",
+     "min": 1,
+     "help": "Danger needed: high end.",
+     "optional": true
+    },
+    {
+     "name": "danger_per_step_min",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: low end.",
+     "optional": true
+    },
+    {
+     "name": "danger_per_step_max",
+     "type": "int",
+     "min": 0,
+     "help": "Danger added per step: high end.",
+     "optional": true
+    },
+    {
+     "name": "view_depth",
+     "type": "int",
+     "min": 1,
+     "max": 4,
+     "help": "Tiles you can see ahead (1-4).",
+     "optional": true
+    },
+    {
+     "name": "gather_per_day",
+     "type": "int",
+     "min": 1,
+     "help": "Harvests per spot per day.",
+     "optional": true
+    },
+    {
+     "name": "theme",
+     "type": "object",
+     "optional": true,
+     "fields": [
+      {
+       "name": "sky",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "ground",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "wall_edge",
+       "type": "str",
+       "optional": true
+      },
+      {
+       "name": "fog",
+       "type": "str",
+       "optional": true
+      }
+     ],
+     "help": "Colours (#rrggbb) for the blocked-out view until the art exists."
+    },
+    {
+     "name": "wall_name",
+     "type": "str",
+     "optional": true,
+     "help": "What the walls are, in messages ('thicket')."
+    },
+    {
+     "name": "ledge_name",
+     "type": "str",
+     "optional": true,
+     "help": "What a one-way ledge is, in messages ('steep bank')."
+    },
+    {
+     "name": "gather_name",
+     "type": "str",
+     "optional": true,
+     "help": "What a gathering spot is ('Herb patch')."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Map completion",
+   "path": [
+    "completion"
+   ],
+   "fields": [
+    {
+     "name": "routes",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "landmarks",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "chests",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "gather",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "elites",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "name": "secrets",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "float",
+       "min": 0,
+       "help": "Share of the total."
+      },
+      {
+       "name": "label",
+       "type": "str"
+      },
+      {
+       "name": "tip",
+       "type": "text"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Chests and gathering",
+   "path": [
+    "rewards"
+   ],
+   "fields": [
+    {
+     "name": "chest_gold",
+     "type": "float",
+     "min": 0,
+     "help": "Gold in a chest on floor 1 (x the gold curve)."
+    },
+    {
+     "name": "chest_equipment_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "chest_consumable_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "secret_chest_mult",
+     "type": "float",
+     "min": 0,
+     "help": "Gold in a hidden chest x this (it always holds gear)."
+    },
+    {
+     "name": "warp_item_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance a chest also holds a warp item (Homeward Thread, Waystone)."
+    },
+    {
+     "name": "gather_min",
+     "type": "int",
+     "min": 0,
+     "help": "Materials per harvest: low end."
+    },
+    {
+     "name": "gather_max",
+     "type": "int",
+     "min": 0,
+     "help": "High end (+1 per 5 floors)."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Guild map trade",
+   "path": [
+    "maps"
+   ],
+   "fields": [
+    {
+     "name": "base_value",
+     "type": "float",
+     "min": 0,
+     "help": "Value of a 100% map on floor 1. Value = this x floor scale x completion squared."
+    },
+    {
+     "name": "layout_news",
+     "type": "text",
+     "help": "Town news line when floor layouts change and old maps are dropped."
+    },
+    {
+     "name": "min_routes_to_sell",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Routes drawn before the Guild will buy."
+    },
+    {
+     "name": "buy_markup",
+     "type": "float",
+     "min": 0,
+     "help": "Buying costs the map's value x this."
+    },
+    {
+     "name": "npc_route_min",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Guild surveys chart this much of the routes (low end)."
+    },
+    {
+     "name": "npc_route_max",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "High end."
+    },
+    {
+     "name": "survey_note_campfire",
+     "type": "str",
+     "optional": true,
+     "help": "Note a Guild survey writes on each campfire it charts (empty for none)."
+    },
+    {
+     "name": "survey_note_stairs",
+     "type": "str",
+     "optional": true,
+     "help": "Note a Guild survey writes on the stairs, if it reached them."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+ "tab": "Handmade Floors",
+ "file": "data/explore_floors.json",
+ "order": 43,
+ "description": "Exploration floors drawn by hand. Each one replaces the generated floor for its location and floor, in every world: boss floors, set pieces, tutorials.",
+ "sections": [
+  {
+   "kind": "collection",
+   "label": "Floors",
+   "path": [
+    "floors"
+   ],
+   "key_label": "Floor id",
+   "key_help": "A short id, e.g. warchiefs_hollow.",
+   "name_field": "name",
+   "summary": "{location} floor {floor}",
+   "ignore": [
+    "_doc"
+   ],
+   "fields": [
+    {
+     "name": "location",
+     "type": "ref",
+     "source": "locations",
+     "help": "The location this floor belongs to (an exploration location)."
+    },
+    {
+     "name": "floor",
+     "type": "int",
+     "min": 1,
+     "help": "The floor number it replaces."
+    },
+    {
+     "name": "name",
+     "type": "str",
+     "help": "Shown in the header while you explore it (e.g. The Warchief's Hollow)."
+    },
+    {
+     "name": "intro",
+     "type": "text",
+     "optional": true,
+     "help": "A line shown when you arrive on the floor."
+    },
+    {
+     "name": "guardian_name",
+     "type": "str",
+     "optional": true,
+     "help": "The floor guardian's name in the boss fight (empty keeps the generated name)."
+    },
+    {
+     "name": "disabled",
+     "type": "bool",
+     "optional": true,
+     "help": "Tick to keep the floor in the file but let the game generate this floor instead."
+    },
+    {
+     "name": "rows",
+     "type": "tile_grid",
+     "default": [
+      "#####################",
+      "#.........B.........#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#...................#",
+      "#.........S.........#",
+      "#####################"
+     ],
+     "help": "Paint the floor. Left-click/drag paints the chosen tile, right-click paints wall. The edge is always wall; one entrance (S) and one stairs + guardian (B). Problems and stats show under the grid."
+    }
+   ]
+  }
+ ]
+}

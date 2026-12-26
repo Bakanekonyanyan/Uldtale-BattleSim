@@ -1,0 +1,1124 @@
+# res://tests/smoke/signature_checks.gd
+# Class signature mechanics (ClassMechanic.gd, data/class_mechanics.json):
+# Grace, Arsenal, Draw and Parry, Bloodlust, Stances and Chi, Hand Seals,
+# Talismans and Kotodama, Attunement.
+# Part of the smoke test (tests/battle_smoke_test.gd): each part extends the one
+# before it, so every check can call the shared helpers directly.
+extends "res://tests/smoke/combat_checks.gd"
+
+func _signature_checks() -> void:
+	_grace_checks()
+	_arsenal_checks()
+	_draw_checks()
+	_bloodlust_checks()
+	_stance_checks()
+	_seal_checks()
+	_talisman_checks()
+	_attunement_checks()
+	_tie_checks()
+	_story_checks()
+	_starter_kit_checks()
+	_npc_build_checks()
+	_class_skill_load_checks()
+	_armor_art_checks()
+
+## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
+## (MP, SP) for tests.
+func _sig_hero(cls: String, label := "H") -> CharacterData:
+	var h = CharacterFactory.create_character(label, "Hume", cls, true)
+	h.level = 30
+	h.learn_class_skills()
+	h.vitality += 100
+	h.mind += 150
+	h.endurance += 150
+	h.calculate_secondary_attributes()
+	h.current_hp = h.max_hp
+	h.current_mp = h.max_mp
+	h.current_sp = h.max_sp
+	return h
+
+func _sig_foes(n := 2) -> Array[CharacterData]:
+	var foes: Array[CharacterData] = []
+	for i in n:
+		var g = CharacterFactory.create_character("G%d" % i, "Goblin", "Minion", false)
+		g.vitality += 80
+		g.calculate_secondary_attributes()
+		g.current_hp = g.max_hp
+		foes.append(g)
+	return foes
+
+## A bound battle for `hero` (+allies) against `foes`. Returns [ctx, rules]:
+## keep `rules` in a variable (the context only holds it weakly).
+func _sig_battle(hero: CharacterData, foes: Array[CharacterData], allies: Array[CharacterData] = []) -> Array:
+	var ctx = BattleContext.new()
+	ctx.player = hero
+	ctx.allies = allies
+	ctx.enemies = foes
+	var q = TurnQueue.new()
+	q.initialize(hero, foes, allies)
+	var rules = BattleRules.new(ctx, q)
+	return [ctx, rules]
+
+## Learn talent `node` in `branch` of the hero's class (points permitting).
+func _sig_learn(h: CharacterData, branch: String, node: String, ranks := 1) -> void:
+	for i in ranks:
+		h.talents.ranks["%s/%s" % [branch, node]] = int(h.talents.ranks.get("%s/%s" % [branch, node], 0)) + 1
+	h.talents._rebuild()
+	h.talents._apply()
+
+# ------------------------------------------------------------------ Cleric
+
+func _grace_checks() -> void:
+	var cl = _sig_hero("Cleric", "Cl")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	var b = _sig_battle(cl, foes, allies)
+	var ctx: BattleContext = b[0]
+	var gm = ClassMechanic.of(cl)
+	check(gm != null and gm.kind == "grace" and gm.grace(cl) == 1, "Cleric: Grace starts at 1 (%s)" % ClassMechanic.describe(cl))
+	# Smite stores Grace; basic attacks store Grace
+	var smite = cl.get_skill_instance("Smite")
+	cl.accuracy = 1.0
+	foes[0].dodge = 0.0
+	smite.use(cl, [foes[0]])
+	var after_smite: int = gm.grace(cl)
+	check(after_smite == 2, "Smite hits and stores a pip of Grace (%d)" % after_smite)
+	ClassMechanic.on_attack_hit(cl, foes[0], 10)
+	check(gm.grace(cl) == 3, "a basic attack stores a pip too (%d)" % gm.grace(cl))
+	# a heal spends it all: bigger, and at 3+ it cleanses
+	var light = cl.get_skill_instance("Healing Light")
+	ally.current_hp = 10
+	ally.apply_status_effect(Skill.StatusEffect.POISON, 3)
+	var plain = BattleFormulas.heal_amount(cl, light.power)
+	var hp0 = ally.current_hp
+	var m = light.use(cl, [ally]).message
+	check(ally.current_hp - hp0 > plain, "Healing Light spending 3 Grace heals more than a plain heal (%d > %d)" % [ally.current_hp - hp0, plain])
+	check(not ally.has_status_effect(Skill.StatusEffect.POISON) and gm.grace(cl) == 0, "and at 3+ Grace it cleanses the poison; Grace is spent (%s)" % m)
+	# at 5 the heal leaves a shield; topping someone up gives one back
+	cl.set_meta("cm_grace", 5)
+	ally.current_hp = ally.max_hp - 5
+	ally.set_meta("barrier", 0)
+	light.use(cl, [ally])
+	check(int(ally.get_meta("barrier", 0)) > 0 and gm.grace(cl) == 1, "at 5 Grace the heal shields the target, and topping it to full gives 1 Grace back")
+	# talents: Abundant Grace raises the cap; Mail of Faith turns blows aside
+	_sig_learn(cl, "restoration", "grace", 2)
+	check(gm.top(cl) == 7, "Abundant Grace: hold up to 7 Grace")
+	_sig_learn(cl, "battle_priest", "mail_of_faith", 2)
+	cl.set_meta("cm_grace", 5)
+	check(ClassMechanic.damage_mult(foes[0], cl, true) < 0.85, "Mail of Faith: each pip of Grace cuts the damage the Cleric takes")
+	# Solara's Hammer spends Grace as damage
+	var sol = Skill.create_from_dict(DataRegistry.get_data("skills").skills["Solara's Hammer"])
+	var st := {}
+	var mult := ClassMechanic.before_skill(sol, cl, [foes[0]], st)
+	check(mult > 1.5 and int(st.get("spent", 0)) == 5, "Solara's Hammer spends Grace for +15%% damage per pip (x%.2f)" % mult)
+	# the auto-battler heals when someone is low, otherwise strikes
+	cl.set_meta("cm_grace", 2)
+	ally.current_hp = int(ally.max_hp * 0.3)
+	var act = AutoBattler.hero_policy(cl, ctx)
+	check(act != null and act.skill_data != null and act.skill_data.type == Skill.SkillType.HEAL, "the auto-battler heals an ally under 50%% HP (%s)" % ("none" if act == null else (act.skill_data.name if act.skill_data else "attack")))
+	ally.current_hp = ally.max_hp
+	check(ClassMechanic.describe(cl).begins_with("Grace"), "the HUD shows Grace pips (%s)" % ClassMechanic.describe(cl))
+	ClassMechanic.clear(cl)
+	check(not cl.has_meta("cm_grace"), "Grace is cleared between battles")
+
+# ------------------------------------------------------------------ Myrmidon
+
+func _arsenal_checks() -> void:
+	var my = _sig_hero("Myrmidon", "My")
+	check("Gauntlet Strike" in my.skills and "Backstab" in my.skills and not "Poison Blade" in my.skills, "Myrmidon starts with Gauntlet Strike, Backstab and Evasion (Poison Blade is gone)")
+	var sword = ItemManager.create_equipment_for_floor("short_sword", 3)
+	my.inventory.add_item(sword, 1)
+	my.equip_item(sword)
+	var axe = ItemManager.create_equipment_for_floor("axe", 3)
+	var mace = ItemManager.create_equipment_for_floor("mace", 3)
+	my.inventory.add_item(axe, 1)
+	my.inventory.add_item(mace, 1)
+	var foes = _sig_foes()
+	var b = _sig_battle(my, foes)
+	var ctx: BattleContext = b[0]
+	var am = ClassMechanic.of(my)
+	check(am != null and am.arsenal(my).size() == 2 and am.stowed(my).size() == 1, "the arsenal is the sword in hand plus the best carried weapon of another family (%s)" % ClassMechanic.describe(my))
+	# two attacks a turn; the second at 80%
+	ClassMechanic.on_turn_start(my)
+	check(ClassMechanic.attacks_left(my) == 2, "the Myrmidon has two attack actions a turn")
+	var first = ClassMechanic.damage_mult(my, foes[0], true)
+	check(ClassMechanic.note_attack(my), "after the first attack the turn goes on")
+	var second = ClassMechanic.damage_mult(my, foes[0], true)
+	check(is_equal_approx(second / first, 0.8), "the second attack deals 80%% (x%.2f)" % (second / first))
+	check(not ClassMechanic.note_attack(my), "and after the second the turn ends")
+	# the swap: free, once a turn, Swap Strike
+	ClassMechanic.on_turn_start(my)
+	var acts = ClassMechanic.free_actions(my)
+	check(acts.size() == 1 and String(acts[0].id) == "swap_0", "one free swap is offered (%s)" % (acts[0].label if not acts.is_empty() else "none"))
+	var m = ClassMechanic.do_free_action(my, "swap_0")
+	var held = my.equipment.get("main_hand")
+	check(held != sword and held is Equipment and my.inventory.items.has(String(sword.inventory_key)), "swapping puts the other weapon in hand and the sword in the bag (%s)" % m)
+	check(ClassMechanic.free_actions(my).is_empty(), "only one swap a turn")
+	var strike = ClassMechanic.damage_mult(my, foes[0], true)
+	check(strike > first * 1.15, "the next attack is a Swap Strike (+20%%: x%.2f)" % (strike / first))
+	foes[0].dodge = 0.0
+	var line = ClassMechanic.on_attack_hit(my, foes[0], 10)
+	check("Swap Strike" in line, "the Swap Strike's edge fires (%s)" % line)
+	check(ClassMechanic.damage_mult(my, foes[0], true) < strike, "only the first attack after a swap is a Swap Strike")
+	# Light Feet: the second attack at full damage
+	_sig_learn(my, "skirmisher", "light_feet")
+	ClassMechanic.on_turn_start(my)
+	var f1 = ClassMechanic.damage_mult(my, foes[1], true)
+	ClassMechanic.note_attack(my)
+	check(is_equal_approx(ClassMechanic.damage_mult(my, foes[1], true), f1), "Light Feet: the second attack deals full damage")
+	# the auto-battler attacks twice and swaps between
+	ClassMechanic.start(my)
+	ClassMechanic.on_turn_start(my)
+	var act = AutoBattler.hero_policy(my, ctx)
+	check(act != null and act.type == BattleAction.ActionType.ATTACK, "the auto-battler attacks")
+	var follow = AutoBattler.follow_up_attack(my, ctx)
+	check(follow != null and follow.type == BattleAction.ActionType.ATTACK and int(my.get_meta("cm_swaps", 0)) == 1, "then swaps weapons and attacks again")
+	ClassMechanic.clear(my)
+
+# ------------------------------------------------------------------ Samurai
+
+func _draw_checks() -> void:
+	var sam = _sig_hero("Samurai", "Sa")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	ally.current_hp = ally.max_hp
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	var b = _sig_battle(sam, foes, allies)
+	var ctx: BattleContext = b[0]
+	var m = ClassMechanic.of(sam)
+	check(m != null and m.kind == "draw" and not m.drawn(sam), "Samurai: starts Sheathed (%s)" % ClassMechanic.describe(sam))
+	check(is_equal_approx(float(m.flat(sam).get("dodge", 0.0)), 0.1) and ClassMechanic.free_actions(sam).is_empty(),
+		"Sheathed: +10% dodge, nothing to sheathe")
+	# an Iai strike: the first damage skill from Sheathed
+	var iaido = sam.get_skill_instance("Iaido")
+	var st := {}
+	var mult := ClassMechanic.before_skill(iaido, sam, [foes[0]], st)
+	check(is_equal_approx(mult, 1.35) and float(m.flat(sam).get("critical_hit_rate", 0.0)) > 0.0,
+		"Iai strike: +35%% damage and crit (x%.2f)" % mult)
+	ClassMechanic.after_skill(iaido, sam, [foes[0]], {}, st)
+	check(m.drawn(sam) and not m.flat(sam).has("critical_hit_rate") and float(m.flat(sam).get("agility", 0)) == 10.0,
+		"after the Iai strike: Drawn, +10 speed, crit back to normal")
+	check(is_equal_approx(ClassMechanic.before_skill(iaido, sam, [foes[0]], {}), 1.0), "no Iai from Drawn")
+	check(ClassMechanic.free_actions(sam).is_empty(), "no sheathing on the turn the blade was drawn")
+	# no parry while Drawn
+	var hit := ClassMechanic.resolve_hit(foes[0], ally, 100)
+	check(int(hit.damage) == 100, "Drawn: no parry (%d)" % int(hit.damage))
+	# Sheathe is a free action, once a turn
+	ClassMechanic.on_turn_start(sam)
+	var acts = ClassMechanic.free_actions(sam)
+	check(acts.size() == 1 and acts[0].id == "sheathe", "Drawn: Sheathe offered as a free action")
+	ClassMechanic.do_free_action(sam, "sheathe")
+	check(not m.drawn(sam) and ClassMechanic.free_actions(sam).is_empty(), "Sheathe: Sheathed again")
+	# a parry: a blow aimed at an ally is cut and countered, once a round
+	var foe_hp: int = foes[0].current_hp
+	hit = ClassMechanic.resolve_hit(foes[0], ally, 100)
+	check(int(hit.damage) == 60 and foes[0].current_hp < foe_hp and String(hit.message).contains("parries"),
+		"parry: the blow at an ally is cut to 60 and countered (%s)" % hit.message)
+	hit = ClassMechanic.resolve_hit(foes[0], sam, 100)
+	check(int(hit.damage) == 100, "one parry a round (%d)" % int(hit.damage))
+	ClassMechanic.on_turn_start(sam)
+	hit = ClassMechanic.resolve_hit(foes[0], sam, 100)
+	check(int(hit.damage) == 60, "the parry comes back next round (%d)" % int(hit.damage))
+	# a dodge answers with a counter (Sheathed only)
+	foe_hp = foes[1].current_hp
+	var answer := ClassMechanic.on_dodged(sam, foes[1])
+	check(answer != "" and foes[1].current_hp < foe_hp, "Sheathed dodge counters (%s)" % answer)
+	# Bushido auras
+	_sig_learn(sam, "bushido", "code_of_honor", 2)
+	var taken := ClassMechanic.damage_mult(foes[0], ally, true)
+	check(is_equal_approx(taken, 0.92), "Code of Honor: the party takes 8%% less while Sheathed (x%.2f)" % taken)
+	_sig_learn(sam, "bushido", "way_of_the_blade", 2)
+	ClassMechanic.before_skill(iaido, sam, [foes[0]], st)
+	ClassMechanic.after_skill(iaido, sam, [foes[0]], {}, st)
+	var dealt := ClassMechanic.damage_mult(ally, foes[0], true)
+	check(is_equal_approx(dealt, 1.1), "Way of the Blade: the party deals +10%% while Drawn (x%.2f)" % dealt)
+	# Zanshin: an Iai kill sheathes again
+	_sig_learn(sam, "iai", "zanshin", 1)
+	ClassMechanic.on_turn_start(sam)
+	ClassMechanic.do_free_action(sam, "sheathe")
+	st = {}
+	ClassMechanic.before_skill(iaido, sam, [foes[1]], st)
+	foes[1].current_hp = 0
+	var z := ClassMechanic.after_skill(iaido, sam, [foes[1]], {}, st)
+	check(not m.drawn(sam) and z.contains("Zanshin"), "Zanshin: an Iai kill leaves the Samurai Sheathed (%s)" % z)
+	# AI: sheathe when Drawn, open with an Iai strike when Sheathed
+	sam.current_sp = sam.max_sp
+	sam.current_mp = sam.max_mp
+	var pick := ClassMechanic.ai_pick(sam, ctx)
+	check(pick != "" and pick != "@attack", "AI: opens with an Iai strike (%s)" % pick)
+	ally.current_hp = int(ally.max_hp * 0.2)
+	check(ClassMechanic.ai_pick(sam, ctx) == "@attack", "AI: holds the guard while an ally is in danger")
+	ally.current_hp = ally.max_hp
+	ClassMechanic.clear(sam)
+	sam.calculate_secondary_attributes()
+
+# ------------------------------------------------------------------ Berserker
+
+func _bloodlust_checks() -> void:
+	var bz = _sig_hero("Berserker", "Bz")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	ally.current_hp = ally.max_hp
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	var b = _sig_battle(bz, foes, allies)
+	var ctx: BattleContext = b[0]
+	var m = ClassMechanic.of(bz)
+	check(m != null and m.kind == "bloodlust" and m.lust(bz) == 0, "Berserker: Bloodlust starts at 0 (%s)" % ClassMechanic.describe(bz))
+	# HP lost builds it: 10% of max HP -> +10
+	bz.take_damage(int(bz.max_hp * 0.1), foes[0])
+	var after_hit: int = m.lust(bz)
+	check(after_hit >= 8 and after_hit <= 12, "losing 10%% HP builds ~10 Bloodlust (%d)" % after_hit)
+	# an ally being hit builds it too
+	ally.take_damage(10, foes[0])
+	check(m.lust(bz) == after_hit + 3, "an ally hit builds 3 (%d)" % m.lust(bz))
+	# untouched for a round: it drains
+	ClassMechanic.on_turn_start(bz)   # touched this round: kept
+	var kept: int = m.lust(bz)
+	ClassMechanic.on_turn_start(bz)   # nobody touched it since: drains
+	check(kept == after_hit + 3 and m.lust(bz) == kept - 10, "untouched for a round drains 10 (%d -> %d)" % [kept, m.lust(bz)])
+	# damage and attack heals scale with it
+	m.set_res(bz, "lust", 100)
+	var dm := ClassMechanic.damage_mult(bz, foes[0], true)
+	check(is_equal_approx(dm, 1.3), "full Bloodlust: +30%% physical damage (x%.2f)" % dm)
+	bz.current_hp = int(bz.max_hp * 0.5)
+	var hp_before: int = bz.current_hp
+	var note := ClassMechanic.on_attack_hit(bz, foes[0], 10)
+	check(bz.current_hp > hp_before and note.contains("heals"), "a basic attack heals with Bloodlust (%s)" % note)
+	# dominance draws fire
+	var pull := ClassMechanic.draw_fire(ctx.get_living_heroes())
+	check(pull.who == bz and float(pull.pull) > 0.5, "Dominant: draws foes' attacks (%.2f)" % float(pull.pull))
+	m.set_res(bz, "lust", 20)
+	pull = ClassMechanic.draw_fire(ctx.get_living_heroes())
+	check(pull.who == null, "below 50: no pull")
+	# War Howl-style provoke, Wolf's Frenzy builds
+	var frenzy = bz.get_skill_instance("Wolf's Frenzy")
+	var fmsg := ClassMechanic.after_skill(frenzy, bz, [bz], {}, {})
+	check(m.lust(bz) == 50, "Wolf's Frenzy builds 30 Bloodlust (%d)" % m.lust(bz))
+	# a spender takes it all for power
+	m.set_res(bz, "lust", 100)
+	var feast = bz.get_skill_instance("Blood Feast")
+	var st := {}
+	var mult := ClassMechanic.before_skill(feast, bz, [foes[0]], st)
+	check(is_equal_approx(mult, 1.4) and m.lust(bz) == 0, "Blood Feast spends 100 Bloodlust for +40%% (x%.2f)" % mult)
+	# Frenzy at 100
+	m.set_res(bz, "lust", 95)
+	var fz: String = m.gain(bz, 10)
+	check(fz.contains("Frenzy") and bz.status_manager.has_effect(Skill.StatusEffect.ENRAGED), "Frenzy at 100 (%s)" % fz)
+	# the enemy AI is drawn to a Dominant Berserker
+	var drawn := 0
+	for i in 40:
+		var ai = EnemyAI.new()
+		ai.enemy = foes[0]
+		ai._heroes_source = [bz, ally]
+		ai.intelligence = 0.0
+		if ai.choose_target() == bz:
+			drawn += 1
+	check(drawn >= 28, "foes go for the Dominant Berserker (%d/40)" % drawn)
+	# AI: spends a full Bloodlust
+	bz.current_hp = bz.max_hp
+	bz.current_sp = bz.max_sp
+	bz.current_mp = bz.max_mp
+	m.set_res(bz, "lust", 90)
+	var pick := ClassMechanic.ai_pick(bz, ctx)
+	check(pick == "Blood Feast", "AI: spends full Bloodlust (%s)" % pick)
+	ClassMechanic.clear(bz)
+
+# ------------------------------------------------------------------ Monk
+
+func _stance_checks() -> void:
+	var mk = _sig_hero("Monk", "Mk")
+	var foes = _sig_foes()
+	var b = _sig_battle(mk, foes)
+	var ctx: BattleContext = b[0]
+	var m = ClassMechanic.of(mk)
+	check(m != null and m.kind == "stances" and m.stance(mk) == "tiger" and m.chi(mk) == 0,
+		"Monk: starts in Tiger with no Chi (%s)" % ClassMechanic.describe(mk))
+	check(is_equal_approx(ClassMechanic.damage_mult(mk, foes[0], true, null), 1.15), "Tiger: +15% physical damage")
+	# Chi: only strikes that differ from the last build it
+	ClassMechanic.on_attack_hit(mk, foes[0], 10)
+	ClassMechanic.on_attack_hit(mk, foes[0], 10)
+	check(m.chi(mk) == 1, "the same strike twice builds Chi once (%d)" % m.chi(mk))
+	var mantis = mk.get_skill_instance("Mantis Strike")
+	ClassMechanic.after_skill(mantis, mk, [foes[0]], {}, {})
+	ClassMechanic.on_attack_hit(mk, foes[0], 10)
+	check(m.chi(mk) == 3, "attack, Mantis, attack: 3 Chi (%d)" % m.chi(mk))
+	# a finisher releases it
+	var claw = mk.get_skill_instance("Tiger Claw")
+	var st := {}
+	var mult := ClassMechanic.before_skill(claw, mk, [foes[0]], st)
+	check(is_equal_approx(mult, 1.36) and m.chi(mk) == 0, "Tiger Claw releases 3 Chi for +36%% (x%.2f)" % mult)
+	# stances are a free action, one change a turn
+	ClassMechanic.on_turn_start(mk)
+	var acts = ClassMechanic.free_actions(mk)
+	check(acts.size() == 2, "two other stances offered (%d)" % acts.size())
+	ClassMechanic.do_free_action(mk, "stance_crane")
+	check(m.stance(mk) == "crane" and ClassMechanic.free_actions(mk).is_empty(), "Crane taken; no second change this turn")
+	check(is_equal_approx(float(m.flat(mk).get("dodge", 0.0)), 0.1), "Crane: +10% dodge")
+	var hp: int = foes[0].current_hp
+	var ans := ClassMechanic.on_dodged(mk, foes[0])
+	check(ans != "" and foes[0].current_hp < hp, "Crane: a dodge counters (%s)" % ans)
+	# Crane finisher at 3+ Chi: Evasive
+	m.set_res(mk, "chi", 3)
+	st = {}
+	ClassMechanic.before_skill(claw, mk, [foes[0]], st)
+	var note := ClassMechanic.after_skill(claw, mk, [foes[0]], {}, st)
+	check(mk.status_manager.has_effect(Skill.StatusEffect.EVASIVE), "Crane finisher at 3 Chi: Evasive (%s)" % note)
+	# Verdant mends each turn and takes less
+	ClassMechanic.on_turn_start(mk)
+	ClassMechanic.do_free_action(mk, "stance_verdant")
+	mk.current_hp = int(mk.max_hp * 0.5)
+	var before: int = mk.current_hp
+	ClassMechanic.on_turn_start(mk)
+	check(mk.current_hp > before and ClassMechanic.damage_mult(foes[0], mk, true) < 1.0, "Verdant: mends each turn, takes less")
+	# Rending Claws: a second attack action at 80%
+	check(ClassMechanic.attacks_left(mk) == 1, "no second attack untrained")
+	_sig_learn(mk, "tiger", "rending_claws", 1)
+	ClassMechanic.on_turn_start(mk)
+	check(ClassMechanic.note_attack(mk), "Rending Claws: a second attack follows")
+	var second := ClassMechanic.damage_mult(mk, foes[0], false, null)
+	check(is_equal_approx(second, 0.8), "the second attack deals 80%% (x%.2f)" % second)
+	# AI: Verdant when hurt; a finisher at 4+ Chi
+	mk.current_hp = int(mk.max_hp * 0.3)
+	check(ClassMechanic.ai_free(mk, ctx).is_empty(), "AI: hurt Monk stays Verdant")
+	mk.current_hp = mk.max_hp
+	check(ClassMechanic.ai_free(mk, ctx) == ["stance_tiger"], "AI: healthy Monk goes Tiger")
+	m.set_res(mk, "chi", 4)
+	mk.current_sp = mk.max_sp
+	mk.current_mp = mk.max_mp
+	var pick := ClassMechanic.ai_pick(mk, ctx)
+	check(pick == "Tiger Claw", "AI: releases 4 Chi with Tiger Claw (%s)" % pick)
+	ClassMechanic.clear(mk)
+	mk.calculate_secondary_attributes()
+
+# ------------------------------------------------------------------ Shinobi
+
+func _seal_checks() -> void:
+	var sh = _sig_hero("Shinobi", "Sh")
+	sh.intelligence += 60
+	sh.calculate_secondary_attributes()
+	sh.current_mp = sh.max_mp
+	var foes = _sig_foes()
+	for f in foes:
+		f.dodge = 0.0
+	var b = _sig_battle(sh, foes)
+	var ctx: BattleContext = b[0]
+	sh.accuracy = 1.0
+	var m = ClassMechanic.of(sh)
+	check(m != null and m.kind == "seals" and m.row(sh).is_empty(), "Shinobi: starts with no seals (%s)" % ClassMechanic.describe(sh))
+	check(m.known(sh).size() == 2, "a new Shinobi knows two orders (%s)" % str(m.known(sh)))
+	var release = sh.get_skill_instance("Release")
+	check(release != null and not ClassMechanic.can_use(release, sh), "Release needs seals first")
+	# two seals a turn; the same seal twice is fine
+	check(ClassMechanic.free_actions(sh).size() == 4, "four seals offered")
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	check(m.row(sh) == ["tiger", "tiger"] and ClassMechanic.free_actions(sh).is_empty(), "Tiger, Tiger woven; no third seal this turn")
+	# Release: Phoenix Flower hits every foe, the row clears, half MP paid
+	var hp0: int = foes[0].current_hp
+	var hp1: int = foes[1].current_hp
+	var mp: int = sh.current_mp
+	var r = release.use(sh, [foes[0]])
+	check(foes[0].current_hp < hp0 and foes[1].current_hp < hp1 and m.row(sh).is_empty() and sh.current_mp < mp,
+		"Tiger-Tiger releases Phoenix Flower on every foe (%s)" % String(r.get("message", "")))
+	check(int(r.get("damage", 0)) > 0, "Release reports the jutsu's damage (%d)" % int(r.get("damage", 0)))
+	# a 3-seal order across two turns
+	ClassMechanic.on_turn_start(sh)
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	ClassMechanic.do_free_action(sh, "seal_dragon")
+	ClassMechanic.on_turn_start(sh)
+	ClassMechanic.do_free_action(sh, "seal_bird")
+	var sp: Dictionary = m.spelled(sh)
+	check(String(sp.get("key", "")) == "tiger-dragon-bird", "Tiger-Dragon-Bird spells Raijin's Descent (%s)" % str(sp.get("key", "")))
+	# discovery: an untaught order is found by releasing it
+	ClassMechanic.clear(sh)
+	ClassMechanic.start(sh)
+	sh.town_state.erase("seal_orders")
+	ClassMechanic.do_free_action(sh, "seal_bird")
+	ClassMechanic.do_free_action(sh, "seal_bird")
+	r = release.use(sh, [foes[0]])
+	check(String(r.get("message", "")).contains("discovered") and "bird-bird" in m.known(sh),
+		"Bird-Bird is discovered and kept (%s)" % String(r.get("message", "")))
+	# nonsense fizzles
+	ClassMechanic.on_turn_start(sh)
+	ClassMechanic.do_free_action(sh, "seal_rat")
+	ClassMechanic.do_free_action(sh, "seal_tiger")
+	r = release.use(sh, [foes[0]])
+	check(String(r.get("message", "")).contains("fizzles") and m.row(sh).is_empty(), "an unknown order fizzles (%s)" % String(r.get("message", "")))
+	# Poisoned Tools: a second attack; Vanishing teaches Poison Blade
+	check(ClassMechanic.attacks_left(sh) == 1, "no second attack untrained")
+	_sig_learn(sh, "tools", "poisoned_tools", 1)
+	check(ClassMechanic.note_attack(sh), "Poisoned Tools: a second attack follows")
+	var nodes: Dictionary = DataRegistry.get_data("talents").nodes.Shinobi.tools
+	check(String(nodes.vanishing.get("skill", "")) == "Poison Blade", "Poison Blade at Shinobi Tools tier 3")
+	# AI: weaves toward a known order and releases
+	ClassMechanic.clear(sh)
+	ClassMechanic.start(sh)
+	sh.current_mp = sh.max_mp
+	var acts: Array = ClassMechanic.ai_free(sh, ctx)
+	check(acts == ["seal_tiger", "seal_dragon"], "AI: weaves toward Tiger-Dragon-Bird (%s)" % str(acts))
+	for a in acts:
+		ClassMechanic.do_free_action(sh, a)
+	check(ClassMechanic.ai_pick(sh, ctx) == "", "AI: acts normally while the order is unfinished")
+	ClassMechanic.on_turn_start(sh)
+	acts = ClassMechanic.ai_free(sh, ctx)
+	for a in acts:
+		ClassMechanic.do_free_action(sh, a)
+	check(ClassMechanic.ai_pick(sh, ctx) == "Release", "AI: releases the finished order (%s)" % m.describe(sh))
+	sh.town_state.erase("seal_orders")
+	ClassMechanic.clear(sh)
+
+# ------------------------------------------------------------------ Kannagi
+
+func _talisman_checks() -> void:
+	var kn = _sig_hero("Kannagi", "Kn")
+	var ally = make_player()
+	ally.vitality += 300
+	ally.calculate_secondary_attributes()
+	ally.current_hp = ally.max_hp
+	var allies: Array[CharacterData] = [ally]
+	var foes = _sig_foes()
+	for f in foes:
+		f.dodge = 0.0
+	var b = _sig_battle(kn, foes, allies)
+	var ctx: BattleContext = b[0]
+	kn.accuracy = 1.0
+	var m = ClassMechanic.of(kn)
+	check(m != null and m.kind == "talismans" and m.ink(kn) == "struck", "Kannagi: Struck ink by default (%s)" % ClassMechanic.describe(kn))
+	# a heal leaves a Struck talisman; the next hit fires it
+	var mend = kn.get_skill_instance("Ancestral Mending")
+	ally.current_hp = int(ally.max_hp * 0.8)
+	var r = mend.use(kn, [ally])
+	check(ally.has_meta("cm_talisman") and String(r.get("message", "")).contains("talisman"), "a heal leaves a talisman (%s)" % String(r.get("message", "")))
+	ClassMechanic.take_notes()
+	var hp: int = ally.current_hp
+	ally.take_damage(20, foes[0])
+	var notes := ClassMechanic.take_notes()
+	check(not ally.has_meta("cm_talisman") and ally.current_hp > hp - 20 and notes.contains("Struck"), "Struck fires on the next hit (%s)" % notes)
+	# ink is a free action, once a turn
+	ClassMechanic.on_turn_start(kn)
+	check(ClassMechanic.free_actions(kn).size() == 2, "two other inks offered")
+	ClassMechanic.do_free_action(kn, "ink_faltering")
+	check(m.ink(kn) == "faltering" and ClassMechanic.free_actions(kn).is_empty(), "Faltering inked; no second change")
+	kn.current_mp = kn.max_mp
+	mend.use(kn, [ally])
+	ally.current_hp = ally.max_hp
+	ally.take_damage(10, foes[0])
+	check(ally.has_meta("cm_talisman"), "Faltering waits while the bearer is healthy")
+	ally.current_hp = int(ally.max_hp * 0.45)
+	hp = ally.current_hp
+	ally.take_damage(int(ally.max_hp * 0.1), foes[0])
+	check(not ally.has_meta("cm_talisman") and ally.current_hp > int(ally.max_hp * 0.35), "Faltering fires below 40%% (%d/%d)" % [ally.current_hp, ally.max_hp])
+	# Fouled cleanses at the start of the Kannagi's turn
+	ClassMechanic.on_turn_start(kn)
+	ClassMechanic.do_free_action(kn, "ink_fouled")
+	kn.current_mp = kn.max_mp
+	kn.reduce_cooldowns()
+	mend.use(kn, [ally])
+	ally.apply_status_effect(Skill.StatusEffect.POISON, 3)
+	var tick := ClassMechanic.on_turn_start(kn)
+	check(not ally.status_manager.has_effect(Skill.StatusEffect.POISON) and tick.contains("Fouled"), "Fouled cleanses (%s)" % tick)
+	# a word of power lands next turn, stronger
+	var wrath = kn.get_skill_instance("Wrath of the Ancients")
+	kn.current_mp = kn.max_mp
+	kn.current_sp = kn.max_sp
+	var f0: int = foes[0].current_hp
+	r = wrath.use(kn, foes)
+	check(foes[0].current_hp == f0 and String(r.get("message", "")).contains("next turn"), "Wrath is spoken: nothing lands yet (%s)" % String(r.get("message", "")))
+	var landed := ClassMechanic.on_turn_start(kn)
+	check(foes[0].current_hp < f0 and landed.contains("word lands"), "the word lands at the start of the next turn (%s)" % landed)
+	# the landed word left Spite: the foe's next blow is blunted and burns it
+	check(foes[0].has_meta("cm_spite"), "damage leaves Spite on the foe")
+	var fhp: int = foes[0].current_hp
+	var hit := ClassMechanic.resolve_hit(foes[0], ally, 100)
+	check(int(hit.damage) == 70 and foes[0].current_hp < fhp and not foes[0].has_meta("cm_spite"), "Spite: the blow is cut to 70 and burns the foe (%s)" % hit.message)
+	# AI picks Faltering ink while an ally is low
+	ally.current_hp = int(ally.max_hp * 0.3)
+	check(ClassMechanic.ai_free(kn, ctx) == ["ink_faltering"], "AI: Faltering ink while an ally is low")
+	ally.current_hp = ally.max_hp
+	for c in [ally, foes[0], foes[1]]:
+		ClassMechanic.clear(c)
+	ClassMechanic.clear(kn)
+
+# ------------------------------------------------------------------ Elementalist
+
+func _attunement_checks() -> void:
+	var el = _sig_hero("Elementalist", "El")
+	var foes = _sig_foes()
+	for f in foes:
+		f.dodge = 0.0
+	var b = _sig_battle(el, foes)
+	var ctx: BattleContext = b[0]
+	el.accuracy = 1.0
+	var m = ClassMechanic.of(el)
+	check(m != null and m.kind == "attunement" and m.slots(el).is_empty(), "Elementalist: nothing attuned (%s)" % ClassMechanic.describe(el))
+	check("Firebolt" in el.skills and "Spark" in el.skills and "Frost Shard" in el.skills, "the three one-element spells are known")
+	var spear = el.get_skill_instance("Blazing Ice Spear")
+	check(not ClassMechanic.can_use(spear, el), "Blazing Ice Spear needs Fire and Ice attuned (%s)" % ClassMechanic.blocks_skill(spear, el))
+	var fb = el.get_skill_instance("Firebolt")
+	var fs = el.get_skill_instance("Frost Shard")
+	fb.use(el, [foes[0]])
+	fs.use(el, [foes[0]])
+	check(m.slots(el) == ["FIRE", "ICE"] and ClassMechanic.can_use(spear, el), "Firebolt + Frost Shard attune Fire and Ice")
+	var st := {}
+	var mult := ClassMechanic.before_skill(spear, el, [foes[0]], st)
+	check(is_equal_approx(mult, 1.2) and m.slots(el).is_empty(), "the fusion deals +20%% and clears the slots (x%.2f)" % mult)
+	# a third element pushes the oldest out
+	var sp = el.get_skill_instance("Spark")
+	fb.use(el, [foes[0]])
+	fs.use(el, [foes[0]])
+	sp.use(el, [foes[0]])
+	check(m.slots(el) == ["ICE", "LIGHTNING"], "a third element pushes the oldest out (%s)" % str(m.slots(el)))
+	# Overcharge: the same element twice
+	fb.use(el, [foes[0]])
+	fb.use(el, [foes[0]])
+	check(m.overcharged(el) == "FIRE", "Fire twice: Overcharge (%s)" % ClassMechanic.describe(el))
+	st = {}
+	mult = ClassMechanic.before_skill(fb, el, [foes[0]], st)
+	ClassMechanic.after_skill(fb, el, [foes[0]], {}, st)
+	check(is_equal_approx(mult, 1.3) and m.slots(el).is_empty(), "an Overcharged Firebolt deals +30%% and clears (x%.2f)" % mult)
+	# AI: attunes toward the strongest fusion, then casts it
+	el.current_mp = el.max_mp
+	for n in el.skills:
+		el.use_skill_cooldown(n, 0)
+	var pick := ClassMechanic.ai_pick(el, ctx)
+	check(pick in ["Firebolt", "Spark"], "AI: attunes toward Volcanic Thunder Storm (%s)" % pick)
+	el.get_skill_instance(pick).use(el, [foes[0]])
+	pick = ClassMechanic.ai_pick(el, ctx)
+	el.get_skill_instance(pick).use(el, [foes[0]])
+	pick = ClassMechanic.ai_pick(el, ctx)
+	check(pick == "Volcanic Thunder Storm", "AI: casts the fusion once attuned (%s, %s)" % [pick, ClassMechanic.describe(el)])
+	ClassMechanic.clear(el)
+
+# ------------------------------------------------------------------ ties
+
+## Class mechanics feed on Break and Perfect Guard and fill the Link gauge;
+## companions' bonds matter in battle (BattleBonds).
+func _tie_checks() -> void:
+	var cl = _sig_hero("Cleric", "Cl")
+	var mk = _sig_hero("Monk", "Mk")
+	var bz = _sig_hero("Berserker", "Bz")
+	var allies: Array[CharacterData] = [mk, bz]
+	var foes = _sig_foes()
+	var b = _sig_battle(cl, foes, allies)
+	var ctx: BattleContext = b[0]
+	var rules: BattleRules = b[1]
+	var gm = ClassMechanic.of(cl)
+	var mm = ClassMechanic.of(mk)
+	var bm = ClassMechanic.of(bz)
+	var g0: int = gm.grace(cl)
+	var line := rules.break_unit(foes[0])
+	check(gm.grace(cl) == g0 + 1 and mm.chi(mk) == 1 and bm.lust(bz) == 15 and line.contains("Surge"),
+		"a Break makes every hero's mechanic surge (%s)" % line)
+	var guard := rules._perfect_guard(mk, foes[1], false)
+	check(mm.chi(mk) == 2, "a Perfect Guard makes the guard's mechanic surge (%s)" % " ".join(guard))
+	# a peak fills the Link gauge
+	ClassMechanic.take_notes()
+	var link0: int = ctx.link_gauge
+	bm.set_res(bz, "lust", 95)
+	bm.gain(bz, 10)
+	var notes := ClassMechanic.take_notes()
+	check(ctx.link_gauge > link0 and notes.contains("Link"), "Frenzy fills the Link gauge (%d -> %d)" % [link0, ctx.link_gauge])
+	# bonds: friends take less, rivals hit harder, a Trusted companion covers
+	mk.set_meta("bb_friends", [weakref(bz)])
+	bz.set_meta("bb_rivals", [weakref(mk)])
+	check(is_equal_approx(BattleBonds.damage_mult(foes[1], mk), 0.94), "friends take 6% less while both stand")
+	check(is_equal_approx(BattleBonds.damage_mult(bz, foes[1]), 1.06), "rivals hit 6% harder")
+	var bonds: Dictionary = DataRegistry.get_data("bonds").battle.cover
+	var old_chance = bonds.chance
+	bonds.chance = 1.0
+	mk.set_meta("bb_covers_player", true)
+	ctx.player = cl
+	cl.current_hp = int(cl.max_hp * 0.3)
+	var mk_hp: int = mk.current_hp
+	ctx.link_gauge = 0
+	var cov := BattleBonds.cover(foes[1], cl, 50)
+	check(int(cov.damage) == 0 and mk.current_hp < mk_hp and String(cov.message).contains("throws"), "a Trusted companion covers a blow that would leave you low (%s)" % cov.message)
+	check(ctx.link_gauge > 0 and ClassMechanic.take_notes().contains("Link"), "a cover fills the Link gauge (%d)" % ctx.link_gauge)
+	cov = BattleBonds.cover(foes[1], cl, 50)
+	check(int(cov.damage) == 50, "cover happens once a battle")
+	# a friend covers a friend
+	bz.current_hp = int(bz.max_hp * 0.2)
+	bz.set_meta("bb_friends", [weakref(cl)])
+	cov = BattleBonds.cover(foes[1], cl, 50)
+	check(int(cov.damage) == 0 and String(cov.message).contains(bz.name), "a friend covers a friend (%s)" % cov.message)
+	bonds.chance = old_chance
+	# Press On: with Momentum 2+, every hero's mechanic starts with a surge
+	ClassMechanic.take_notes()
+	var chi0: int = mm.chi(mk)
+	ClassMechanic.on_momentum(ctx, 1)
+	check(mm.chi(mk) == chi0, "Momentum 1: no surge")
+	ClassMechanic.on_momentum(ctx, 2)
+	var mnote := ClassMechanic.take_notes()
+	check(mm.chi(mk) == chi0 + 1 and mnote.contains("Momentum"), "Momentum 2: mechanics start warm (%s)" % mnote)
+	# nerve: a companion who doesn't trust you won't start deep
+	var shy := {"id": 9001, "name": "Shy Tester", "rapport": 10, "traits": ["cowardly"]}
+	var bold := {"id": 9002, "name": "Bold Tester", "rapport": 10, "traits": ["reckless"]}
+	check(PartyManager.why_stay_home(cl, shy, 1) == "", "a timid companion still starts on floor 1")
+	check(PartyManager.why_stay_home(cl, shy, 4) != "", "a timid companion balks at floor 4")
+	check(PartyManager.why_stay_home(cl, bold, 4) == "" and PartyManager.why_stay_home(cl, bold, 6) != "", "a bold one balks only at floor 6 without trust")
+	bold.rapport = 40
+	shy.rapport = 70
+	check(PartyManager.why_stay_home(cl, bold, 8) == "" and PartyManager.why_stay_home(cl, shy, 8) == "", "trust settles their nerves")
+	# map tips: a trusted companion marks one thing on a new floor, once
+	var tloc := "goblin_forest"
+	var stranger := {"id": 9003, "name": "Stranger", "rapport": 0}
+	var friend := {"id": 9004, "name": "Old Friend", "rapport": 60}
+	check(MapManager.companion_tip(cl, tloc, 7, [stranger]) == "", "a stranger gives no map tip")
+	var tips: Dictionary = BondManager.cfg().get("tips", {})
+	var keep := float(tips.get("chance", 1.0))
+	tips["chance"] = 1.0
+	var tip := MapManager.companion_tip(cl, tloc, 7, [stranger, friend])
+	var tm = MapManager.state(cl, tloc, 7)
+	check(tip.contains("Old Friend") and not tm.icons.is_empty(), "a trusted companion marks the map (%s)" % tip)
+	check(MapManager.companion_tip(cl, tloc, 7, [friend]) == "", "only one tip per floor")
+	tips["chance"] = keep
+	cl.town_state.erase("maps")
+	# campfire meetings: an adventurer on a job here may be camped at a fire
+	var keep_run: Dictionary = MapManager.run.duplicate(true)
+	var roster: Array = AdventurerManager.active(cl)
+	if roster.is_empty():
+		check(false, "campfire meeting: no adventurers in the test roster")
+	else:
+		var camper: Dictionary = roster[0]
+		var keep_status = camper.status
+		var keep_job = camper.get("job", {})
+		var keep_rapport := int(camper.rapport)
+		camper.status = "job"
+		camper["job"] = {"kind": "job", "location": tloc, "floor": 8, "ends": 99999}
+		check(CampfireMeet.candidates(cl, tloc, 7).has(camper) and not CampfireMeet.candidates(cl, tloc, 3).has(camper), "campfire meeting: only adventurers working near this floor")
+		var met := CampfireMeet.place(cl, tloc, 7, true)
+		if met.is_empty():
+			check(MapManager.run.get("meet", {}).is_empty(), "campfire meeting: no campfire on this floor, nobody placed")
+		else:
+			var here := CampfireMeet.at(cl, MapManager.parse_ck(String(MapManager.run.meet.pos)))
+			check(not here.is_empty(), "campfire meeting: someone is camped at a fire (%s)" % String(met.name))
+			cl.inventory.add_item(ItemManager.get_item("health_potion"), 1)
+			check(CampfireMeet.options(cl, met).any(func(o): return o[0] == "share"), "campfire meeting: a potion can be shared")
+			camper.rapport = 10
+			var said := CampfireMeet.resolve(cl, met, "share", tloc, 7)
+			check(int(camper.rapport) > 10 and said.contains(String(camper.name)) and MapManager.run.get("meet", {}).is_empty(), "sharing a potion: rapport up, they break camp (%s)" % said)
+			camper.rapport = -20
+			said = CampfireMeet.resolve(cl, met, "maps", tloc, 7)
+			check(said.contains("keeps their map close"), "someone who dislikes you won't compare maps (%s)" % said)
+			camper.rapport = 10
+			said = CampfireMeet.resolve(cl, met, "maps", tloc, 7)
+			check(said.contains("rapport") and int(camper.rapport) == 11, "comparing maps: a mark and a little rapport (%s)" % said)
+		camper.status = keep_status
+		camper["job"] = keep_job
+		camper.rapport = keep_rapport
+	MapManager.run = keep_run
+	cl.town_state.erase("maps")
+	for c in [cl, mk, bz]:
+		BattleBonds.clear(c)
+		ClassMechanic.clear(c)
+		c.calculate_secondary_attributes()
+
+## Drive quests (DriveQuests), social actions (SocialActions) and chained
+## stories (StoryManager), on a real roster.
+func _story_checks() -> void:
+	var pl = _sig_hero("Paladin", "Pl")
+	var keep_town: Dictionary = pl.town_state.duplicate(true)
+	var roster: Array = AdventurerManager.active(pl)
+	if roster.size() < 6:
+		check(false, "stories: the test roster needs 6 adventurers (%d)" % roster.size())
+		return
+	for n in roster:
+		n.status = "idle"
+		n.erase("quest")
+		n.erase("vengeance")
+	var day := WorldClock.day(pl)
+	var loc := "goblin_forest"
+	# --- a find quest: the lost mentor
+	var a: Dictionary = roster[0]
+	a.personality.drive = "lost_mentor"
+	a.personality.drive_done = false
+	a.personality.place = loc
+	a.rapport = 10
+	a.chats = 0
+	check(DriveQuests.why_not(pl, a) != "", "drive quest: not offered before you know their drive or have their trust")
+	a.chats = 5
+	a.rapport = 60
+	check(DriveQuests.can_offer(pl, a), "drive quest: offered once you know the drive and rapport >= 50 (%s)" % DriveQuests.why_not(pl, a))
+	var q := DriveQuests.offer(pl, a)
+	check(String(q.type) == "find" and DriveQuests.offer_text(pl, a).contains("mentor"), "lost mentor: a find quest (%s)" % DriveQuests.offer_text(pl, a))
+	var r := DriveQuests.accept(pl, a)
+	q = DriveQuests.quest(a)
+	var spot := MapManager.parse_ck(String(q.get("pos", "-1,-1")))
+	var m = MapManager.state(pl, String(q.location), int(q.floor))
+	check(r.ok and DriveQuests.status(a) == "active" and m.icons.has(String(q.pos)), "accepting marks the spot on your map (%s)" % r.reason)
+	check(DriveQuests.find_here(pl, String(q.location), int(q.floor), spot) == a, "standing on the spot: Search here")
+	var rap0 := int(a.rapport)
+	var found := DriveQuests.search(pl, a)
+	check(DriveQuests.status(a) == "done" and bool(a.personality.drive_done) and int(a.rapport) > rap0 and not m.icons.has(String(q.pos)), "searching fulfils their drive (%s)" % found.replace("\n", " / "))
+	# --- the story carries on: the mentor's journal
+	var bs: Array = StoryManager.beats(pl).filter(func(b): return int(b.npc) == int(a.id))
+	check(bs.size() == 1 and String(bs[0].step) == "journal", "a fulfilled drive starts its story (%s)" % str(bs.map(func(b): return b.step)))
+	if bs.size() == 1:
+		bs[0].due = day
+		check(StoryManager.pending(pl).has(bs[0]) and StoryManager.choices(pl, bs[0]).size() == 2, "the journal waits at the Tavern with two choices")
+		var said := StoryManager.choose(pl, bs[0], "hunt")
+		var sq := DriveQuests.quest(a)
+		check(DriveQuests.status(a) == "active" and String(sq.get("story", "")) == "quest_done:lost_mentor" and String(sq.type) == "boss", "hunting it down: a story quest (%s)" % said.replace("\n", " / "))
+		PartyManager.party_ids(pl).append(int(a.id))
+		var chron0 := ChronicleManager.entries(pl).size()
+		GameEvents.floor_cleared.emit(pl, String(sq.location), int(sq.floor))
+		check(DriveQuests.status(a) == "done" and "honorable" in a.traits and ChronicleManager.entries(pl).size() > chron0, "beating the guardian ends the story: honorable, and it's in your Chronicle")
+		PartyManager.party_ids(pl).erase(int(a.id))
+	# --- a delivery: the family debt, paid back later
+	var b: Dictionary = roster[1]
+	b.personality.drive = "family_debt"
+	b.personality.drive_done = false
+	b.chats = 5
+	b.rapport = 60
+	DriveQuests.accept(pl, b)
+	var owe := int(DriveQuests.quest(b).get("gold", 0))
+	pl.currency.copper = 0
+	check(owe > 0 and not DriveQuests.can_deliver(pl, b), "family debt: needs %d copper you don't have" % owe)
+	pl.currency.copper = owe
+	r = DriveQuests.deliver(pl, b)
+	check(r.ok and pl.currency.copper == 0 and DriveQuests.status(b) == "done", "handing over the gold fulfils it")
+	var debt_beats: Array = StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(b.id))
+	check(debt_beats.size() == 1 and String(debt_beats[0].story).begins_with("quest_done:family_debt"), "family debt: one of its stories starts (%s)" % str(debt_beats.map(func(x): return x.story)))
+	for bt in debt_beats:   # pin the original (a variant may have been picked)
+		StoryManager.beats(pl).erase(bt)
+	StoryManager.schedule(pl, "quest_done:family_debt", "repaid", b, {}, {"gold": owe})
+	for bt in StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(b.id)):
+		bt.due = day
+	StoryManager._on_day(pl, day)
+	check(pl.currency.copper == owe * 2, "and they pay you back twice over (%d)" % pl.currency.copper)
+	# --- protect: the weakest adventurer in town must come too
+	var c: Dictionary = roster[2]
+	c.personality.drive = "protect"
+	c.personality.drive_done = false
+	c.chats = 5
+	c.rapport = 60
+	check(DriveQuests.offer(pl, c).has("protege") and DriveQuests.offer_text(pl, c).contains("Take them"), "protect: names a protege (%s)" % DriveQuests.offer_text(pl, c))
+	c.erase("quest")
+	# --- social actions
+	var d: Dictionary = roster[3]
+	var e: Dictionary = roster[4]
+	for n in [d, e]:
+		n.erase("social_day")
+	RelationsManager.change(pl, d, e, -RelationsManager.affinity(pl, d, e), day)
+	var opts := SocialActions.options(pl, d)
+	check(opts.has("introduce") and opts.introduce.all(func(x): return absi(RelationsManager.affinity(pl, d, x)) < 20), "introduce: offered for people who barely know each other")
+	r = SocialActions.act(pl, d, "introduce", e)
+	check(r.ok and RelationsManager.affinity(pl, d, e) != 0, "introducing them changes how they get on (%s)" % r.reason)
+	check(not SocialActions.act(pl, d, "introduce", e).ok, "one action a day per adventurer")
+	d.erase("social_day")
+	RelationsManager.change(pl, d, e, -50 - RelationsManager.affinity(pl, d, e), day)
+	opts = SocialActions.options(pl, d)
+	check(opts.has("peace") and opts.has("side"), "rivals: make peace or take a side")
+	r = SocialActions.act(pl, d, "side", e)
+	check(r.ok and not MemoryManager.grudge(e).is_empty(), "taking a side: the rival holds a grudge (%s)" % r.reason)
+	check(StoryManager.beats(pl).any(func(x): return String(x.story) == "social:side"), "and the grudge becomes a story")
+	d.erase("social_day")
+	MemoryManager.add(d, "bullied_me", MemoryManager.key_npc(e), day)
+	opts = SocialActions.options(pl, d)
+	check(opts.has("defend") and e in opts.defend, "someone bullied them: call the bully out")
+	e.level = 1
+	pl.level = 30
+	r = SocialActions.act(pl, d, "defend", e)
+	check(r.ok and e.has("bully_cowed") and SocialActions.bullies_of(pl, d).is_empty(), "a weaker bully backs down for good (%s)" % r.reason)
+	# --- vengeance: someone who trusts you asks you along
+	var f: Dictionary = roster[5]
+	f.rapport = 40
+	f.erase("asked_vengeance")
+	f["vengeance"] = {"location": loc, "floor": 3, "for": -1, "until": day + 100}
+	StoryManager._check_vengeance(pl)
+	var vb: Array = StoryManager.pending(pl).filter(func(x): return int(x.npc) == int(f.id))
+	check(vb.size() == 1 and StoryManager.text(pl, vb[0]).contains("floor 3"), "sworn vengeance: they ask you along")
+	if vb.size() == 1:
+		StoryManager.choose(pl, vb[0], "hunt")
+		var vq := DriveQuests.quest(f)
+		check(String(vq.type) == "boss" and String(vq.location) == loc and int(vq.floor) == 3, "going with them: the guardian of %s floor 3" % loc)
+	_story_more_checks(pl, roster, day)
+	pl.town_state = keep_town
+
+## Drama triggers, variants, the new effects, and that every story links up.
+func _story_more_checks(pl: CharacterData, roster: Array, day: int) -> void:
+	# content: every step a story names exists, every trait is real
+	var traits: Dictionary = DataRegistry.get_data("adventurers").get("traits", {})
+	var bad: Array = []
+	for key in StoryManager.cfg().get("stories", {}):
+		var st: Dictionary = StoryManager.story(key)
+		var steps: Dictionary = st.get("steps", {})
+		if not steps.has(String(st.get("start", ""))):
+			bad.append("%s: start" % key)
+		for sid in steps:
+			var outs: Array = [steps[sid]]
+			for c in steps[sid].get("choices", []):
+				outs.append(c)
+			var fxs: Array = []
+			for o in outs:
+				for k in ["effects", "success", "fail"]:
+					if o.has(k):
+						fxs.append(o[k])
+			for fx in fxs:
+				for k in ["next", "next_if_won", "next_if_lost"]:
+					if fx.has(k) and not steps.has(String(fx[k])):
+						bad.append("%s/%s: %s" % [key, sid, fx[k]])
+				if fx.has("quest") and fx.quest.has("then") and not steps.has(String(fx.quest.then)):
+					bad.append("%s/%s: then %s" % [key, sid, fx.quest.then])
+				if fx.has("trait_add") and not traits.has(String(fx.trait_add)):
+					bad.append("%s/%s: trait %s" % [key, sid, fx.trait_add])
+	check(bad.is_empty(), "stories: every step and trait they name exists %s" % str(bad))
+	pl.town_state["stories"] = []
+	var g: Dictionary = roster[0]
+	var h: Dictionary = roster[1]
+	for n in [g, h]:
+		n.status = "idle"
+		n.erase("partner")
+		n.erase("vengeance")
+		n.erase("asked_vengeance")
+	# drama: only for people you know, once per person
+	g.rapport = 5
+	h.rapport = 5
+	StoryManager.on_drama(pl, "romance", g, h)
+	check(StoryManager.beats(pl).is_empty(), "drama: strangers' romances aren't your story")
+	h.rapport = 40
+	StoryManager.on_drama(pl, "romance", g, h)
+	StoryManager.on_drama(pl, "romance", g, h)
+	var rb: Array = StoryManager.beats(pl)
+	check(rb.size() == 1 and int(rb[0].npc) == int(h.id), "drama: the one you know better tells you, once")
+	# a step that needs them in town waits while they're away
+	pl.town_state["stories"] = []
+	g.rapport = 40
+	var hb := StoryManager.start(pl, "drama:hardens", g, {}, {"trait": "cruel", "dead": "Someone"})
+	check(not hb.is_empty() and StoryManager.text(pl, hb).contains("Someone"), "grief that hardens someone: a story about who they lost")
+	g.traits.append("cruel")
+	StoryManager.apply(pl, hb, {"trait_remove": "$trait"})
+	check(not "cruel" in g.traits, "reaching them takes back the trait grief gave them")
+	# variants: either story for the same trigger, never both
+	pl.town_state["stories"] = []
+	var seen := {}
+	for i in range(16):
+		pl.town_state["stories"] = []
+		pl.town_state["story_last"] = {}
+		var vb2 := StoryManager.start(pl, "quest_done:redemption", g)
+		seen[String(vb2.get("story", ""))] = true
+	check(seen.has("quest_done:redemption") and seen.has("quest_done:redemption#2"), "variants: both stories turn up (%s)" % str(seen.keys()))
+	# vengeance on another adventurer: stand with them, a brawl, it's settled
+	pl.town_state["stories"] = []
+	g.rapport = 40
+	g["vengeance"] = {"npc": int(h.id), "for": -1, "until": day + 100}
+	StoryManager._check_vengeance(pl)
+	var vn: Array = StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(g.id))
+	for x in vn:
+		x.due = day
+	check(vn.size() == 1 and String(vn[0].story) == "vengeance_npc" and int(vn[0].other) == int(h.id), "vengeance on an adventurer: they want you there")
+	if vn.size() == 1:
+		var said := StoryManager.choose(pl, vn[0], "stand")
+		check(not g.has("vengeance") and said.contains("won the fight") and (g.status == "injured" or h.status == "injured"), "standing with them: a fight, and the oath is done (%s)" % said.replace("\n", " / "))
+	# introductions that spark: a nudge can pair them up
+	pl.town_state["stories"] = []
+	for n in [g, h]:
+		n.status = "idle"
+		n.erase("partner")
+	RelationsManager.change(pl, g, h, 50 - RelationsManager.affinity(pl, g, h), day)
+	var ib := StoryManager.schedule(pl, "social:introduce", "sparks", g, h)
+	ib.due = day
+	StoryManager.apply(pl, ib, {"pair_up": true})
+	check(int(g.get("partner", -1)) == int(h.id), "a nudge: they're together")
+	check(StoryManager.beats(pl).any(func(x): return String(x.story) == "drama:romance"), "and their romance becomes your story too")
+	var old: Dictionary = StoryManager.beats(pl).filter(func(x): return String(x.story) == "drama:romance")[0] if StoryManager.beats(pl).any(func(x): return String(x.story) == "drama:romance") else {}
+	if not old.is_empty():
+		old.due = day - 31
+		StoryManager._on_day(pl, day)
+		check(not StoryManager.beats(pl).has(old), "a story left waiting a month is dropped")
+	_story_death_checks(pl, roster, day)
+
+## Deaths, grief and jealousy as stories.
+func _story_death_checks(pl: CharacterData, roster: Array, day: int) -> void:
+	pl.town_state["stories"] = []
+	pl.town_state["story_last"] = {}
+	var g: Dictionary = roster[2]
+	var h: Dictionary = roster[3]
+	var k: Dictionary = roster[4]
+	for n in [g, h, k]:
+		n.status = "idle"
+		for f in ["partner", "grief", "leaving", "broken", "rival", "widowed"]:
+			n.erase(f)
+	# a close friend dies: the one who knew them (and trusts you) wants a wake
+	g.rapport = 40
+	RelationsManager.change(pl, g, h, 60 - RelationsManager.affinity(pl, g, h), day)
+	h.status = "dead"
+	DramaManager.on_death(pl, h, day)
+	var mb: Array = StoryManager.beats(pl).filter(func(x): return int(x.npc) == int(g.id))
+	check(mb.size() == 1 and String(mb[0].story).begins_with("drama:mourning") and StoryManager.text(pl, mb[0]).contains(String(h.name)), "a friend dies: mourning them is a story (%s)" % str(mb.map(func(x): return x.story)))
+	# grief makes them leave: they say goodbye first, and you can ask them to stay
+	pl.town_state["stories"] = []
+	g.erase("grief")
+	DramaManager._apply_grief(pl, g, "withdraws", h, day)
+	var wb: Array = StoryManager.pending(pl).filter(func(x): return String(x.story) == "drama:withdraws")
+	check(AdventurerManager.is_active(g) and g.has("leaving") and wb.size() == 1, "grief: they come to say goodbye before leaving")
+	if wb.size() == 1:
+		StoryManager.apply(pl, wb[0], {"stay": true})
+		StoryManager.beats(pl).erase(wb[0])
+		check(not g.has("leaving") and AdventurerManager.is_active(g), "asked to stay, they stay")
+	g.erase("leaving")
+	pl.town_state["story_last"] = {}
+	DramaManager._apply_grief(pl, g, "withdraws", h, day)
+	for x in StoryManager.beats(pl):
+		x.due = day - 8
+	StoryManager._on_day(pl, day)
+	check(String(g.status) == "retired", "never answered: they leave without saying goodbye")
+	# jealousy: the jealous one confronts you about the one you favour
+	pl.town_state["stories"] = []
+	pl.town_state["story_last"] = {}
+	k.rapport = 60
+	var t: Dictionary = roster[5]
+	t.status = "idle"
+	t.rapport = 70
+	DramaManager.jealousy_step(pl, k, day)
+	var jb: Array = StoryManager.beats(pl).filter(func(x): return String(x.story) == "drama:jealous" and int(x.npc) == int(k.id))
+	check(jb.size() == 1 and int(jb[0].other) == int(t.id), "jealousy: they confront you about %s" % t.name)
+	pl.town_state["stories"] = []
+	DramaManager.jealousy_step(pl, k, day)
+	check(not StoryManager.beats(pl).any(func(x): return String(x.story) == "drama:jealous"), "and not again next week (cooldown)")
+	# someone who snapped can be brought back
+	k["broken"] = true
+	k["rival"] = true
+	var sb := StoryManager.start(pl, "drama:snapped", k)
+	StoryManager.apply(pl, sb, {"unbreak": true})
+	check(not k.has("broken") and not k.has("rival"), "reaching someone who snapped brings them back")
+	# an ambush with no culprit: finding out gives the victim a memory of who
+	var ab := StoryManager.schedule(pl, "drama:ambushed", "who", t, k)
+	StoryManager.apply(pl, ab, {"other_memory": "ambushed_me", "affinity": -30})
+	check(MemoryManager.list(t).any(func(m): return String(m.kind) == "ambushed_me" and String(m.about) == MemoryManager.key_npc(k)), "finding out who did it: they remember")
+
+## Every class sets out with its kit: equipped, common, plus potions.
+func _starter_kit_checks() -> void:
+	var bad: Array = []
+	for cls in StarterKits.cfg().get("classes", {}):
+		var h = CharacterFactory.create_character("Kit", "Hume", cls, true)
+		StarterKits.apply(h)
+		var kit := StarterKits.kit(cls)
+		var worn: Array = h.equipment.values().filter(func(e): return e != null)
+		if worn.size() != kit.get("equip", []).size():
+			bad.append("%s wears %d of %d" % [cls, worn.size(), kit.get("equip", []).size()])
+		if h.equipment["main_hand"] == null:
+			bad.append("%s has no weapon" % cls)
+		if worn.any(func(e): return String(e.rarity) != "common"):
+			bad.append("%s: not all common" % cls)
+		if h.inventory.get_quantity("health_potion") < 3 or h.inventory.get_quantity("mana_potion") < 2:
+			bad.append("%s: potions" % cls)
+		if worn.any(func(e): return not ArmorTraining.is_trained(h, e)):
+			bad.append("%s: untrained armour" % cls)
+		if h.current_hp != h.max_hp:
+			bad.append("%s: not at full HP" % cls)
+	check(bad.is_empty(), "starter kits: every class equipped, common, with potions %s" % str(bad))
+	# an existing character: empty slots only, nothing they wear replaced, once
+	var old = CharacterFactory.create_character("Old", "Hume", "Necromancer", true)
+	var gs = ItemManager.create_equipment_for_floor("staff", 3)
+	old.inventory.add_item(gs, 1)
+	old.equip_item(gs)
+	old.current_hp = 10
+	var got := StarterKits.grant_existing(old)
+	check(old.equipment["main_hand"] == gs and old.equipment["off_hand"] == null and old.equipment["chest"] != null and old.equipment["legs"] != null,
+		"existing heroes: kit fills empty slots, keeps their staff, no dagger or tome (%s)" % str(got))
+	check(old.inventory.get_quantity("health_potion") == 3 and old.current_hp == 10, "and they get the potions, HP untouched")
+	check(StarterKits.grant_existing(old).is_empty(), "only once")
+
+
+func _npc_build_checks() -> void:
+	# playstyles: traits pick one, it's kept, and points follow it
+	var kind := {"id": 901, "name": "Mira", "race": "Hume", "cls": "Cleric", "level": 8, "traits": ["kind", "devout"], "gear_floor": 2, "rank": "E"}
+	var brute := {"id": 902, "name": "Dask", "race": "Hume", "cls": "Cleric", "level": 8, "traits": ["reckless", "boastful"], "gear_floor": 2}
+	var healers := 0
+	var priests := 0
+	for i in range(40):
+		healers += 1 if NpcBuilds.pick({"id": i, "name": "K%d" % i, "cls": "Cleric", "traits": ["kind", "devout"]}) == "restoration" else 0
+		priests += 1 if NpcBuilds.pick({"id": i, "name": "B%d" % i, "cls": "Cleric", "traits": ["reckless", "boastful"]}) == "battle_priest" else 0
+	check(healers >= 20 and priests >= 15, "npc builds: kind clerics lean Healer (%d/40), reckless ones Battle Priest (%d/40)" % [healers, priests])
+	kind["style"] = "restoration"
+	brute["style"] = "battle_priest"
+	var h = AutoBattler.build_hero(kind)
+	var b = AutoBattler.build_hero(brute)
+	var base = CharacterFactory.create_character("B", "Hume", "Cleric", true)
+	base.level_up_many(7)
+	check(h.faith - base.faith > h.strength - base.strength and b.strength - base.strength > b.faith - base.faith and h.attribute_points == 0,
+		"npc builds: a Healer puts points in faith, a Battle Priest in strength (healer +%d fai +%d str, priest +%d str +%d fai)" % [h.faith - base.faith, h.strength - base.strength, b.strength - base.strength, b.faith - base.faith])
+	check(h.talents.spent_in_branch("restoration") > 0 and b.talents.spent_in_branch("battle_priest") > 0, "npc builds: talents start in their playstyle's branch")
+	check(AdventurerManager.title_line(kind).contains("(Healer)"), "npc builds: the playstyle shows in their title")
+	var gen = AdventurerManager.generate(CharacterFactory.create_character("G", "Hume", "Paladin", true))
+	check(NpcBuilds.styles(String(gen.cls)).has(String(gen.get("style", ""))), "npc builds: new adventurers get a playstyle")
+
+	# hired hands level up in your fights and spend their own points
+	var you = CharacterFactory.create_character("ZZ_Hirer", "Hume", "Berserker", true)
+	var npc := {"id": 903, "name": "Ilsa", "race": "Hume", "cls": "Elementalist", "level": 1, "xp": 0, "traits": ["scholarly"], "gear_floor": 1, "rank": "F", "rapport": 0, "history": []}
+	you.town_state["adventurers"] = {"list": [npc], "next_id": 904}
+	var saved_player = DungeonStateManager.active_player
+	DungeonStateManager.active_player = you
+	var ally = AutoBattler.build_hero(npc)
+	ally.set_meta("npc_id", 903)
+	var saved_allies = PartyManager.allies.duplicate()
+	PartyManager.allies.clear()
+	PartyManager.allies.append(ally)
+	var lines: Array = PartyManager.grant_xp(LevelSystem.calculate_xp_for_level(1) + LevelSystem.calculate_xp_for_level(2) + 5)
+	check(int(npc.level) == 3 and ally.level == 3 and ally.skills.size() >= 2 and ally.attribute_points == 0,
+		"hired hands: XP from your fights levels them, new skills and points spent (%s)" % str(lines))
+	check(lines.size() == 1 and String(lines[0]).contains("level 3"), "hired hands: the level-up is reported")
+	PartyManager.allies.clear()
+	PartyManager.allies.append_array(saved_allies)
+	DungeonStateManager.active_player = saved_player
+
+	# hiring costs by rank, affordable for a new hero
+	check(PartyManager.hire_fee(you, {"rank": "F", "level": 3}) <= 50 and PartyManager.hire_fee(you, {"rank": "E", "level": 6}) <= 100
+		and PartyManager.hire_fee(you, {"rank": "C", "level": 11}) > PartyManager.hire_fee(you, {"rank": "E", "level": 6}),
+		"hire fees: by rank, F and E within a new hero's 100 copper")
+
+
+func _class_skill_load_checks() -> void:
+	# loading a save gives class skills by level only (it used to give the whole list)
+	var c = CharacterFactory.create_character("ZZ_SmokeTest_Skills", "Hume", "Berserker", true)
+	SaveManager.save_game(c)
+	var l = SaveManager.load_game("ZZ_SmokeTest_Skills")
+	check(l.skills == ["Cleave"], "save load: a new level-1 Berserker keeps one class skill (%s)" % str(l.skills))
+	l.add_skills(["Blood Feast", "Wolf's Frenzy"])   # a save from the old bug
+	SaveManager.save_game(l)
+	l = SaveManager.load_game("ZZ_SmokeTest_Skills")
+	check(l.skills == ["Cleave"], "save load: skills above their level are taken back (%s)" % str(l.skills))
+	l.level_up_many(2)
+	SaveManager.save_game(l)
+	l = SaveManager.load_game("ZZ_SmokeTest_Skills")
+	check(l.skills.has("Blood Feast") and not l.skills.has("Wolf's Frenzy"), "save load: level 3 has the second class skill, not the third (%s)" % str(l.skills))
+	SaveManager.delete_character("ZZ_SmokeTest_Skills")
+
+
+func _armor_art_checks() -> void:
+	var c = CharacterFactory.create_character("ZZ_Arts", "Hume", "Paladin", true)
+	for id in ["mail_hauberk", "mail_chausses"]:
+		var it = ItemManager.create_starter_equipment(id)
+		c.inventory.add_item(it, 1)
+		c.equip_item(it)
+	check(ArmorArts.worn_weight(c) == "mail" and ArmorArts.active(c).is_empty(), "armour arts: mail worn, nothing before proficiency 2")
+	var line := ""
+	for i in range(10):
+		var m = c.proficiency_manager.use_armor("mail")
+		if m != "":
+			line = m
+	var a = ArmorArts.active(c)
+	check(not a.is_empty() and a.name == "Second Wind" and a.sp_regen > 0.0 and line.contains("Second Wind"), "armour arts: mail proficiency 2 unlocks Second Wind, announced (%s)" % line)
+	c.current_sp = 0
+	check(ArmorArts.on_turn_start(c).contains("SP") and c.current_sp > 0, "armour arts: Second Wind restores SP at turn start")
+	# plate: less damage taken; leather: dodge
+	var pl = CharacterFactory.create_character("ZZ_Plate", "Hume", "Paladin", true)
+	for id in ["plate_armor", "plate_greaves"]:
+		var it = ItemManager.create_starter_equipment(id)
+		pl.inventory.add_item(it, 1)
+		pl.equip_item(it)
+	pl.proficiency_manager.armor_proficiencies["plate"] = {"level": 4, "uses": 250}
+	check(ArmorArts.worn_weight(pl) == "plate" and is_equal_approx(ArmorArts.taken_mult(pl), 0.93), "armour arts: Iron Skin Adept takes 7%% off damage (%s)" % ArmorArts.worn_weight(pl))
+	var npc = AutoBattler.build_hero({"name": "N", "race": "Hume", "cls": "Monk", "level": 16, "gear_floor": 5})
+	var w := ArmorArts.worn_weight(npc)
+	check(w == "" or ArmorArts.active(npc).get("tier", -1) == 1, "armour arts: NPC heroes get tiers by level (level 16 -> Adept, %s)" % w)
+	pl.is_player = false   # an enemy in the same plate
+	check(ArmorArts.active(pl).is_empty(), "armour arts: enemies have none")

@@ -1,0 +1,347 @@
+{
+ "tab": "Affixes",
+ "file": "data/affixes.json",
+ "order": 24,
+ "description": "Random affixes on weapons and armour: stat bonuses and on-hit statuses rolled by rarity, and the words that name the item (RarityGenerator.gd, EquipmentNamer.gd).",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Roll settings",
+   "path": [],
+   "fields": [
+    {
+     "name": "stat_value",
+     "type": "object",
+     "help": "Size of each stat bonus: a random whole number from min to max, both growing with item level. min = max(min_base, int(min_base + ilvl x min_per_ilvl)).",
+     "fields": [
+      {
+       "name": "min_base",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "min_per_ilvl",
+       "type": "float",
+       "min": 0
+      },
+      {
+       "name": "max_base",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "max_per_ilvl",
+       "type": "float",
+       "min": 0
+      }
+     ]
+    },
+    {
+     "name": "status_base",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "On-hit status chance before the rarity's bonus (0.10 = 10%)."
+    },
+    {
+     "name": "status_per_ilvl",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Added to the status chance per item level."
+    },
+    {
+     "name": "bonus_damage",
+     "type": "object",
+     "help": "Extra weapon damage on rarities with bonus damage: (base + ilvl x per_ilvl) x (1 + random 0..spread).",
+     "fields": [
+      {
+       "name": "base",
+       "type": "float",
+       "min": 0
+      },
+      {
+       "name": "per_ilvl",
+       "type": "float",
+       "min": 0
+      },
+      {
+       "name": "spread",
+       "type": "float",
+       "min": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Rarities",
+   "path": [
+    "rarities"
+   ],
+   "key_label": "Rarity",
+   "key_style": "snake",
+   "key_source": "rarities_lower",
+   "key_help": "One of the rarities (data/rarities.json).",
+   "summary": "{stats} stats",
+   "fields": [
+    {
+     "name": "stats",
+     "type": "int",
+     "min": 0,
+     "max": 10,
+     "help": "How many stat bonuses an item of this rarity rolls."
+    },
+    {
+     "name": "unique",
+     "type": "bool",
+     "help": "Each stat at most once (otherwise the same stat can roll twice and stack)."
+    },
+    {
+     "name": "status_roll",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance the item also gets an on-hit status (0 = never, 1 = always)."
+    },
+    {
+     "name": "stats_with_status",
+     "type": "int",
+     "min": 0,
+     "max": 10,
+     "optional": true,
+     "help": "Stat bonuses when it does get a status (default: same as stats)."
+    },
+    {
+     "name": "status_bonus",
+     "type": "list",
+     "item": {
+      "type": "float"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "optional": true,
+     "help": "Random extra status chance on top of the base."
+    },
+    {
+     "name": "status_cap",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "optional": true,
+     "help": "Highest the status chance can go."
+    },
+    {
+     "name": "second_prefix",
+     "type": "bool",
+     "optional": true,
+     "help": "Name gets a second stat word (from the second-biggest bonus)."
+    },
+    {
+     "name": "suffix",
+     "type": "bool",
+     "optional": true,
+     "help": "Name gets an \"of ...\" suffix from its god."
+    },
+    {
+     "name": "bonus_damage",
+     "type": "bool",
+     "optional": true,
+     "help": "Weapons roll extra damage (Roll settings > Bonus damage)."
+    },
+    {
+     "name": "secondary_chance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "optional": true,
+     "default": 0.0,
+     "help": "Chance this rarity also rolls one secondary affix (crit chance, dodge...; see Secondary affixes). 0 = never, 1 = always."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Stat affixes",
+   "path": [
+    "stats"
+   ],
+   "key_label": "Attribute",
+   "key_style": "upper",
+   "key_source": "gd:AttributeTarget",
+   "key_help": "One of the 10 attributes the game applies (VITALITY, STRENGTH...).",
+   "fields": [
+    {
+     "name": "rolls",
+     "type": "bool",
+     "help": "Can roll on gear. Untick to take this stat out of the pool.",
+     "default": true
+    },
+    {
+     "name": "prefixes",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 3,
+     "help": "Name words when this is the item's biggest bonus (one is picked at random)."
+    },
+    {
+     "name": "second_prefixes",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 3,
+     "help": "Name words when it's the second-biggest bonus (rarities with a second prefix)."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Secondary affixes",
+   "path": [
+    "secondary"
+   ],
+   "key_label": "Stat",
+   "key_style": "snake",
+   "key_source": "secondary_stats",
+   "name_field": "label",
+   "key_help": "A secondary stat gear can raise: critical_hit_rate, dodge, accuracy, spell_ward, toughness or armor_penetration.",
+   "fields": [
+    {
+     "name": "rolls",
+     "type": "bool",
+     "default": true,
+     "help": "Can roll on gear. Untick to take it out of the pool."
+    },
+    {
+     "name": "label",
+     "type": "str",
+     "help": "How the bonus reads on the item (\"+3.2% Crit chance\")."
+    },
+    {
+     "name": "value",
+     "type": "object",
+     "help": "Size of the bonus, a fraction (0.02 = 2%): random between min and max, both growing with item level, never above cap.",
+     "fields": [
+      {
+       "name": "min_base",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "min_per_ilvl",
+       "type": "float",
+       "min": 0
+      },
+      {
+       "name": "max_base",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "max_per_ilvl",
+       "type": "float",
+       "min": 0
+      },
+      {
+       "name": "cap",
+       "type": "float",
+       "min": 0,
+       "max": 1,
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "words",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 3,
+     "help": "Name words for gear with this affix (one is picked at random)."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Status affixes",
+   "path": [
+    "statuses"
+   ],
+   "key_label": "Status",
+   "key_style": "upper",
+   "key_source": "gd:StatusEffect",
+   "key_help": "A status from the StatusEffect list (BURN, BLEED, ...). Weapons inflict it on hit.",
+   "summary": "{god}",
+   "fields": [
+    {
+     "name": "rolls",
+     "type": "bool",
+     "help": "Can roll on gear. Untick to take this status out of the pool.",
+     "default": true
+    },
+    {
+     "name": "words",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 3,
+     "help": "Name words for gear with this on-hit status."
+    },
+    {
+     "name": "god",
+     "type": "ref",
+     "source": "gods",
+     "optional": true,
+     "help": "The god whose \"of ...\" suffix and flavour text this status uses (otherwise a random god)."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Gods",
+   "path": [
+    "gods"
+   ],
+   "key_label": "God",
+   "key_style": "title",
+   "name_field": "domain",
+   "key_help": "The pantheon is fixed by the lore (edit only).",
+   "fields": [
+    {
+     "name": "domain",
+     "type": "str",
+     "help": "Shown as \"Blessed by <god>, the god of <domain>.\""
+    },
+    {
+     "name": "adjectives",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 3,
+     "help": "Descriptive words for this god (kept for future naming)."
+    },
+    {
+     "name": "verbs",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "columns": 3,
+     "help": "\"of ...\" suffixes: an item reads \"<name> of <one of these>\"."
+    }
+   ],
+   "locked": "The gods are fixed by the lore: edit their words and domain, but they can't be added, renamed or deleted."
+  }
+ ]
+}

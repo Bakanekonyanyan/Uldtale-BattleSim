@@ -1,0 +1,33 @@
+{
+	"_doc": "Handmade exploration floors. Each one replaces the generated floor for its location and floor, in every world. Draw them in the content manager (Expeditions > Handmade Floors). Edge format (walls on the lines between tiles): a floor of W x H tiles is 2H+1 rows of 2W+1 characters; + on every corner, lines between corners, tiles in between. Line across: - wall, space open, D door, T shortcut (cleared from the deeper side), H hidden passage, ^ v ledge (the way you may cross it). Line up/down: | wall, space open, D, T, H, > < ledge. Tile: . ground, # solid (an obstacle), S entrance, B stairs + guardian, C chest, F campfire, G gathering spot, h secret ground, $ hidden chest, E/P/W/X Elite that stands guard / patrols / wanders / chases. The rim must be walled; exactly one S and one B. The old tile format (rows of # wall, . path, D door tile, T shortcut tile, H hidden passage tile, ^ > v < ledge tile) is still read.",
+	"floors": {
+		"warchiefs_hollow": {
+			"location": "goblin_forest",
+			"floor": 5,
+			"name": "The Warchief's Hollow",
+			"intro": "The trees close in like a fence. Somewhere in the middle, drums.",
+			"guardian_name": "Warchief Grubnak",
+			"rows": [
+				"+-+-+-+-+-+-+-+-+-+-+-+",
+				"|. . . . . X . . . . .|",
+				"+ +-+-+-+-+ +-+-+-+-+ +",
+				"|.|C . G .|.|. . C . .|",
+				"+ + + + + + + + + + + +",
+				"|. . F . .|.|. . . .|.|",
+				"+ +-+-+-+-+D+-+-+-+-+ +",
+				"|.|.|#|.|. . .|h|C .|.|",
+				"+ + +-+ + + + + +-+ +v+",
+				"|. . . .|. B .|$|#|. .|",
+				"+ + +-+ + + + +H+-+ + +",
+				"|.|.|#|G|. . .|.|. E|.|",
+				"+ +-+-+-+-+T+-+ +-+-+ +",
+				"|. . . . P . . . . . .|",
+				"+ +-+ +-+-+ +-+-+ +-+ +",
+				"|C|. . . .|.|. . . .|.|",
+				"+ +-+-+-+-+ +-+-+-+-+ +",
+				"|. . . . . S . .D. . .|",
+				"+-+-+-+-+-+-+-+-+-+-+-+"
+			]
+		}
+	}
+}

@@ -1,0 +1,155 @@
+{
+ "tab": "NPC Builds",
+ "file": "data/npc_builds.json",
+ "order": 59,
+ "description": "How NPC adventurers build their characters (NpcBuilds.gd): a playstyle per talent branch, picked by traits and kept; attribute points by stat weights, shifted by traits; talents start in the playstyle's branch.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "vitality",
+       "strength",
+       "dexterity",
+       "intelligence",
+       "faith",
+       "mind",
+       "endurance",
+       "arcane",
+       "agility",
+       "fortitude"
+      ]
+     },
+     "value": {
+      "type": "float",
+      "min": 0
+     },
+     "name": "base_stats",
+     "help": "Added to every playstyle's stat weights."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Traits and playstyles",
+   "path": [],
+   "fields": [
+    {
+     "name": "trait_stats",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "traits"
+     },
+     "value": {
+      "type": "map",
+      "key": {
+       "type": "enum",
+       "options": [
+        "vitality",
+        "strength",
+        "dexterity",
+        "intelligence",
+        "faith",
+        "mind",
+        "endurance",
+        "arcane",
+        "agility",
+        "fortitude"
+       ]
+      },
+      "value": {
+       "type": "float",
+       "min": 0
+      }
+     },
+     "help": "Trait -> stat -> multiplier on that stat's weight (e.g. reckless: vitality 0.6)."
+    },
+    {
+     "name": "classes",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "classes"
+     },
+     "value": {
+      "type": "map",
+      "key": {
+       "type": "str"
+      },
+      "value": {
+       "type": "object",
+       "fields": [
+        {
+         "name": "name",
+         "type": "str",
+         "help": "Shown in their title, e.g. Healer."
+        },
+        {
+         "name": "branch",
+         "type": "str",
+         "help": "The talent branch id they start in (talents.json)."
+        },
+        {
+         "name": "blurb",
+         "type": "text",
+         "optional": true
+        },
+        {
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "options": [
+           "vitality",
+           "strength",
+           "dexterity",
+           "intelligence",
+           "faith",
+           "mind",
+           "endurance",
+           "arcane",
+           "agility",
+           "fortitude"
+          ]
+         },
+         "value": {
+          "type": "float",
+          "min": 0
+         },
+         "name": "stats",
+         "help": "Stat -> weight: where attribute points go (shares)."
+        },
+        {
+         "name": "traits",
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "source": "traits"
+         },
+         "value": {
+          "type": "float",
+          "min": 0
+         },
+         "help": "Trait -> weight multiplier for picking this playstyle."
+        }
+       ]
+      }
+     },
+     "help": "Class -> playstyle id -> playstyle. One per talent branch."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,219 @@
+{
+	"_doc": "Class signature mechanics (ClassMechanic.gd, scripts/resources/mechanics/; design: docs/design/CLASS_SIGNATURES.md). Each class names its mechanic's kind; 'rules' are the numbers the mechanic reads; talents add to them with {\"type\": \"mechanic\", ...} effects, and skills tag themselves with a \"mech\" block.",
+	"classes": {
+		"Cleric": {
+			"kind": "grace",
+			"name": "Grace",
+			"description": "Holy blows and basic attacks store Grace (up to 5). A heal spends all of it: +12% healing per pip, a cleanse at 3+, a shield at 5. Topping an ally to full HP gives one back.",
+			"rules": {
+				"max": 5,
+				"start": 1,
+				"heal_per_pip": 0.12,
+				"cleanse_at": 3,
+				"shield_at": 5,
+				"shield_frac": 0.2,
+				"holy_build": 1,
+				"attack_build": 1,
+				"top_up_build": 1
+			}
+		},
+		"Myrmidon": {
+			"kind": "arsenal",
+			"name": "Arsenal",
+			"description": "The weapon master attacks twice a turn (the second at 80%) and fights with the weapon in hand plus the best carried weapon of another family. Swapping is free once per turn; the first attack after a swap is a Swap Strike (+20%, and the new weapon's edge always fires).",
+			"rules": {
+				"sets": 2,
+				"swaps": 1,
+				"extra_attacks": 1,
+				"second_attack": 0.8,
+				"swap_strike": 0.2
+			},
+			"families": {
+				"sword": {
+					"text": "10% chance to counter when struck",
+					"counter": 0.1,
+					"counter_power": 0.6
+				},
+				"katana": {
+					"text": "10% chance to counter when struck",
+					"counter": 0.1,
+					"counter_power": 0.6
+				},
+				"axe": {
+					"text": "each hit sunders armour: the party deals +5% physical damage per stack (3 max)",
+					"sunder": 0.05,
+					"stacks": 3
+				},
+				"spear": {
+					"text": "+6 agility: acts sooner",
+					"agility": 6
+				},
+				"dagger": {
+					"text": "+8% crit; 25% chance to cause bleeding",
+					"crit": 0.08,
+					"bleed": 0.25
+				},
+				"mace": {
+					"text": "10% chance to stagger",
+					"stagger": 0.1
+				}
+			}
+		},
+		"Samurai": {
+			"kind": "draw",
+			"name": "Draw and Parry",
+			"description": "Sheathed: +10% dodge, a dodge answers with a counter, and one blow a round aimed at you or an ally is parried (40% cut, 50% counter). Drawn: +10 speed. The first damage skill from Sheathed is an Iai strike (+35% damage, +15% crit) and draws the blade. Sheathing is a free action, but not on the turn you drew.",
+			"rules": {
+				"sheathed_dodge": 0.1,
+				"drawn_agility": 10,
+				"iai_damage": 0.35,
+				"iai_crit": 0.15,
+				"dodge_counter": 0.4,
+				"parries": 1,
+				"parry_cut": 0.4,
+				"parry_counter": 0.5
+			}
+		},
+		"Berserker": {
+			"kind": "bloodlust",
+			"name": "Bloodlust",
+			"description": "Bloodlust (0-100) builds from HP lost, allies hit or falling, attacks and damage skills, and drains when nobody touches you. It raises physical damage (+30% at 100) and every basic attack heals with it. Rampage, Blood Feast and Fenrisulfr's Maw spend it all for power. At 100: Frenzy. At 50+ you are Dominant and draw foes' attacks; War Howl provokes them.",
+			"rules": {
+				"start": 0,
+				"decay": 10,
+				"hp_build": 1.0,
+				"ally_hit": 3,
+				"ally_fell": 20,
+				"attack_build": 10,
+				"skill_build": 5,
+				"heal_per": 0.08,
+				"damage_at_max": 0.3,
+				"frenzy_turns": 2,
+				"dominance_at": 50,
+				"provoke_pull": 0.75,
+				"surge": 15
+			}
+		},
+		"Monk": {
+			"kind": "stances",
+			"name": "Stances and Chi",
+			"description": "Tiger, Crane or Verdant stance, switched as a free action once a turn. A strike that differs from the last builds Chi (up to 5); Tiger Claw and Five Animal Fury release it all for +12-15% power per Chi. Rending Claws (Tiger) gives a second attack action.",
+			"rules": {
+				"max": 5,
+				"second_attack": 0.8
+			},
+			"stances": {
+				"tiger": {
+					"name": "Tiger Stance",
+					"damage": 0.15,
+					"crit": 0.05,
+					"tip": "Tiger: +15% physical damage, +5% crit."
+				},
+				"crane": {
+					"name": "Crane Stance",
+					"dodge": 0.1,
+					"counter": 0.5,
+					"evasive_at": 3,
+					"tip": "Crane: +10% dodge; dodges counter. A finisher at 3+ Chi leaves you Evasive."
+				},
+				"verdant": {
+					"name": "Verdant Stance",
+					"mend": 0.05,
+					"taken_cut": 0.08,
+					"heal_per_chi": 0.03,
+					"tip": "Verdant: mend 5% HP each turn, take 8% less. A finisher heals 3% per Chi."
+				}
+			}
+		},
+		"Shinobi": {
+			"kind": "seals",
+			"name": "Hand Seals",
+			"description": "Weave Tiger, Dragon, Bird and Rat seals (free actions, two a turn) into a row of three; Release fires the jutsu their order spells for half its MP cost. You know Tiger-Tiger and Tiger-Dragon-Bird; the other orders are found by trying them and kept in the Compendium. Poisoned Tools gives a second attack action.",
+			"rules": {
+				"seals_per_turn": 2,
+				"row": 3,
+				"release_cost": 0.5,
+				"second_attack": 0.8
+			},
+			"jutsu": {
+				"tiger-tiger": {
+					"skill": "Phoenix Flower",
+					"known": true
+				},
+				"tiger-dragon-bird": {
+					"skill": "Raijin's Descent",
+					"known": true
+				},
+				"dragon-dragon": {
+					"skill": "Water Dragon Jutsu",
+					"power": 1.3,
+					"name": "Twin Water Dragons"
+				},
+				"bird-bird": {
+					"skill": "Lightning Kunai",
+					"power": 1.5,
+					"name": "Thunder Kunai"
+				},
+				"rat-rat": {
+					"skill": "Smoke Bomb",
+					"name": "Smoke Veil"
+				},
+				"dragon-bird-tiger": {
+					"skill": "Phoenix Flower",
+					"power": 1.8,
+					"name": "Great Phoenix Flower"
+				},
+				"rat-bird-dragon": {
+					"skill": "Shadow Clone",
+					"power": 0.6,
+					"name": "Lesser Shadow Clone"
+				},
+				"bird-rat-tiger": {
+					"skill": "Poison Blade",
+					"power": 1.2,
+					"name": "Venom Seal"
+				}
+			}
+		},
+		"Kannagi": {
+			"kind": "talismans",
+			"name": "Talismans and Kotodama",
+			"description": "Heals, buffs and revives leave a talisman on each ally that fires once: Struck (heals on the next hit), Faltering (a bigger heal below 40% HP) or Fouled (cleanses at the start of your turn); pick the ink as a free action. Your damage leaves Spite on foes: their next blow is blunted and burns them. Words of power (Wrath of the Ancients, Spirit Lance, Voice of Nyxara) land at the start of your next turn at +30%.",
+			"rules": {
+				"spite_cut": 0.3,
+				"spite_recoil": 0.4,
+				"word_bonus": 0.3
+			},
+			"talismans": {
+				"struck": {
+					"tip": "Struck: the bearer's next hit heals it (8% of its max HP).",
+					"heal": 0.08
+				},
+				"faltering": {
+					"at": 0.4,
+					"tip": "Faltering: dropping below 40% HP heals the bearer (15% of its max HP).",
+					"heal": 0.15
+				},
+				"fouled": {
+					"tip": "Fouled: at the start of your turn, cleanse the bearer's afflictions."
+				}
+			}
+		},
+		"Elementalist": {
+			"kind": "attunement",
+			"name": "Attunement",
+			"description": "Firebolt, Frost Shard, Spark and other one-element spells attune their element into two slots. Fusion spells (Blazing Ice Spear = Fire + Ice, Volcanic Thunder Storm = Lightning + Fire, Elemental Convergence = any two) need both elements attuned, deal +20% and clear the slots. The same element twice is Overcharge: the next spell of it deals +30%.",
+			"rules": {
+				"slots": 2,
+				"fusion_bonus": 0.2,
+				"overcharge": 0.3,
+				"surge": 0.15
+			}
+		}
+	},
+	"ties": {
+		"peak_link": 10,
+		"momentum_surge_at": 2
+	},
+	"_ties": "How the mechanics connect to the rest of combat. A Break by the party, or a Perfect Guard, makes each mechanic surge (Grace +1, Bloodlust +15, Chi +1, a parry, a free swap, a free Release, a Struck talisman, a stronger fusion). A mechanic's peak (a full-Grace heal, Frenzy, a 4+ Chi release, Zanshin, a three-seal jutsu, a word landing, a fusion, a Swap Strike kill) adds peak_link to the party's Link gauge. With the party's Momentum at momentum_surge_at or more (Press On), every hero's mechanic starts the battle with a surge."
+}
