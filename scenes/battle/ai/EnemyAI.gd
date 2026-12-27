@@ -83,6 +83,10 @@ func choose_target() -> CharacterData:
 	var heroes = get_living_heroes()
 	if heroes.is_empty():
 		return null
+	# Shadow Step, Night Walker: a vanished hero can't be singled out
+	var seen = heroes.filter(func(h): return int(h.get_meta("untargetable_turns", 0)) <= 0)
+	if not seen.is_empty():
+		heroes = seen
 	if heroes.size() == 1:
 		return heroes[0]
 	# a guardian summon (treant, death knight) draws most attacks

@@ -61,6 +61,32 @@
 #                        until then, every blow at the caster is countered
 #     "dodge_counter_turns": 2  until then, the caster's dodges counter
 #     "next_crit": true  the caster's next hit is a critical
+#     "grant_immune": ["STAGGERED"]  ally targets can't get those for `duration`
+#     "resist": 0.5      ally targets resist harmful statuses (50%) for `duration`
+#     "act_punish": 0.4  foe targets take 40% of the skill's hit each time they act
+#     "thorns_status": "SLOW"  (with shelter) attackers get that status
+#     "untargetable": true  the caster can't be singled out until their next turn
+#     "redirect": true   the next blow aimed at the caster lands on another foe
+#     "puppet": true     a foe target's next attack lands on one of its allies
+#     "block_next": 1    ally targets fully stop the next blow(s)
+#     "pre_revive": {"turns": 4, "hp": 0.3}  ally targets who fall in time rise
+#     "mana_shield": 0.5, "mana_cost": 1.0  for `duration`, half the damage the
+#                        caster takes comes from MP (1 MP per point)
+#     "hp_balance": true, "self_bonus": 0.15, "heal": 0.1  the party's HP% evens out
+#     "link": 0.3        the caster's partner (first summon, else the caster)
+#                        passes 30% of the damage it takes on to the foe target
+#     "best_element": true  the caster's next damage skill uses the element the
+#                        foe resists least, +20%
+#     "dispel": 2, "dispel_power": 1.0, "steal": true  strip buffs from foe
+#                        targets (damage per buff; stolen buffs go to the caster)
+#     "detonate": "BURN", "bonus": 0.2   every foe's Burn flares at once
+#     "growing": 0.25    statuses this skill applies tick 25% harder each turn
+#     "ally_damage": 0.1 (with ground) allies deal +10% while it lasts
+#   Handled in Skill.use: "consume": "BURN", "consume_mult": 0.6 (a target's
+#     status is used up for +60%), "needs_corpse": true, "delayed": {"turns": 1,
+#     "splash": 0.3, "share": 0.3} (the hit lands later, plus a share of damage
+#     taken meanwhile), "random_hits": 3, "to_barrier": 0.5 (damage dealt becomes
+#     the caster's barrier), "echo_last": 0.7 (repeat the caster's last skill).
 #   Extra reach (handled in Skill.use, any skill type):
 #     "extra_targets": 1, "extra_mult": 0.7   a single-target skill also takes
 #                        the next foe (the most hurt ally for heals and buffs)
@@ -78,7 +104,31 @@ const METAS := ["barrier", "ward_burn", "guarded_by", "guard_share", "vow_target
 		"saves_used", "block_bonus", "ally_low_turns", "brand_jump", "no_dodge", "barrier_from",
 		"act_first", "extra_turn", "extra_turn_round", "counter_turns", "counter_power", "dodge_counter_turns",
 		"next_crit", "no_dodge_turns", "actions_taken", "hit_by", "focus_id", "focus_count", "crits_pending",
-		"self_saves_used"]
+		"self_saves_used", "immune_turns", "resist", "resist_turns", "act_punish_dmg", "act_punish_turns",
+		"shelter_tstatus", "untargetable_turns", "redirect_next", "puppet", "block_count", "seed_turns", "seed_hp",
+		"mana_shield", "mana_shield_turns", "mana_cost", "linked_foe", "link_share", "link_turns", "best_element",
+		"delayed", "lich_turns", "last_stand_used", "reformed", "barrier_max", "heal_buff", "heal_buff_turns",
+		"kill_stacks", "overkill", "ground_ally_dmg"]
+const BUFF_STATUSES := ["REGENERATION", "ENRAGED", "REFLECT", "EVASIVE"]
+
+static func is_buff_status(e: int) -> bool:
+	return Skill.StatusEffect.keys()[e] in BUFF_STATUSES
+
+static func is_boss(c: CharacterData) -> bool:
+	return c.character_class.begins_with("King") or c.has_meta("boss_signature")
+
+## Strip up to `n` buff statuses from `t`. Returns the ones removed.
+static func strip_buffs(t: CharacterData, n: int) -> Array:
+	var out: Array = []
+	if t.status_manager == null:
+		return out
+	for e in t.status_manager.active_effects.keys():
+		if out.size() >= n:
+			break
+		if is_buff_status(e):
+			t.remove_status_effect(e)
+			out.append(e)
+	return out
 static var _countering := false
 
 ## Combat-log lines from effects that fire inside take_damage (saves,
@@ -148,8 +198,11 @@ static func _apply_kind(skill, user: CharacterData, targets: Array) -> String:
 		"cleanse":
 			var names: Array = []
 			for t in targets:
-				if t != null and t.is_alive() and Summons.cleanse(t) > 0:
-					names.append(t.name)
+				if t != null and t.is_alive():
+					var before: Array = t.status_manager.active_effects.keys().filter(func(e): return not is_buff_status(e)) if t.status_manager else []
+					if Summons.cleanse(t) > 0:
+						names.append(t.name)
+						after_cleanse(user, t, before.filter(func(e): return not t.has_status_effect(e)))
 			if names.is_empty():
 				return ""
 			return "%s washes %s clean." % [skill.name, ", ".join(names)]
@@ -161,6 +214,9 @@ static func _apply_kind(skill, user: CharacterData, targets: Array) -> String:
 					continue
 				t.set_meta("barrier", int(t.get_meta("barrier", 0)) + amount)
 				t.set_meta("barrier_from", user)
+				t.set_meta("barrier_max", amount)
+				if t.has_meta("reformed"):
+					t.remove_meta("reformed")
 				if bool(sp.get("burn", false)):
 					t.set_meta("ward_burn", true)
 				names.append(t.name)
@@ -268,6 +324,89 @@ static func _modifiers(skill, user: CharacterData, targets: Array) -> String:
 		user.set_meta("dodge_counter_turns", int(sp.dodge_counter_turns))
 	if bool(sp.get("next_crit", false)):
 		user.set_meta("next_crit", true)
+	var allies_t: Array = targets.filter(func(t): return t != null and t.is_alive() and BattleFormulas.is_hero_side(t) == BattleFormulas.is_hero_side(user))
+	var foes_t: Array = targets.filter(func(t): return t != null and t.is_alive() and BattleFormulas.is_hero_side(t) != BattleFormulas.is_hero_side(user))
+	var dur := maxi(1, int(skill.duration))
+	if sp.has("grant_immune"):
+		for t in allies_t:
+			var im: Dictionary = t.get_meta("immune_turns", {})
+			for st in sp.grant_immune:
+				im[String(st)] = dur
+			t.set_meta("immune_turns", im)
+	if float(sp.get("resist", 0.0)) > 0.0:
+		for t in allies_t:
+			t.set_meta("resist", float(sp.resist))
+			t.set_meta("resist_turns", dur)
+	if float(sp.get("act_punish", 0.0)) > 0.0:
+		for t in foes_t:
+			t.set_meta("act_punish_dmg", int(round(BattleFormulas.hit_damage(user, t, false, skill.power, -1, skill) * float(sp.act_punish))))
+			t.set_meta("act_punish_turns", dur)
+		out.append("Briars close around %s." % ", ".join(foes_t.map(func(x): return x.name)))
+	if sp.has("thorns_status"):
+		for t in allies_t:
+			t.set_meta("shelter_tstatus", String(sp.thorns_status))
+	if bool(sp.get("untargetable", false)):
+		user.set_meta("untargetable_turns", 1)
+		out.append("%s vanishes." % user.name)
+	if bool(sp.get("redirect", false)):
+		user.set_meta("redirect_next", true)
+	if bool(sp.get("puppet", false)):
+		for t in foes_t:
+			t.set_meta("puppet", true)
+	if int(sp.get("block_next", 0)) > 0:
+		for t in allies_t:
+			t.set_meta("block_count", int(t.get_meta("block_count", 0)) + int(sp.block_next))
+	if sp.has("pre_revive"):
+		for t in allies_t:
+			t.set_meta("seed_turns", int(sp.pre_revive.get("turns", 4)))
+			t.set_meta("seed_hp", float(sp.pre_revive.get("hp", 0.3)))
+	if float(sp.get("mana_shield", 0.0)) > 0.0:
+		user.set_meta("mana_shield", float(sp.mana_shield))
+		user.set_meta("mana_cost", float(sp.get("mana_cost", 1.0)))
+		user.set_meta("mana_shield_turns", dur)
+	if bool(sp.get("hp_balance", false)):
+		out.append(_balance(user, float(sp.get("self_bonus", 0.0)), float(sp.get("heal", 0.0))))
+	if float(sp.get("link", 0.0)) > 0.0 and not foes_t.is_empty():
+		var partners: Array = Summons.living(user)
+		var partner: CharacterData = partners[0] if not partners.is_empty() else user
+		partner.set_meta("linked_foe", foes_t[0])
+		partner.set_meta("link_share", float(sp.link))
+		partner.set_meta("link_turns", dur)
+		out.append("%s's pain is chained to %s." % [partner.name, foes_t[0].name])
+	if bool(sp.get("best_element", false)):
+		user.set_meta("best_element", true)
+	if int(sp.get("dispel", 0)) > 0:
+		for t in foes_t:
+			var gone := strip_buffs(t, int(sp.dispel))
+			if gone.is_empty():
+				continue
+			var dmg := int(round(BattleFormulas.hit_damage(user, t, false, skill.power, -1, skill) * float(sp.get("dispel_power", 1.0)) * gone.size()))
+			if dmg > 0:
+				t.take_damage(dmg, user)
+			out.append("%s strips %s from %s%s." % [skill.name, "/".join(gone.map(func(e): return Skill.StatusEffect.keys()[e].capitalize())), t.name, (" (%d)" % dmg) if dmg > 0 else ""])
+			if bool(sp.get("steal", false)):
+				for e in gone:
+					user.apply_status_effect(e, 2)
+	if sp.has("detonate"):
+		var st_name := String(sp.detonate)
+		if Skill.StatusEffect.has(st_name):
+			var e2: int = Skill.StatusEffect[st_name]
+			for f in foes_of(user):
+				if not f.has_status_effect(e2):
+					continue
+				var dmg2 := int(round(f.status_manager.estimate_tick(e2) * max(1, int(f.status_manager.active_effects.get(e2, 1))) * (1.0 + float(sp.get("bonus", 0.0)))))
+				f.remove_status_effect(e2)
+				if dmg2 > 0:
+					f.take_damage(dmg2, user)
+					out.append("%s's %s flares for %d!" % [f.name, st_name.capitalize(), dmg2])
+	if float(sp.get("growing", 0.0)) > 0.0:
+		for t in foes_t:
+			for e3 in skill.status_effects:
+				if e3 != Skill.StatusEffect.NONE and t.has_status_effect(e3):
+					t.status_manager.growth[e3] = {"step": float(sp.growing), "n": 0}
+	if float(sp.get("ally_damage", 0.0)) > 0.0 and String(sp.get("kind", "")) == "ground":
+		for a in allies_of(user):
+			a.set_meta("ground_ally_dmg", float(sp.ally_damage))
 	if bool(sp.get("no_dodge", false)):
 		for t in targets:
 			if t != null and t.is_alive() and BattleFormulas.is_hero_side(t) != BattleFormulas.is_hero_side(user):
@@ -324,6 +463,28 @@ static func before_use(skill, user: CharacterData) -> Dictionary:
 	return {"mult": x, "message": "%s gives up %s to the spear." % [user.name, gone.name]}
 
 ## A skill whose whole effect is its special (no damage, heal, buff or status).
+## Clear Water, Elandria's Ward: talents that fire per status `user` cleansed.
+static func after_cleanse(user: CharacterData, t: CharacterData, removed: Array) -> void:
+	if user == null or user.talents == null or removed.is_empty():
+		return
+	var hp := user.talents.sval("on_cleanse", "hp")
+	if hp > 0.0:
+		t.heal(int(round(t.max_hp * hp * removed.size())))
+	var imm := int(user.talents.sval("on_cleanse", "immune"))
+	if imm > 0:
+		var im: Dictionary = t.get_meta("immune_turns", {})
+		for e in removed:
+			im[Skill.StatusEffect.keys()[e]] = imm
+		t.set_meta("immune_turns", im)
+
+## Ally Dodge (Guardian Crane): extra miss chance for blows at `c`.
+static func ally_dodge(c: CharacterData) -> float:
+	var t := 0.0
+	for h in allies_of(c):
+		if h != c and h.talents:
+			t += h.talents.sval("ally_dodge", "chance")
+	return t
+
 static func is_pure(skill) -> bool:
 	return not skill.special.is_empty() and skill.type == Skill.SkillType.BUFF \
 		and skill.attribute_targets.is_empty() and skill.status_effects.filter(func(e): return e != Skill.StatusEffect.NONE).is_empty()
@@ -430,6 +591,55 @@ static func on_dodged(c: CharacterData, attacker: CharacterData) -> String:
 		out.append_array(take_notes())
 	return "\n".join(out)
 
+## Even out the party's HP percentages (Shared Burden).
+static func _balance(user: CharacterData, self_bonus: float, heal: float) -> String:
+	var party: Array = allies_of(user)
+	if party.is_empty():
+		return ""
+	var avg := 0.0
+	for a in party:
+		avg += float(a.current_hp) / max(1, a.max_hp)
+	avg /= party.size()
+	for a in party:
+		var f := avg + heal + (self_bonus if a == user else 0.0)
+		a.current_hp = clampi(int(round(a.max_hp * f)), 1, a.max_hp)
+	return "The ancestors share the party's wounds (%d%% each)." % int(round(avg * 100))
+
+## take_damage, before anything else: blocks, redirects, mana shields.
+static func before_hit(c: CharacterData, amount: float, attacker: CharacterData) -> float:
+	if attacker == null or attacker == c or amount <= 0.0:
+		return amount
+	if int(c.get_meta("block_count", 0)) > 0:   # Shikigami Ward
+		c.set_meta("block_count", int(c.get_meta("block_count")) - 1)
+		note("A paper spirit stops the blow at %s." % c.name)
+		return 0.0
+	if attacker.get_meta("puppet", false) and not _countering:   # Shadow Puppet
+		attacker.remove_meta("puppet")
+		var others: Array = allies_of(attacker).filter(func(x): return x != attacker)
+		if not others.is_empty():
+			note("%s's shadow turns the blow onto %s!" % [attacker.name, others[0].name])
+			others[0].take_damage(amount, null)
+			return 0.0
+	if c.get_meta("redirect_next", false) and not _countering:   # Redirect
+		c.remove_meta("redirect_next")
+		var others2: Array = allies_of(attacker).filter(func(x): return x != attacker)
+		if not others2.is_empty():
+			note("%s turns the blow onto %s!" % [c.name, others2[0].name])
+			others2[0].take_damage(amount, null)
+			return 0.0
+	return amount
+
+## Mana Shield: part of the blow comes out of MP.
+static func mana_shield(c: CharacterData, amount: float) -> float:
+	var share := float(c.get_meta("mana_shield", 0.0))
+	if share <= 0.0 or amount <= 0.0 or int(c.get_meta("mana_shield_turns", 0)) <= 0:
+		return amount
+	var part := amount * share
+	var cost := float(c.get_meta("mana_cost", 1.0))
+	var paid := minf(part, float(c.current_mp) / max(0.01, cost))
+	c.current_mp -= int(round(paid * cost))
+	return amount - paid
+
 static func after_hit(c: CharacterData, barrier_before: int, attacker: CharacterData, dealt := 0) -> void:
 	if dealt > 0 and int(c.get_meta("shelter_turns", 0)) > 0 and float(c.get_meta("shelter_thorns", 0.0)) > 0.0 \
 			and attacker and attacker != c and attacker.is_alive():   # Wall of Thorns
@@ -449,6 +659,36 @@ static func after_hit(c: CharacterData, barrier_before: int, attacker: Character
 				cpow = float(ct.get("power", 0.7))
 		if cpow > 0.0:
 			counter_strike(c, attacker, cpow, "counters")
+	var foe_hit: bool = dealt > 0 and attacker != null and attacker != c and BattleFormulas.is_hero_side(attacker) != BattleFormulas.is_hero_side(c)
+	if foe_hit and not _countering and c.talents and c.talents.sval("thorns", "share") > 0.0 and attacker.is_alive():   # Elder Hide
+		var tb := int(round(dealt * c.talents.sval("thorns", "share")))
+		if tb > 0:
+			attacker.take_damage(tb, null)
+	if foe_hit and attacker.talents:
+		var ex := attacker.talents.sval("execute", "below")   # Assassinate
+		if ex > 0.0 and c.current_hp > 0 and not is_boss(c) and float(c.current_hp) / max(1, c.max_hp) < ex:
+			c.current_hp = 0
+			note("[color=#ff6b6b]%s finishes %s![/color]" % [attacker.name, c.name])
+		var dc := attacker.talents.sval("dispel", "chance")   # Light Purges
+		if dc > 0.0 and c.current_hp > 0 and RandomManager.randf() < dc:
+			var gone := strip_buffs(c, 1)
+			if not gone.is_empty():
+				note("%s's blow strips %s's %s." % [attacker.name, c.name, Skill.StatusEffect.keys()[gone[0]].capitalize()])
+	if dealt > 0 and int(c.get_meta("shelter_turns", 0)) > 0 and c.has_meta("shelter_tstatus") and foe_hit and attacker.is_alive():   # Mud Wall
+		var tst := String(c.get_meta("shelter_tstatus"))
+		if Skill.StatusEffect.has(tst):
+			attacker.apply_status_effect(Skill.StatusEffect[tst], 1)
+	var lf = _ref(c, "linked_foe")   # Soul Chain
+	if dealt > 0 and lf != null and lf.is_alive() and lf != attacker:
+		lf.take_damage(int(round(dealt * float(c.get_meta("link_share", 0.0)))), null)
+	if dealt > 0 and c.has_meta("delayed"):   # Doom counts what it takes meanwhile
+		for d in c.get_meta("delayed"):
+			d["taken"] = int(d.get("taken", 0)) + dealt
+	# Seed of Life, Guardian Angel: a seeded ally who falls rises
+	if c.current_hp <= 0 and int(c.get_meta("seed_turns", 0)) > 0:
+		c.current_hp = max(1, int(round(c.max_hp * float(c.get_meta("seed_hp", 0.3)))))
+		c.remove_meta("seed_turns")
+		note("[color=#95d5b2]The seed in %s blooms: they rise again![/color]" % c.name)
 	# Death Before Dishonour: a once-per-battle save on yourself
 	if c.current_hp <= 0 and int(c.get_meta("sanctuary_turns", 0)) <= 0 and c.talents:
 		var ss: Dictionary = c.talents.fx("self_save")
@@ -466,7 +706,24 @@ static func after_hit(c: CharacterData, barrier_before: int, attacker: Character
 				c.current_hp = max(1, int(round(c.max_hp * float(sv.get("hp", 0.0)))))
 				note("[color=#ffd166]%s refuses to let %s fall![/color]" % [h.name, c.name])
 				break
+	# Lich Form: rise for a few turns, then fall (after every save had its chance)
+	if c.current_hp <= 0 and int(c.get_meta("sanctuary_turns", 0)) <= 0 and c.talents \
+			and int(c.talents.sval("last_stand", "turns")) > 0 and not c.get_meta("last_stand_used", false):
+		c.set_meta("last_stand_used", true)
+		c.set_meta("lich_turns", int(c.talents.sval("last_stand", "turns")))
+		c.current_hp = max(1, int(round(c.max_hp * max(0.1, c.talents.sval("last_stand", "hp")))))
+		note("[color=#b197fc]%s rises from death, terrible and brief![/color]" % c.name)
 	if barrier_before > 0 and int(c.get_meta("barrier", 0)) <= 0:
+		var bsrc = _ref(c, "barrier_from")
+		if bsrc != null and bsrc.talents:
+			var bstat := String(bsrc.talents.sfx("barrier").get("break_status", ""))
+			if bstat != "" and Skill.StatusEffect.has(bstat) and attacker and attacker != c and attacker.is_alive():   # Seal of Silence
+				attacker.apply_status_effect(Skill.StatusEffect[bstat], 1)
+			var rf: float = bsrc.talents.sval("barrier", "reform")   # Unbreakable Seal
+			if rf > 0.0 and not c.get_meta("reformed", false) and c.current_hp > 0:
+				c.set_meta("reformed", true)
+				c.set_meta("barrier", int(round(float(c.get_meta("barrier_max", barrier_before)) * rf)))
+				note("%s's broken barrier knits itself back together." % c.name)
 		if c.get_meta("ward_burn", false) and attacker and attacker != c and attacker.is_alive():
 			attacker.apply_status_effect(Skill.StatusEffect.BURN, 2)
 		if c.has_meta("ward_burn"):
@@ -516,11 +773,65 @@ static func on_turn_start(c: CharacterData) -> String:
 			out += "The hallowed ground mends %s (%d HP).\n" % [c.name, c.heal(int(round(c.max_hp * gh)))]
 		var g := int(c.get_meta("ground_turns")) - 1
 		if g <= 0:
-			for m in ["ground_turns", "ground_dmg", "ground_reduce", "ground_heal", "ground_blind"]:
+			for m in ["ground_turns", "ground_dmg", "ground_reduce", "ground_heal", "ground_blind", "ground_ally_dmg"]:
 				if c.has_meta(m):
 					c.remove_meta(m)
 		else:
 			c.set_meta("ground_turns", g)
+	if c.has_meta("immune_turns"):
+		var im: Dictionary = c.get_meta("immune_turns")
+		for k in im.keys():
+			im[k] = int(im[k]) - 1
+			if int(im[k]) <= 0:
+				im.erase(k)
+		if im.is_empty():
+			c.remove_meta("immune_turns")
+	if c.has_meta("delayed"):   # Explosive Tag, Doom
+		var keep: Array = []
+		for d in c.get_meta("delayed"):
+			d["turns"] = int(d.get("turns", 1)) - 1
+			if int(d.turns) > 0:
+				keep.append(d)
+				continue
+			var boom := int(d.get("dmg", 0)) + int(round(int(d.get("taken", 0)) * float(d.get("share", 0.0))))
+			if c.is_alive() and boom > 0:
+				c.take_damage(boom, null)
+				out += "%s goes off on %s for %d!\n" % [String(d.get("name", "The delayed blow")), c.name, boom]
+			var spl := float(d.get("splash", 0.0))
+			if spl > 0.0:
+				for o in allies_of(c):
+					if o != c:
+						o.take_damage(int(round(boom * spl)), null)
+		if keep.is_empty():
+			c.remove_meta("delayed")
+		else:
+			c.set_meta("delayed", keep)
+	if int(c.get_meta("barrier", 0)) > 0 and c.is_alive() and c.current_hp < c.max_hp:   # Sacred Ground
+		var rg := 0.0
+		for h in allies_of(c):
+			if h.talents:
+				rg += h.talents.sval("barrier", "regen")
+		if rg > 0.0:
+			out += "%s's barrier mends them (%d HP).\n" % [c.name, c.heal(int(round(c.max_hp * rg)))]
+	if c.has_meta("lich_turns"):
+		var lt := int(c.get_meta("lich_turns")) - 1
+		if lt <= 0:
+			c.remove_meta("lich_turns")
+			c.current_hp = 0
+			out += "%s's borrowed life runs out.\n" % c.name
+		else:
+			c.set_meta("lich_turns", lt)
+	for pair in [["resist_turns", ["resist"]], ["act_punish_turns", ["act_punish_dmg"]], ["untargetable_turns", []],
+			["seed_turns", ["seed_hp"]], ["mana_shield_turns", ["mana_shield", "mana_cost"]], ["link_turns", ["linked_foe", "link_share"]],
+			["heal_buff_turns", ["heal_buff"]]]:
+		if c.has_meta(pair[0]):
+			var left2 := int(c.get_meta(pair[0])) - 1
+			if left2 <= 0:
+				for m2 in [pair[0]] + pair[1]:
+					if c.has_meta(m2):
+						c.remove_meta(m2)
+			else:
+				c.set_meta(pair[0], left2)
 	for m in ["counter_turns", "dodge_counter_turns", "no_dodge_turns"]:
 		if c.has_meta(m):
 			var left := int(c.get_meta(m)) - 1

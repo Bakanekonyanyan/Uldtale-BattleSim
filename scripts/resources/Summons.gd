@@ -385,6 +385,17 @@ static func after_deaths(b: BattleContext = null) -> Dictionary:
 					out.dead.append(e)
 			out.lines.append("%s bursts in a hail of bone (%d to every foe)!" % [s.name, dmg])
 		var master := summoner(s)
+		if master and master.talents and not master.talents.sfx("summon_fall").is_empty() and master.is_alive():   # Elandria's Chosen, Eternal Bond
+			var sf: Dictionary = master.talents.sfx("summon_fall")
+			if float(sf.get("party_hp", 0.0)) > 0.0:
+				for h in b.get_living_side():
+					h.heal(int(round(h.max_hp * float(sf.party_hp))))
+			if float(sf.get("hp", 0.0)) > 0.0:
+				master.heal(int(round(master.max_hp * float(sf.hp))))
+			if float(sf.get("damage", 0.0)) > 0.0:
+				master.set_meta("heal_buff", float(sf.damage))
+				master.set_meta("heal_buff_turns", int(sf.get("turns", 3)))
+			out.lines.append("%s's fall stirs %s." % [s.name, master.name])
 		if master and master.talents and int(master.talents.summon_fx("fall_cleanse")) > 0:   # Wild Pact
 			var washed: Array = []
 			for h in b.get_living_side():

@@ -24,6 +24,7 @@ func _signature_checks() -> void:
 	_endgame_checks()
 	_talent_fx_checks()
 	_core_fx_checks()
+	_longtail_fx_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -1560,4 +1561,270 @@ func _core_fx_checks() -> void:
 	reset.call()
 	for c in [me, mate, f1, f2, f3]:
 		c.remove_meta("actions_taken") if c.has_meta("actions_taken") else null
+	Summons.bind(outer)
+
+
+## Talents v2 long-tail effects (docs/design/talents_v2/README.md).
+func _longtail_fx_checks() -> void:
+	var me = _fx_unit("LtMe")
+	var mate = _fx_unit("LtMate")
+	var f1 = _fx_unit("LtF1")
+	var f2 = _fx_unit("LtF2")
+	for f in [f1, f2]:
+		f.is_player = false
+	var ctx = BattleContext.new()
+	ctx.player = me
+	ctx.allies = [mate] as Array[CharacterData]
+	ctx.enemies = [f1, f2] as Array[CharacterData]
+	var q = TurnQueue.new()
+	q.initialize(me, ctx.enemies, ctx.allies)
+	var rules = BattleRules.new(ctx, q)
+	var outer = Summons.ctx()
+	Summons.bind(ctx)
+	var reset := func():
+		for c in [me, mate, f1, f2]:
+			SkillSpecials.clear(c)
+			if c.status_manager:
+				c.status_manager.clear_all_effects()
+			c.max_hp = 1000
+			c.current_hp = 1000
+			c.current_mp = c.max_mp
+			c.talents._rebuild()   # drop the talents earlier checks added
+		SkillSpecials.take_notes()
+	var buff := func(_s): return _fx_skill("Sacred Ward", _s, 2)
+	reset.call()
+	# block the next blow, redirect, puppet
+	buff.call({"block_next": 1}).use(me, [mate])
+	mate.take_damage(200, f1)
+	var blocked: bool = mate.current_hp == 1000
+	mate.take_damage(200, f1)
+	check(blocked and mate.current_hp == 800, "block next: one blow is fully stopped")
+	reset.call()
+	buff.call({"redirect": true}).use(me, [me])
+	me.take_damage(200, f1)
+	check(me.current_hp == 1000 and f2.current_hp == 800, "redirect: the blow lands on another foe")
+	reset.call()
+	_plain_smite({"puppet": true}, 2, 1).use(me, [f1])
+	f1.current_hp = 1000
+	me.take_damage(150, f1)
+	check(me.current_hp == 1000 and f2.current_hp == 850, "puppet: the foe's attack hits its own ally")
+	reset.call()
+	# mana shield
+	buff.call({"mana_shield": 0.5, "mana_cost": 1.0}).use(me, [me])
+	me.current_mp = 1000
+	me.take_damage(100, f1)
+	check(me.current_hp == 950 and me.current_mp < 1000, "mana shield: half the blow comes out of MP")
+	reset.call()
+	# thorns, execute, dispel talent, overkill splash
+	me.talents._add_effect({"type": "thorns", "share": 0.1}, 1)
+	me.take_damage(100, f1)
+	check(f1.current_hp == 990, "thorns: attackers take a share back")
+	reset.call()
+	me.talents._add_effect({"type": "execute", "below": 0.12}, 1)
+	f1.take_damage(900, me)
+	check(f1.current_hp == 0, "execute: a foe left below the line is finished")
+	reset.call()
+	me.talents._add_effect({"type": "dispel", "chance": 1.0}, 1)
+	f1.apply_status_effect(Skill.StatusEffect.REGENERATION, 3)
+	f1.max_hp = 1000
+	f1.current_hp = 1000
+	f1.take_damage(10, me)
+	check(not f1.has_status_effect(Skill.StatusEffect.REGENERATION), "dispel talent: a hit strips a buff")
+	reset.call()
+	me.talents._add_effect({"type": "overkill", "share": 1.0}, 1)
+	var ak = BattleAction.attack(me, f1)
+	var sn = rules.before_action(ak)
+	f1.take_damage(1300, me)
+	rules.after_action(ak, sn)
+	check(f2.current_hp == 700, "overkill: the excess carries into the other foe (%d)" % f2.current_hp)
+	reset.call()
+	# dispel + steal special, detonate, consume, growing
+	f1.apply_status_effect(Skill.StatusEffect.ENRAGED, 3)
+	_plain_smite({"dispel": 1, "steal": true}, 2, 10).use(me, [f1])
+	check(not f1.has_status_effect(Skill.StatusEffect.ENRAGED) and me.has_status_effect(Skill.StatusEffect.ENRAGED), "purge + absorb: the buff moves to you")
+	reset.call()
+	f1.apply_status_effect(Skill.StatusEffect.BURN, 3)
+	f1.max_hp = 1000
+	f1.current_hp = 1000
+	buff.call({"detonate": "BURN", "bonus": 0.2}).use(me, [me])
+	check(not f1.has_status_effect(Skill.StatusEffect.BURN) and f1.current_hp < 1000, "detonate: the Burn flares at once")
+	reset.call()
+	f1.apply_status_effect(Skill.StatusEffect.BURN, 3)
+	_plain_smite({"consume": "BURN", "consume_mult": 0.6}, 2, 30).use(me, [f1])
+	check(not f1.has_status_effect(Skill.StatusEffect.BURN), "consume: the Burn is used up for the hit")
+	reset.call()
+	var agony := _plain_smite({"growing": 0.5}, 4, 1)
+	agony.status_effects = [Skill.StatusEffect.POISON]
+	StatusEffectManager.set_source(me)
+	f1.apply_status_effect(Skill.StatusEffect.POISON, 4)
+	StatusEffectManager.set_source(null)
+	SkillSpecials._modifiers(agony, me, [f1])
+	check(f1.status_manager.growth.has(Skill.StatusEffect.POISON), "growing: the curse is set to worsen")
+	f1.max_hp = 1000
+	f1.current_hp = 1000
+	f1.update_status_effects()
+	var t1: int = 1000 - f1.current_hp
+	f1.current_hp = 1000
+	f1.update_status_effects()
+	var t2: int = 1000 - f1.current_hp
+	check(t2 > t1, "growing: the second tick is worse (%d > %d)" % [t2, t1])
+	reset.call()
+	# act punish, delayed (tag), seed, last stand, lich runs out
+	_plain_smite({"act_punish": 1.0}, 2, 20).use(me, [f1])
+	f1.current_hp = 1000
+	var aa = BattleAction.attack(f1, me)
+	var sa = rules.before_action(aa)
+	rules.after_action(aa, sa)
+	check(f1.current_hp < 1000, "act punish: acting hurts the caged foe")
+	reset.call()
+	var tag := _plain_smite({"delayed": {"turns": 1, "splash": 0.5}}, 2, 30)
+	var rt: Dictionary = tag.use(me, [f1])
+	var held: bool = f1.current_hp == 1000 and int(rt.damage) == 0
+	SkillSpecials.on_turn_start(f1)
+	check(held and f1.current_hp < 1000 and f2.current_hp < 1000, "delayed: the tag goes off at the foe's turn, splashing the other")
+	reset.call()
+	buff.call({"pre_revive": {"turns": 4, "hp": 0.3}}).use(me, [mate])
+	mate.take_damage(5000, f1)
+	check(mate.current_hp == 300, "seed of life: a fallen ally rises at 30%%")
+	reset.call()
+	me.talents._add_effect({"type": "last_stand", "turns": 2, "hp": 0.5, "damage": 0.3}, 1)
+	var dm0: float = me.talents.damage_mult({})
+	me.take_damage(5000, f1)
+	check(me.current_hp == 500 and me.talents.damage_mult({}) > dm0, "lich form: you rise with more damage")
+	SkillSpecials.on_turn_start(me)
+	SkillSpecials.on_turn_start(me)
+	check(me.current_hp == 0, "lich form: the borrowed life runs out")
+	reset.call()
+	# barriers: break status, reform, regen
+	me.talents._add_effect({"type": "barrier", "regen": 0.05, "reform": 0.5, "break_status": "SEALED"}, 1)
+	var ward := _fx_skill("Sacred Ward", {"kind": "ward"}, 2, 10)
+	ward.use(me, [mate])
+	var bmax: int = int(mate.get_meta("barrier", 0))
+	mate.take_damage(bmax + 10, f1)
+	check(f1.has_status_effect(Skill.StatusEffect.SEALED) and int(mate.get_meta("barrier", 0)) == int(round(bmax * 0.5)), "barrier talents: the breaker is Sealed and the barrier reforms")
+	mate.max_hp = 1000
+	mate.current_hp = 500
+	SkillSpecials.on_turn_start(mate)
+	check(mate.current_hp == 550, "barrier regen: an ally with a barrier mends")
+	reset.call()
+	# immunity grants, resist, status_resist talent
+	buff.call({"grant_immune": ["STAGGERED"]}).use(me, [mate])
+	var m1: String = mate.apply_status_effect(Skill.StatusEffect.STAGGERED, 1)
+	check(m1.contains("shrugs off") and not mate.has_status_effect(Skill.StatusEffect.STAGGERED), "grant immune: Unbroken Line keeps Stagger off")
+	reset.call()
+	buff.call({"resist": 1.0}).use(me, [mate])
+	check(mate.apply_status_effect(Skill.StatusEffect.POISON, 2).contains("resists"), "resist: Kekkai turns statuses aside")
+	reset.call()
+	me.talents._add_effect({"type": "status_resist", "chance": 1.0, "party": 1}, 1)
+	check(mate.apply_status_effect(Skill.StatusEffect.POISON, 2).contains("resists"), "status resist (party): an ally resists too")
+	me.talents._fx.simple.erase("status_resist")
+	reset.call()
+	# random hits, to barrier, corpse, echo, echo last, best element
+	me.accuracy = 9.0
+	me.critical_hit_rate = 0.0
+	for f in [f1, f2]:
+		f.dodge = 0.0
+	var rr: Dictionary = _plain_smite({"random_hits": 3, "hit_mult": 0.5}, 2, 30).use(me, [f1])
+	check(String(rr.message).count("dealt") == 3, "random hits: three swings at random foes")
+	reset.call()
+	me.accuracy = 9.0
+	for f in [f1, f2]:
+		f.dodge = 0.0
+	_plain_smite({"to_barrier": 0.5}, 2, 30).use(me, [f1])
+	check(int(me.get_meta("barrier", 0)) > 0, "righteous charge: damage becomes your barrier")
+	reset.call()
+	var corpse: Dictionary = _plain_smite({"needs_corpse": true}, 2, 30).use(me, [f1])
+	check(String(corpse.message).contains("no corpse"), "corpse explosion needs a corpse")
+	me.talents._add_effect({"type": "echo", "chance": 1.0}, 1)
+	me.accuracy = 9.0
+	for f in [f1, f2]:
+		f.dodge = 0.0
+	var re: Dictionary = _plain_smite({}, 2, 30).use(me, [f1])
+	check(String(re.message).contains("echoes"), "spell echo: the spell casts twice")
+	me.talents._fx.simple.erase("echo")
+	me.add_skills(["Smite"])
+	me.set_meta("last_skill", "Smite")
+	var el: Dictionary = _fx_skill("Bramble Lash", {"echo_last": 0.7}, 2, 30).use(me, [f1])
+	check(String(el.message).contains("Smite echoes"), "echo of creation: the last skill speaks again")
+	reset.call()
+	buff.call({"best_element": true}).use(me, [me])
+	check(me.get_meta("best_element", false), "elemental overload readies the next spell")
+	me.accuracy = 9.0
+	for f in [f1, f2]:
+		f.dodge = 0.0
+	_plain_smite({}, 2, 30).use(me, [f1])
+	check(not me.has_meta("best_element"), "elemental overload is spent on the next damage skill")
+	reset.call()
+	# shared burden, soul chain, mud wall, ally dodge, aura, kill stacks / vanish
+	me.current_hp = 200
+	buff.call({"hp_balance": true}).use(me, [me])
+	check(me.current_hp == mate.current_hp and me.current_hp == 600, "shared burden: the party's HP evens out")
+	reset.call()
+	buff.call({"link": 0.5}).use(me, [f1])
+	check(me.get_meta("linked_foe") == f1, "soul chain: linked to the foe")
+	me.take_damage(100, f2)
+	check(f1.current_hp == 950, "soul chain: the foe takes half of what you take")
+	reset.call()
+	_fx_skill("Sacred Ward", {"kind": "shelter", "reduce": 0.0, "thorns_status": "STAGGERED"}, 2).use(me, [mate])
+	mate.take_damage(50, f1)
+	check(f1.has_status_effect(Skill.StatusEffect.STAGGERED), "mud wall: attackers get the wall's status")
+	reset.call()
+	mate.talents._add_effect({"type": "ally_dodge", "chance": 0.1}, 1)
+	mate.talents._add_effect({"type": "aura", "damage": 0.05, "user_hp_above": 0.5}, 1)
+	var dm1: float = me.talents.damage_mult({})
+	check(is_equal_approx(SkillSpecials.ally_dodge(me), 0.1) and is_equal_approx(SkillSpecials.ally_dodge(mate), 0.0), "guardian crane: blows at allies may miss")
+	mate.current_hp = 100
+	check(is_equal_approx(dm1 - me.talents.damage_mult({}), 0.05), "aura: the party's bonus holds while its bearer is above half HP")
+	mate.talents._fx.aura.clear()
+	reset.call()
+	me.talents._add_effect({"type": "on_kill", "stack": 0.06, "max": 3, "vanish": true}, 1)
+	var base2: float = me.talents.damage_mult({})
+	var ak2 = BattleAction.attack(me, f1)
+	var sn2 = rules.before_action(ak2)
+	f1.current_hp = 0
+	rules.after_action(ak2, sn2)
+	check(is_equal_approx(me.talents.damage_mult({}) - base2, 0.06) and int(me.get_meta("untargetable_turns", 0)) == 1, "butcher + night walker: a kill stacks damage and hides you")
+	reset.call()
+	# on heal, overheal, party leech, on cleanse
+	me.talents._add_effect({"type": "on_heal", "mp": 0.05, "damage": 0.05, "turns": 2}, 1)
+	me.talents._add_effect({"type": "overheal", "barrier": 0.5, "max": 0.2, "damage": 0.5}, 1)
+	me.current_mp = 0
+	mate.current_hp = 990
+	_fx_skill("Healing Light", {}, 2, 60).use(me, [mate])
+	check(me.current_mp > 0 and int(mate.get_meta("heal_buff_turns", 0)) == 2 and int(mate.get_meta("barrier", 0)) > 0 and (f1.current_hp < 1000 or f2.current_hp < 1000),
+		"on heal + overheal: MP back, the healed hit harder, a barrier, and the light burns a foe")
+	reset.call()
+	me.talents._add_effect({"type": "party_leech", "share": 0.5}, 1)
+	me.talents._add_effect({"type": "lifesteal", "fraction": 0.5}, 1)
+	mate.current_hp = 500
+	me.current_hp = 500
+	BattleFormulas.apply_lifesteal(me, f1, 100, true)
+	check(me.current_hp == 550 and mate.current_hp == 525, "party leech: your lifesteal heals allies too")
+	reset.call()
+	me.talents._add_effect({"type": "on_cleanse", "hp": 0.05, "immune": 2}, 1)
+	mate.apply_status_effect(Skill.StatusEffect.POISON, 3)
+	mate.max_hp = 1000
+	mate.current_hp = 500
+	_fx_skill("Cleansing Rain", {"kind": "cleanse"}, 1, 0).use(me, [mate])
+	check(mate.apply_status_effect(Skill.StatusEffect.POISON, 2).contains("shrugs off"), "elandria's ward: a cleansed status can't come straight back")
+	mate.max_hp = 1000
+	mate.current_hp = 500
+	SkillSpecials.after_cleanse(me, mate, [Skill.StatusEffect.POISON, Skill.StatusEffect.BURN])
+	check(mate.current_hp == 600, "clear water: each status cleansed heals its bearer (%d)" % mate.current_hp)
+	reset.call()
+	# spreading on a tick; my_status condition; per_summon; battle reward
+	me.talents._add_effect({"type": "dot_spread", "statuses": ["POISON"], "tick_chance": 1.0}, 1)
+	StatusEffectManager.set_source(me)
+	f1.apply_status_effect(Skill.StatusEffect.POISON, 3)
+	StatusEffectManager.set_source(null)
+	check(TalentManager._matches({"my_status": true}, {}, me, f1) and not TalentManager._matches({"my_status": true}, {}, me, f2), "my status: only foes carrying your statuses")
+	f1.update_status_effects()
+	check(f2.has_status_effect(Skill.StatusEffect.POISON) and f2.status_manager.source_of(Skill.StatusEffect.POISON) == me, "wildfire: your Poison spreads on a tick")
+	check(is_equal_approx(TalentManager._scale({"per_summon": true}, me, null, false), 0.0), "per summon: no summons, no bonus")
+	me.talents._add_effect({"type": "battle_reward", "gold": 0.05}, 2)
+	check(is_equal_approx(me.talents.sval("battle_reward", "gold"), 0.1), "bounty: +5%% gold per rank")
+	var dn := {"effects": [{"type": "on_heal", "mp": 0.01}, {"type": "thorns", "share": 0.04}, {"type": "execute", "below": 0.12}, {"type": "barrier", "regen": 0.01},
+		{"type": "aura", "damage": 0.02}, {"type": "last_stand", "turns": 2, "damage": 0.3}, {"type": "overheal", "barrier": 0.25}, {"type": "battle_reward", "gold": 0.05}]}
+	check(TalentManager.describe_effects(dn, 1).size() >= 8, "descriptions: the long-tail effects have talent-screen lines")
+	reset.call()
 	Summons.bind(outer)

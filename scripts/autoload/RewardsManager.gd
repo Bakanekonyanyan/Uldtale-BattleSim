@@ -54,6 +54,12 @@ func roll_wave_rewards(battle_data: Dictionary) -> Dictionary:
 	# Materials: from the races of the enemies just defeated (data/loot/material_tables.json)
 	_merge_counts(rewards, roll_material_drops(battle_data))
 	rewards["currency"] = int(round(rewards["currency"] * RunState.mult("gold_mult")))   # boon: Plunder
+	var bounty := 0.0   # talent battle_reward (Bounty)
+	var ap = DungeonStateManager.active_player
+	if ap is CharacterData and ap.talents:
+		bounty += ap.talents.sval("battle_reward", "gold")
+	if bounty > 0.0:
+		rewards["currency"] = int(round(rewards["currency"] * (1.0 + bounty)))
 	# Omens: more gold and materials for a harder run
 	var omen = RunState.reward_bonus()
 	if omen > 0.0:

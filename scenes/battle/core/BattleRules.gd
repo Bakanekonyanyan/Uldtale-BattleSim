@@ -228,6 +228,10 @@ func _talent_triggers(action: BattleAction, hp: Dictionary) -> Array[String]:
 				if float(al.get("mult", 0.0)) > 0.0 and before >= line and t.current_hp < line:
 					h.set_meta("ally_low_turns", int(al.get("turns", 3)))
 					out.append("[color=#ffd166]%s sees %s falter and burns with avenging light![/color]" % [h.name, t.name])
+	# Briar Cage, Penance: acting hurts
+	if int(actor.get_meta("act_punish_dmg", 0)) > 0 and actor.is_alive() and action.type in [BattleAction.ActionType.ATTACK, BattleAction.ActionType.SKILL, BattleAction.ActionType.ITEM, BattleAction.ActionType.DEFEND]:
+		actor.take_damage(int(actor.get_meta("act_punish_dmg")), null)
+		out.append("The briars bite %s as it moves (%d)." % [actor.name, int(actor.get_meta("act_punish_dmg"))])
 	# who has hit whom (first_hit, focus talents) and how often the actor acted
 	var struck: Array = []
 	for t in ctx.get_heroes() + ctx.enemies:
@@ -279,6 +283,21 @@ func _kill_extras(action: BattleAction, dead: CharacterData) -> Array[String]:
 			actor.set_meta("extra_turn", true)   # TurnQueue.advance keeps them up
 			actor.set_meta("extra_turn_round", rnd)
 			out.append("[color=#ffd166]%s surges on and acts again![/color]" % actor.name)
+		var ks: Dictionary = actor.talents.fx("kill_stack")   # Butcher
+		if float(ks.get("mult", 0.0)) > 0.0:
+			actor.set_meta("kill_stacks", mini(int(actor.get_meta("kill_stacks", 0)) + 1, int(ks.get("max", 3))))
+		if actor.talents.fx("kill_vanish"):   # Night Walker
+			actor.set_meta("untargetable_turns", 1)
+			out.append("%s melts into the shadows." % actor.name)
+		var ok_share := actor.talents.sval("overkill", "share")   # Head Hunter
+		var over := int(dead.get_meta("overkill", 0))
+		if ok_share > 0.0 and over > 0:
+			var rest: Array = (ctx.enemies if not ctx.is_hero_side(dead) else ctx.get_heroes()).filter(func(x): return x != null and x != dead and x.is_alive())
+			if not rest.is_empty():
+				var each := int(round(over * ok_share / rest.size()))
+				for x in rest:
+					x.take_damage(each, null)
+				out.append("The blow carries through %s into the others (%d each)!" % [dead.name, each])
 		var used := action.skill_data.name if action.skill_data else ""
 		for cd in actor.talents.fx("kill_cd"):
 			if cd.has("by") and String(cd.by) != used:

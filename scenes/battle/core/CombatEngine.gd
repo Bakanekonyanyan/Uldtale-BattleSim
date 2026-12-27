@@ -131,7 +131,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 	if RandomManager.randf() >= attacker.accuracy:
 		return ActionResult.missed_attack(attacker, target)
 	
-	if RandomManager.randf() < target.dodge and not target.get_meta("no_dodge", false):
+	if RandomManager.randf() < target.dodge + SkillSpecials.ally_dodge(target) and not target.get_meta("no_dodge", false):
 		var dodged := ActionResult.dodged_attack(attacker, target)
 		var answer := ClassMechanic.on_dodged(target, attacker)
 		answer = (answer + "\n" + SkillSpecials.on_dodged(target, attacker)).strip_edges()   # Feather Step, Riposte

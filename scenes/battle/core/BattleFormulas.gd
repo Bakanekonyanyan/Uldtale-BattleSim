@@ -183,9 +183,43 @@ static func apply_lifesteal(attacker: CharacterData, target: CharacterData, deal
 		f += float(EliteAffixes.affix("vampiric").get("lifesteal", 0.3))
 	var healed := 0
 	if f > 0.0:
-		healed = attacker.heal(int(round(dealt * f)))
+		var want := int(round(dealt * f))
+		healed = attacker.heal(want)
+		after_heal_talents(attacker, attacker, want, healed)   # Blood Moon
+		var pl: float = attacker.talents.sval("party_leech", "share") if attacker.talents else 0.0
+		if pl > 0.0:   # Wolf's Gorge, Soul Tether
+			for a in SkillSpecials.allies_of(attacker):
+				if a != attacker:
+					a.heal(int(round(want * pl)))
 	Summons.after_drain(attacker, dealt, healed)   # Sanguine Bond, Hel's Chosen
 	return healed
+
+## Overheal talents of `healer` after `t` was healed `wanted`, `got` landed:
+## a barrier and/or damage to the weakest foe. Returns a log fragment.
+static func after_heal_talents(healer: CharacterData, t: CharacterData, wanted: int, got: int) -> String:
+	if healer == null or healer.talents == null:
+		return ""
+	var over := wanted - got
+	var oh: Dictionary = healer.talents.sfx("overheal")
+	if over <= 0 or oh.is_empty():
+		return ""
+	var out := ""
+	if float(oh.get("barrier", 0.0)) > 0.0:
+		var cap := int(round(t.max_hp * float(oh.get("max", 0.2))))
+		var cur := int(t.get_meta("barrier", 0))
+		var add := mini(int(round(over * float(oh.barrier))), maxi(0, cap - cur))
+		if add > 0:
+			t.set_meta("barrier", cur + add)
+			out += " (+%d barrier)" % add
+	if float(oh.get("damage", 0.0)) > 0.0:
+		var foes: Array = SkillSpecials.foes_of(healer)
+		if not foes.is_empty():
+			foes.sort_custom(func(a, b): return a.current_hp < b.current_hp)
+			var dmg := int(round(over * float(oh.damage)))
+			if dmg > 0:
+				foes[0].take_damage(dmg, healer)
+				out += " (the light burns %s for %d)" % [foes[0].name, dmg]
+	return out
 
 static func roll_crit(attacker: CharacterData) -> float:
 	"""Returns the damage multiplier: 1.0, or 1.5-2.0 on a crit."""

@@ -382,6 +382,8 @@ func take_damage(amount: float, attacker: CharacterData = null):
 		if get_meta("perfect_guard", false):   # BattleRules: Defend against a shown intent
 			amount *= float(BattleRules.cfg().get("guard", {}).get("damage_mult", 0.5))
 	
+	# Shikigami Ward, Redirect, Shadow Puppet (SkillSpecials)
+	amount = SkillSpecials.before_hit(self, amount, attacker)
 	# Shield Wall, holy ground: shelter from the blow (SkillSpecials)
 	amount *= SkillSpecials.taken_mult(self)
 	# A Paladin's vow: the guardian takes part of the blow (SkillSpecials)
@@ -391,6 +393,7 @@ func take_damage(amount: float, attacker: CharacterData = null):
 	# Master's Due: a Necromancer's summons take part of it (Summons)
 	amount = Summons.share_damage(self, amount)
 	
+	amount = SkillSpecials.mana_shield(self, amount)   # Mana Shield
 	# Barriers (Elite Shielded, Sacred Ward) soak damage first
 	var barrier = int(get_meta("barrier", 0))
 	var barrier_before = barrier
@@ -413,6 +416,8 @@ func take_damage(amount: float, attacker: CharacterData = null):
 				Log.debug("character", "%s reflected %d damage back to %s!" % [name, reflected, attacker.name])
 				attacker.take_damage(reflected, null)
 	
+	if attacker and int(amount) > current_hp:   # Head Hunter: the excess splashes on
+		set_meta("overkill", int(amount) - current_hp)
 	current_hp -= int(amount)
 	current_hp = clamp(current_hp, 0, max_hp)
 	SkillSpecials.after_hit(self, barrier_before, attacker, int(amount))
@@ -598,8 +603,16 @@ func reduce_cooldowns():
 
 # === STATUS EFFECT DELEGATES ===
 func apply_status_effect(effect: Skill.StatusEffect, duration: int) -> String:
-	if talents and talents.is_immune(Skill.StatusEffect.keys()[effect]):   # Immovable
-		return "%s shrugs off %s." % [name, Skill.StatusEffect.keys()[effect].capitalize()]
+	var sname: String = Skill.StatusEffect.keys()[effect]
+	if (talents and talents.is_immune(sname)) or sname in get_meta("immune_turns", {}):   # Immovable, Unbroken Line
+		return "%s shrugs off %s." % [name, sname.capitalize()]
+	if not SkillSpecials.is_buff_status(effect) and StatusEffectManager.current_source() != self:
+		var resist := float(get_meta("resist", 0.0))   # Kekkai, Pure Spring
+		for h in SkillSpecials.allies_of(self) + ([self] if not self in SkillSpecials.allies_of(self) else []):
+			if h.talents and (h == self or h.talents.sval("status_resist", "party") > 0.0):
+				resist += h.talents.sval("status_resist", "chance")
+		if resist > 0.0 and RandomManager.randf() < resist:
+			return "%s resists %s." % [name, sname.capitalize()]
 	return status_manager.apply_effect(effect, duration) if status_manager else ""
 
 func remove_status_effect(effect: Skill.StatusEffect) -> String:

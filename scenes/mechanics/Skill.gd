@@ -403,6 +403,36 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 		power = int(round(power * float(pre.mult)))
 	# a word of power (Kannagi) is spoken now and lands next turn: cm.cancel
 	var reach: bool = not (SkillSpecials.is_pure(self) or cm.get("cancel", false))
+	if reach and bool(special.get("needs_corpse", false)) and Summons.take_corpse() == null:   # Corpse Explosion
+		if restore_power >= 0:
+			power = restore_power
+		return {"message": "%s finds no corpse to use." % name, "damage": 0, "healing": 0}
+	if reach and special.has("consume") and Skill.StatusEffect.has(String(special.consume)):   # Flash Freeze
+		var ce: int = Skill.StatusEffect[String(special.consume)]
+		var used_up := false
+		for t in targets:
+			if t != null and t.is_alive() and t.has_status_effect(ce):
+				t.remove_status_effect(ce)
+				used_up = true
+		if used_up:
+			if restore_power < 0:
+				restore_power = power
+			power = int(round(power * (1.0 + float(special.get("consume_mult", 0.5)))))
+	if reach and special.has("delayed") and type == SkillType.DAMAGE:   # Explosive Tag, Doom
+		var dl := _delay_hits(user, targets)
+		if restore_power >= 0:
+			power = restore_power
+		return dl
+	if reach and int(special.get("random_hits", 0)) > 0:   # Reaver's Arc
+		var rr := {"message": "", "damage": 0, "healing": 0}
+		for i in int(special.random_hits):
+			var pool: Array = SkillSpecials.foes_of(user)
+			if pool.is_empty():
+				break
+			_merge_result(rr, _scaled_use(user, [pool[RandomManager.randi() % pool.size()]], float(special.get("hit_mult", 1.0))))
+		if restore_power >= 0:
+			power = restore_power
+		return rr
 	var hits := int(special.get("hits", 1)) if reach else 1
 	if hits > 1:   # Feeding Frenzy, Raging Tiger: several blows at a share of the power
 		if restore_power < 0:
@@ -411,6 +441,33 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 	var r = {"message": "", "damage": 0, "healing": 0} if not reach else _use(user, targets)
 	if reach and (hits > 1 or int(special.get("extra_targets", 0)) > 0 or int(special.get("bounce", 0)) > 0):
 		_extra_reach(user, targets, r, hits)
+	if reach and float(special.get("to_barrier", 0.0)) > 0.0 and int(r.get("damage", 0)) > 0:   # Righteous Charge
+		var add := int(round(int(r.damage) * float(special.to_barrier)))
+		user.set_meta("barrier", int(user.get_meta("barrier", 0)) + add)
+		r["message"] = String(r.get("message", "")) + " %s gains a %d barrier." % [user.name, add]
+	if reach and user.talents and ability_type == AbilityType.MAGICAL and type in [SkillType.DAMAGE, SkillType.HEAL] \
+			and user.talents.sval("echo", "chance") > 0.0 and RandomManager.randf() < user.talents.sval("echo", "chance"):   # Spell Echo
+		var alive := targets.filter(func(t): return t != null and t.is_alive())
+		if not alive.is_empty():
+			var ex := _use(user, alive)
+			ex["message"] = "The spell echoes! " + String(ex.get("message", ""))
+			_merge_result(r, ex)
+	if reach and float(special.get("echo_last", 0.0)) > 0.0:   # Echo of Creation
+		var last: Skill = user.get_skill_instance(String(user.get_meta("last_skill", ""))) if user.has_meta("last_skill") else null
+		if last != null and last != self and last.name != name:
+			var last_off: bool = last.target in [TargetType.ENEMY, TargetType.ALL_ENEMIES]
+			var this_off: bool = target in [TargetType.ENEMY, TargetType.ALL_ENEMIES]
+			var lt: Array = targets if last_off == this_off else []
+			if last.target == TargetType.ALL_ENEMIES:
+				lt = SkillSpecials.foes_of(user)
+			elif last.target == TargetType.ALL_ALLIES:
+				lt = SkillSpecials.allies_of(user)
+			if not lt.is_empty():
+				var ee := last._scaled_use(user, lt, float(special.echo_last))
+				ee["message"] = "%s echoes: %s" % [last.name, String(ee.get("message", ""))]
+				_merge_result(r, ee)
+	if float(special.get("echo_last", 0.0)) == 0.0:
+		user.set_meta("last_skill", name)
 	if String(pre.message) != "":
 		r["message"] = (String(pre.message) + " " + String(r.get("message", ""))).strip_edges()
 	if not special.is_empty():
@@ -433,6 +490,21 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 
 ## Hits, extra targets and bounces (special "hits", "extra_targets", "bounce";
 ## see SkillSpecials.gd). Adds to `r` in place.
+## Explosive Tag / Doom: the hit is worked out now and lands at the start of
+## the target's turn N turns later (SkillSpecials.on_turn_start).
+func _delay_hits(user: CharacterData, targets: Array) -> Dictionary:
+	var d: Dictionary = special.delayed
+	var names: Array = []
+	for t in targets:
+		if t == null or not t.is_alive():
+			continue
+		var dmg := BattleFormulas.finalize(BattleFormulas.hit_damage(user, t, ability_type == AbilityType.PHYSICAL, power, damage_type, self) * weapon_multiplier(user))
+		var lst: Array = t.get_meta("delayed", [])
+		lst.append({"dmg": dmg, "turns": int(d.get("turns", 1)), "splash": float(d.get("splash", 0.0)), "share": float(d.get("share", 0.0)), "name": name, "taken": 0})
+		t.set_meta("delayed", lst)
+		names.append(t.name)
+	return {"message": "%s marks %s." % [name, ", ".join(names)] if not names.is_empty() else "%s finds no target." % name, "damage": 0, "healing": 0}
+
 func _extra_reach(user: CharacterData, targets: Array, r: Dictionary, hits: int) -> void:
 	var offensive := type in [SkillType.DAMAGE, SkillType.DEBUFF, SkillType.DRAIN, SkillType.INFLICT_STATUS]
 	for i in range(1, hits):
@@ -552,7 +624,7 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 	#  PROCESS EACH TARGET (don't early return)
 	for t in targets:
 		var accuracy_check = RandomManager.randf() < user.accuracy
-		var dodge_check = RandomManager.randf() < t.dodge
+		var dodge_check = RandomManager.randf() < t.dodge + SkillSpecials.ally_dodge(t) and not t.get_meta("no_dodge", false)
 		
 		#  Handle miss/dodge per target
 		if not accuracy_check:
@@ -580,8 +652,15 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 			var dt = DamageTypes.attack_type(user, damage_type)
 			type_tag = DamageTypes.log_tag(DamageTypes.multiplier(t, dt), dt)
 		
+		# Elemental Overload: strike as whatever this foe resists least, +20%
+		if user.get_meta("best_element", false) and t.elemental_resistances:
+			var best := 1.0
+			for el in ElementalDamage.Element.values():
+				var er = ElementalDamage.calculate_elemental_damage(1.0, el, user.get_elemental_damage_bonus(el), t.get_elemental_resistance(el), t.get_elemental_weakness(el))
+				best = max(best, float(er.multiplier))
+			damage *= best * 1.2
 		# Apply elemental (keep existing code)
-		if not elemental_types.is_empty() and t.elemental_resistances:
+		elif not elemental_types.is_empty() and t.elemental_resistances:
 			var total_multiplier = 1.0
 			for elemental_type in elemental_types:
 				var attacker_bonus = user.get_elemental_damage_bonus(elemental_type)
@@ -629,6 +708,8 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 			"reflection_msg": ("[color=cyan]%s's barrier reflects %d damage back![/color]" % [t.name, reflection_info.amount]) if reflection_info.reflected else ""
 		})
 	
+	if user.has_meta("best_element"):
+		user.remove_meta("best_element")
 	#  BUILD MESSAGE FROM RESULTS
 	var result_msg = ""
 	var hit_count = 0
@@ -694,7 +775,16 @@ func heal(user: CharacterData, targets: Array) -> Dictionary:
 		var heal_amount = BattleFormulas.heal_amount(user, power)
 		if user.talents:   # Radiance, Alraune's Favour: more on the badly hurt
 			heal_amount = int(heal_amount * (1.0 + user.talents.heal_cond_bonus(t)))
-		total_heal += t.heal(heal_amount)  # count actual HP restored, not overheal
+		var got: int = t.heal(heal_amount)
+		total_heal += got
+		BattleFormulas.after_heal_talents(user, t, heal_amount, got)   # Green Thumb, Burning Light
+		if user.talents and not user.talents.sfx("on_heal").is_empty():   # Kinship of Souls, Spirit Bond
+			var oh: Dictionary = user.talents.sfx("on_heal")
+			if float(oh.get("mp", 0.0)) > 0.0:
+				user.restore_mp(int(round(user.max_mp * float(oh.mp))))
+			if float(oh.get("damage", 0.0)) > 0.0:
+				t.set_meta("heal_buff", float(oh.damage))
+				t.set_meta("heal_buff_turns", maxi(1, int(oh.get("turns", 2))))  # count actual HP restored, not overheal
 		# listed statuses (Regeneration, Reflect...) land on the healed
 		for effect in status_effects:
 			if effect != StatusEffect.NONE and t.is_alive():

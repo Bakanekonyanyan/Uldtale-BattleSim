@@ -42,62 +42,62 @@ Grouped by how they'd be built. **Built** = already exists (from the Paladin pas
 | `ground` | Area that hurts foes / helps allies each turn | **Built** | 4 | Monk: Constrict; Elementalist: Thunderhead; Elementalist: Lingering Storm; Beastmaster: Spirit Totem |
 | `on_dodge` | Trigger when you dodge | **Built** | 4 | Monk: Feather Step; Monk: Crane Kick; Monk: Untouchable; Myrmidon: Riposte |
 | `dot_spread` | A damage-over-time spreads on tick or when its bearer dies | **Built** | 4 | Druid: Evergreen; Elementalist: Wildfire; Necromancer: Spreading Agony; Necromancer: Contagion |
+| `overheal_barrier` | Healing past full becomes a barrier | **Built** | 4 | Berserker: Blood Moon; Monk: Nimue's Grace; Druid: Green Thumb; Cleric: Overflowing Grace |
+| `aura` | Party-wide bonus while you stand / while a condition holds | **Built** | 4 | Samurai: Code of the Sword; Beastmaster: Moon-Howl; Beastmaster: War Totem; Beastmaster: Ancestral Hunt |
 | `immune` | Can't be given a status | **Built** | 3 | Berserker: Unstoppable; Berserker: Thick Skull; Beastmaster: Unmoved |
 | `on_crit` | Trigger on a critical hit (restore, buff, mechanic) | **Built** | 3 | Samurai: Flowing Sheath; Samurai: Master's Example; Myrmidon: War Profiteer |
 | `on_kill_reset` | A kill cuts or resets a skill's cooldown | **Built** | 3 | Samurai: Echoing Draw; Samurai: One Cut, One Kill; Myrmidon: Execution Order |
 | `debuff_count` | Bonus per status on the target (or on you) | **Built** | 3 | Berserker: Scarred; Cleric: Witch Hunter; Necromancer: Hexer's Reach |
 | `status_duration` | Statuses you inflict last longer | **Built** | 3 | Druid: Thorned Mind; Elementalist: Downpour; Necromancer: Lingering Doom |
 | `next_crit` | Your next hit is a guaranteed critical | **Built** | 3 | Samurai: Ichi-no-Tachi; Myrmidon: Feint; Shinobi: Ambush |
+| `party_leech` | Your lifesteal / drain also heals allies | **Built** | 3 | Berserker: Wolf's Gorge; Cleric: Avatar of Dawn; Necromancer: Soul Tether |
 | `intercept` | Take part of a blow aimed at a low ally | **Built** | 2 | Berserker: Den Mother; Druid: Living Wall |
 | `cost_pct` | A skill costs a share less | **Built** | 2 | Shinobi: Chakra Reserve; Cleric: Gentle Hands |
 | `self_reduce` | Caster braces until their next turn | **Built** | 2 | Samurai: Iron Mirror; Berserker: Alpha's Challenge |
+| `on_heal` | Trigger when you heal someone (restore MP, give a buff) | **Built** | 2 | Kannagi: Kinship of Souls; Kannagi: Spirit Bond |
+| `summon_fall` | Trigger when one of your summons falls | **Built** | 2 | Druid: Elandria's Chosen; Necromancer: Eternal Bond |
 | `heal_cond` | Healing bonus on targets below X HP | **Built** | 2 | Druid: Alraune's Favour; Cleric: Radiance |
+| `status_resist` | Party resistance to statuses | **Built** | 2 | Druid: Pure Spring; Kannagi: Kekkai |
+| `grant_immune` | Give allies a temporary status immunity | **Built** | 2 | Samurai: Unbroken Line; Druid: Elandria's Ward |
+| `detonate` | Consume a status for instant damage | **Built** | 2 | Cleric: Pyre of Judgement; Elementalist: Flash Freeze |
+| `dispel` | Strip buffs from a foe (generalises brand_truth) | **Built** | 2 | Druid: Purge; Cleric: Light Purges |
+| `act_punish` | Foe takes damage each time it acts | **Built** | 2 | Druid: Briar Cage; Cleric: Penance |
+| `thorns_status` | Attackers get a status (Slow, Seal) instead of damage | **Built** | 2 | Shinobi: Mud Wall; Kannagi: Seal of Silence |
+| `passive_thorns` | Permanent thorns from a passive | **Built** | 2 | Druid: Petal Storm; Beastmaster: Elder Hide |
+| `redirect_foe` | A blow (or a foe's next attack) lands on another foe | **Built** | 2 | Monk: Redirect; Shinobi: Shadow Puppet |
+| `untargetable` | Can't be chosen by single-target attacks until your next turn | **Built** | 2 | Shinobi: Shadow Step; Shinobi: Night Walker |
+| `delayed` | Damage that lands later (kotodama words generalised) | **Built** | 2 | Shinobi: Explosive Tag; Necromancer: Doom |
+| `echo` | Chance a spell casts twice / repeat last skill | **Built** | 2 | Kannagi: Echo of Creation; Elementalist: Spell Echo |
+| `pre_revive` | A seed on an ally: if they fall within N turns, they rise | **Built** | 2 | Druid: Seed of Life; Cleric: Guardian Angel |
 | `ally_low` | Bonus when an ally drops below a threshold | **Built** | 1 | Samurai: Retainer's Duty |
 | `cond_stats` | Stats only while wielding/wearing something | **Built** | 1 | Cleric: Armoured Faith |
+| `on_cleanse` | Trigger per status you cleanse | **Built** | 1 | Druid: Clear Water |
+| `on_kill_stack` | Each kill stacks a bonus for the battle | **Built** | 1 | Berserker: Butcher |
+| `overkill_splash` | Damage beyond a kill splashes to other foes | **Built** | 1 | Berserker: Head Hunter |
 | `resource_cond` | Condition: your MP/SP full or above X | **Built** | 1 | Elementalist: Aether Form |
 | `area_cond` | Condition: area (all-enemies) attacks | **Built** | 1 | Berserker: Wide Grip |
+| `debuff_cond` | Foes with your status deal less to you | **Built** | 1 | Necromancer: Wither |
 | `turn_stack` | Bonus that grows each round of battle | **Built** | 1 | Myrmidon: Veteran |
+| `summon_count` | Bonus per active summon | **Built** | 1 | Necromancer: Army of the Dead |
+| `growing_dot` | A DoT that grows each tick | **Built** | 1 | Necromancer: Curse of Agony |
+| `buff_steal` | A stripped buff moves to you | **Built** | 1 | Druid: Absorb |
+| `random_hits` | N hits on random foes | **Built** | 1 | Berserker: Reaver's Arc |
+| `execute` | Non-boss foes below X HP die outright | **Built** | 1 | Shinobi: Assassinate |
+| `overheal_damage` | Healing past full damages a foe | **Built** | 1 | Cleric: Burning Light |
+| `damage_to_barrier` | A share of damage dealt becomes your barrier | **Built** | 1 | Cleric: Righteous Charge |
+| `barrier_cond` | Bonus while you/an ally have a barrier | **Built** | 1 | Kannagi: Sacred Ground |
+| `barrier_reform` | A broken barrier reforms once per battle | **Built** | 1 | Kannagi: Unbreakable Seal |
+| `block_next` | The next blow at an ally is fully blocked | **Built** | 1 | Kannagi: Shikigami Ward |
+| `mana_shield` | Part of damage taken comes from MP instead | **Built** | 1 | Elementalist: Mana Shield |
+| `hp_balance` | Even out the party's HP percentages | **Built** | 1 | Kannagi: Shared Burden |
+| `damage_link` | Damage on one unit is shared with a linked foe | **Built** | 1 | Necromancer: Soul Chain |
+| `ally_dodge` | A chance blows at an ally miss | **Built** | 1 | Monk: Guardian Crane |
+| `best_element` | A hit uses whichever element the foe resists least | **Built** | 1 | Elementalist: Elemental Overload |
+| `corpse` | Use corpses on the field (explode, consume) | **Built** | 1 | Necromancer: Corpse Explosion |
+| `last_stand_form` | On falling, rise in a new form for N turns | **Built** | 1 | Necromancer: Lich Form |
+| `battle_reward` | More gold or spoils from battles you win | **Built** | 1 | Myrmidon: Bounty |
 | `on_defend` | Restore when you Defend | **Built** | 0 |  |
 | `stat_power` | Skill power grows with a stat | **Built** | 0 |  |
-| `overheal_barrier` | Healing past full becomes a barrier | new: small | 4 | Berserker: Blood Moon; Monk: Nimue's Grace; Druid: Green Thumb; Cleric: Overflowing Grace |
-| `aura` | Party-wide bonus while you stand / while a condition holds | new: small | 4 | Samurai: Code of the Sword; Beastmaster: Moon-Howl; Beastmaster: War Totem; Beastmaster: Ancestral Hunt |
-| `party_leech` | Your lifesteal / drain also heals allies | new: small | 3 | Berserker: Wolf's Gorge; Cleric: Avatar of Dawn; Necromancer: Soul Tether |
-| `on_heal` | Trigger when you heal someone (restore MP, give a buff) | new: small | 2 | Kannagi: Kinship of Souls; Kannagi: Spirit Bond |
-| `summon_fall` | Trigger when one of your summons falls | new: small (Summons has the hook) | 2 | Druid: Elandria's Chosen; Necromancer: Eternal Bond |
-| `status_resist` | Party resistance to statuses | new: small | 2 | Druid: Pure Spring; Kannagi: Kekkai |
-| `grant_immune` | Give allies a temporary status immunity | new: small (immune exists) | 2 | Samurai: Unbroken Line; Druid: Elandria's Ward |
-| `detonate` | Consume a status for instant damage | new: medium | 2 | Cleric: Pyre of Judgement; Elementalist: Flash Freeze |
-| `dispel` | Strip buffs from a foe (generalises brand_truth) | new: small | 2 | Druid: Purge; Cleric: Light Purges |
-| `act_punish` | Foe takes damage each time it acts | new: small | 2 | Druid: Briar Cage; Cleric: Penance |
-| `thorns_status` | Attackers get a status (Slow, Seal) instead of damage | new: tiny (extends shelter) | 2 | Shinobi: Mud Wall; Kannagi: Seal of Silence |
-| `passive_thorns` | Permanent thorns from a passive | new: tiny | 2 | Druid: Petal Storm; Beastmaster: Elder Hide |
-| `redirect_foe` | A blow (or a foe's next attack) lands on another foe | new: medium | 2 | Monk: Redirect; Shinobi: Shadow Puppet |
-| `untargetable` | Can't be chosen by single-target attacks until your next turn | new: small (inverse of taunt) | 2 | Shinobi: Shadow Step; Shinobi: Night Walker |
-| `delayed` | Damage that lands later (kotodama words generalised) | new: small (kotodama code exists) | 2 | Shinobi: Explosive Tag; Necromancer: Doom |
-| `echo` | Chance a spell casts twice / repeat last skill | new: small | 2 | Kannagi: Echo of Creation; Elementalist: Spell Echo |
-| `pre_revive` | A seed on an ally: if they fall within N turns, they rise | new: small (save + revive) | 2 | Druid: Seed of Life; Cleric: Guardian Angel |
-| `on_cleanse` | Trigger per status you cleanse | new: small | 1 | Druid: Clear Water |
-| `on_kill_stack` | Each kill stacks a bonus for the battle | new: small (extends on_kill) | 1 | Berserker: Butcher |
-| `overkill_splash` | Damage beyond a kill splashes to other foes | new: small | 1 | Berserker: Head Hunter |
-| `debuff_cond` | Foes with your status deal less to you | new: small | 1 | Necromancer: Wither |
-| `summon_count` | Bonus per active summon | new: tiny | 1 | Necromancer: Army of the Dead |
-| `growing_dot` | A DoT that grows each tick | new: small | 1 | Necromancer: Curse of Agony |
-| `buff_steal` | A stripped buff moves to you | new: small | 1 | Druid: Absorb |
-| `random_hits` | N hits on random foes | new: small | 1 | Berserker: Reaver's Arc |
-| `execute` | Non-boss foes below X HP die outright | new: small | 1 | Shinobi: Assassinate |
-| `overheal_damage` | Healing past full damages a foe | new: small | 1 | Cleric: Burning Light |
-| `damage_to_barrier` | A share of damage dealt becomes your barrier | new: tiny | 1 | Cleric: Righteous Charge |
-| `barrier_cond` | Bonus while you/an ally have a barrier | new: tiny | 1 | Kannagi: Sacred Ground |
-| `barrier_reform` | A broken barrier reforms once per battle | new: small | 1 | Kannagi: Unbreakable Seal |
-| `block_next` | The next blow at an ally is fully blocked | new: small | 1 | Kannagi: Shikigami Ward |
-| `mana_shield` | Part of damage taken comes from MP instead | new: small | 1 | Elementalist: Mana Shield |
-| `hp_balance` | Even out the party's HP percentages | new: small | 1 | Kannagi: Shared Burden |
-| `damage_link` | Damage on one unit is shared with a linked foe | new: medium | 1 | Necromancer: Soul Chain |
-| `ally_dodge` | A chance blows at an ally miss | new: small | 1 | Monk: Guardian Crane |
-| `best_element` | A hit uses whichever element the foe resists least | new: small | 1 | Elementalist: Elemental Overload |
-| `corpse` | Use corpses on the field (explode, consume) | new: medium (Danse Macabre counts corpses) | 1 | Necromancer: Corpse Explosion |
-| `last_stand_form` | On falling, rise in a new form for N turns | new: medium | 1 | Necromancer: Lich Form |
-| `battle_reward` | More gold or spoils from battles you win | new: tiny (exploration spoils) | 1 | Myrmidon: Bounty |
 
 ## Built: core effect data keys
 

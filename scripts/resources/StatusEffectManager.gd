@@ -15,6 +15,18 @@ var effect_stacks: Dictionary = {}
 ## Who applied each status (effect -> WeakRef), so talents like "your Burns
 ## deal +10%" (status_power), longer durations and spreading can find them.
 var sources: Dictionary = {}
+## Curse of Agony: effect -> {step, n}; each tick is step x n harder.
+var growth: Dictionary = {}
+
+## Roughly what one tick of `effect` deals now (Pyre of Judgement, Flash Freeze).
+func estimate_tick(effect: Skill.StatusEffect) -> int:
+	var data = _get_effect_data(Skill.StatusEffect.keys()[effect])
+	var dmg := 0.0
+	if String(data.get("damage_type", "none")) == "hp_percent":
+		dmg = character.max_hp * float(data.get("damage_value", 0.0))
+	elif String(data.get("damage_type", "none")) == "flat":
+		dmg = float(data.get("damage_value", 0.0))
+	return int(round(dmg * (1.0 + float(_source_power(effect).get("mult", 0.0)))))
 
 ## The character acting right now (CombatEngine.execute_action sets it):
 ## statuses applied meanwhile are theirs.
@@ -36,6 +48,20 @@ func _source_power(effect: Skill.StatusEffect) -> Dictionary:
 	if src == null or src.talents == null:
 		return {}
 	return src.talents.status_power(Skill.StatusEffect.keys()[effect])
+
+## Wildfire Strike: a chance your status jumps to another of the bearer's allies.
+func _tick_spread(effect: Skill.StatusEffect) -> void:
+	var src := source_of(effect)
+	if src == null or src.talents == null:
+		return
+	var ch := src.talents.dot_tick_chance(Skill.StatusEffect.keys()[effect])
+	if ch <= 0.0 or RandomManager.randf() >= ch:
+		return
+	for o in SkillSpecials.allies_of(character):
+		if o != character and not o.has_status_effect(effect):
+			o.apply_status_effect(effect, 2)
+			o.status_manager.sources[effect] = weakref(src)
+			return
 
 func _leech(effect: Skill.StatusEffect, dealt: int) -> void:
 	var src := source_of(effect)
@@ -128,6 +154,7 @@ func remove_effect(effect: Skill.StatusEffect) -> String:
 		_apply_stat_modifiers(effect, false)
 		active_effects.erase(effect)
 		sources.erase(effect)
+		growth.erase(effect)
 		
 		character.calculate_secondary_attributes()
 		
@@ -143,6 +170,7 @@ func clear_all_effects():
 	active_effects.clear()
 	effect_stacks.clear()
 	sources.clear()
+	growth.clear()
 	character.calculate_secondary_attributes()
 
 # === UPDATE TICK ===
@@ -295,8 +323,12 @@ func _process_effect_damage(effect: Skill.StatusEffect) -> String:
 		
 		if dmg > 0:
 			dmg = max(1, int(round(dmg * (1.0 + float(_source_power(effect).get("mult", 0.0))))))   # your Burns...
+			if growth.has(effect):   # Curse of Agony
+				dmg = int(round(dmg * (1.0 + float(growth[effect].step) * int(growth[effect].n))))
+				growth[effect].n = int(growth[effect].n) + 1
 			character.take_damage(dmg)
 			_leech(effect, dmg)
+			_tick_spread(effect)
 			message += "[color=red]%s took %d %s damage%s[/color]\n" % [character.name, dmg, effect_name.to_lower(), note]
 	
 	# Stun chance
