@@ -111,6 +111,18 @@
      "name": "champion_points",
      "type": "int",
      "min": 0
+    },
+    {
+     "name": "solo_handicap",
+     "type": "map",
+     "help": "Per class: scales duelists' and the Guardian's HP and damage (the Trial is solo; party classes get < 1). Tune with tests/trial_sim.tscn.",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float",
+      "min": 0.1
+     }
     }
    ]
   },

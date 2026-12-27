@@ -1,5 +1,5 @@
 {
-	"_doc": "The endgame (AscensionManager.gd, GAME_ROADMAP.md section 9). World Firsts: the first to clear a key floor at a location (you or an adventurer) claims it: renown (ledger.json per_first), news, and for you a purse. Ascension Trial: at `rank` and #1 on the Ledger, face the Vanguard (the top `vanguard` adventurers by renown) in solo duels, then the Ascension Guardian (the boss of your deepest cleared floor, stronger); win to be crowned Champion. A loss is a yield: no injury or fee, retry after retry_days. Title defence: while you are Champion, the strongest adventurer of challenger_min_rank or better (else simply the strongest) challenges you every challenge_days; answer at the Guild Ledger within answer_days or forfeit. Win and you keep the title (+defence renown); lose and it passes to them. At the yearly crowning a Champion is never simply replaced: if someone else tops the Ledger, they challenge you. An adventurer Champion faces the same challenges among adventurers (decided by power).",
+	"_doc": "The endgame (AscensionManager.gd, GAME_ROADMAP.md section 9). World Firsts: the first to clear a key floor at a location (you or an adventurer) claims it: renown (ledger.json per_first), news, and for you a purse. Ascension Trial: at `rank` and #1 on the Ledger, face the Vanguard (the top `vanguard` adventurers by renown) in solo duels, then the Ascension Guardian (the boss of your deepest cleared floor, stronger); win to be crowned Champion. A loss is a yield: no injury or fee, retry after retry_days. Title defence: while you are Champion, the strongest adventurer of challenger_min_rank or better (else simply the strongest) challenges you every challenge_days; answer at the Guild Ledger within answer_days or forfeit. Win and you keep the title (+defence renown); lose and it passes to them. At the yearly crowning a Champion is never simply replaced: if someone else tops the Ledger, they challenge you. An adventurer Champion faces the same challenges among adventurers (decided by power). trial.solo_handicap scales opponents by your class, since the Trial is fought alone; tune it with tests/trial_sim.tscn.",
 	"firsts": {
 		"enabled": true,
 		"key_floors": [
@@ -19,12 +19,26 @@
 		"retry_days": 14,
 		"rest_restore": 0.5,
 		"duel_level_bonus": 0,
-		"duel_hp_mult": 1.6,
-		"duel_damage_mult": 0.8,
-		"guardian_hp_mult": 1.5,
+		"duel_hp_mult": 1.35,
+		"duel_damage_mult": 0.9,
+		"guardian_hp_mult": 2.0,
 		"guardian_damage_mult": 1.1,
 		"champion_gold": 5000,
-		"champion_points": 100
+		"champion_points": 100,
+		"solo_handicap": {
+			"Paladin": 0.72,
+			"Samurai": 1.25,
+			"Berserker": 1.7,
+			"Monk": 1.55,
+			"Myrmidon": 0.85,
+			"Shinobi": 1.3,
+			"Druid": 0.52,
+			"Cleric": 0.7,
+			"Kannagi": 1.25,
+			"Elementalist": 0.5,
+			"Beastmaster": 0.72,
+			"Necromancer": 0.42
+		}
 	},
 	"defense": {
 		"challenge_days": 28,

@@ -178,18 +178,27 @@ func short_title(npc: Dictionary) -> String:
 	return "%s-Rank %s" % [String(npc.get("rank", "")), st if st != "" else String(npc.get("cls", ""))]
 
 ## An adventurer as a duel opponent at full strength (their build, gear and playstyle).
+## The Trial is fought alone, which classes built around a party (healers,
+## summoners, protectors) feel most: their opponents' HP and damage are scaled
+## by trial.solo_handicap[class] (1.0 if unlisted). Tuned with the trial sim.
+func solo_handicap(player: CharacterData) -> float:
+	return float(_c("trial").get("solo_handicap", {}).get(player.character_class, 1.0))
+
 func build_duelist(player: CharacterData, npc: Dictionary, c: Dictionary) -> CharacterData:
 	var spec: Dictionary = npc.duplicate()
 	spec.level = max(int(npc.level), player.level) + int(c.get("duel_level_bonus", 0))
-	spec.gear_floor = max(int(npc.get("gear_floor", 1)), int(spec.level * float(AdventurerManager._s("jobs").get("gear_floor_per_level", 0.6))))
+	# gear from your deepest floor (or their own if better): the level-based
+	# formula NPC jobs use would hand a level-100 duelist floor-60 gear
+	spec.gear_floor = max(int(npc.get("gear_floor", 1)), int(guardian_site(player).floor))
 	var foe = AutoBattler.build_hero(spec)
 	foe.is_player = false
 	foe.set_meta("npc_id", int(npc.id))
 	foe.set_meta("hero_side", true)   # the combat rhythm applies to them as to you
 	foe.set_meta("duelist", true)
 	foe.set_meta("ai_role", {"Cleric": "healer", "Druid": "healer", "Kannagi": "healer", "Elementalist": "caster", "Necromancer": "controller", "Beastmaster": "controller", "Paladin": "tank"}.get(String(npc.cls), "skirmisher"))
-	foe.hp_multiplier = float(c.get("duel_hp_mult", 1.0))
-	foe.damage_multiplier = float(c.get("duel_damage_mult", 1.0))
+	var h := solo_handicap(player)
+	foe.hp_multiplier = float(c.get("duel_hp_mult", 1.0)) * h
+	foe.damage_multiplier = float(c.get("duel_damage_mult", 1.0)) * h
 	foe.calculate_secondary_attributes()
 	foe.current_hp = foe.max_hp
 	foe.current_mp = foe.max_mp
@@ -205,8 +214,9 @@ func build_guardian(player: CharacterData, location_id: String, fl: int) -> Char
 	var boss: CharacterData = g.enemies[0]
 	var t := _c("trial")
 	boss.name = "Ascension Guardian %s" % boss.name
-	boss.hp_multiplier *= float(t.get("guardian_hp_mult", 1.5))
-	boss.damage_multiplier *= float(t.get("guardian_damage_mult", 1.1))
+	var h := solo_handicap(player)
+	boss.hp_multiplier *= float(t.get("guardian_hp_mult", 1.5)) * h
+	boss.damage_multiplier *= float(t.get("guardian_damage_mult", 1.1)) * h
 	boss.calculate_secondary_attributes()
 	boss.current_hp = boss.max_hp
 	return boss

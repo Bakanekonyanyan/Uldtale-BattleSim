@@ -1160,6 +1160,13 @@ func _endgame_checks() -> void:
 	check(AscensionManager.vanguard(p).size() == 3, "ascension: the Vanguard is the top 3 adventurers")
 	var duel = AscensionManager.build_duelist(p, npcs[0], AscensionManager.cfg().trial)
 	check(not duel.is_player and duel.get_meta("duelist", false) and duel.level >= p.level and duel.equipment["main_hand"] != null, "ascension: duelists fight with their own build and gear")
+	p.level = 100
+	p.unlock_floor("the_dungeon", 12)
+	var d100 = AscensionManager.build_duelist(p, npcs[0], AscensionManager.cfg().trial)
+	var wpn: Equipment = d100.equipment["main_hand"]
+	check(wpn != null and wpn.base_item_level <= 12, "ascension: duelists' gear comes from your deepest floor, not their level (floor %d)" % (wpn.base_item_level if wpn else -1))
+	var nec = CharacterFactory.create_character("ZZ_Nec", "Hume", "Necromancer", true)
+	check(AscensionManager.solo_handicap(nec) < 1.0 and AscensionManager.build_duelist(nec, npcs[0], {"duel_hp_mult": 1.0}).hp_multiplier < 1.0, "ascension: the solo handicap softens a party class's opponents")
 	AscensionManager.crown_by_trial(p)
 	check(AscensionManager.is_champion(p) and String(LedgerManager.champion(p).get("how", "")) == "trial", "ascension: passing the Trial crowns you Champion")
 	check(AscensionManager.why_not_trial(p) != "", "ascension: a Champion defends instead of retaking the Trial")
