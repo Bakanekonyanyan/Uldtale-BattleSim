@@ -2,7 +2,7 @@
 
 Status: **design approved** (one starting skill per tree; gear ranks can boost the secondary tree; draft numbers stand until balancing). **The new effect types are built** (section 4); the trees, overload and gear talents are not yet. Names, numbers and lines
 are mine to be edited. Once the format is approved, the other eleven classes
-follow the same template, then the code.
+follow the same template (drafted: [talents_v2/](talents_v2/README.md)), then the code.
 
 Agreed so far:
 - No level cap.
