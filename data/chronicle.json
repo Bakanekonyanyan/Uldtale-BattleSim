@@ -168,7 +168,7 @@
 		"default": "Fell in the line of duty."
 	},
 	"legend": {
-		"_doc": "Legend writing (LegendManager.gd): when you retire, your Chronicle becomes a Legend kept across worlds (user://legends.json). Templates use {name}, {race}, {class}, {year}, {season}, {friend}, {rival}, {rank}, {epithet}, {count}, {text}.",
+		"_doc": "Legend writing (LegendManager.gd): when you retire, your Chronicle becomes a Legend kept across worlds (user://legends.json). Templates use {name}, {race}, {class}, {year}, {season}, {friend}, {rival}, {rank}, {epithet}, {count}, {text}, {list}. trial/defenses/firsts lines and the Hall of Fame records come from the endgame (AscensionManager).",
 		"max_beats": 8,
 		"origin": "In the {season} of Year {year}, {name} - {youth} - came to Nexus, a {race} {class}, and signed their name in the Guild's ledger.",
 		"deed": "In the {season} of Year {year}, {text}",
@@ -202,6 +202,9 @@
 			"Everyone expects me to be like {ancestor}. I'll be better.",
 			"{ancestor} rode with {legend}. One day they'll sing about me too."
 		],
-		"end_death": "In Year {year}, {name}{epithet_sp} fell in {place}, a {rank} adventurer to the last. The Guild lowered its banner."
+		"end_death": "In Year {year}, {name}{epithet_sp} fell in {place}, a {rank} adventurer to the last. The Guild lowered its banner.",
+		"trial": "In Year {year}, {name} walked into the Ascension Trial, beat the Vanguard one by one, and came out Champion of the Guild.",
+		"defenses": "Challengers came for the title; {name} sent {count} of them home.",
+		"firsts": "{name} was first where no one had been: {list}."
 	}
 }

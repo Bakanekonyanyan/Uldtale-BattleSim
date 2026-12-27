@@ -67,6 +67,13 @@ func _on_floor_cleared(p: CharacterData, location_id: String, fl: int) -> void:
 	p.currency.add(gold)
 	GuildManager.state(p).points = int(GuildManager.state(p).points) + int(_c("firsts").get("player_points_per_floor", 2)) * fl
 	WorldClock.add_news(p, "World First! You are the first to clear %s floor %d. The Guild pays %s." % [LocationManager.get_display_name(location_id), fl, Currency.format_copper(gold)], "rank")
+	_note_record(p, "first:%s:%d" % [location_id, fl], "%s floor %d" % [LocationManager.get_display_name(location_id), fl])
+
+## A Hall of Fame record across worlds: news when you beat one that stood.
+func _note_record(p: CharacterData, key: String, what: String) -> void:
+	var beat := LegendManager.note_record(p, key, WorldClock.day(p))
+	if not beat.is_empty() and not beat.has("none"):
+		WorldClock.add_news(p, "Hall of Fame record! %s on day %d - faster than %s (day %d)." % [what, WorldClock.day(p), beat.get("name", "?"), int(beat.get("day", 0))], "rank")
 
 ## An adventurer party beat a boss on `fl` at `location_id` (AdventurerManager).
 func npc_cleared(player: CharacterData, members: Array, location_id: String, fl: int) -> void:
@@ -258,6 +265,7 @@ func crown_by_trial(player: CharacterData) -> void:
 	st.challenge = {}
 	WorldClock.add_news(player, _text("trial_won") + " The Guild awards you %s." % Currency.format_copper(gold), "rank")
 	GameEvents.champion_crowned.emit(player, player.name, int(rec.year), true)
+	_note_record(player, "ascension", "The Ascension")
 
 func _rest(c: CharacterData, frac: float) -> void:
 	c.current_hp = min(c.max_hp, c.current_hp + int(round((c.max_hp - c.current_hp) * frac)))

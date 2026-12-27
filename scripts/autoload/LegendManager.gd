@@ -9,6 +9,7 @@ extends Node
 
 var path := "user://legends.json"
 var _cache = null
+var _records = null   # Hall of Fame records across worlds: {"first:loc:fl" | "ascension": {name, class, day}}
 
 func _ready() -> void:
 	GameEvents.floor_cleared.connect(_on_floor_cleared)
@@ -26,17 +27,41 @@ func all() -> Array:
 			var d = JSON.parse_string(f.get_as_text()) if f else null
 			if d is Dictionary:
 				_cache = d.get("legends", [])
+				_records = d.get("records", {})
+	if _records == null:
+		_records = {}
 	return _cache
+
+func records() -> Dictionary:
+	all()
+	return _records
 
 func _save() -> void:
 	var f = FileAccess.open(path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"legends": all()}, "\t"))
+		f.store_string(JSON.stringify({"legends": all(), "records": records()}, "\t"))
 
 ## Tests point this elsewhere.
 func use_path(p: String) -> void:
 	path = p
 	_cache = null
+	_records = null
+
+# ------------------------------------------------------------------ Hall of Fame records
+
+## Note a feat done on `day` of this world (a World First, the Ascension).
+## The earliest day across all worlds is the record. Returns the record it
+## beat ({} if none stood, or if it didn't beat it).
+func note_record(player: CharacterData, key: String, day: int) -> Dictionary:
+	var old: Dictionary = records().get(key, {})
+	if not old.is_empty() and int(old.day) <= day:
+		return {}
+	records()[key] = {"name": player.name, "class": player.character_class, "day": day}
+	_save()
+	return old if not old.is_empty() else {"none": true}
+
+func record(key: String) -> Dictionary:
+	return records().get(key, {})
 
 # ------------------------------------------------------------------ writing
 
@@ -81,8 +106,15 @@ func write(player: CharacterData) -> Dictionary:
 	if not rival.is_empty() and int(rival.get("rivalry", 0)) >= 3:
 		story.append(_fmt(String(c.get("rival", "")), base.merged({"rival": rival.name})))
 	var m = ChronicleManager.metrics_player(player)
+	var hof := _hall_deeds(player)
+	if int(hof.trial_year) > 0:
+		story.append(_fmt(String(c.get("trial", "")), base.merged({"year": int(hof.trial_year)})))
 	if int(m.crowns) > 0:
 		story.append(_fmt(String(c.get("crowns", "")), base.merged({"count": int(m.crowns)})))
+	if int(hof.defenses) > 0:
+		story.append(_fmt(String(c.get("defenses", "")), base.merged({"count": int(hof.defenses)})))
+	if not hof.firsts.is_empty():
+		story.append(_fmt(String(c.get("firsts", "")), base.merged({"count": hof.firsts.size(), "list": ", ".join(hof.firsts.slice(0, 3))})))
 	story.append(_fmt(String(c.get("end", "")), base.merged({"year": ChronicleManager.year_of(day)})))
 	var relic := {}
 	var w = player.equipment.get("main_hand")
@@ -90,9 +122,25 @@ func write(player: CharacterData) -> Dictionary:
 		relic = {"base": String(w.key), "name": "%s's %s" % [String(player.name).get_slice(" ", 0), ItemManager.get_equipment_template(String(w.key)).get("name", w.display_name)]}
 	return {"name": player.name, "birthplace": Regions.player_birthplace(player), "epithet": ep, "race": player.race, "class": player.character_class, "rank": base.rank,
 		"crowns": int(m.crowns), "deepest": int(m.deepest), "years": ChronicleManager.year_of(day), "story": story,
+		"level": player.level, "renown": int(LedgerManager.profile_player(player).renown), "champion": int(m.crowns) > 0,
+		"trial_year": int(hof.trial_year), "defenses": int(hof.defenses), "firsts": hof.firsts, "held_title": AscensionManager.is_champion(player),
 		"companions": PartyManager.members(player).map(func(n): return {"name": n.name, "race": n.race, "class": n.cls}) + ([{"name": friend.name, "race": friend.race, "class": friend.cls}] if not friend.is_empty() and int(friend.get("rapport", 0)) >= 40 else []),
 		"rival": {"name": rival.name, "race": rival.race, "class": rival.cls} if not rival.is_empty() and int(rival.get("rivalry", 0)) >= 3 else {},
 		"relic": relic, "written": Time.get_datetime_string_from_system(false, true)}
+
+## The endgame deeds a Legend remembers: {trial_year, defenses, firsts: ["Goblin Forest 10", ...]}.
+func _hall_deeds(player: CharacterData) -> Dictionary:
+	var trial_year := 0
+	for r in LedgerManager._state(player).get("crownings", []):
+		if String(r.get("key", "")) == "you" and String(r.get("how", "")) == "trial":
+			trial_year = int(r.year)
+			break
+	var fl: Array = []
+	for f in AscensionManager.firsts_list(player):
+		if f.you:
+			fl.append("%s %d" % [LocationManager.get_display_name(f.location), int(f.floor)])
+	fl.reverse()   # deepest first
+	return {"trial_year": trial_year, "defenses": int(AscensionManager._state(player).get("defenses", 0)), "firsts": fl}
 
 ## Retire: write and keep the Legend, close this story. Returns the Legend.
 func retire(player: CharacterData) -> Dictionary:
@@ -123,6 +171,43 @@ func legend_text(leg: Dictionary) -> String:
 	for l in leg.get("story", []):
 		t += "%s\n\n" % l
 	return t
+
+## The Hall of Fame (Guild Ledger): the Champions of past worlds, then the
+## records that stand across all of them.
+func hall_text() -> String:
+	var t := "[b][font_size=20]Hall of Fame[/font_size][/b]\n[color=gray]Kept across every world. Retire a character at the Guild to enter them; records are set the day they're won.[/color]\n\n"
+	var champs: Array = all().filter(func(l): return bool(l.get("champion", false)) or int(l.get("crowns", 0)) > 0)
+	champs.sort_custom(func(a, b): return int(a.get("crowns", 0)) * 1000 + int(a.get("defenses", 0)) > int(b.get("crowns", 0)) * 1000 + int(b.get("defenses", 0)))
+	t += "[b]Champions[/b]\n"
+	if champs.is_empty():
+		t += "  [color=gray]None yet. Pass the Ascension Trial, then retire, to be the first.[/color]\n"
+	for l in champs:
+		var ep = String(l.get("epithet", ""))
+		var bits: Array = ["%dx Champion" % int(l.get("crowns", 0))]
+		if int(l.get("defenses", 0)) > 0:
+			bits.append("%d defence%s" % [int(l.defenses), "" if int(l.defenses) == 1 else "s"])
+		if l.get("firsts", []).size() > 0:
+			bits.append("%d World First%s" % [l.firsts.size(), "" if l.firsts.size() == 1 else "s"])
+		bits.append("floor %d" % int(l.get("deepest", 0)))
+		t += "  [color=#ffd166]%s%s[/color] [color=gray]- %s %s, level %d%s[/color]\n    %s\n" % [l.name, (" " + ep) if ep != "" else "", l.get("race", ""), l.get("class", ""), int(l.get("level", 0)),
+			", fell" if l.get("fell", false) else "", ", ".join(bits)]
+	var others: Array = all().filter(func(l): return not champs.has(l))
+	if not others.is_empty():
+		others.sort_custom(func(a, b): return int(a.get("renown", 0)) > int(b.get("renown", 0)))
+		t += "\n[b]Remembered[/b]\n"
+		for l in others.slice(0, 10):
+			t += "  %s [color=gray]- %s %s, %s, floor %d[/color]\n" % [l.name, l.get("race", ""), l.get("class", ""), l.get("rank", ""), int(l.get("deepest", 0))]
+	t += "\n[b]Records[/b] [color=gray](the earliest day, in any world)[/color]\n"
+	var asc := record("ascension")
+	t += "  Fastest Ascension: %s\n" % (_rec_text(asc) if not asc.is_empty() else "[color=gray]never done[/color]")
+	var keys: Array = records().keys().filter(func(k): return String(k).begins_with("first:"))
+	keys.sort_custom(func(a, b): return int(String(a).get_slice(":", 2)) > int(String(b).get_slice(":", 2)))   # deepest first
+	for k in keys.slice(0, 12):
+		t += "  %s floor %s: %s\n" % [LocationManager.get_display_name(String(k).get_slice(":", 1)), String(k).get_slice(":", 2), _rec_text(records()[k])]
+	return t
+
+func _rec_text(r: Dictionary) -> String:
+	return "[color=#e6dccb]%s[/color] [color=gray](%s, day %d)[/color]" % [r.get("name", "?"), r.get("class", ""), int(r.get("day", 0))]
 
 ## The Hall of Legends.
 func legends_text() -> String:

@@ -70,8 +70,8 @@ func _ready() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 	hint.clip_text = true
 	hint.position = Vector2(20, 574)
-	hint.custom_minimum_size = Vector2(500, 0)
-	hint.size = Vector2(500, 48)
+	hint.custom_minimum_size = Vector2(350, 0)
+	hint.size = Vector2(350, 48)
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.modulate = Color(0.75, 0.72, 0.65)
 	panel.add_child(hint)
@@ -85,6 +85,12 @@ func _ready() -> void:
 	firsts_btn.text = "World Firsts"
 	firsts_btn.custom_minimum_size = Vector2(150, 40)
 	firsts_btn.position = Vector2(540, 584)
+	var hall_btn = Button.new()
+	hall_btn.text = "Hall of Fame"
+	hall_btn.custom_minimum_size = Vector2(150, 40)
+	hall_btn.position = Vector2(380, 584)
+	hall_btn.pressed.connect(func(): details.text = LegendManager.hall_text())
+	panel.add_child(hall_btn)
 	firsts_btn.pressed.connect(_show_firsts)
 	panel.add_child(firsts_btn)
 	# the endgame: the Ascension Trial, or answering a title challenge
@@ -148,10 +154,12 @@ func _show_firsts() -> void:
 		if f.location != last_loc:
 			t += "[b]%s[/b]\n" % LocationManager.get_display_name(f.location)
 			last_loc = f.location
+		var rec := LegendManager.record("first:%s:%d" % [f.location, int(f.floor)])
+		var rec_t: String = "" if rec.is_empty() else "  [color=#8a7f99]record: %s, day %d[/color]" % [rec.name, int(rec.day)]
 		if f.by == "":
-			t += "  Floor %d: [color=gray]open[/color]\n" % f.floor
+			t += "  Floor %d: [color=gray]open[/color]%s\n" % [f.floor, rec_t]
 		else:
-			t += "  Floor %d: [color=%s]%s[/color] [color=gray](%s)[/color]\n" % [f.floor, "#ffd166" if f.you else "#e6dccb", "you" if f.you else f.by, "Year %d, day %d" % [LedgerManager.year_of(int(f.day)), (int(f.day) - 1) % LedgerManager.days_per_year() + 1]]
+			t += "  Floor %d: [color=%s]%s[/color] [color=gray](%s)[/color]" % [f.floor, "#ffd166" if f.you else "#e6dccb", "you" if f.you else f.by, "Year %d, day %d" % [LedgerManager.year_of(int(f.day)), (int(f.day) - 1) % LedgerManager.days_per_year() + 1]] + (rec_t if f.you else "") + "\n"
 	details.text = t
 
 func _unhandled_input(event: InputEvent) -> void:

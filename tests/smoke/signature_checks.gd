@@ -1128,6 +1128,10 @@ func _armor_art_checks() -> void:
 
 
 func _endgame_checks() -> void:
+	var lp := "user://test_hall.json"
+	if FileAccess.file_exists(lp):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(lp))
+	LegendManager.use_path(lp)
 	var p = CharacterFactory.create_character("ZZ_Endgame", "Hume", "Paladin", true)
 	AdventurerManager.state(p)
 	var npcs: Array = []
@@ -1177,3 +1181,17 @@ func _endgame_checks() -> void:
 	top["renown"] = 999999
 	AscensionManager.on_crowning_while_champion(p, top)
 	check(AscensionManager.is_champion(p) and int(AscensionManager.challenge(p).get("npc_id", -1)) == int(npcs[3].id), "title defence: at a crowning, a new #1 must challenge you")
+	# the Hall of Fame: records across worlds, Champions in Legends
+	check(int(LegendManager.record("first:goblin_forest:5").get("day", -1)) == WorldClock.day(p) and not LegendManager.record("ascension").is_empty(), "hall of fame: your World Firsts and Ascension set records")
+	var r0: Dictionary = LegendManager.record("ascension").duplicate()
+	LegendManager.records()["ascension"]["day"] = 999
+	AscensionManager.crown_by_trial(p)
+	check(int(LegendManager.record("ascension").day) == WorldClock.day(p) and int(r0.day) <= 999, "hall of fame: an earlier day beats a standing record")
+	var leg := LegendManager.retire(p)
+	check(bool(leg.champion) and int(leg.trial_year) > 0 and int(leg.defenses) == 1 and leg.firsts.size() == 1 and " ".join(leg.story).contains("Ascension Trial"),
+		"hall of fame: a Champion's Legend tells the Trial, defences and firsts")
+	LegendManager.use_path(lp)   # a new world
+	var hall := LegendManager.hall_text()
+	check(hall.contains("ZZ_Endgame") and hall.contains("Champion") and hall.contains("Fastest Ascension") and hall.contains("Goblin Forest floor 5"), "hall of fame: past Champions and records show in a new world")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(lp))
+	LegendManager.use_path("user://legends.json")
