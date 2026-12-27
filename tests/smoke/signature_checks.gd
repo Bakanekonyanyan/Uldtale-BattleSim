@@ -22,6 +22,7 @@ func _signature_checks() -> void:
 	_class_skill_load_checks()
 	_armor_art_checks()
 	_endgame_checks()
+	_talent_fx_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -1202,3 +1203,186 @@ func _endgame_checks() -> void:
 	check(hall.contains("ZZ_Endgame") and hall.contains("Champion") and hall.contains("Fastest Ascension") and hall.contains("Goblin Forest floor 5"), "hall of fame: past Champions and records show in a new world")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(lp))
 	LegendManager.use_path("user://legends.json")
+
+
+## Talents v2 building blocks (TALENTS_V2_PALADIN.md): taunt, shelter, holy
+## ground, multi-target vows, intercept, saves, on-kill/block/defend, ally-low,
+## immunity, stat-scaled power, Branded, cost_pct, conditions, descriptions.
+func _fx_unit(n: String, hp := 1000) -> CharacterData:
+	var c = CharacterFactory.create_character(n, "Hume", "Paladin", true)
+	c.max_hp = hp
+	c.current_hp = hp
+	c.current_mp = c.max_mp
+	c.current_sp = c.max_sp
+	return c
+
+func _fx_skill(base: String, special: Dictionary, duration := 2, power := 0) -> Skill:
+	var sk: Skill = SkillManager.get_skill(base).duplicate()
+	sk.special = special
+	sk.duration = duration
+	sk.power = power
+	return sk
+
+func _talent_fx_checks() -> void:
+	var pal = _fx_unit("FxPal")
+	var ally = _fx_unit("FxAlly")
+	var ally2 = _fx_unit("FxAlly2")
+	var foe = _fx_unit("FxFoe")
+	foe.is_player = false
+	var foe2 = _fx_unit("FxFoe2")
+	foe2.is_player = false
+	var ctx = BattleContext.new()
+	ctx.player = pal
+	ctx.allies = [ally, ally2] as Array[CharacterData]
+	ctx.enemies = [foe, foe2] as Array[CharacterData]
+	var q = TurnQueue.new()
+	q.initialize(pal, ctx.enemies, ctx.allies)
+	var rules = BattleRules.new(ctx, q)
+	var outer = Summons.ctx()
+	Summons.bind(ctx)
+	# shelter + taunt (Shield Wall), then thorns (Wall of Thorns)
+	var wall = _fx_skill("Sacred Ward", {"kind": "shelter", "reduce": 0.2, "taunt": true}, 2)
+	wall.use(pal, [pal, ally])
+	ally.take_damage(100, foe)
+	check(ally.current_hp == 920 and pal.get_meta("taunt", false), "shield wall: allies take 20%% less (%d) and the caster taunts" % ally.current_hp)
+	SkillSpecials.on_turn_start(pal)
+	SkillSpecials.on_turn_start(pal)
+	check(not pal.has_meta("taunt") and not pal.has_meta("shelter_turns"), "shield wall: taunt and shelter run out")
+	var thorns = _fx_skill("Sacred Ward", {"kind": "shelter", "reduce": 0.0, "thorns": 0.5}, 2)
+	thorns.use(pal, [ally])
+	var f0: int = foe.current_hp
+	ally.take_damage(100, foe)
+	check(foe.current_hp == f0 - 50, "wall of thorns: attackers take a share back (%d)" % (f0 - foe.current_hp))
+	SkillSpecials.clear(ally)
+	foe.current_hp = foe.max_hp
+	# holy ground (Consecration / Hallowed Ground)
+	var ground = _fx_skill("Sacred Ward", {"kind": "ground", "reduce": 0.1, "heal": 0.05}, 3, 30)
+	ground.elements = [Skill.ElementType.HOLY]
+	ground.use(pal, [ally])
+	var fg: int = foe.current_hp
+	SkillSpecials.on_turn_start(foe)
+	ally.current_hp = 500
+	SkillSpecials.on_turn_start(ally)
+	check(foe.current_hp < fg and ally.current_hp == 550 and is_equal_approx(SkillSpecials.taken_mult(ally), 0.9),
+		"holy ground: foes are seared at their turn, allies mend and take less")
+	for c in [pal, ally, ally2, foe, foe2]:
+		SkillSpecials.clear(c)
+		c.current_hp = c.max_hp
+	# vows: two targets (the most hurt), and every ally
+	ally2.current_hp = 400
+	var oath = _fx_skill("Guardian's Vow", {"kind": "vow", "share": 0.5, "targets": 2}, 3)
+	oath.use(pal, [ally])
+	ally2.take_damage(100, foe)
+	check(SkillSpecials.vow_targets(pal).size() == 2 and ally2.current_hp == 350, "oath of two: a second (most hurt) ally is shielded too")
+	SkillSpecials.end_vow(pal)
+	var inter = _fx_skill("Guardian's Vow", {"kind": "vow", "share": 0.3, "all": true, "self_reduce": 0.2}, 1)
+	inter.use(pal, [ally])
+	check(SkillSpecials.vow_targets(pal).size() == 2 and is_equal_approx(SkillSpecials.taken_mult(pal), 0.8), "intercession: every ally is vowed and the Paladin braces")
+	for c in [pal, ally, ally2]:
+		SkillSpecials.clear(c)
+		c.current_hp = c.max_hp
+	# vow talents: Devoted, Radiant Bond, Aegis Bond
+	pal.talents._add_effect({"type": "vow", "taken": -0.5, "mp_on_taken": 0.05, "ally_damage": 0.1}, 1)
+	pal.current_mp = 0
+	_fx_skill("Guardian's Vow", {"kind": "vow", "share": 0.5}, 3).use(pal, [ally])
+	ally.take_damage(100, foe)
+	check(pal.current_hp == pal.max_hp - 25 and pal.current_mp > 0 and is_equal_approx(BattleFormulas.protected_mult(ally), 1.1),
+		"vow talents: the guardian takes less, regains MP, and the shielded ally hits harder")
+	for c in [pal, ally]:
+		SkillSpecials.clear(c)
+		c.current_hp = c.max_hp
+	# intercept (Last Wall) and a once-per-battle save (Unfailing)
+	pal.talents._add_effect({"type": "intercept", "below": 0.25, "share": 0.1}, 2)
+	ally.take_damage(900, foe)
+	check(ally.current_hp == 280 and pal.current_hp < pal.max_hp, "last wall: the Paladin takes part of a blow that would drop an ally low (%d)" % ally.current_hp)
+	pal.current_hp = pal.max_hp
+	ally.current_hp = ally.max_hp
+	ally2.talents._add_effect({"type": "save", "count": 1}, 1)
+	pal.take_damage(pal.current_hp + 50, foe)
+	var first_save: int = pal.current_hp
+	pal.take_damage(pal.current_hp + 50, foe)
+	check(first_save == 1 and not pal.is_alive() and SkillSpecials.take_notes().size() > 0, "unfailing: once per battle an ally who would fall holds at 1 HP")
+	ally.current_hp = ally.max_hp
+	pal.current_hp = pal.max_hp
+	SkillSpecials.clear(pal)
+	# battle-rule triggers: on_kill, ally_low, on_block, on_defend
+	pal.talents._add_effect({"type": "on_kill", "mp": 0.1}, 1)
+	pal.talents._add_effect({"type": "ally_low", "below": 0.3, "mult": 0.15, "turns": 3}, 1)
+	pal.talents._add_effect({"type": "on_block", "next_damage": 0.2}, 1)
+	pal.talents._add_effect({"type": "on_defend", "sp": 0.1}, 1)
+	pal.current_mp = 0
+	var a1 = BattleAction.attack(pal, foe)
+	var snap = rules.before_action(a1)
+	foe.current_hp = 0
+	var l1: Array = rules.after_action(a1, snap)
+	check(pal.current_mp > 0 and l1.any(func(l): return l.contains("victory")), "momentum of faith: a kill restores MP")
+	foe.current_hp = foe.max_hp
+	var dm0: float = pal.talents.damage_mult({})
+	var a2 = BattleAction.attack(foe, ally)
+	var snap2 = rules.before_action(a2)
+	ally.current_hp = 200
+	rules.after_action(a2, snap2)
+	check(int(pal.get_meta("ally_low_turns", 0)) == 3 and pal.talents.damage_mult({}) > dm0, "avenging light: an ally dropping low fires you up")
+	pal.talents.on_turn_start()
+	check(int(pal.get_meta("ally_low_turns", 0)) == 2, "avenging light counts down")
+	pal.set_meta("ally_low_turns", 0)
+	pal.is_defending = true
+	var a3 = BattleAction.attack(foe, pal)
+	var snap3 = rules.before_action(a3)
+	pal.current_hp -= 50
+	rules.after_action(a3, snap3)
+	check(is_equal_approx(float(pal.get_meta("block_bonus", 0.0)), 0.2), "reprisal: a blow taken while Defending readies the next")
+	pal.is_defending = false
+	var a4 = BattleAction.attack(pal, foe)
+	var snap4 = rules.before_action(a4)
+	foe.current_hp -= 30
+	rules.after_action(a4, snap4)
+	check(not pal.has_meta("block_bonus"), "reprisal is spent on the next blow")
+	pal.current_sp = 0
+	var a5 = BattleAction.defend(pal)
+	rules.after_action(a5, rules.before_action(a5))
+	check(pal.current_sp > 0, "iron stance: Defending restores SP")
+	# immunity, defending condition, stat-scaled power, cost_pct, conditional stats
+	pal.talents._add_effect({"type": "immune", "statuses": ["STAGGERED"]}, 1)
+	pal.apply_status_effect(Skill.StatusEffect.STAGGERED, 2)
+	check(not pal.has_status_effect(Skill.StatusEffect.STAGGERED), "immovable: immune to Stagger")
+	pal.talents._add_effect({"type": "defense", "reduce": 0.2, "defending": true}, 1)
+	var dfm: float = pal.talents.defense_mult({"attacker": foe, "physical": true, "elements": []})
+	pal.is_defending = true
+	check(pal.talents.defense_mult({"attacker": foe, "physical": true, "elements": []}) < dfm, "a 'defending' condition only counts while Defending")
+	pal.is_defending = false
+	var bash: Skill = SkillManager.get_skill("Shield Bash").duplicate()
+	var plain: float = BattleFormulas.hit_damage(pal, foe, true, bash.power, -1, bash)
+	bash.special = {"stat_power": {"stat": "toughness", "per": 2.0}}
+	check(BattleFormulas.hit_damage(pal, foe, true, bash.power, -1, bash) > plain, "dawnbreaker charge: power grows with Toughness")
+	pal.add_skills(["Shield Bash"])
+	var cost0: int = pal.get_skill_instance("Shield Bash").sp_cost
+	pal.talents._add_effect({"type": "skill", "skill": "Shield Bash", "cost_pct": -0.5}, 1)
+	pal.refresh_talent_skill_mods()
+	check(pal.get_skill_instance("Shield Bash").sp_cost < cost0, "unrelenting: a skill can cost a share less (%d -> %d)" % [cost0, pal.get_skill_instance("Shield Bash").sp_cost])
+	pal.talents._add_effect({"type": "stats", "stats": {"critical_hit_rate": 0.5}, "with": "two_handed"}, 1)
+	check(float(pal.talents.stat_bonuses().get("critical_hit_rate", 0.0)) < 0.5, "holy fervor: a 'with' stat bonus needs the weapon")
+	# Branded: holy hits land harder; Brand of Truth; Brand of Ash
+	var holy: Skill = SkillManager.get_skill("Solara's Verdict").duplicate()
+	var h0: float = BattleFormulas.hit_damage(pal, foe, false, holy.power, -1, holy)
+	foe.apply_status_effect(Skill.StatusEffect.BRANDED, 3)
+	check(BattleFormulas.hit_damage(pal, foe, false, holy.power, -1, holy) > h0 * 1.1, "branded: holy damage taken goes up")
+	foe.apply_status_effect(Skill.StatusEffect.REGENERATION, 3)
+	var brand = _fx_skill("Shield Bash", {"brand_truth": true, "brand_jump": true}, 3, 10)
+	SkillSpecials._modifiers(brand, pal, [foe])
+	check(foe.get_meta("no_dodge", false) and not foe.has_status_effect(Skill.StatusEffect.REGENERATION), "brand of truth: no dodging, and a buff burns away")
+	var a6 = BattleAction.attack(pal, foe)
+	var snap6 = rules.before_action(a6)
+	foe.current_hp = 0
+	var l6: Array = rules.after_action(a6, snap6)
+	check(foe2.has_status_effect(Skill.StatusEffect.BRANDED) and l6.any(func(l): return l.contains("leaps")), "brand of ash: the brand passes on")
+	# every new type has words for the talent screen
+	var node := {"effects": [{"type": "on_kill", "mp": 0.04}, {"type": "on_defend", "sp": 0.03}, {"type": "on_block", "next_damage": 0.2},
+		{"type": "ally_low", "mult": 0.15}, {"type": "intercept", "share": 0.1}, {"type": "save", "count": 1}, {"type": "vow", "taken": -0.06, "ally_damage": 0.04},
+		{"type": "immune", "statuses": ["STAGGERED"]}, {"type": "skill", "skill": "Dawnfall", "cost_pct": -0.2},
+		{"type": "mutate", "skill": "Shield Wall", "special": {"taunt": false, "thorns": 0.15}}]}
+	var words: Array = TalentManager.describe_effects(node, 1)
+	check(words.size() >= node.effects.size() and words.all(func(w): return String(w).length() > 8), "talent screen: every new effect type is described (%d lines)" % words.size())
+	for c in [pal, ally, ally2, foe, foe2]:
+		SkillSpecials.clear(c)
+	Summons.bind(outer)

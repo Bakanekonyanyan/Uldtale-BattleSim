@@ -286,7 +286,11 @@ func _rebuild() -> void:
 		"summons": {"bonus": 0, "power": 0.0, "turns": 0, "skills": [], "drain_share": 0.0, "guard_share": 0.0, "armor": 0.0, "heal_share": 0.0, "fall_cleanse": 0},
 		"spirit": {"kinship_start": 0, "upkeep": 0, "keep_on_switch": 0.0, "no_drawback_at": 0},
 		"mechanic": {},
-		"skill": {}, "combo": {}, "status_chance": 0.0, "regen": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "mutate": {}}
+		"skill": {}, "combo": {}, "status_chance": 0.0, "regen": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "mutate": {},
+		"stats_cond": [], "on_kill": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "on_defend": {"hp": 0.0, "mp": 0.0, "sp": 0.0},
+		"on_block": 0.0, "ally_low": {"below": 0.0, "mult": 0.0, "turns": 0}, "intercept": {"below": 0.0, "share": 0.0},
+		"save": {"count": 0, "hp": 0.0}, "vow": {"taken": 0.0, "share": 0.0, "mp_on_taken": 0.0, "regen_hp": 0.0, "ally_damage": 0.0},
+		"immune": []}
 	if character == null:
 		return
 	for p in threshold_passives():
@@ -305,8 +309,38 @@ func _rebuild() -> void:
 func _add_effect(e: Dictionary, r: int) -> void:
 	match String(e.get("type", "")):
 		"stats":
+			if e.has("with"):   # only while wielding it: checked in stat_bonuses()
+				var d = e.duplicate(); var st := {}
+				for k in e.get("stats", {}):
+					st[k] = float(e.stats[k]) * r
+				d["stats"] = st
+				_fx.stats_cond.append(d)
+				return
 			for s in e.get("stats", {}):
 				_fx.stats[s] = _fx.stats.get(s, 0.0) + float(e.stats[s]) * r
+		"on_kill", "on_defend":
+			var key := String(e.type)
+			for p in ["hp", "mp", "sp"]:
+				_fx[key][p] += float(e.get(p, 0.0)) * r
+		"on_block":
+			_fx.on_block += float(e.get("next_damage", 0.0)) * r
+		"ally_low":
+			_fx.ally_low.mult += float(e.get("mult", 0.0)) * r
+			_fx.ally_low.below = max(float(_fx.ally_low.below), float(e.get("below", 0.3)))
+			_fx.ally_low.turns = max(int(_fx.ally_low.turns), int(e.get("turns", 3)))
+		"intercept":
+			_fx.intercept.share += float(e.get("share", 0.0)) * r
+			_fx.intercept.below = max(float(_fx.intercept.below), float(e.get("below", 0.25)))
+		"save":
+			_fx.save.count += int(e.get("count", 1)) * r
+			_fx.save.hp += float(e.get("hp", 0.0)) * r
+		"vow":
+			for k in ["taken", "share", "mp_on_taken", "regen_hp", "ally_damage"]:
+				_fx.vow[k] += float(e.get(k, 0.0)) * r
+		"immune":
+			for st in e.get("statuses", []):
+				if not String(st) in _fx.immune:
+					_fx.immune.append(String(st))
 		"damage":
 			var d = e.duplicate(); d["mult"] = float(e.get("mult", 0.0)) * r
 			_fx.damage.append(d)
@@ -343,6 +377,8 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:
 				if e.has(f):
 					m[f] = m.get(f, 0) + int(e[f]) * r
+			if e.has("cost_pct"):   # -0.2 = costs 20% less
+				m["cost_pct"] = float(m.get("cost_pct", 0.0)) + float(e.cost_pct) * r
 			_fx.skill[name] = m
 		"combo":
 			var c = String(e.get("combo", ""))
@@ -417,7 +453,22 @@ func _apply() -> void:
 	character.calculate_secondary_attributes()
 
 func stat_bonuses() -> Dictionary:
-	return _fx.get("stats", {})
+	var cond: Array = _fx.get("stats_cond", [])
+	if cond.is_empty():
+		return _fx.get("stats", {})
+	var out: Dictionary = _fx.get("stats", {}).duplicate()
+	for e in cond:
+		if _matches(e, {}, character, null):
+			for k in e.stats:
+				out[k] = float(out.get(k, 0.0)) + float(e.stats[k])
+	return out
+
+## A trigger or vow effect total: fx("on_kill") -> {hp, mp, sp}, fx("save") -> {count, hp}...
+func fx(key: String) -> Variant:
+	return _fx.get(key, {})
+
+func is_immune(status_name: String) -> bool:
+	return status_name in _fx.get("immune", [])
 
 func skill_mods(skill_name: String) -> Dictionary:
 	return _fx.get("skill", {}).get(skill_name, {})
@@ -457,14 +508,21 @@ func damage_mult(ctx: Dictionary) -> float:
 	for e in _fx.get("damage", []):
 		if bool(e.get("guarding", false)) and not SkillSpecials.is_guarding(character):
 			continue
+		if bool(e.get("defending", false)) and not character.is_defending:
+			continue
 		if _matches(e, ctx, character, ctx.get("target")):
 			m += float(e.mult)
+	m += float(character.get_meta("block_bonus", 0.0))   # Reprisal: a blow taken while Defending
+	if int(character.get_meta("ally_low_turns", 0)) > 0:   # Avenging Light
+		m += float(_fx.get("ally_low", {}).get("mult", 0.0))
 	return m
 
 func defense_mult(ctx: Dictionary) -> float:
 	var reduce := 0.0
 	for e in _fx.get("defense", []):
 		if bool(e.get("guarding", false)) and not SkillSpecials.is_guarding(character):
+			continue
+		if bool(e.get("defending", false)) and not character.is_defending:
 			continue
 		if _matches(e, ctx, ctx.get("attacker"), character):
 			reduce += float(e.reduce)
@@ -480,11 +538,29 @@ func lifesteal(ctx: Dictionary) -> float:
 			f += float(e.fraction)
 	return f
 
+## Restore a share of max HP/MP/SP: {hp, mp, sp} fractions (on_kill, on_defend).
+## Returns "12 HP, 5 MP" ("" if nothing).
+func restore(f: Dictionary) -> String:
+	var parts: Array = []
+	var hp = int(round(character.max_hp * float(f.get("hp", 0.0))))
+	var mp = int(round(character.max_mp * float(f.get("mp", 0.0))))
+	var sp = int(round(character.max_sp * float(f.get("sp", 0.0))))
+	if hp > 0 and character.current_hp < character.max_hp:
+		parts.append("%d HP" % character.heal(hp))
+	if mp > 0 and character.current_mp < character.max_mp:
+		parts.append("%d MP" % character.restore_mp(mp))
+	if sp > 0 and character.current_sp < character.max_sp:
+		parts.append("%d SP" % character.restore_sp(sp))
+	return ", ".join(parts)
+
 ## Turn-start regeneration. Returns a combat-log line ("" if none).
 func on_turn_start() -> String:
 	var r: Dictionary = _fx.get("regen", {})
 	var parts: Array = []
-	var hp = int(round(character.max_hp * float(r.get("hp", 0.0))))
+	if int(character.get_meta("ally_low_turns", 0)) > 0:
+		character.set_meta("ally_low_turns", int(character.get_meta("ally_low_turns")) - 1)
+	var vow_regen := float(_fx.get("vow", {}).get("regen_hp", 0.0)) if SkillSpecials.is_guarding(character) else 0.0   # Martyr's Grace
+	var hp = int(round(character.max_hp * (float(r.get("hp", 0.0)) + vow_regen)))
 	var mp = int(round(character.max_mp * float(r.get("mp", 0.0))))
 	var sp = int(round(character.max_sp * float(r.get("sp", 0.0))))
 	if hp > 0 and character.current_hp < character.max_hp:
@@ -568,7 +644,7 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				for s in e.stats:
 					var v = float(e.stats[s]) * r
 					bits.append(("+%d%% " % int(round(v * 100)) if abs(v) < 1.0 else "+%d " % int(v)) + String(s).replace("_", " "))
-				out.append(", ".join(bits))
+				out.append(", ".join(bits) + cond)
 			"damage": out.append("+%d%% damage%s" % [int(round(float(e.mult) * r * 100)), cond])
 			"defense": out.append("-%d%% damage taken%s" % [int(round(float(e.reduce) * r * 100)), cond])
 			"heal_bonus": out.append("+%d%% healing done" % int(round(float(e.mult) * r * 100)))
@@ -596,6 +672,8 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:
 					if e.has(f):
 						bits.append("%+d %s" % [int(e[f]) * r, f.replace("_", " ")])
+				if e.has("cost_pct"):
+					bits.append("%+d%% cost" % int(round(float(e.cost_pct) * r * 100)))
 				out.append("%s: %s" % [e.skill, ", ".join(bits)])
 			"combo": out.append("%s combo +%.2fx" % [String(e.combo).replace("_", " ").capitalize(), float(e.bonus) * r])
 			"status_chance": out.append("+%d%% chance for damage skills to apply their status" % int(round(float(e.chance) * r * 100)))
@@ -607,6 +685,26 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				out.append("regenerate %s each turn" % ", ".join(bits))
 			"mutate":
 				out.append_array(describe_mutation(e))
+			"on_kill", "on_defend":
+				var bits2: Array = []
+				for p in ["hp", "mp", "sp"]:
+					if float(e.get(p, 0)) > 0:
+						bits2.append("%d%% %s" % [int(round(float(e[p]) * r * 100)), p.to_upper()])
+				out.append(("defeating a foe restores %s" if e.type == "on_kill" else "Defending restores %s") % ", ".join(bits2))
+			"on_block": out.append("after a blow while Defending, your next attack deals +%d%%" % int(round(float(e.get("next_damage", 0)) * r * 100)))
+			"ally_low": out.append("when an ally drops below %d%% HP, +%d%% damage for %d turns" % [int(float(e.get("below", 0.3)) * 100), int(round(float(e.get("mult", 0)) * r * 100)), int(e.get("turns", 3))])
+			"intercept": out.append("when an ally would drop below %d%% HP, you take %d%% of the blow" % [int(float(e.get("below", 0.25)) * 100), int(round(float(e.get("share", 0)) * r * 100))])
+			"save":
+				var n2 := int(e.get("count", 1)) * r
+				out.append("%s per battle, an ally who would fall is left at %s" % ["once" if n2 == 1 else "%d times" % n2,
+					"1 HP" if float(e.get("hp", 0)) <= 0 else "%d%% HP" % int(round(float(e.hp) * r * 100))])
+			"vow":
+				if float(e.get("taken", 0)) != 0: out.append("%+d%% damage taken through your vows" % int(round(float(e.taken) * r * 100)))
+				if float(e.get("share", 0)) != 0: out.append("your vows take %+d%% more of the blow" % int(round(float(e.share) * r * 100)))
+				if float(e.get("mp_on_taken", 0)) > 0: out.append("damage taken through vows restores %d%% MP" % int(round(float(e.mp_on_taken) * r * 100)))
+				if float(e.get("regen_hp", 0)) > 0: out.append("regenerate %d%% HP each turn while you shield an ally" % int(round(float(e.regen_hp) * r * 100)))
+				if float(e.get("ally_damage", 0)) > 0: out.append("allies under your vow or ward deal +%d%% damage" % int(round(float(e.ally_damage) * r * 100)))
+			"immune": out.append("immune to %s" % "/".join(e.get("statuses", []).map(func(x): return String(x).capitalize())))
 	return out
 
 const _TARGET_TEXT := {"ALL_ENEMIES": "hits every foe", "ALL_ALLIES": "reaches every ally", "ENEMY": "focuses on one foe", "ALLY": "targets one ally", "SELF": "affects only you"}
@@ -625,6 +723,17 @@ static func describe_mutation(e: Dictionary) -> Array:
 	if bool(spx.get("burn", false)): bits.append("burns whoever breaks it")
 	if bool(spx.get("stagger", false)): bits.append("staggers foes that strike inside it")
 	if spx.has("share"): bits.append("you take %d%% of their damage" % int(float(spx.share) * 100))
+	if spx.has("taunt"): bits.append("draws attacks to you" if bool(spx.taunt) else "no longer draws attacks")
+	if spx.has("thorns"): bits.append("attackers take %d%% back" % int(round(float(spx.thorns) * 100)))
+	if spx.has("targets"): bits.append("binds %d allies" % int(spx.targets))
+	if bool(spx.get("all", false)): bits.append("binds every ally")
+	if spx.has("heal"): bits.append("allies regain %d%% HP each turn" % int(round(float(spx.heal) * 100)))
+	if spx.has("damage_mult"): bits.append("%d%% ground damage" % int(round(float(spx.damage_mult) * 100)))
+	if bool(spx.get("blind", false)): bits.append("can blind")
+	if bool(spx.get("brand_jump", false)): bits.append("the brand passes on when its bearer dies")
+	if bool(spx.get("brand_truth", false)): bits.append("branded foes can't dodge and lose a buff")
+	if bool(spx.get("defend", false)): bits.append("you count as Defending")
+	if spx.has("self_reduce"): bits.append("you take %d%% less until your next turn" % int(round(float(spx.self_reduce) * 100)))
 	var td = int(e.get("turn_delay", 0))
 	if td > 0: bits.append("knocks back %d more" % td)
 	elif td < 0: bits.append("knocks back %d less" % -td)
@@ -650,4 +759,5 @@ static func _describe_conditions(e: Dictionary) -> String:
 	if e.has("target_hp_below"): c.append("vs targets below %d%% HP" % int(float(e.target_hp_below) * 100))
 	if bool(e.get("weak_spot", false)): c.append("on weak spots")
 	if bool(e.get("guarding", false)): c.append("while you shield an ally")
+	if bool(e.get("defending", false)): c.append("while Defending")
 	return (" " + " ".join(c)) if not c.is_empty() else ""

@@ -1,6 +1,6 @@
 # Talents v2: main and secondary trees, overload, gear talents (DRAFT, Paladin first)
 
-Status: **draft for review**, nothing implemented yet. Names, numbers and lines
+Status: **design approved** (one starting skill per tree; gear ranks can boost the secondary tree; draft numbers stand until balancing). **The new effect types are built** (section 4); the trees, overload and gear talents are not yet. Names, numbers and lines
 are mine to be edited. Once the format is approved, the other eleven classes
 follow the same template, then the code.
 
@@ -197,3 +197,50 @@ Agreed so far:
 2. **The numbers:** overload at level 40 with the main tree full; the 85% decay per rank; the respec cost for swapping the main tree; the 60% chance a talent affix rolls your own class.
 3. **Can gear ranks boost the secondary tree?** Drafted as yes. They don't overload it; gear just adds ranks to nodes you've learned. If you'd rather gear only boost the main tree, it's a one-line rule.
 4. **The node list itself:** anything to cut, rename or swap before I use this template for the other eleven classes?
+
+---
+
+## 4. Built: the new effect types
+
+These are general building blocks, usable by any class's data. Code:
+- `TalentManager.gd` (talent effects);
+- `SkillSpecials.gd` (skill specials and modifiers);
+- `BattleRules._talent_triggers` (triggers after each action);
+- `BattleFormulas.hit_damage` (the damage hooks).
+
+Tests: `_talent_fx_checks` in `tests/smoke/signature_checks.gd`.
+
+**Talent effects** (`"type"` in a node's effects; values are per rank):
+
+| Type | Fields | Drafted for |
+|---|---|---|
+| `on_kill` | `hp`, `mp`, `sp` (share of max) | Momentum of Faith |
+| `on_defend` | `hp`, `mp`, `sp` | Iron Stance |
+| `on_block` | `next_damage` | Reprisal |
+| `ally_low` | `below`, `mult`, `turns` | Avenging Light |
+| `intercept` | `below`, `share` | Last Wall |
+| `save` | `count`, `hp` (once per battle per count) | Unfailing |
+| `vow` | `taken`, `share`, `mp_on_taken`, `regen_hp`, `ally_damage` | Devoted, Radiant Bond, Martyr's Grace, Aegis Bond |
+| `immune` | `statuses` | Immovable |
+| `skill` + `cost_pct` | e.g. −0.2 = 20% cheaper | Unrelenting |
+| `stats` + `with` | only while wielding it | Holy Fervor, Tower |
+| condition `"defending": true` | on damage/defense effects | Iron Stance |
+
+**Skill specials** (in `special`; talent mutations can add them too):
+
+| Special | What it does | Drafted for |
+|---|---|---|
+| `"kind": "shelter"`, `reduce`, `thorns` | targets take less damage; attackers take a share back | Shield Wall, Wall of Thorns |
+| `"kind": "ground"`, `reduce`, `heal`, `damage_mult`, `blind` | foes are seared each turn; allies take less and mend | Consecration, Hallowed/Searing Ground |
+| vow `targets: 2` / `all: true` | binds a second (most hurt) ally / every ally | Oath of Two, Intercession |
+| modifier `taunt` | the caster draws single-target attacks | Shield Wall (Phalanx sets it false) |
+| modifier `self_reduce` | the caster braces until their next turn | Intercession |
+| modifier `defend` | the caster counts as Defending | Dawnbreaker Charge |
+| `stat_power` {`stat`, `per`} | skill power grows with a stat | Dawnbreaker Charge |
+| modifiers `brand_jump`, `brand_truth` | the brand passes on / no dodging, and a buff burns away | Brand of Ash, Brand of Truth |
+
+**New status: BRANDED.** The bearer takes +15% holy damage (`holy_taken` in `data/status_effects.json`).
+
+**Not built yet:**
+- **Burning Zeal and Wildfire Strike:** the status system doesn't record who applied a status. They need that first.
+- **Tower's Break resistance.**

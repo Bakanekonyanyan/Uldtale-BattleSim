@@ -382,8 +382,12 @@ func take_damage(amount: float, attacker: CharacterData = null):
 		if get_meta("perfect_guard", false):   # BattleRules: Defend against a shown intent
 			amount *= float(BattleRules.cfg().get("guard", {}).get("damage_mult", 0.5))
 	
+	# Shield Wall, holy ground: shelter from the blow (SkillSpecials)
+	amount *= SkillSpecials.taken_mult(self)
 	# A Paladin's vow: the guardian takes part of the blow (SkillSpecials)
 	amount = SkillSpecials.redirect(self, amount, attacker)
+	# Last Wall: an ally steps in before a heavy blow lands (talent "intercept")
+	amount = SkillSpecials.intercept(self, amount, attacker)
 	# Master's Due: a Necromancer's summons take part of it (Summons)
 	amount = Summons.share_damage(self, amount)
 	
@@ -411,7 +415,7 @@ func take_damage(amount: float, attacker: CharacterData = null):
 	
 	current_hp -= int(amount)
 	current_hp = clamp(current_hp, 0, max_hp)
-	SkillSpecials.after_hit(self, barrier_before, attacker)
+	SkillSpecials.after_hit(self, barrier_before, attacker, int(amount))
 	Summons.on_hit(self, int(amount), attacker)   # Thornbark
 	ClassMechanic.on_damaged(self, int(amount), attacker)   # Bloodlust, talismans
 	Log.debug("character", "[DAMAGE] %s took %d damage. HP: %d/%d" % [name, int(amount), current_hp, max_hp])
@@ -594,6 +598,8 @@ func reduce_cooldowns():
 
 # === STATUS EFFECT DELEGATES ===
 func apply_status_effect(effect: Skill.StatusEffect, duration: int) -> String:
+	if talents and talents.is_immune(Skill.StatusEffect.keys()[effect]):   # Immovable
+		return "%s shrugs off %s." % [name, Skill.StatusEffect.keys()[effect].capitalize()]
 	return status_manager.apply_effect(effect, duration) if status_manager else ""
 
 func remove_status_effect(effect: Skill.StatusEffect) -> String:

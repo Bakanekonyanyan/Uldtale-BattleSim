@@ -130,6 +130,20 @@
      "min": 0,
      "max": 1,
      "optional": true
+    },
+    {
+     "name": "holy_taken",
+     "type": "float",
+     "min": 0,
+     "max": 2,
+     "optional": true,
+     "help": "Branded: extra share of holy damage the bearer takes (0.15 = +15%)."
+    },
+    {
+     "name": "description",
+     "type": "text",
+     "optional": true,
+     "help": "Plain description for tooltips."
     }
    ]
   }

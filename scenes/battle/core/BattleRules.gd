@@ -183,7 +183,55 @@ func after_action(action: BattleAction, snap: Dictionary) -> Array[String]:
 	# --- elite affixes
 	for e in ctx.enemies.duplicate():
 		lines.append_array(_affix_checks(e, int(hp.get(e, e.current_hp))))
+	lines.append_array(_talent_triggers(action, hp))
+	lines.append_array(SkillSpecials.take_notes())   # saves, intercepts, thorns
 	return lines.filter(func(l): return l != "")
+
+## Talent triggers after an action (TalentManager fx): on_kill, ally_low,
+## on_block (Reprisal), on_defend, and a brand that passes on when its bearer dies.
+func _talent_triggers(action: BattleAction, hp: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var actor: CharacterData = action.actor
+	var side: bool = ctx.is_hero_side(actor)
+	var dealt_any := false
+	for t in ctx.get_heroes() + ctx.enemies:
+		if t == null or not hp.has(t):
+			continue
+		var before := int(hp[t])
+		if ctx.is_hero_side(t) != side and before > max(0, t.current_hp):
+			dealt_any = true
+			# Reprisal: a blow taken while Defending sharpens the next one
+			if t.is_alive() and t.is_defending and t.talents and float(t.talents.fx("on_block")) > 0.0:
+				t.set_meta("block_bonus", float(t.talents.fx("on_block")))
+		if before > 0 and not t.is_alive():
+			if ctx.is_hero_side(t) != side and actor.talents and actor.is_alive():
+				var got: String = actor.talents.restore(actor.talents.fx("on_kill"))
+				if got != "":
+					out.append("%s's victory restores %s." % [actor.name, got])
+			if t.get_meta("brand_jump", false):   # Brand of Ash
+				var next: Array = (ctx.enemies if not ctx.is_hero_side(t) else ctx.get_heroes()).filter(
+					func(x): return x != null and x.is_alive() and not x.has_status_effect(Skill.StatusEffect.BRANDED))
+				if not next.is_empty():
+					next[0].apply_status_effect(Skill.StatusEffect.BRANDED, 3)
+					next[0].set_meta("brand_jump", true)
+					out.append("The brand leaps from %s to %s!" % [t.name, next[0].name])
+		# Avenging Light: an ally drops below the line
+		if t.is_alive() and t.max_hp > 0:
+			for h in (ctx.get_heroes() if ctx.is_hero_side(t) else ctx.enemies):
+				if h == null or h == t or not h.is_alive() or h.talents == null:
+					continue
+				var al: Dictionary = h.talents.fx("ally_low")
+				var line := float(al.get("below", 0.0)) * t.max_hp
+				if float(al.get("mult", 0.0)) > 0.0 and before >= line and t.current_hp < line:
+					h.set_meta("ally_low_turns", int(al.get("turns", 3)))
+					out.append("[color=#ffd166]%s sees %s falter and burns with avenging light![/color]" % [h.name, t.name])
+	if dealt_any and actor.has_meta("block_bonus") and action.type in [BattleAction.ActionType.ATTACK, BattleAction.ActionType.SKILL]:
+		actor.remove_meta("block_bonus")   # spent on this blow
+	if action.type == BattleAction.ActionType.DEFEND and actor.talents:
+		var got2: String = actor.talents.restore(actor.talents.fx("on_defend"))
+		if got2 != "":
+			out.append("%s steadies behind the guard (%s)." % [actor.name, got2])
+	return out
 
 ## Does an enemy's shown intent (or a charge-up) threaten `hero` this round?
 func is_threatened(hero_c: CharacterData) -> bool:

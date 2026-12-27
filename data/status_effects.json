@@ -34,7 +34,7 @@
 	"BLEED": {
 		"damage_type": "stackable_burst",
 		"max_stacks": 3,
-		"burst_damage_percent": 0.20,
+		"burst_damage_percent": 0.2,
 		"stat_modifiers": {
 			"vitality": -1,
 			"endurance": -1
@@ -48,8 +48,8 @@
 			"mind": -3
 		},
 		"accuracy_reduction": 0.3,
-		"self_harm_chance": 0.30,
-		"self_harm_multiplier": 0.70,
+		"self_harm_chance": 0.3,
+		"self_harm_multiplier": 0.7,
 		"message": "{name} is confused and might hurt themselves"
 	},
 	"BLIND": {
@@ -102,7 +102,9 @@
 	"SOAKED": {
 		"element": "WATER",
 		"damage_type": "none",
-		"stat_modifiers": { "agility": -2 },
+		"stat_modifiers": {
+			"agility": -2
+		},
 		"message": "{name} is soaked to the bone"
 	},
 	"SEALED": {
@@ -124,5 +126,11 @@
 		},
 		"dodge_reduction": 0.1,
 		"message": "{name} is staggered and off balance"
+	},
+	"BRANDED": {
+		"damage_type": "none",
+		"message": "{name} is branded",
+		"holy_taken": 0.15,
+		"description": "Takes more holy damage from everyone."
 	}
 }

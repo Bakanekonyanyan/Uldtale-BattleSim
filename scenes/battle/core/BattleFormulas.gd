@@ -105,6 +105,8 @@ static func hit_damage(attacker: CharacterData, target: CharacterData, is_physic
 	var defense = physical_defense(target) if is_physical else magical_defense(target)
 	if is_physical:
 		defense *= 1.0 - get_armor_penetration(attacker)
+	if skill is Skill and skill.special.has("stat_power"):   # Dawnbreaker Charge: power from a stat
+		skill_power += stat_value(attacker, String(skill.special.stat_power.get("stat", ""))) * float(skill.special.stat_power.get("per", 0.0))
 	var raw = offense * BASE_SCALE * (1.0 + skill_power * SKILL_POWER_SCALE)
 	raw *= attacker.damage_multiplier  # enemy tuning (EnemyFactory), 1.0 for players
 	raw *= MomentumSystem.get_damage_multiplier() if attacker.is_player else 1.0
@@ -128,6 +130,11 @@ static func hit_damage(attacker: CharacterData, target: CharacterData, is_physic
 			raw *= attacker.talents.damage_mult(ctx)
 		if target.talents:
 			raw *= target.talents.defense_mult(ctx)
+	# Branded (Crusader's Brand): holy hits land harder
+	if skill is Skill and target.has_status_effect(Skill.StatusEffect.BRANDED) and Skill.ElementType.HOLY in skill.elements:
+		raw *= 1.0 + float(StatusEffects.get_effect_data("BRANDED").get("holy_taken", 0.15))
+	# Aegis Bond: allies under a guardian's vow or ward hit harder
+	raw *= protected_mult(attacker)
 	# A hosted beast spirit (SpiritHost): its power, its hide, its weakness
 	raw *= SpiritHost.damage_mult(attacker, is_physical) * SpiritHost.taken_mult(target, is_physical)
 	# The target's armour art (ArmorArts): Iron Skin
@@ -144,6 +151,28 @@ static func hit_damage(attacker: CharacterData, target: CharacterData, is_physic
 	if target.get_meta("broken", false):
 		raw *= 1.0 + float(BattleRules.cfg().get("break", {}).get("broken_damage_bonus", 0.3))
 	return raw * mitigation(defense)
+
+## A primary or secondary stat with every bonus (base + gear + talents), for
+## skills whose power grows with it ("stat_power").
+static func stat_value(c: CharacterData, stat: String) -> float:
+	if stat == "":
+		return 0.0
+	var v = c.get(stat)
+	var base: float = float(v) if v != null else 0.0
+	if not stat in ["vitality", "strength", "dexterity", "intelligence", "faith", "mind", "endurance", "arcane", "agility", "fortitude"]:
+		return base   # derived stats (toughness...) already include every bonus
+	return base + float(c.get_all_flat_bonuses().get(stat, 0.0)) + float(c.equipment_bonuses.get(stat, 0))
+
+## Aegis Bond (talent "vow" ally_damage): x for a hit by someone under a vow or ward.
+static func protected_mult(attacker: CharacterData) -> float:
+	var best := 0.0
+	for key in ["guarded_by", "barrier_from"]:
+		if key == "barrier_from" and int(attacker.get_meta("barrier", 0)) <= 0:
+			continue
+		var g = attacker.get_meta(key) if attacker.has_meta(key) else null
+		if g is CharacterData and is_instance_valid(g) and g != attacker and g.talents:
+			best = max(best, float(g.talents.fx("vow").get("ally_damage", 0.0)))
+	return 1.0 + best
 
 ## Talent lifesteal after a hit landed: heals the attacker. Returns HP healed.
 static func apply_lifesteal(attacker: CharacterData, target: CharacterData, dealt: float, is_physical: bool, skill = null, damage_type: int = -1) -> int:

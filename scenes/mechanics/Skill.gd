@@ -35,7 +35,8 @@ enum StatusEffect {
 	SOAKED,       # Water element: drenched (combos: Conduction, Flash Freeze)
 	STAGGERED,    # off balance (shield bashes, heavy kicks): combo set-up
 	MARKED,       # hunted / studied (marks, pins): combo set-up
-	SEALED        # spirit bound by a seal (Kannagi): combo set-up
+	SEALED,       # spirit bound by a seal (Kannagi): combo set-up
+	BRANDED       # Solara's mark (Crusader's Brand): takes more holy damage (status_effects.json holy_taken)
 }
 enum AbilityType { PHYSICAL, MAGICAL }
 enum DrainTarget { HP, MP, SP }
@@ -310,6 +311,10 @@ func calculate_level_bonuses():
 			mp_cost = max(1, mp_cost + int(talent_mods.get("mp_cost", 0)))
 		if sp_cost > 0:
 			sp_cost = max(1, sp_cost + int(talent_mods.get("sp_cost", 0)))
+		var cp := float(talent_mods.get("cost_pct", 0.0))
+		if cp != 0.0:
+			mp_cost = max(1, int(round(mp_cost * (1.0 + cp)))) if mp_cost > 0 else 0
+			sp_cost = max(1, int(round(sp_cost * (1.0 + cp)))) if sp_cost > 0 else 0
 	if not mutation.is_empty() and abs(float(mutation.get("power_mult", 1.0)) - 1.0) > 0.001:
 		power = max(1, int(round(power * float(mutation.power_mult))))
 
