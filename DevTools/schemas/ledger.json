@@ -38,10 +38,14 @@
       {
        "name": "per_crown",
        "type": "int"
+      },
+      {
+       "name": "per_defense",
+       "type": "int"
       }
      ],
      "name": "weights",
-     "help": "{per_rank, per_point, per_floor, per_boss, per_level, per_first, per_crown}"
+     "help": "{per_rank, per_point, per_floor, per_boss, per_level, per_first, per_crown, per_defense (title defences)}"
     },
     {
      "name": "show_top",

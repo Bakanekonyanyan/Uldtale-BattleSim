@@ -146,8 +146,9 @@ func _calculate_xp_reward() -> int:
 # === POST-BATTLE DIALOG (PvE) ===
 
 func _show_battle_complete_dialog(xp_gained: int) -> void:
-	# Exploration: no Press On / Breather choice - you rest at campfires
-	if DungeonStateManager.exploring:
+	# Exploration: no Press On / Breather choice - you rest at campfires.
+	# Ascension Trial / title duels: straight on (AscensionManager).
+	if DungeonStateManager.exploring or AscensionManager.in_battle():
 		ui_controller.hide_battle_ui()
 		_on_press_on(xp_gained)
 		return

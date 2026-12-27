@@ -587,7 +587,7 @@ screen picks it up. Palette, fonts and the grit layer: `docs/ART_PIPELINE.md` ("
 
 **Not yet:** hand-made grime, tape and sticker art; sprites for the other races.
 
-## 9. Endgame: become the top adventurer (design agreed, not built yet)
+## 9. Endgame: become the top adventurer (core built)
 
 **Goal:** be the Guild's Champion, in a world that lives and changes on its own, and is different every playthrough.
 
@@ -603,13 +603,13 @@ screen picks it up. Palette, fonts and the grit layer: `docs/ART_PIPELINE.md` ("
 **Pieces to build**
 
 1. **Guild Ledger (built):** renown for you and every active NPC by one formula (`data/ledger.json`): rank x120, Guild points x1, deepest floor cleared x25, bosses slain x15, level x10, World Firsts x150. Guild → **Ledger** shows the top 15 and you, weekly movement arrows, rivals in orange, and each adventurer's deeds and gap to you. The town news panel shows your place and the gap to the one above; weekly news reports a new #1, top-5 entries and your climb or slip. `LedgerManager.record_first()` is ready for World Firsts.
-2. **World Firsts:** first clears of key floors and named bosses are contested. NPCs claim them in the daily sim; news announces them; they're worth big renown.
+2. **World Firsts (built):** the first clear of floors 5, 10, 15, 20 and 25 at each location is contested. You claim one on clearing the boss (renown, news, a purse of 120 copper x floor and Guild points); adventurer parties claim them from their boss jobs (everyone in the party gets the renown). Guild → Ledger → **World Firsts** lists every one, claimed or open. `data/ascension.json` firsts.
 3. **Seeded world** (one seed per new game): which races hold which locations, location modifiers (e.g. Flooded Caves: more Water, Soaked enemies), named boss placement, starting roster.
 4. **Generated history:** a reigning Champion, two or three past feuds and a lost expedition per world. They seed the Vanguard, rivals, rumours and early news.
 5. **Player origins:** a background at creation (e.g. guild orphan, disgraced knight, foreign scholar) with a small perk and a personal rival or ally.
 6. **Yearly crowning (built):** a year is 112 days. At the turn of each year the Ledger's #1 is crowned Champion (♛ on the Ledger, a Champion tag, +100 renown per crown). You get gold (2000 + 150 per floor cleared) and 50 Guild points; an NPC keeps the title until overtaken. News warns 7 days before, and the town panel counts down. Settings: `data/ledger.json` crowning.
-7. **Ascension Trial:** a gauntlet of Vanguard duels (real battles using their builds) and the deepest boss.
-8. **Champion and Legacy:** challengers rise; on retiring, a Hall of Fame entry carries into new worlds (a small nod, not power).
+7. **Ascension Trial (built):** at S-rank and #1 on the Ledger, Guild → Ledger → **Ascension Trial**: solo duels against the Vanguard (the top 3 adventurers by renown, with their own builds, playstyles and gear, at your level or theirs, 1.6x HP, 0.8x damage), then the **Ascension Guardian** (the boss of your deepest cleared floor, 1.5x HP, 1.1x damage). You recover half of what you lost between fights. Win: crowned Champion at once (5000 gold, 100 points, a crown). Fall: you yield (no injury, fee or death, even on permadeath), and may retry after 14 days. The sim puts each duel at ~75% and the Guardian at ~79% for a level-100 hero, so a full run is roughly a third: a real finale, retried by season.
+8. **Champion and Legacy (title defence built):** while you are Champion, the strongest adventurer (A-rank or better if any) challenges you every 28 days; answer at the Ledger within 7 days or forfeit. Win: keep the title (+1500 gold, +40 renown per defence). Lose: it is theirs. At the yearly crowning a Champion is never simply replaced: a new #1 must challenge you. An adventurer Champion is challenged by the others too (a power roll), so the title moves in the world without you. **Not yet:** the Hall of Fame carry-over into new worlds.
 
 ## 10. Character illustrations (planned, not built)
 

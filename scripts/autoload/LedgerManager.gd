@@ -46,7 +46,7 @@ func record_npc_job(npc: Dictionary, fl: int, won: bool, boss: bool) -> void:
 	else:
 		d.deepest = max(int(d.deepest), fl - 1)
 
-## A World First (first clear of a key floor/boss) - later systems call this.
+## A World First (first clear of a key floor): AscensionManager calls this.
 func record_first(player: CharacterData, npc: Dictionary = {}) -> void:
 	if npc.is_empty():
 		_state(player).firsts = int(_state(player).firsts) + 1
@@ -62,7 +62,8 @@ func profile_player(player: CharacterData) -> Dictionary:
 	var s = _state(player)
 	var p := {"key": "you", "name": player.name, "is_player": true, "rank": RankManager.get_rank(player),
 		"points": GuildManager.get_points(player), "level": player.level, "deepest": deepest,
-		"bosses": int(s.bosses), "firsts": int(s.firsts), "crowns": int(s.get("crowns", 0)), "npc": {}}
+		"bosses": int(s.bosses), "firsts": int(s.firsts), "crowns": int(s.get("crowns", 0)),
+		"defenses": int(player.town_state.get("ascension", {}).get("defenses", 0)), "npc": {}}
 	p.renown = renown(p)
 	return p
 
@@ -70,7 +71,7 @@ func profile_npc(npc: Dictionary) -> Dictionary:
 	var d = _deeds(npc)
 	var p := {"key": "npc_%d" % int(npc.id), "name": String(npc.name), "is_player": false, "rank": String(npc.rank),
 		"points": int(npc.points), "level": int(npc.level), "deepest": int(d.deepest),
-		"bosses": int(d.bosses), "firsts": int(d.firsts), "crowns": int(d.get("crowns", 0)), "npc": npc}
+		"bosses": int(d.bosses), "firsts": int(d.firsts), "crowns": int(d.get("crowns", 0)), "defenses": int(d.get("defenses", 0)), "npc": npc}
 	p.renown = renown(p)
 	return p
 
@@ -86,7 +87,7 @@ func renown(p: Dictionary) -> int:
 	return int(round(RankManager.rank_index(String(p.rank)) * _w("per_rank", 120) + int(p.points) * _w("per_point", 1.0)
 		+ int(p.deepest) * _w("per_floor", 25) + int(p.bosses) * _w("per_boss", 15)
 		+ int(p.level) * _w("per_level", 10) + int(p.firsts) * _w("per_first", 150)
-		+ int(p.get("crowns", 0)) * _w("per_crown", 100)))
+		+ int(p.get("crowns", 0)) * _w("per_crown", 100) + int(p.get("defenses", 0)) * _w("per_defense", 40)))
 
 ## The standings, best first. Each profile gets "pos" (1-based) and "move"
 ## (places gained since the week's snapshot; 0 = same or new).
@@ -110,8 +111,17 @@ func position(player: CharacterData) -> int:
 			return int(p.pos)
 	return 0
 
-## "#4 of 19 - 120 renown behind Mara Thorne (#3)" for the HUD / news.
+## "#4 of 19 - 120 renown behind Mara Thorne (#3)" for the HUD / news, plus
+## a pending title challenge's countdown (AscensionManager).
 func summary(player: CharacterData) -> String:
+	var line := _summary(player)
+	var ch: Dictionary = AscensionManager.challenge(player) if AscensionManager.is_champion(player) else {}
+	if not ch.is_empty():
+		var left = int(ch.deadline) - WorldClock.day(player)
+		line += "  -  Title challenge from %s: answer within %d day%s" % [AdventurerManager.get_npc(player, int(ch.npc_id)).get("name", "?"), left, "" if left == 1 else "s"]
+	return line
+
+func _summary(player: CharacterData) -> String:
 	var st = standings(player)
 	for i in range(st.size()):
 		if st[i].is_player:
@@ -207,6 +217,9 @@ func crown(player: CharacterData, year: int) -> Dictionary:
 	var rec := {"year": year, "key": top.key, "name": top.name, "is_player": top.is_player, "renown": int(top.renown), "rank": top.rank}
 	var s = _state(player)
 	var prev = champion(player)
+	if String(prev.get("key", "")) == "you" and not top.is_player:
+		AscensionManager.on_crowning_while_champion(player, top)   # they must beat you for it
+		return {}
 	s.crownings.append(rec)
 	if top.is_player:
 		s.crowns = int(s.get("crowns", 0)) + 1

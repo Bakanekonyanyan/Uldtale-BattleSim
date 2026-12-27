@@ -324,9 +324,9 @@ func _setup_battle_scene(battle_data: Dictionary) -> void:
 	
 	# Your party fights beside you
 	if current_scene.has_method("set_allies"):
-		current_scene.set_allies(PartyManager.battle_allies())
+		current_scene.set_allies([] if battle_data.get("solo", false) else PartyManager.battle_allies())
 	# Something may happen on the way to this wave (EncounterManager)
-	if current_scene.has_method("set_encounter"):
+	if current_scene.has_method("set_encounter") and not battle_data.get("no_encounter", false):
 		current_scene.set_encounter(EncounterManager.roll(battle_data))
 	
 	# Set dungeon info
@@ -347,6 +347,9 @@ func _setup_battle_scene(battle_data: Dictionary) -> void:
 
 func _on_battle_completed(player_won: bool, xp_gained: int) -> void:
 	Log.debug("scenes", "SceneManager: Battle completed - Won: %s, XP: %d" % [player_won, xp_gained])
+	if AscensionManager.in_battle():   # an Ascension Trial or title duel: no defeat consequences
+		AscensionManager.on_battle_completed(player_won)
+		return
 	
 	if not player_won:
 		MomentumSystem.reset_momentum()

@@ -1,0 +1,50 @@
+{
+	"_doc": "The endgame (AscensionManager.gd, GAME_ROADMAP.md section 9). World Firsts: the first to clear a key floor at a location (you or an adventurer) claims it: renown (ledger.json per_first), news, and for you a purse. Ascension Trial: at `rank` and #1 on the Ledger, face the Vanguard (the top `vanguard` adventurers by renown) in solo duels, then the Ascension Guardian (the boss of your deepest cleared floor, stronger); win to be crowned Champion. A loss is a yield: no injury or fee, retry after retry_days. Title defence: while you are Champion, the strongest adventurer of challenger_min_rank or better (else simply the strongest) challenges you every challenge_days; answer at the Guild Ledger within answer_days or forfeit. Win and you keep the title (+defence renown); lose and it passes to them. At the yearly crowning a Champion is never simply replaced: if someone else tops the Ledger, they challenge you. An adventurer Champion faces the same challenges among adventurers (decided by power).",
+	"firsts": {
+		"enabled": true,
+		"key_floors": [
+			5,
+			10,
+			15,
+			20,
+			25
+		],
+		"player_gold_per_floor": 120,
+		"player_points_per_floor": 2
+	},
+	"trial": {
+		"rank": "S",
+		"position": 1,
+		"vanguard": 3,
+		"retry_days": 14,
+		"rest_restore": 0.5,
+		"duel_level_bonus": 0,
+		"duel_hp_mult": 1.6,
+		"duel_damage_mult": 0.8,
+		"guardian_hp_mult": 1.5,
+		"guardian_damage_mult": 1.1,
+		"champion_gold": 5000,
+		"champion_points": 100
+	},
+	"defense": {
+		"challenge_days": 28,
+		"answer_days": 7,
+		"challenger_min_rank": "A",
+		"defense_gold": 1500,
+		"duel_level_bonus": 1,
+		"npc_upset_per_power": 0.06
+	},
+	"text": {
+		"trial_open": "You stand at the top of the Ledger. The Guild offers you the Ascension Trial: duels with the Vanguard, then the Ascension Guardian.",
+		"duel": "Ascension Trial - duel {n} of {total}: {name} ({title})",
+		"guardian": "Ascension Trial - the Guardian of {location}, floor {floor}",
+		"trial_won": "You passed the Ascension Trial and are crowned Champion of the Guild!",
+		"trial_lost": "You yield to {name}. The Trial is over for now; the Guild will let you try again in {days} days.",
+		"challenge": "{name} challenges you for the title of Champion! Answer at the Guild Ledger within {days} days, or forfeit.",
+		"defended": "You defend your title against {name}.",
+		"lost_title": "{name} defeats you and takes the title of Champion.",
+		"forfeit": "You never answered {name}'s challenge: the title passes to them.",
+		"npc_defended": "{champ} defends the title of Champion against {name}.",
+		"npc_took": "{name} defeats {champ} and takes the title of Champion."
+	}
+}

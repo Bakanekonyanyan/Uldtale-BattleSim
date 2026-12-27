@@ -67,6 +67,7 @@ EncounterManager="*res://scripts/autoload/EncounterManager.gd"
 MapManager="*res://scripts/autoload/MapManager.gd"
 DriveQuests="*res://scripts/autoload/DriveQuests.gd"
 StoryManager="*res://scripts/autoload/StoryManager.gd"
+AscensionManager="*res://scripts/autoload/AscensionManager.gd"
 
 [display]
 

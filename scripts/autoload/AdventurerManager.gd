@@ -427,6 +427,8 @@ func _resolve_job(player: CharacterData, npc: Dictionary, day: int) -> void:
 		stats[kind] = [0, 0]
 	stats[kind][0] += 1
 	stats[kind][1] += 1 if won else 0
+	if won and kind == "boss":
+		AscensionManager.npc_cleared(player, members, String(j.location), fl)   # World Firsts
 	for m in members:
 		var lead = m == npc
 		m.record.jobs = int(m.record.jobs) + 1

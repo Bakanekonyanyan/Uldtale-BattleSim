@@ -66,10 +66,12 @@ func _ready() -> void:
 	details.size = Vector2(400, 490)
 	panel.add_child(details)
 	var hint = Label.new()
-	hint.text = "Renown: rank, Guild points, deepest floor, bosses, level and World Firsts. Reach S-rank and #1 to face the Ascension Trial."
-	hint.position = Vector2(20, 578)
-	hint.size = Vector2(840, 40)
+	hint.text = "Renown: rank, Guild points, deepest floor, bosses, level, World Firsts, crowns and title defences. Reach S-rank and #1 to face the Ascension Trial."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	hint.clip_text = true
+	hint.position = Vector2(20, 574)
+	hint.custom_minimum_size = Vector2(500, 0)
+	hint.size = Vector2(500, 48)
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.modulate = Color(0.75, 0.72, 0.65)
 	panel.add_child(hint)
@@ -79,7 +81,78 @@ func _ready() -> void:
 	close.position = Vector2(910, 584)
 	close.pressed.connect(queue_free)
 	panel.add_child(close)
+	var firsts_btn = Button.new()
+	firsts_btn.text = "World Firsts"
+	firsts_btn.custom_minimum_size = Vector2(150, 40)
+	firsts_btn.position = Vector2(540, 584)
+	firsts_btn.pressed.connect(_show_firsts)
+	panel.add_child(firsts_btn)
+	# the endgame: the Ascension Trial, or answering a title challenge
+	var end_btn = Button.new()
+	end_btn.custom_minimum_size = Vector2(200, 40)
+	end_btn.position = Vector2(700, 584)
+	if AscensionManager.is_champion(player):
+		var why = AscensionManager.why_not_answer(player)
+		end_btn.text = "Answer the challenge" if why == "" else "You are Champion"
+		end_btn.disabled = why != ""
+		end_btn.tooltip_text = why if why != "" else "Fight %s for the title." % AdventurerManager.get_npc(player, int(AscensionManager.challenge(player).npc_id)).get("name", "")
+		end_btn.pressed.connect(_answer)
+	else:
+		var why = AscensionManager.why_not_trial(player)
+		end_btn.text = "Ascension Trial"
+		end_btn.disabled = why != ""
+		end_btn.tooltip_text = why if why != "" else "Duel the Vanguard, then the Ascension Guardian."
+		end_btn.pressed.connect(_trial)
+	panel.add_child(end_btn)
 	_fill()
+
+func _confirm(title_text: String, body: String, ok_text: String, on_ok: Callable) -> void:
+	var d = ConfirmationDialog.new()
+	d.title = title_text
+	d.dialog_text = body
+	d.dialog_autowrap = true
+	d.min_size = Vector2i(520, 0)
+	d.ok_button_text = ok_text
+	d.confirmed.connect(on_ok)
+	add_child(d)
+	d.popup_centered()
+
+func _trial() -> void:
+	var lines: Array = []
+	var i := 1
+	for n in AscensionManager.vanguard(player):
+		lines.append("%d. %s - %s" % [i, n.name, AdventurerManager.title_line(n)])
+		i += 1
+	var site = AscensionManager.guardian_site(player)
+	lines.append("%d. The Ascension Guardian of %s, floor %d" % [i, LocationManager.get_display_name(String(site.location)), int(site.floor)])
+	_confirm("The Ascension Trial", String(AscensionManager.cfg().get("text", {}).get("trial_open", "")) + "\n\n" + "\n".join(lines)
+		+ "\n\nYou fight alone. Between fights you recover half of what you lost. If you fall, you yield: no injury or fee, but you must wait to try again.",
+		"Begin the Trial", func():
+			var err = AscensionManager.start_trial(player)
+			if err == "":
+				queue_free())
+
+func _answer() -> void:
+	var npc = AdventurerManager.get_npc(player, int(AscensionManager.challenge(player).npc_id))
+	_confirm("Title challenge", "%s challenges you for the title of Champion.\n%s\n\nA solo duel. Win and you keep the title; lose and it is theirs." % [npc.get("name", ""), AdventurerManager.title_line(npc)],
+		"Fight", func():
+			var err = AscensionManager.answer_challenge(player)
+			if err == "":
+				queue_free())
+
+## The World Firsts: every key floor, who claimed it, or still open.
+func _show_firsts() -> void:
+	var t = "[b][font_size=20]World Firsts[/font_size][/b]\n[color=gray]The first to clear these floors claims them: renown, news, and a Guild purse for you.[/color]\n\n"
+	var last_loc = ""
+	for f in AscensionManager.firsts_list(player):
+		if f.location != last_loc:
+			t += "[b]%s[/b]\n" % LocationManager.get_display_name(f.location)
+			last_loc = f.location
+		if f.by == "":
+			t += "  Floor %d: [color=gray]open[/color]\n" % f.floor
+		else:
+			t += "  Floor %d: [color=%s]%s[/color] [color=gray](%s)[/color]\n" % [f.floor, "#ffd166" if f.you else "#e6dccb", "you" if f.you else f.by, "Year %d, day %d" % [LedgerManager.year_of(int(f.day)), (int(f.day) - 1) % LedgerManager.days_per_year() + 1]]
+	details.text = t
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):

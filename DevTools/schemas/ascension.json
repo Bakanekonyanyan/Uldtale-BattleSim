@@ -1,0 +1,178 @@
+{
+ "tab": "Endgame",
+ "file": "data/ascension.json",
+ "order": 61,
+ "description": "The endgame (AscensionManager.gd): World Firsts, the Ascension Trial and title defence.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "World Firsts",
+   "path": [
+    "firsts"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "key_floors",
+     "type": "list",
+     "help": "Floors whose first clear (per location) is a World First.",
+     "item": {
+      "type": "int",
+      "min": 1
+     }
+    },
+    {
+     "name": "player_gold_per_floor",
+     "type": "int",
+     "help": "Your purse: this x the floor.",
+     "min": 0
+    },
+    {
+     "name": "player_points_per_floor",
+     "type": "int",
+     "help": "Guild points: this x the floor.",
+     "min": 0
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Ascension Trial",
+   "path": [
+    "trial"
+   ],
+   "fields": [
+    {
+     "name": "rank",
+     "type": "ref",
+     "help": "Rank needed.",
+     "source": "ranks"
+    },
+    {
+     "name": "position",
+     "type": "int",
+     "help": "Ledger place needed (1 = top).",
+     "min": 1
+    },
+    {
+     "name": "vanguard",
+     "type": "int",
+     "help": "Duels before the Guardian.",
+     "min": 1,
+     "max": 6
+    },
+    {
+     "name": "retry_days",
+     "type": "int",
+     "help": "Wait after a failed Trial.",
+     "min": 0
+    },
+    {
+     "name": "rest_restore",
+     "type": "float",
+     "help": "Share of lost HP/MP/SP recovered between fights.",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "duel_level_bonus",
+     "type": "int",
+     "help": "Duelists fight at max(their level, yours) + this."
+    },
+    {
+     "name": "duel_hp_mult",
+     "type": "float",
+     "min": 0.1
+    },
+    {
+     "name": "duel_damage_mult",
+     "type": "float",
+     "min": 0.1
+    },
+    {
+     "name": "guardian_hp_mult",
+     "type": "float",
+     "min": 0.1
+    },
+    {
+     "name": "guardian_damage_mult",
+     "type": "float",
+     "min": 0.1
+    },
+    {
+     "name": "champion_gold",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "name": "champion_points",
+     "type": "int",
+     "min": 0
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Title defence",
+   "path": [
+    "defense"
+   ],
+   "fields": [
+    {
+     "name": "challenge_days",
+     "type": "int",
+     "help": "Days between challenges while you hold the title.",
+     "min": 1
+    },
+    {
+     "name": "answer_days",
+     "type": "int",
+     "help": "Days to answer before forfeiting.",
+     "min": 1
+    },
+    {
+     "name": "challenger_min_rank",
+     "type": "ref",
+     "help": "Preferred challenger rank (else the strongest anyway).",
+     "source": "ranks"
+    },
+    {
+     "name": "defense_gold",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "name": "duel_level_bonus",
+     "type": "int"
+    },
+    {
+     "name": "npc_upset_per_power",
+     "type": "float",
+     "help": "Adventurer Champions: challenger's win chance +this per power point over the holder.",
+     "min": 0
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Text",
+   "path": [],
+   "fields": [
+    {
+     "name": "text",
+     "type": "map",
+     "help": "Lines: {n} {total} {name} {title} {location} {floor} {days} {champ}.",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "text"
+     }
+    }
+   ]
+  }
+ ]
+}

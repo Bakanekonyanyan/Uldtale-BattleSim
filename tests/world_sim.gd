@@ -79,6 +79,8 @@ func _ready() -> void:
 			growth[g] = int(growth.get(g, 0)) + 1
 	print("WORLD GROWTH|", JSON.stringify(growth))
 	print("WORLD CROWNS|", ", ".join(crowns))
+	var fs: Array = AscensionManager.firsts(p).keys().map(func(k): return "%s by %s (day %d)" % [k, AscensionManager.firsts(p)[k].name, int(AscensionManager.firsts(p)[k].day)])
+	print("WORLD FIRSTS|", fs.size(), " claimed: ", ", ".join(fs))
 	print("WORLD DONE")
 	get_tree().quit()
 

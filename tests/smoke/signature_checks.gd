@@ -21,6 +21,7 @@ func _signature_checks() -> void:
 	_npc_build_checks()
 	_class_skill_load_checks()
 	_armor_art_checks()
+	_endgame_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -893,6 +894,8 @@ func _story_more_checks(pl: CharacterData, roster: Array, day: int) -> void:
 	g.rapport = 40
 	var hb := StoryManager.start(pl, "drama:hardens", g, {}, {"trait": "cruel", "dead": "Someone"})
 	check(not hb.is_empty() and StoryManager.text(pl, hb).contains("Someone"), "grief that hardens someone: a story about who they lost")
+	while "cruel" in g.traits:   # they may have rolled it already
+		g.traits.erase("cruel")
 	g.traits.append("cruel")
 	StoryManager.apply(pl, hb, {"trait_remove": "$trait"})
 	check(not "cruel" in g.traits, "reaching them takes back the trait grief gave them")
@@ -1122,3 +1125,55 @@ func _armor_art_checks() -> void:
 	check(w == "" or ArmorArts.active(npc).get("tier", -1) == 1, "armour arts: NPC heroes get tiers by level (level 16 -> Adept, %s)" % w)
 	pl.is_player = false   # an enemy in the same plate
 	check(ArmorArts.active(pl).is_empty(), "armour arts: enemies have none")
+
+
+func _endgame_checks() -> void:
+	var p = CharacterFactory.create_character("ZZ_Endgame", "Hume", "Paladin", true)
+	AdventurerManager.state(p)
+	var npcs: Array = []
+	for n in AdventurerManager.active(p):
+		npcs.append(n)
+	while npcs.size() < 4:
+		npcs.append(AdventurerManager._add(p, AdventurerManager.generate(p)))
+	# World Firsts: key floors only, once, for whoever is first
+	var before: int = int(LedgerManager.profile_player(p).renown)
+	var gold0: int = p.currency.copper
+	GameEvents.floor_cleared.emit(p, "goblin_forest", 4)
+	check(AscensionManager.claimed(p, "goblin_forest", 4).is_empty(), "world firsts: floor 4 isn't a key floor")
+	GameEvents.floor_cleared.emit(p, "goblin_forest", 5)
+	check(String(AscensionManager.claimed(p, "goblin_forest", 5).get("key", "")) == "you" and LedgerManager.profile_player(p).renown > before and p.currency.copper > gold0,
+		"world firsts: your first clear of a key floor claims it (renown, purse)")
+	var firsts_now := int(LedgerManager._state(p).firsts)
+	GameEvents.floor_cleared.emit(p, "goblin_forest", 5)
+	check(int(LedgerManager._state(p).firsts) == firsts_now, "world firsts: only once")
+	AscensionManager.npc_cleared(p, [npcs[0], npcs[1]], "troll_caves", 10)
+	GameEvents.floor_cleared.emit(p, "troll_caves", 10)
+	check(String(AscensionManager.claimed(p, "troll_caves", 10).get("key", "")) == "npc_%d" % int(npcs[0].id) and int(LedgerManager._deeds(npcs[1]).firsts) == 1,
+		"world firsts: an adventurer party can claim one first, and you can't take it after")
+	check(AscensionManager.firsts_list(p).size() == LocationManager.get_ids().size() * 5, "world firsts: the list covers every key floor")
+	# the Ascension Trial: gated by rank and Ledger place
+	check(AscensionManager.why_not_trial(p).contains("S-Rank"), "ascension: an F-rank can't take the Trial (%s)" % AscensionManager.why_not_trial(p))
+	check(AscensionManager.vanguard(p).size() == 3, "ascension: the Vanguard is the top 3 adventurers")
+	var duel = AscensionManager.build_duelist(p, npcs[0], AscensionManager.cfg().trial)
+	check(not duel.is_player and duel.get_meta("duelist", false) and duel.level >= p.level and duel.equipment["main_hand"] != null, "ascension: duelists fight with their own build and gear")
+	AscensionManager.crown_by_trial(p)
+	check(AscensionManager.is_champion(p) and String(LedgerManager.champion(p).get("how", "")) == "trial", "ascension: passing the Trial crowns you Champion")
+	check(AscensionManager.why_not_trial(p) != "", "ascension: a Champion defends instead of retaking the Trial")
+	# title defence: a challenge, a win, then a forfeit
+	for n in npcs:
+		n.rank = "A"
+	AscensionManager.issue_challenge(p, AscensionManager.challenger(p))
+	check(AscensionManager.why_not_answer(p) == "", "title defence: a challenger rises and can be answered")
+	AscensionManager._resolve_defense(p, {"npc_id": int(AscensionManager.challenge(p).npc_id)}, true)
+	check(AscensionManager.is_champion(p) and int(AscensionManager._state(p).defenses) == 1 and AscensionManager.challenge(p).is_empty(), "title defence: winning keeps the title and counts a defence")
+	AscensionManager.issue_challenge(p, npcs[2])
+	var deadline := int(AscensionManager.challenge(p).deadline)
+	AscensionManager._on_day(p, deadline + 1)
+	check(not AscensionManager.is_champion(p) and String(LedgerManager.champion(p).get("key", "")) == "npc_%d" % int(npcs[2].id), "title defence: an unanswered challenge forfeits the title")
+	# the yearly crowning never simply takes a Champion's title
+	AscensionManager.crown_by_trial(p)
+	AscensionManager._state(p).challenge = {}
+	var top: Dictionary = LedgerManager.profile_npc(npcs[3])
+	top["renown"] = 999999
+	AscensionManager.on_crowning_while_champion(p, top)
+	check(AscensionManager.is_champion(p) and int(AscensionManager.challenge(p).get("npc_id", -1)) == int(npcs[3].id), "title defence: at a crowning, a new #1 must challenge you")
