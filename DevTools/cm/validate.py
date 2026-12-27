@@ -321,11 +321,14 @@ class Validator:
             seen.setdefault(key, ref.key)
 
     EFFECT_TYPES = {"stats", "damage", "defense", "heal_bonus", "lifesteal", "skill", "combo", "status_chance", "regen", "mutate", "summons", "spirit", "mechanic",
-                    "on_kill", "on_defend", "on_block", "ally_low", "intercept", "save", "vow", "immune"}
+                    "on_kill", "on_defend", "on_block", "ally_low", "intercept", "save", "vow", "immune",
+                    "on_crit", "on_dodge", "counter", "extra_hit", "next_crit", "status_power", "status_duration", "dot_spread"}
     TARGETS = {"SELF", "ALLY", "ENEMY", "ALL_ALLIES", "ALL_ENEMIES"}
     MUTATE_KEYS = {"type", "skill", "name", "target", "power_mult", "add_status", "set_status", "add_element", "turn_delay", "hp_cost", "after_use", "special"}
     CONDITIONS = {"with", "element", "elements", "damage_type", "ability", "skill", "category", "target_status",
-                  "user_hp_below", "target_hp_below", "weak_spot", "guarding", "defending"}
+                  "user_hp_below", "target_hp_below", "weak_spot", "guarding", "defending",
+                  "user_hp_above", "user_mp_above", "user_sp_above", "area", "first_action", "first_hit", "target_not_acted",
+                  "per_round", "focus", "per_status", "max"}
 
     def _talents(self):
         p, add = self.p, self.r.add

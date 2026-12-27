@@ -23,6 +23,7 @@ func _signature_checks() -> void:
 	_armor_art_checks()
 	_endgame_checks()
 	_talent_fx_checks()
+	_core_fx_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -1385,4 +1386,178 @@ func _talent_fx_checks() -> void:
 	check(words.size() >= node.effects.size() and words.all(func(w): return String(w).length() > 8), "talent screen: every new effect type is described (%d lines)" % words.size())
 	for c in [pal, ally, ally2, foe, foe2]:
 		SkillSpecials.clear(c)
+	Summons.bind(outer)
+
+
+## Talents v2 core effects (docs/design/talents_v2/README.md): hits, extra
+## targets, bounce, counters, dodge triggers, self-saves, crits, status source,
+## spreading, kill extras, extra turns, act first, the new conditions.
+## Smite without its random status riders (they'd recalculate HP mid-check).
+func _plain_smite(special: Dictionary, duration := 2, power := 40) -> Skill:
+	var k := _fx_skill("Smite", special, duration, power)
+	k.status_effects = []
+	return k
+
+func _core_fx_checks() -> void:
+	var me = _fx_unit("CoreMe")
+	var mate = _fx_unit("CoreMate")
+	var f1 = _fx_unit("CoreF1")
+	var f2 = _fx_unit("CoreF2")
+	var f3 = _fx_unit("CoreF3")
+	for f in [f1, f2, f3]:
+		f.is_player = false
+	var ctx = BattleContext.new()
+	ctx.player = me
+	ctx.allies = [mate] as Array[CharacterData]
+	ctx.enemies = [f1, f2, f3] as Array[CharacterData]
+	var q = TurnQueue.new()
+	q.initialize(me, ctx.enemies, ctx.allies)
+	var rules = BattleRules.new(ctx, q)
+	var outer = Summons.ctx()
+	Summons.bind(ctx)
+	var steady := func():   # no misses, dodges or crits in the skill checks
+		me.accuracy = 9.0
+		me.critical_hit_rate = 0.0
+		for f in [f1, f2, f3]:
+			f.dodge = 0.0
+	var reset := func():
+		for c in [me, mate, f1, f2, f3]:
+			SkillSpecials.clear(c)
+			if c.status_manager:
+				c.status_manager.clear_all_effects()
+			c.max_hp = 1000
+			c.current_hp = 1000
+	reset.call()
+	# multi-hit
+	steady.call()
+	var r: Dictionary = _plain_smite({"hits": 3, "hit_mult": 0.4}, 2, 40).use(me, [f1])
+	check(String(r.message).count("dealt") == 3 and f2.current_hp == f2.max_hp, "hits: a skill strikes 3 times on its target")
+	reset.call()
+	# extra targets (the most hurt foe next) and bounce
+	steady.call()
+	f3.current_hp = 300
+	_plain_smite({"extra_targets": 1, "extra_mult": 0.7}, 2, 40).use(me, [f1])
+	check(f1.current_hp < f1.max_hp and f3.current_hp < 300 and f2.current_hp == f2.max_hp, "extra targets: the most hurt foe is hit too")
+	reset.call()
+	steady.call()
+	var rb: Dictionary = _plain_smite({"bounce": 2, "falloff": 0.2}, 2, 40).use(me, [f1])
+	check(String(rb.message).contains("leaps to CoreF2") and String(rb.message).contains("leaps to CoreF3"), "bounce: the skill leaps to two more foes")
+	reset.call()
+	mate.current_hp = 400
+	_fx_skill("Healing Light", {"extra_targets": 1}, 2, 40).use(me, [me])
+	check(mate.current_hp > 400, "extra targets on a heal: the most hurt ally is healed too")
+	reset.call()
+	# counters: a talent chance, and a counter stance
+	f2.talents._add_effect({"type": "counter", "chance": 1.0, "power": 0.5}, 1)
+	f2.take_damage(100, me)
+	check(me.current_hp < me.max_hp, "counter: a foe with a counter talent strikes back")
+	reset.call()
+	_fx_skill("Sacred Ward", {"counter_turns": 1, "counter_power": 0.6}, 2).use(me, [me])
+	me.take_damage(50, f1)
+	check(f1.current_hp < f1.max_hp, "counter stance: every blow is answered")
+	SkillSpecials.on_turn_start(me)
+	check(not me.has_meta("counter_turns"), "counter stance runs out")
+	reset.call()
+	# on dodge: restore and counter
+	me.talents._add_effect({"type": "on_dodge", "sp": 0.1, "counter": 1.0}, 1)
+	me.current_sp = 0
+	var dl := SkillSpecials.on_dodged(me, f1)
+	check(me.current_sp > 0 and f1.current_hp < f1.max_hp and dl != "", "on dodge: footwork restores SP and counters")
+	reset.call()
+	# self save (Death Before Dishonour)
+	me.talents._add_effect({"type": "save", "self": true, "count": 1}, 1)
+	me.take_damage(5000, f1)
+	var held: bool = me.current_hp >= 1
+	me.current_hp = me.max_hp
+	me.take_damage(5000, f1)
+	check(held and me.current_hp == 0, "self save: once per battle you refuse to fall")
+	reset.call()
+	# next crit + on crit (restore and the party's SP)
+	me.talents._add_effect({"type": "on_crit", "sp": 0.1, "party_sp": 0.05}, 1)
+	me.critical_hit_rate = 0.0
+	me.set_meta("next_crit", true)
+	var cm: float = BattleFormulas.roll_crit(me)
+	me.current_sp = 0
+	mate.current_sp = 0
+	var ac = BattleAction.attack(me, f1)
+	var snap = rules.before_action(ac)
+	f1.current_hp -= 10
+	rules.after_action(ac, snap)
+	check(cm > 1.0 and me.current_sp > 0 and mate.current_sp > 0 and not me.has_meta("crits_pending"), "next crit / on crit: a forced critical restores SP to you and the party")
+	check(int(me.get_meta("actions_taken", 0)) == 1 and me.get_instance_id() in f1.get_meta("hit_by", []) and int(me.get_meta("focus_count", 0)) == 1,
+		"tracking: actions taken, who hit whom, hits in a row")
+	reset.call()
+	# status source: your Poison ticks harder, lasts longer and heals you
+	me.talents._add_effect({"type": "status_power", "status": "POISON", "mult": 1.0, "leech": 0.5}, 1)
+	me.talents._add_effect({"type": "status_duration", "statuses": ["POISON"], "turns": 2}, 1)
+	StatusEffectManager.set_source(me)
+	f1.apply_status_effect(Skill.StatusEffect.POISON, 2)
+	StatusEffectManager.set_source(null)
+	f2.apply_status_effect(Skill.StatusEffect.POISON, 2)
+	check(f1.status_manager.source_of(Skill.StatusEffect.POISON) == me and int(f1.status_manager.active_effects[Skill.StatusEffect.POISON]) == 4
+		and int(f2.status_manager.active_effects[Skill.StatusEffect.POISON]) == 2, "status source: your Poison is yours and lasts 2 turns longer")
+	var half: int = me.max_hp / 2
+	me.current_hp = half
+	f1.update_status_effects()
+	f2.update_status_effects()
+	var l1: int = f1.max_hp - f1.current_hp
+	var l2: int = f2.max_hp - f2.current_hp
+	check(l2 > 0 and abs(l1 - 2 * l2) <= 1 and me.current_hp > half, "status power: your Poison ticks twice as hard (%d vs %d) and heals you" % [l1, l2])
+	# spreading on death, and kill extras
+	me.talents._add_effect({"type": "dot_spread", "statuses": ["POISON"]}, 1)
+	me.talents._add_effect({"type": "on_kill", "extra_action": true, "cooldown": {"skill": "Smite", "cut": 99}}, 1)
+	f2.status_manager.clear_all_effects()
+	me.add_skills(["Smite"])
+	me.use_skill_cooldown("Smite", 3)
+	var smite: Skill = me.get_skill_instance("Smite")
+	var ak = BattleAction.skill(me, smite, [f1])
+	var snapk = rules.before_action(ak)
+	f1.current_hp = 0
+	var lk: Array = rules.after_action(ak, snapk)
+	check(f2.has_status_effect(Skill.StatusEffect.POISON) or f3.has_status_effect(Skill.StatusEffect.POISON), "dot spread: your Poison passes on when its bearer dies")
+	check(me.get_meta("extra_turn", false) and me.get_skill_cooldown("Smite") == 0 and lk.any(func(l): return l.contains("acts again")),
+		"kill extras: an extra action and a cooldown reset")
+	q.queue.erase(me)
+	q.queue.push_front(me)
+	var first = q.current_actor()
+	q.advance()
+	check(first == me and q.current_actor() == me and not me.has_meta("extra_turn"), "extra turn: the queue keeps you up for one more action")
+	q.advance()
+	reset.call()
+	# act first next round
+	_fx_skill("Sacred Ward", {"act_first": true}, 1).use(me, [me])
+	q._roll_turn_order()
+	check(q.queue[0] == me and not me.has_meta("act_first"), "act first: you lead the next round")
+	# no dodge for a duration (Feint, Entangling Roots)
+	_plain_smite({"no_dodge": true}, 2, 1).use(me, [f2])
+	SkillSpecials.on_turn_start(f2)
+	var still: bool = f2.get_meta("no_dodge", false)
+	SkillSpecials.on_turn_start(f2)
+	check(still and not f2.has_meta("no_dodge"), "no dodge lasts its duration")
+	reset.call()
+	# conditions and scaling
+	var hx: Dictionary = TalentManager.hit_context(me, f1, true, SkillManager.get_skill("Holy Strike"))
+	check(TalentManager._matches({"area": true}, hx, me, f1) and TalentManager._matches({"user_hp_above": 0.5}, {}, me, f1)
+		and TalentManager._matches({"first_action": true}, {}, me, f1) and TalentManager._matches({"first_hit": true}, {}, me, f1),
+		"conditions: area, above X%% HP, first action, first hit")
+	me.set_meta("actions_taken", 1)
+	f1.set_meta("hit_by", [me.get_instance_id()])
+	check(not TalentManager._matches({"first_action": true}, {}, me, f1) and not TalentManager._matches({"first_hit": true}, {}, me, f1), "first action / first hit pass once used")
+	q.round_number = 3
+	var base: float = me.talents.damage_mult({"target": f1})
+	me.talents._add_effect({"type": "damage", "mult": 0.02, "per_round": true, "max": 5}, 1)
+	me.talents._add_effect({"type": "damage", "mult": 0.03, "focus": true, "max": 3}, 1)
+	me.set_meta("focus_id", f1.get_instance_id())
+	me.set_meta("focus_count", 2)
+	check(is_equal_approx(me.talents.damage_mult({"target": f1}) - base, 0.12), "scaling: +2%% a round (x3) and +3%% per hit in a row (x2)")
+	q.round_number = 1
+	me.talents._add_effect({"type": "heal_bonus", "mult": 0.2, "target_hp_below": 0.3}, 1)
+	mate.current_hp = int(mate.max_hp * 0.1)
+	check(is_equal_approx(me.talents.heal_cond_bonus(mate), 0.2) and is_equal_approx(me.talents.heal_cond_bonus(me), 0.0), "heal condition: more healing on the badly hurt")
+	var dn := {"effects": [{"type": "counter", "chance": 0.15, "power": 0.7}, {"type": "on_crit", "sp": 0.05}, {"type": "status_power", "status": "BURN", "mult": 0.1},
+		{"type": "on_kill", "extra_action": true}, {"type": "damage", "mult": 0.03, "focus": true, "max": 3}, {"type": "extra_hit", "chance": 0.15, "mult": 0.6}]}
+	check(TalentManager.describe_effects(dn, 1).size() >= 6, "descriptions: the new effect types have talent-screen lines")
+	reset.call()
+	for c in [me, mate, f1, f2, f3]:
+		c.remove_meta("actions_taken") if c.has_meta("actions_taken") else null
 	Summons.bind(outer)

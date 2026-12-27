@@ -132,6 +132,17 @@ for key, (what, status) in sorted(NEW_EFFECTS.items(), key=lambda kv: (kv[1][1] 
 missing = sorted(set(tag_use) - set(NEW_EFFECTS))
 if missing:
     r += ["", "Unlisted tags: " + ", ".join(missing)]
+r += ["", "## Built: core effect data keys", "",
+      "Talent effects (`data/talents.json`, per rank; full list in the `TalentManager.gd` header):", "",
+      "- `on_crit` {hp, mp, sp, party_sp}; `on_dodge` {hp, mp, sp, counter}; `counter` {chance, power}; `extra_hit` {chance, mult}; `next_crit` (first hit of a battle)",
+      "- `on_kill` also takes `extra_action: true` (act again, once a round) and `cooldown: {skill, cut, by}` (cut 99 = reset)",
+      "- `status_power` {status/statuses, mult, leech}; `status_duration` {statuses, turns}; `dot_spread` {statuses}: statuses remember who applied them",
+      "- `save` with `self: true`; `heal_bonus` with `target_hp_below`",
+      "- conditions: `user_hp_above`, `user_mp_above`, `user_sp_above`, `area`, `first_action`, `first_hit`, `target_not_acted`",
+      "- scaling on damage/defense: `per_round`, `focus` (hits in a row on one foe), `per_status`, each with `max`", "",
+      "Skill specials (`special` in `data/skills.json` or a mutation; full list in the `SkillSpecials.gd` header):", "",
+      "- `hits` + `hit_mult`; `extra_targets` + `extra_mult`; `bounce` + `falloff`",
+      "- `act_first`; `counter_turns` + `counter_power`; `dodge_counter_turns`; `next_crit`; `no_dodge` (for `duration` turns)", ""]
 mech = collections.Counter()
 for cls, cd in CLASSES.items():
     for br, bd in cd["trees"].items():

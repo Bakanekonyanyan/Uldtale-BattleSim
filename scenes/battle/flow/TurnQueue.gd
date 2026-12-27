@@ -66,6 +66,10 @@ func advance() -> void:
 	if actor == null:   # advance() without current_actor(): the front one
 		remove_dead()
 		actor = queue[0] if not queue.is_empty() else null
+	# Apex: a kill earned another action at once (talent on_kill extra_action)
+	if actor != null and actor in queue and actor.is_alive() and actor.get_meta("extra_turn", false):
+		actor.remove_meta("extra_turn")
+		return
 	if actor != null and actor in queue:
 		queue.erase(actor)
 		_acted_this_round[actor] = true
@@ -97,6 +101,10 @@ func haste(character: CharacterData) -> void:
 	queue.remove_at(i)
 	queue.insert(1, character)
 	_acted_this_round.erase(character)
+
+## Has `character` taken its turn this round?
+func has_acted(character: CharacterData) -> bool:
+	return _acted_this_round.has(character)
 
 ## The next `count` turns: [{character, next_round}] (next_round = after the
 ## current round ends; the order is re-rolled then, so it's a preview).
@@ -196,6 +204,13 @@ func _roll_turn_order() -> void:
 		if SpiritHost.acts_last(c):
 			queue.erase(c)
 			queue.append(c)
+	# Tiger Pounce, Ghost Draw...: "act first next round" (SkillSpecials meta)
+	var firsts: Array = queue.filter(func(c): return c.get_meta("act_first", false))
+	for c in firsts:
+		queue.erase(c)
+		c.remove_meta("act_first")
+	for i in range(firsts.size() - 1, -1, -1):
+		queue.push_front(firsts[i])
 	# summons act right after their caster (at the end if the caster is down)
 	for c in ordered:
 		if Summons.is_summon(c) and c.is_alive():

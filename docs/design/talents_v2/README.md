@@ -25,42 +25,45 @@ Grouped by how they'd be built. **Built** = already exists (from the Paladin pas
 
 | Effect | What it does | Status | Count | Used by (examples) |
 |---|---|---|---|---|
+| `multi_target` | A single-target skill hits N foes / heals N allies | **Built** | 9 | Monk: Twin Claw; Myrmidon: Double Feint; Myrmidon: Crossing Fangs; Myrmidon: Smoke Screen … |
+| `bounce` | Damage or healing jumps to another target, weaker each jump | **Built** | 9 | Myrmidon: Ricochet; Shinobi: Chain Lightning Jutsu; Shinobi: Chain Tags; Shinobi: Kunai Rain … |
 | `on_kill` | Restore HP/MP/SP when you defeat a foe | **Built** | 8 | Samurai: Quickened Breath; Berserker: Never Sated; Myrmidon: Shadowstep; Shinobi: Night Walker … |
 | `shelter` | Targets take less damage, optional thorns | **Built** | 7 | Samurai: Line of Steel; Berserker: Bared Fangs; Shinobi: Earth Wall Jutsu; Shinobi: Spiked Wall … |
+| `status_source` | Statuses remember who applied them, so 'your Burns/Bleeds/Poisons' can be boosted (also unblocks Paladin's Burning Zeal) | **Built** | 7 | Berserker: Hemophage; Shinobi: Drowning Dragon; Shinobi: Poison Mastery; Druid: Sap Flow … |
+| `multi_hit` | A skill or attack strikes N times | **Built** | 7 | Berserker: Feeding Frenzy; Monk: Mauling Pounce; Monk: Raging Tiger; Myrmidon: Armory Barrage … |
+| `self_turn` | Act first next round / an extra action | **Built** | 7 | Samurai: Ghost Draw; Monk: Tiger Pounce; Monk: Apex; Shinobi: Body Flicker … |
+| `counter` | Chance to strike back when hit (generic, not just Samurai) | **Built** | 6 | Samurai: Counter Stance; Berserker: Blood for Blood; Monk: Crane Kick; Myrmidon: Lure … |
 | `save` | Once per battle, someone who would fall is left at 1 HP (self or ally) | **Built** | 5 | Samurai: Death Before Dishonour; Berserker: Refuse to Die; Myrmidon: Contract Clause; Cleric: Unbowed … |
 | `taunt` | Draw single-target attacks | **Built** | 5 | Berserker: Alpha's Challenge; Myrmidon: Lure; Beastmaster: Living Mountain; Necromancer: Bone Wall … |
 | `no_dodge` | Target can't dodge (from Brand of Truth) | **Built** | 5 | Monk: Serpent Coil; Myrmidon: Feint; Druid: Entangling Roots; Druid: Grasping Thorns … |
+| `hp_above_cond` | Condition: your HP above X | **Built** | 5 | Samurai: Code of the Sword; Monk: Unseen; Myrmidon: Hard Bargain; Druid: Photosynthesis … |
+| `first_strike` | Bonus on the first action of battle / first hit on each foe / foes that haven't acted | **Built** | 5 | Samurai: Ichi-no-Tachi; Monk: Ambush Pounce; Myrmidon: Opening Flurry; Myrmidon: Assassin's Draw … |
+| `focus_stack` | Stacking bonus for hitting the same foe or element in a row | **Built** | 5 | Samurai: Steel Focus; Myrmidon: Perfect Form; Myrmidon: Blade Dance; Shinobi: Elemental Chain … |
 | `ground` | Area that hurts foes / helps allies each turn | **Built** | 4 | Monk: Constrict; Elementalist: Thunderhead; Elementalist: Lingering Storm; Beastmaster: Spirit Totem |
+| `on_dodge` | Trigger when you dodge | **Built** | 4 | Monk: Feather Step; Monk: Crane Kick; Monk: Untouchable; Myrmidon: Riposte |
+| `dot_spread` | A damage-over-time spreads on tick or when its bearer dies | **Built** | 4 | Druid: Evergreen; Elementalist: Wildfire; Necromancer: Spreading Agony; Necromancer: Contagion |
 | `immune` | Can't be given a status | **Built** | 3 | Berserker: Unstoppable; Berserker: Thick Skull; Beastmaster: Unmoved |
+| `on_crit` | Trigger on a critical hit (restore, buff, mechanic) | **Built** | 3 | Samurai: Flowing Sheath; Samurai: Master's Example; Myrmidon: War Profiteer |
+| `on_kill_reset` | A kill cuts or resets a skill's cooldown | **Built** | 3 | Samurai: Echoing Draw; Samurai: One Cut, One Kill; Myrmidon: Execution Order |
+| `debuff_count` | Bonus per status on the target (or on you) | **Built** | 3 | Berserker: Scarred; Cleric: Witch Hunter; Necromancer: Hexer's Reach |
+| `status_duration` | Statuses you inflict last longer | **Built** | 3 | Druid: Thorned Mind; Elementalist: Downpour; Necromancer: Lingering Doom |
+| `next_crit` | Your next hit is a guaranteed critical | **Built** | 3 | Samurai: Ichi-no-Tachi; Myrmidon: Feint; Shinobi: Ambush |
 | `intercept` | Take part of a blow aimed at a low ally | **Built** | 2 | Berserker: Den Mother; Druid: Living Wall |
 | `cost_pct` | A skill costs a share less | **Built** | 2 | Shinobi: Chakra Reserve; Cleric: Gentle Hands |
 | `self_reduce` | Caster braces until their next turn | **Built** | 2 | Samurai: Iron Mirror; Berserker: Alpha's Challenge |
+| `heal_cond` | Healing bonus on targets below X HP | **Built** | 2 | Druid: Alraune's Favour; Cleric: Radiance |
 | `ally_low` | Bonus when an ally drops below a threshold | **Built** | 1 | Samurai: Retainer's Duty |
 | `cond_stats` | Stats only while wielding/wearing something | **Built** | 1 | Cleric: Armoured Faith |
+| `resource_cond` | Condition: your MP/SP full or above X | **Built** | 1 | Elementalist: Aether Form |
+| `area_cond` | Condition: area (all-enemies) attacks | **Built** | 1 | Berserker: Wide Grip |
+| `turn_stack` | Bonus that grows each round of battle | **Built** | 1 | Myrmidon: Veteran |
 | `on_defend` | Restore when you Defend | **Built** | 0 |  |
 | `stat_power` | Skill power grows with a stat | **Built** | 0 |  |
-| `multi_target` | A single-target skill hits N foes / heals N allies | new: small (vow targets:2 pattern) | 9 | Monk: Twin Claw; Myrmidon: Double Feint; Myrmidon: Crossing Fangs; Myrmidon: Smoke Screen … |
-| `bounce` | Damage or healing jumps to another target, weaker each jump | new: medium | 9 | Myrmidon: Ricochet; Shinobi: Chain Lightning Jutsu; Shinobi: Chain Tags; Shinobi: Kunai Rain … |
-| `status_source` | Statuses remember who applied them, so 'your Burns/Bleeds/Poisons' can be boosted (also unblocks Paladin's Burning Zeal) | new: medium (status records source) | 7 | Berserker: Hemophage; Shinobi: Drowning Dragon; Shinobi: Poison Mastery; Druid: Sap Flow … |
-| `multi_hit` | A skill or attack strikes N times | new: small (extra_attacks exists in mechanics) | 7 | Berserker: Feeding Frenzy; Monk: Mauling Pounce; Monk: Raging Tiger; Myrmidon: Armory Barrage … |
-| `self_turn` | Act first next round / an extra action | new: medium (TurnQueue) | 7 | Samurai: Ghost Draw; Monk: Tiger Pounce; Monk: Apex; Shinobi: Body Flicker … |
-| `counter` | Chance to strike back when hit (generic, not just Samurai) | new: medium (Samurai counter code exists) | 6 | Samurai: Counter Stance; Berserker: Blood for Blood; Monk: Crane Kick; Myrmidon: Lure … |
-| `hp_above_cond` | Condition: your HP above X | new: tiny (mirror of user_hp_below) | 5 | Samurai: Code of the Sword; Monk: Unseen; Myrmidon: Hard Bargain; Druid: Photosynthesis … |
-| `first_strike` | Bonus on the first action of battle / first hit on each foe / foes that haven't acted | new: small | 5 | Samurai: Ichi-no-Tachi; Monk: Ambush Pounce; Myrmidon: Opening Flurry; Myrmidon: Assassin's Draw … |
-| `focus_stack` | Stacking bonus for hitting the same foe or element in a row | new: small | 5 | Samurai: Steel Focus; Myrmidon: Perfect Form; Myrmidon: Blade Dance; Shinobi: Elemental Chain … |
-| `on_dodge` | Trigger when you dodge | new: small (CombatEngine dodge path) | 4 | Monk: Feather Step; Monk: Crane Kick; Monk: Untouchable; Myrmidon: Riposte |
-| `dot_spread` | A damage-over-time spreads on tick or when its bearer dies | new: medium (needs status_source) | 4 | Druid: Evergreen; Elementalist: Wildfire; Necromancer: Spreading Agony; Necromancer: Contagion |
 | `overheal_barrier` | Healing past full becomes a barrier | new: small | 4 | Berserker: Blood Moon; Monk: Nimue's Grace; Druid: Green Thumb; Cleric: Overflowing Grace |
 | `aura` | Party-wide bonus while you stand / while a condition holds | new: small | 4 | Samurai: Code of the Sword; Beastmaster: Moon-Howl; Beastmaster: War Totem; Beastmaster: Ancestral Hunt |
-| `on_crit` | Trigger on a critical hit (restore, buff, mechanic) | new: small (hook in hit_damage) | 3 | Samurai: Flowing Sheath; Samurai: Master's Example; Myrmidon: War Profiteer |
-| `on_kill_reset` | A kill cuts or resets a skill's cooldown | new: small (extends on_kill) | 3 | Samurai: Echoing Draw; Samurai: One Cut, One Kill; Myrmidon: Execution Order |
-| `debuff_count` | Bonus per status on the target (or on you) | new: small | 3 | Berserker: Scarred; Cleric: Witch Hunter; Necromancer: Hexer's Reach |
-| `status_duration` | Statuses you inflict last longer | new: small (needs status_source) | 3 | Druid: Thorned Mind; Elementalist: Downpour; Necromancer: Lingering Doom |
-| `next_crit` | Your next hit is a guaranteed critical | new: tiny | 3 | Samurai: Ichi-no-Tachi; Myrmidon: Feint; Shinobi: Ambush |
 | `party_leech` | Your lifesteal / drain also heals allies | new: small | 3 | Berserker: Wolf's Gorge; Cleric: Avatar of Dawn; Necromancer: Soul Tether |
 | `on_heal` | Trigger when you heal someone (restore MP, give a buff) | new: small | 2 | Kannagi: Kinship of Souls; Kannagi: Spirit Bond |
 | `summon_fall` | Trigger when one of your summons falls | new: small (Summons has the hook) | 2 | Druid: Elandria's Chosen; Necromancer: Eternal Bond |
-| `heal_cond` | Healing bonus on targets below X HP | new: tiny | 2 | Druid: Alraune's Favour; Cleric: Radiance |
 | `status_resist` | Party resistance to statuses | new: small | 2 | Druid: Pure Spring; Kannagi: Kekkai |
 | `grant_immune` | Give allies a temporary status immunity | new: small (immune exists) | 2 | Samurai: Unbroken Line; Druid: Elandria's Ward |
 | `detonate` | Consume a status for instant damage | new: medium | 2 | Cleric: Pyre of Judgement; Elementalist: Flash Freeze |
@@ -76,10 +79,7 @@ Grouped by how they'd be built. **Built** = already exists (from the Paladin pas
 | `on_cleanse` | Trigger per status you cleanse | new: small | 1 | Druid: Clear Water |
 | `on_kill_stack` | Each kill stacks a bonus for the battle | new: small (extends on_kill) | 1 | Berserker: Butcher |
 | `overkill_splash` | Damage beyond a kill splashes to other foes | new: small | 1 | Berserker: Head Hunter |
-| `resource_cond` | Condition: your MP/SP full or above X | new: tiny | 1 | Elementalist: Aether Form |
-| `area_cond` | Condition: area (all-enemies) attacks | new: tiny | 1 | Berserker: Wide Grip |
 | `debuff_cond` | Foes with your status deal less to you | new: small | 1 | Necromancer: Wither |
-| `turn_stack` | Bonus that grows each round of battle | new: tiny | 1 | Myrmidon: Veteran |
 | `summon_count` | Bonus per active summon | new: tiny | 1 | Necromancer: Army of the Dead |
 | `growing_dot` | A DoT that grows each tick | new: small | 1 | Necromancer: Curse of Agony |
 | `buff_steal` | A stripped buff moves to you | new: small | 1 | Druid: Absorb |
@@ -98,6 +98,23 @@ Grouped by how they'd be built. **Built** = already exists (from the Paladin pas
 | `corpse` | Use corpses on the field (explode, consume) | new: medium (Danse Macabre counts corpses) | 1 | Necromancer: Corpse Explosion |
 | `last_stand_form` | On falling, rise in a new form for N turns | new: medium | 1 | Necromancer: Lich Form |
 | `battle_reward` | More gold or spoils from battles you win | new: tiny (exploration spoils) | 1 | Myrmidon: Bounty |
+
+## Built: core effect data keys
+
+Talent effects (`data/talents.json`, per rank; full list in the `TalentManager.gd` header):
+
+- `on_crit` {hp, mp, sp, party_sp}; `on_dodge` {hp, mp, sp, counter}; `counter` {chance, power}; `extra_hit` {chance, mult}; `next_crit` (first hit of a battle)
+- `on_kill` also takes `extra_action: true` (act again, once a round) and `cooldown: {skill, cut, by}` (cut 99 = reset)
+- `status_power` {status/statuses, mult, leech}; `status_duration` {statuses, turns}; `dot_spread` {statuses}: statuses remember who applied them
+- `save` with `self: true`; `heal_bonus` with `target_hp_below`
+- conditions: `user_hp_above`, `user_mp_above`, `user_sp_above`, `area`, `first_action`, `first_hit`, `target_not_acted`
+- scaling on damage/defense: `per_round`, `focus` (hits in a row on one foe), `per_status`, each with `max`
+
+Skill specials (`special` in `data/skills.json` or a mutation; full list in the `SkillSpecials.gd` header):
+
+- `hits` + `hit_mult`; `extra_targets` + `extra_mult`; `bounce` + `falloff`
+- `act_first`; `counter_turns` + `counter_power`; `dodge_counter_turns`; `next_crit`; `no_dodge` (for `duration` turns)
+
 
 ## Class-mechanic code
 

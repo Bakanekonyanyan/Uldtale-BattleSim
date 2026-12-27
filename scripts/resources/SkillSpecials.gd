@@ -55,6 +55,17 @@
 #     "defend": true     the caster counts as Defending until their next turn
 #     "brand_jump": true a target that dies Branded passes the brand on
 #     "brand_truth": true Branded targets can't dodge and lose a buff
+#     "no_dodge": true   foe targets can't dodge for `duration` turns
+#     "act_first": true  the caster acts first next round (TurnQueue)
+#     "counter_turns": 1, "counter_power": 0.6
+#                        until then, every blow at the caster is countered
+#     "dodge_counter_turns": 2  until then, the caster's dodges counter
+#     "next_crit": true  the caster's next hit is a critical
+#   Extra reach (handled in Skill.use, any skill type):
+#     "extra_targets": 1, "extra_mult": 0.7   a single-target skill also takes
+#                        the next foe (the most hurt ally for heals and buffs)
+#     "bounce": 3, "falloff": 0.2   it then leaps to new targets, 20% weaker each jump
+#     "hits": 3, "hit_mult": 0.4    it strikes 3 times at 40% power each
 #
 # State lives in metas on the characters and is cleared when a battle ends
 # (clear) or when the effect runs out (on_turn_start).
@@ -64,7 +75,11 @@ extends RefCounted
 const METAS := ["barrier", "ward_burn", "guarded_by", "guard_share", "vow_target", "vow_turns",
 		"sanctuary_turns", "sanctuary_stagger", "vow_extra", "taunt_turns", "shelter_reduce", "shelter_turns",
 		"shelter_thorns", "ground_turns", "ground_dmg", "ground_reduce", "ground_heal", "ground_blind",
-		"saves_used", "block_bonus", "ally_low_turns", "brand_jump", "no_dodge", "barrier_from"]
+		"saves_used", "block_bonus", "ally_low_turns", "brand_jump", "no_dodge", "barrier_from",
+		"act_first", "extra_turn", "extra_turn_round", "counter_turns", "counter_power", "dodge_counter_turns",
+		"next_crit", "no_dodge_turns", "actions_taken", "hit_by", "focus_id", "focus_count", "crits_pending",
+		"self_saves_used"]
+static var _countering := false
 
 ## Combat-log lines from effects that fire inside take_damage (saves,
 ## intercepts, thorns); BattleRules.after_action hands them to the log.
@@ -242,6 +257,22 @@ static func _modifiers(skill, user: CharacterData, targets: Array) -> String:
 		user.set_meta("shelter_turns", 1)
 	if bool(sp.get("defend", false)):
 		user.is_defending = true
+	if bool(sp.get("act_first", false)):
+		user.set_meta("act_first", true)
+		out.append("%s will move first next round." % user.name)
+	if int(sp.get("counter_turns", 0)) > 0:
+		user.set_meta("counter_turns", int(sp.counter_turns))
+		user.set_meta("counter_power", float(sp.get("counter_power", 0.6)))
+		out.append("%s takes a counter stance." % user.name)
+	if int(sp.get("dodge_counter_turns", 0)) > 0:
+		user.set_meta("dodge_counter_turns", int(sp.dodge_counter_turns))
+	if bool(sp.get("next_crit", false)):
+		user.set_meta("next_crit", true)
+	if bool(sp.get("no_dodge", false)):
+		for t in targets:
+			if t != null and t.is_alive() and BattleFormulas.is_hero_side(t) != BattleFormulas.is_hero_side(user):
+				t.set_meta("no_dodge", true)
+				t.set_meta("no_dodge_turns", max(1, int(skill.duration)))
 	for t in targets:
 		if t == null or not t.is_alive() or BattleFormulas.is_hero_side(t) == BattleFormulas.is_hero_side(user):
 			continue
@@ -370,6 +401,35 @@ static func intercept(c: CharacterData, amount: float, attacker: CharacterData) 
 	return amount
 
 ## After a hit has landed on `c`: wards that broke, holy ground that held.
+## Strike back at `attacker` for `power` x a basic hit. Returns the damage.
+static func counter_strike(c: CharacterData, attacker: CharacterData, power: float, why: String) -> int:
+	if _countering or attacker == null or not attacker.is_alive() or not c.is_alive():
+		return 0
+	_countering = true
+	var dmg := BattleFormulas.finalize(BattleFormulas.hit_damage(c, attacker, true) * power)
+	attacker.take_damage(dmg, c)
+	_countering = false
+	note("%s %s %s for %d!" % [c.name, why, attacker.name, dmg])
+	return dmg
+
+## A dodge (attack or skill): Feather Step restores, Crane Kick / Riposte counter.
+static func on_dodged(c: CharacterData, attacker: CharacterData) -> String:
+	if c == null or not c.is_alive():
+		return ""
+	var out: Array = []
+	var od: Dictionary = c.talents.fx("on_dodge") if c.talents else {}
+	if not od.is_empty():
+		var got: String = c.talents.restore(od)
+		if got != "":
+			out.append("%s's footwork restores %s." % [c.name, got])
+	var power := float(od.get("counter", 0.0))
+	if int(c.get_meta("dodge_counter_turns", 0)) > 0:
+		power = max(power, 1.0)
+	if power > 0.0 and attacker != null and BattleFormulas.is_hero_side(attacker) != BattleFormulas.is_hero_side(c):
+		counter_strike(c, attacker, power, "slips the blow and answers")
+		out.append_array(take_notes())
+	return "\n".join(out)
+
 static func after_hit(c: CharacterData, barrier_before: int, attacker: CharacterData, dealt := 0) -> void:
 	if dealt > 0 and int(c.get_meta("shelter_turns", 0)) > 0 and float(c.get_meta("shelter_thorns", 0.0)) > 0.0 \
 			and attacker and attacker != c and attacker.is_alive():   # Wall of Thorns
@@ -377,6 +437,25 @@ static func after_hit(c: CharacterData, barrier_before: int, attacker: Character
 		if back > 0:
 			attacker.take_damage(back, null)
 			note("Thorns of light: %s takes %d back." % [attacker.name, back])
+	# Counter Stance, Blood for Blood: strike back (not at status ticks or allies)
+	if dealt > 0 and c.current_hp > 0 and attacker and attacker != c and not _countering \
+			and BattleFormulas.is_hero_side(attacker) != BattleFormulas.is_hero_side(c):
+		var cpow := 0.0
+		if int(c.get_meta("counter_turns", 0)) > 0:
+			cpow = float(c.get_meta("counter_power", 0.6))
+		elif c.talents:
+			var ct: Dictionary = c.talents.fx("counter")
+			if float(ct.get("chance", 0.0)) > 0.0 and RandomManager.randf() < float(ct.chance):
+				cpow = float(ct.get("power", 0.7))
+		if cpow > 0.0:
+			counter_strike(c, attacker, cpow, "counters")
+	# Death Before Dishonour: a once-per-battle save on yourself
+	if c.current_hp <= 0 and int(c.get_meta("sanctuary_turns", 0)) <= 0 and c.talents:
+		var ss: Dictionary = c.talents.fx("self_save")
+		if int(ss.get("count", 0)) > int(c.get_meta("self_saves_used", 0)):
+			c.set_meta("self_saves_used", int(c.get_meta("self_saves_used", 0)) + 1)
+			c.current_hp = max(1, int(round(c.max_hp * float(ss.get("hp", 0.0)))))
+			note("[color=#ffd166]%s refuses to fall![/color]" % c.name)
 	if c.current_hp <= 0 and int(c.get_meta("sanctuary_turns", 0)) <= 0:
 		for h in allies_of(c):   # Unfailing: once per battle, an ally who would fall holds
 			if h == c or h.talents == null or not h.is_alive():
@@ -442,7 +521,14 @@ static func on_turn_start(c: CharacterData) -> String:
 					c.remove_meta(m)
 		else:
 			c.set_meta("ground_turns", g)
-	if c.has_meta("no_dodge") and not c.has_status_effect(Skill.StatusEffect.BRANDED):
+	for m in ["counter_turns", "dodge_counter_turns", "no_dodge_turns"]:
+		if c.has_meta(m):
+			var left := int(c.get_meta(m)) - 1
+			if left <= 0:
+				c.remove_meta(m)
+			else:
+				c.set_meta(m, left)
+	if c.has_meta("no_dodge") and not c.has_status_effect(Skill.StatusEffect.BRANDED) and not c.has_meta("no_dodge_turns"):
 		c.remove_meta("no_dodge")
 	if c.has_meta("sanctuary_turns"):
 		var s := int(c.get_meta("sanctuary_turns")) - 1

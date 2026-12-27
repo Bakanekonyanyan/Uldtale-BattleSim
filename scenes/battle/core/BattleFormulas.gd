@@ -189,7 +189,11 @@ static func apply_lifesteal(attacker: CharacterData, target: CharacterData, deal
 
 static func roll_crit(attacker: CharacterData) -> float:
 	"""Returns the damage multiplier: 1.0, or 1.5-2.0 on a crit."""
-	if RandomManager.randf() < attacker.critical_hit_rate:
+	var forced: bool = attacker.get_meta("next_crit", false)   # Feint, Ambush, Ichi-no-Tachi
+	if forced:
+		attacker.remove_meta("next_crit")
+	if forced or RandomManager.randf() < attacker.critical_hit_rate:
+		attacker.set_meta("crits_pending", int(attacker.get_meta("crits_pending", 0)) + 1)   # on_crit talents (BattleRules)
 		return CRIT_MULT_MIN + RandomManager.randf() * (CRIT_MULT_MAX - CRIT_MULT_MIN)
 	return 1.0
 

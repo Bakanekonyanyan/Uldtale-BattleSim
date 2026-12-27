@@ -22,7 +22,9 @@ func initialize_multi(p_player: CharacterData, p_enemies: Array[CharacterData], 
 func execute_action(action: BattleAction) -> ActionResult:
 	"""Main entry point for all combat actions"""
 	ClassMechanic.take_notes()   # drop stale notes
+	StatusEffectManager.set_source(action.actor)   # statuses applied now are the actor's
 	var res := _execute_action_core(action)
+	StatusEffectManager.set_source(null)
 	# what class mechanics did on the side (talismans firing...)
 	var notes := ClassMechanic.take_notes()
 	if notes != "" and res != null:
@@ -132,6 +134,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 	if RandomManager.randf() < target.dodge and not target.get_meta("no_dodge", false):
 		var dodged := ActionResult.dodged_attack(attacker, target)
 		var answer := ClassMechanic.on_dodged(target, attacker)
+		answer = (answer + "\n" + SkillSpecials.on_dodged(target, attacker)).strip_edges()   # Feather Step, Riposte
 		if answer != "":
 			dodged.message += "\n" + answer
 		return dodged
@@ -170,6 +173,13 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 	
 	status_msg += SpiritHost.on_attack_hit(attacker, target)   # the hosted spirit's wound
 	status_msg += ClassMechanic.on_attack_hit(attacker, target, int(damage))   # Grace, Chi...
+	# Flurry of Steel, Twin Fang Spirit: a chance to strike again (talent extra_hit)
+	var eh: Dictionary = attacker.talents.fx("extra_hit") if attacker.talents else {}
+	if float(eh.get("chance", 0.0)) > 0.0 and target.is_alive() and RandomManager.randf() < float(eh.chance):
+		var dmg2 = BattleFormulas.finalize(BattleFormulas.hit_damage(attacker, target, true) * float(eh.get("mult", 0.7)))
+		target.take_damage(dmg2, attacker)
+		damage += dmg2
+		status_msg += " - and strikes again for %d" % dmg2
 	var mp_restore = int(attacker.max_mp * BattleFormulas.attack_restore(attacker))
 	var sp_restore = int(attacker.max_sp * BattleFormulas.attack_restore(attacker))
 	attacker.restore_mp(mp_restore)

@@ -402,7 +402,15 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 			restore_power = power
 		power = int(round(power * float(pre.mult)))
 	# a word of power (Kannagi) is spoken now and lands next turn: cm.cancel
-	var r = {"message": "", "damage": 0, "healing": 0} if SkillSpecials.is_pure(self) or cm.get("cancel", false) else _use(user, targets)
+	var reach: bool = not (SkillSpecials.is_pure(self) or cm.get("cancel", false))
+	var hits := int(special.get("hits", 1)) if reach else 1
+	if hits > 1:   # Feeding Frenzy, Raging Tiger: several blows at a share of the power
+		if restore_power < 0:
+			restore_power = power
+		power = maxi(1, int(round(power * float(special.get("hit_mult", 1.0)))))
+	var r = {"message": "", "damage": 0, "healing": 0} if not reach else _use(user, targets)
+	if reach and (hits > 1 or int(special.get("extra_targets", 0)) > 0 or int(special.get("bounce", 0)) > 0):
+		_extra_reach(user, targets, r, hits)
 	if String(pre.message) != "":
 		r["message"] = (String(pre.message) + " " + String(r.get("message", ""))).strip_edges()
 	if not special.is_empty():
@@ -422,6 +430,53 @@ func use(user: CharacterData, targets: Array) -> Dictionary:
 	if extra != "" and r is Dictionary:
 		r["message"] = String(r.get("message", "")) + extra
 	return r
+
+## Hits, extra targets and bounces (special "hits", "extra_targets", "bounce";
+## see SkillSpecials.gd). Adds to `r` in place.
+func _extra_reach(user: CharacterData, targets: Array, r: Dictionary, hits: int) -> void:
+	var offensive := type in [SkillType.DAMAGE, SkillType.DEBUFF, SkillType.DRAIN, SkillType.INFLICT_STATUS]
+	for i in range(1, hits):
+		var alive := targets.filter(func(t): return t != null and t.is_alive())
+		if alive.is_empty():
+			break
+		_merge_result(r, _use(user, alive))
+	var hit: Array = targets.duplicate()
+	var et := int(special.get("extra_targets", 0))
+	if et > 0 and target in [TargetType.ENEMY, TargetType.ALLY]:
+		for t in _next_targets(user, offensive, hit, et):
+			hit.append(t)
+			_merge_result(r, _scaled_use(user, [t], float(special.get("extra_mult", 1.0))))
+	var mult := 1.0
+	for i in int(special.get("bounce", 0)):
+		mult *= 1.0 - float(special.get("falloff", 0.2))
+		var nxt := _next_targets(user, offensive, hit, 1)
+		if nxt.is_empty():
+			break
+		hit.append(nxt[0])
+		var x := _scaled_use(user, nxt, mult)
+		x["message"] = "It leaps to %s: %s" % [nxt[0].name, String(x.get("message", ""))]
+		_merge_result(r, x)
+
+## Up to `n` more targets not in `exclude`: foes (the most hurt first) for
+## offensive skills, else allies (the most hurt first).
+func _next_targets(user: CharacterData, offensive: bool, exclude: Array, n: int) -> Array:
+	var pool: Array = (SkillSpecials.foes_of(user) if offensive else SkillSpecials.allies_of(user)).filter(func(c): return not c in exclude)
+	pool.sort_custom(func(a, b): return float(a.current_hp) / max(1, a.max_hp) < float(b.current_hp) / max(1, b.max_hp))
+	return pool.slice(0, n)
+
+func _scaled_use(user: CharacterData, targets: Array, mult: float) -> Dictionary:
+	var p0 := power
+	power = maxi(1, int(round(power * mult)))
+	var res := _use(user, targets)
+	power = p0
+	return res
+
+static func _merge_result(r: Dictionary, x: Dictionary) -> void:
+	for k in ["damage", "healing", "mp_restored", "sp_restored"]:
+		if x.has(k):
+			r[k] = int(r.get(k, 0)) + int(x[k])
+	if String(x.get("message", "")) != "":
+		r["message"] = (String(r.get("message", "")) + "\n" + String(x.message)).strip_edges()
 
 func _use(user: CharacterData, targets: Array) -> Dictionary:
 	"""
@@ -509,6 +564,9 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 			var answer := ClassMechanic.on_dodged(t, user)   # Samurai counter
 			if answer != "":
 				mech_notes.append(answer)
+			var answer2 := SkillSpecials.on_dodged(t, user)   # Feather Step, Riposte
+			if answer2 != "":
+				mech_notes.append(answer2)
 			continue
 		
 		# Basic-attack math boosted by skill power (see BattleFormulas)
@@ -634,6 +692,8 @@ func heal(user: CharacterData, targets: Array) -> Dictionary:
 	var total_heal = 0
 	for t in targets:
 		var heal_amount = BattleFormulas.heal_amount(user, power)
+		if user.talents:   # Radiance, Alraune's Favour: more on the badly hurt
+			heal_amount = int(heal_amount * (1.0 + user.talents.heal_cond_bonus(t)))
 		total_heal += t.heal(heal_amount)  # count actual HP restored, not overheal
 		# listed statuses (Regeneration, Reflect...) land on the healed
 		for effect in status_effects:

@@ -242,5 +242,5 @@ Tests: `_talent_fx_checks` in `tests/smoke/signature_checks.gd`.
 **New status: BRANDED.** The bearer takes +15% holy damage (`holy_taken` in `data/status_effects.json`).
 
 **Not built yet:**
-- **Burning Zeal and Wildfire Strike:** the status system doesn't record who applied a status. They need that first.
+- **Wildfire Strike** (Burn spreads *when it ticks*): statuses now record who applied them, and `dot_spread` passes a status on when its bearer dies; spreading on a tick is a small addition still to make. **Burning Zeal** is now buildable as `status_power` (see the core effects in [talents_v2/README.md](talents_v2/README.md)).
 - **Tower's Break resistance.**

@@ -12,6 +12,36 @@ var character: CharacterData:
 	set(value): _character_ref = weakref(value) if value else null
 var active_effects: Dictionary = {}
 var effect_stacks: Dictionary = {}
+## Who applied each status (effect -> WeakRef), so talents like "your Burns
+## deal +10%" (status_power), longer durations and spreading can find them.
+var sources: Dictionary = {}
+
+## The character acting right now (CombatEngine.execute_action sets it):
+## statuses applied meanwhile are theirs.
+static var _current_source: WeakRef = null
+
+static func set_source(c: CharacterData) -> void:
+	_current_source = weakref(c) if c else null
+
+static func current_source() -> CharacterData:
+	return _current_source.get_ref() if _current_source else null
+
+func source_of(effect: Skill.StatusEffect) -> CharacterData:
+	var w = sources.get(effect)
+	return w.get_ref() if w is WeakRef else null
+
+## {mult, leech} from the talents of whoever applied `effect`.
+func _source_power(effect: Skill.StatusEffect) -> Dictionary:
+	var src := source_of(effect)
+	if src == null or src.talents == null:
+		return {}
+	return src.talents.status_power(Skill.StatusEffect.keys()[effect])
+
+func _leech(effect: Skill.StatusEffect, dealt: int) -> void:
+	var src := source_of(effect)
+	var lf := float(_source_power(effect).get("leech", 0.0))
+	if src != null and lf > 0.0 and dealt > 0 and src.is_alive():
+		src.heal(int(round(dealt * lf)))
 
 func _init(owner_character: CharacterData):
 	character = owner_character
@@ -24,6 +54,11 @@ func apply_effect(effect: Skill.StatusEffect, duration: int) -> String:
 	var data = _get_effect_data(effect_name)
 	
 	Log.debug("status", "[STATUS MGR] apply_effect: %s (enum=%d) for %d turns" % [effect_name, effect, duration])
+	var src := current_source()
+	if src != null and src != character:
+		sources[effect] = weakref(src)
+		if src.talents:
+			duration += src.talents.status_duration_bonus(effect_name)   # Thorned Mind, Lingering Doom
 	
 	# BLEED: Stackable logic
 	if effect == Skill.StatusEffect.BLEED:
@@ -76,9 +111,10 @@ func _apply_bleed_stack(duration: int) -> String:
 func _trigger_bleed_burst() -> String:
 	var data = _get_effect_data("BLEED")
 	var burst_percent = float(data.get("burst_damage_percent", 0.30))
-	var burst_damage = int(character.max_hp * burst_percent)
+	var burst_damage = int(character.max_hp * burst_percent * (1.0 + float(_source_power(Skill.StatusEffect.BLEED).get("mult", 0.0))))
 	
 	character.take_damage(burst_damage)
+	_leech(Skill.StatusEffect.BLEED, burst_damage)   # Hemophage
 	
 	var effect = Skill.StatusEffect.BLEED
 	_apply_stat_modifiers(effect, false)
@@ -91,6 +127,7 @@ func remove_effect(effect: Skill.StatusEffect) -> String:
 	if active_effects.has(effect):
 		_apply_stat_modifiers(effect, false)
 		active_effects.erase(effect)
+		sources.erase(effect)
 		
 		character.calculate_secondary_attributes()
 		
@@ -105,6 +142,7 @@ func clear_all_effects():
 		_apply_stat_modifiers(effect, false)
 	active_effects.clear()
 	effect_stacks.clear()
+	sources.clear()
 	character.calculate_secondary_attributes()
 
 # === UPDATE TICK ===
@@ -185,7 +223,7 @@ func _process_effect_damage(effect: Skill.StatusEffect) -> String:
 		Log.debug("status", "[REGEN] HP before: %d/%d" % [character.current_hp, character.max_hp])
 		
 		var heal_percent = float(data.get("damage_value", 0.05))
-		var heal_amount = int(character.max_hp * heal_percent)
+		var heal_amount = int(character.max_hp * heal_percent * (1.0 + float(_source_power(effect).get("mult", 0.0))))   # Sap Flow
 		
 		Log.debug("status", "[REGEN] Heal percent: %.2f, heal amount: %d" % [heal_percent, heal_amount])
 		
@@ -256,7 +294,9 @@ func _process_effect_damage(effect: Skill.StatusEffect) -> String:
 			note = " (resisted)" if mult < 0.99 else (" (weak!)" if mult > 1.01 else "")
 		
 		if dmg > 0:
+			dmg = max(1, int(round(dmg * (1.0 + float(_source_power(effect).get("mult", 0.0))))))   # your Burns...
 			character.take_damage(dmg)
+			_leech(effect, dmg)
 			message += "[color=red]%s took %d %s damage%s[/color]\n" % [character.name, dmg, effect_name.to_lower(), note]
 	
 	# Stun chance

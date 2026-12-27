@@ -35,6 +35,8 @@ func _init(p_ctx: BattleContext, p_queue: TurnQueue) -> void:
 		SpiritHost.clear(h)        # spirits leave between battles
 	for c in ctx.get_heroes() + ctx.enemies:
 		ClassMechanic.start(c)     # Grace, Bloodlust, stances start over
+		if c.talents and int(c.talents.fx("next_crit")) > 0:
+			c.set_meta("next_crit", true)   # Ichi-no-Tachi: the first hit of a battle crits
 	BattleBonds.setup(ctx)         # cover, friends and rivals in the party
 	ClassMechanic.on_momentum(ctx, MomentumSystem.get_momentum())   # Press On: mechanics start warm
 	ctx.link_gauge = min(link_max(), MomentumSystem.get_momentum() * int(_link().get("start_per_momentum", 10)) + int(RunState.add("start_link")))
@@ -208,6 +210,7 @@ func _talent_triggers(action: BattleAction, hp: Dictionary) -> Array[String]:
 				var got: String = actor.talents.restore(actor.talents.fx("on_kill"))
 				if got != "":
 					out.append("%s's victory restores %s." % [actor.name, got])
+			out.append_array(_kill_extras(action, t))
 			if t.get_meta("brand_jump", false):   # Brand of Ash
 				var next: Array = (ctx.enemies if not ctx.is_hero_side(t) else ctx.get_heroes()).filter(
 					func(x): return x != null and x.is_alive() and not x.has_status_effect(Skill.StatusEffect.BRANDED))
@@ -225,12 +228,84 @@ func _talent_triggers(action: BattleAction, hp: Dictionary) -> Array[String]:
 				if float(al.get("mult", 0.0)) > 0.0 and before >= line and t.current_hp < line:
 					h.set_meta("ally_low_turns", int(al.get("turns", 3)))
 					out.append("[color=#ffd166]%s sees %s falter and burns with avenging light![/color]" % [h.name, t.name])
+	# who has hit whom (first_hit, focus talents) and how often the actor acted
+	var struck: Array = []
+	for t in ctx.get_heroes() + ctx.enemies:
+		if t != null and hp.has(t) and ctx.is_hero_side(t) != side and int(hp[t]) > max(0, t.current_hp):
+			struck.append(t)
+	var aid := actor.get_instance_id()
+	for t in struck:
+		var by: Array = t.get_meta("hit_by", [])
+		if not aid in by:
+			by.append(aid)
+			t.set_meta("hit_by", by)
+	if struck.size() == 1:
+		var tid: int = struck[0].get_instance_id()
+		actor.set_meta("focus_count", int(actor.get_meta("focus_count", 0)) + 1 if int(actor.get_meta("focus_id", 0)) == tid else 1)
+		actor.set_meta("focus_id", tid)
+	if action.type in [BattleAction.ActionType.ATTACK, BattleAction.ActionType.SKILL]:
+		actor.set_meta("actions_taken", int(actor.get_meta("actions_taken", 0)) + 1)
+	# critical hits this action (BattleFormulas.roll_crit counts them)
+	for c in ctx.get_heroes() + ctx.enemies:
+		if c == null or not c.has_meta("crits_pending"):
+			continue
+		c.remove_meta("crits_pending")
+		if c.talents and c.is_alive():
+			var oc: Dictionary = c.talents.fx("on_crit")
+			var got3: String = c.talents.restore(oc)
+			if got3 != "":
+				out.append("%s's critical strike restores %s." % [c.name, got3])
+			var psp := float(oc.get("party_sp", 0.0))
+			if psp > 0.0:
+				for a in (ctx.get_heroes() if ctx.is_hero_side(c) else ctx.enemies):
+					if a != null and a.is_alive():
+						a.restore_sp(int(round(a.max_sp * psp)))
+				out.append("%s's example lifts the party (+%d%% SP)." % [c.name, int(round(psp * 100))])
 	if dealt_any and actor.has_meta("block_bonus") and action.type in [BattleAction.ActionType.ATTACK, BattleAction.ActionType.SKILL]:
 		actor.remove_meta("block_bonus")   # spent on this blow
 	if action.type == BattleAction.ActionType.DEFEND and actor.talents:
 		var got2: String = actor.talents.restore(actor.talents.fx("on_defend"))
 		if got2 != "":
 			out.append("%s steadies behind the guard (%s)." % [actor.name, got2])
+	return out
+
+## A foe `dead` fell to `action`: extra actions, cooldown cuts, spreading statuses.
+func _kill_extras(action: BattleAction, dead: CharacterData) -> Array[String]:
+	var out: Array[String] = []
+	var actor: CharacterData = action.actor
+	if actor.talents and actor.is_alive() and ctx.is_hero_side(dead) != ctx.is_hero_side(actor):
+		var rnd := queue.round_number if queue else 1
+		if int(actor.talents.fx("kill_extra")) > 0 and int(actor.get_meta("extra_turn_round", -1)) != rnd:
+			actor.set_meta("extra_turn", true)   # TurnQueue.advance keeps them up
+			actor.set_meta("extra_turn_round", rnd)
+			out.append("[color=#ffd166]%s surges on and acts again![/color]" % actor.name)
+		var used := action.skill_data.name if action.skill_data else ""
+		for cd in actor.talents.fx("kill_cd"):
+			if cd.has("by") and String(cd.by) != used:
+				continue
+			var sname := String(cd.get("skill", ""))
+			var left := actor.get_skill_cooldown(sname)
+			if left > 0:
+				var now := 0 if int(cd.get("cut", 99)) >= 99 else maxi(0, left - int(cd.cut))
+				if now > 0:
+					actor.use_skill_cooldown(sname, now)
+				else:
+					actor.skill_cooldowns.erase(sname)   # set_cooldown ignores 0
+				out.append("%s's %s is ready sooner." % [actor.name, sname])
+	# Wildfire, Contagion: a status passes on when its bearer dies
+	if dead.status_manager:
+		for e in dead.status_manager.active_effects.keys():
+			var src: CharacterData = dead.status_manager.source_of(e)
+			var nm: String = Skill.StatusEffect.keys()[e]
+			if src == null or src.talents == null or not src.talents.spreads(nm):
+				continue
+			var next: Array = (ctx.enemies if not ctx.is_hero_side(dead) else ctx.get_heroes()).filter(
+				func(x): return x != null and x != dead and x.is_alive() and not x.has_status_effect(e))
+			if next.is_empty():
+				continue
+			next[0].apply_status_effect(e, maxi(2, int(dead.status_manager.active_effects[e])))
+			next[0].status_manager.sources[e] = weakref(src)
+			out.append("%s spreads from %s to %s!" % [nm.capitalize(), dead.name, next[0].name])
 	return out
 
 ## Does an enemy's shown intent (or a charge-up) threaten `hero` this round?

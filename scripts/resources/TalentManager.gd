@@ -45,7 +45,31 @@
 #   with (weapon id/type in main or off hand), element / elements (any), damage_type,
 #   ability (PHYSICAL/MAGICAL), skill, category (BASIC/ADVANCED/ULTIMATE...),
 #   target_status, user_hp_below, target_hp_below, weak_spot (true),
-#   guarding (true: while this character's Guardian's Vow is on an ally)
+#   guarding (true: while this character's Guardian's Vow is on an ally),
+#   defending (true), user_hp_above, user_mp_above, user_sp_above (0.99 = full),
+#   area (true: all-enemies skills), first_action (true: your first action of
+#   the battle), first_hit (true: your first hit on that foe), target_not_acted
+#   (true: the foe hasn't acted this round).
+# Scaling (damage / defense effects): "per_round": true (x the round number),
+#   "focus": true (x your hits in a row on that foe), "per_status": true (x the
+#   statuses on the target; on yourself for defense); "max" caps the multiplier.
+# Trigger effects (Talents v2):
+#   {"type": "on_kill", "hp", "mp", "sp", "extra_action": true, "cooldown":
+#       {"skill": "Iaido", "cut": 99, "by": "Iaido"}}  also: act again at once
+#       (once a round); cut a skill's cooldown ("by": only kills with that skill)
+#   {"type": "on_crit", "hp", "mp", "sp", "party_sp"}  a critical hit restores
+#   {"type": "on_dodge", "hp", "mp", "sp", "counter": 1.0}  a dodge restores /
+#       counters at that power
+#   {"type": "counter", "chance": 0.15, "power": 0.7}  strike back when hit
+#   {"type": "extra_hit", "chance": 0.15, "mult": 0.6} a basic attack may strike again
+#   {"type": "next_crit", "first_action": true}        your first hit of a battle crits
+#   {"type": "status_power", "status": "BURN", "mult": 0.1, "leech": 0.25}
+#       statuses YOU inflict tick harder (and heal you a share); also "statuses": [..]
+#   {"type": "status_duration", "statuses": ["BLEED"], "turns": 1}
+#   {"type": "dot_spread", "statuses": ["BURN"]}       your status passes on
+#       when its bearer dies
+#   {"type": "heal_bonus", "mult": 0.2, "target_hp_below": 0.3}  conditional healing
+#   {"type": "save", "self": true}                     the save covers yourself
 #
 # Heroes and enemies share this code; enemies simply have no ranks yet.
 class_name TalentManager
@@ -290,7 +314,10 @@ func _rebuild() -> void:
 		"stats_cond": [], "on_kill": {"hp": 0.0, "mp": 0.0, "sp": 0.0}, "on_defend": {"hp": 0.0, "mp": 0.0, "sp": 0.0},
 		"on_block": 0.0, "ally_low": {"below": 0.0, "mult": 0.0, "turns": 0}, "intercept": {"below": 0.0, "share": 0.0},
 		"save": {"count": 0, "hp": 0.0}, "vow": {"taken": 0.0, "share": 0.0, "mp_on_taken": 0.0, "regen_hp": 0.0, "ally_damage": 0.0},
-		"immune": []}
+		"immune": [], "on_crit": {"hp": 0.0, "mp": 0.0, "sp": 0.0, "party_sp": 0.0},
+		"on_dodge": {"hp": 0.0, "mp": 0.0, "sp": 0.0, "counter": 0.0}, "counter": {"chance": 0.0, "power": 0.0},
+		"extra_hit": {"chance": 0.0, "mult": 0.0}, "next_crit": 0, "kill_extra": 0, "kill_cd": [],
+		"status_power": {}, "status_duration": {}, "dot_spread": [], "heal_cond": [], "self_save": {"count": 0, "hp": 0.0}}
 	if character == null:
 		return
 	for p in threshold_passives():
@@ -318,10 +345,39 @@ func _add_effect(e: Dictionary, r: int) -> void:
 				return
 			for s in e.get("stats", {}):
 				_fx.stats[s] = _fx.stats.get(s, 0.0) + float(e.stats[s]) * r
-		"on_kill", "on_defend":
+		"on_kill", "on_defend", "on_crit", "on_dodge":
 			var key := String(e.type)
-			for p in ["hp", "mp", "sp"]:
+			for p in _fx[key]:
 				_fx[key][p] += float(e.get(p, 0.0)) * r
+			if key == "on_kill":
+				if bool(e.get("extra_action", false)):
+					_fx.kill_extra += 1
+				if e.has("cooldown"):
+					var cd: Dictionary = e.cooldown.duplicate()
+					cd["cut"] = int(cd.get("cut", 99)) * (r if int(cd.get("cut", 99)) < 99 else 1)
+					_fx.kill_cd.append(cd)
+		"counter", "extra_hit":
+			var key2 := String(e.type)
+			_fx[key2].chance += float(e.get("chance", 0.0)) * r
+			_fx[key2][("power" if key2 == "counter" else "mult")] = max(float(_fx[key2].get("power" if key2 == "counter" else "mult")), float(e.get("power" if key2 == "counter" else "mult", 0.7)))
+		"next_crit":
+			_fx.next_crit += 1
+		"status_power", "status_duration", "dot_spread":
+			var sts: Array = e.get("statuses", [])
+			if e.has("status"):
+				sts = sts + [e.status]
+			for st in sts:
+				var k := String(st)
+				if e.type == "dot_spread":
+					if not k in _fx.dot_spread:
+						_fx.dot_spread.append(k)
+				elif e.type == "status_duration":
+					_fx.status_duration[k] = int(_fx.status_duration.get(k, 0)) + int(e.get("turns", 1)) * r
+				else:
+					var sp: Dictionary = _fx.status_power.get(k, {"mult": 0.0, "leech": 0.0})
+					sp.mult += float(e.get("mult", 0.0)) * r
+					sp.leech += float(e.get("leech", 0.0)) * r
+					_fx.status_power[k] = sp
 		"on_block":
 			_fx.on_block += float(e.get("next_damage", 0.0)) * r
 		"ally_low":
@@ -332,8 +388,9 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			_fx.intercept.share += float(e.get("share", 0.0)) * r
 			_fx.intercept.below = max(float(_fx.intercept.below), float(e.get("below", 0.25)))
 		"save":
-			_fx.save.count += int(e.get("count", 1)) * r
-			_fx.save.hp += float(e.get("hp", 0.0)) * r
+			var sk := "self_save" if bool(e.get("self", false)) else "save"
+			_fx[sk].count += int(e.get("count", 1)) * r
+			_fx[sk].hp += float(e.get("hp", 0.0)) * r
 		"vow":
 			for k in ["taken", "share", "mp_on_taken", "regen_hp", "ally_damage"]:
 				_fx.vow[k] += float(e.get(k, 0.0)) * r
@@ -348,7 +405,11 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			var d = e.duplicate(); d["reduce"] = float(e.get("reduce", 0.0)) * r
 			_fx.defense.append(d)
 		"heal_bonus":
-			_fx.heal_bonus += float(e.get("mult", 0.0)) * r
+			if e.has("target_hp_below"):
+				var hd = e.duplicate(); hd["mult"] = float(e.get("mult", 0.0)) * r
+				_fx.heal_cond.append(hd)
+			else:
+				_fx.heal_bonus += float(e.get("mult", 0.0)) * r
 		"summons":
 			var sm: Dictionary = _fx.summons
 			for k in ["bonus", "turns", "fall_cleanse"]:
@@ -467,6 +528,24 @@ func stat_bonuses() -> Dictionary:
 func fx(key: String) -> Variant:
 	return _fx.get(key, {})
 
+## Statuses this character inflicts: {mult, leech} for one (status_power).
+func status_power(status_name: String) -> Dictionary:
+	return _fx.get("status_power", {}).get(status_name, {})
+
+func status_duration_bonus(status_name: String) -> int:
+	return int(_fx.get("status_duration", {}).get(status_name, 0))
+
+func spreads(status_name: String) -> bool:
+	return status_name in _fx.get("dot_spread", [])
+
+## Extra healing on this target (heal_bonus with target_hp_below).
+func heal_cond_bonus(target: CharacterData) -> float:
+	var b := 0.0
+	for e in _fx.get("heal_cond", []):
+		if _matches(e, {}, character, target):
+			b += float(e.mult)
+	return b
+
 func is_immune(status_name: String) -> bool:
 	return status_name in _fx.get("immune", [])
 
@@ -511,7 +590,7 @@ func damage_mult(ctx: Dictionary) -> float:
 		if bool(e.get("defending", false)) and not character.is_defending:
 			continue
 		if _matches(e, ctx, character, ctx.get("target")):
-			m += float(e.mult)
+			m += float(e.mult) * _scale(e, character, ctx.get("target"), false)
 	m += float(character.get_meta("block_bonus", 0.0))   # Reprisal: a blow taken while Defending
 	if int(character.get_meta("ally_low_turns", 0)) > 0:   # Avenging Light
 		m += float(_fx.get("ally_low", {}).get("mult", 0.0))
@@ -525,7 +604,7 @@ func defense_mult(ctx: Dictionary) -> float:
 		if bool(e.get("defending", false)) and not character.is_defending:
 			continue
 		if _matches(e, ctx, ctx.get("attacker"), character):
-			reduce += float(e.reduce)
+			reduce += float(e.reduce) * _scale(e, character, ctx.get("attacker"), true)
 	var armor := float(summon_fx("armor"))
 	if armor > 0.0:   # Bone Armor: each living summon shields you
 		reduce += armor * Summons.living(character).size()
@@ -571,6 +650,31 @@ func on_turn_start() -> String:
 		parts.append("%d SP" % character.restore_sp(sp))
 	return ("%s's talents restore %s\n" % [character.name, ", ".join(parts)]) if not parts.is_empty() else ""
 
+## The current round of battle (1 outside battle).
+static func battle_round() -> int:
+	var c = Summons.ctx()
+	if c != null and c.rules != null and c.rules.queue != null:
+		return int(c.rules.queue.round_number)
+	return 1
+
+static func status_count(c) -> int:
+	if c == null or c.status_manager == null:
+		return 0
+	return c.status_manager.active_effects.size()
+
+## Stacking multiplier of a damage/defense effect (1.0 if it doesn't stack).
+static func _scale(e: Dictionary, me: CharacterData, other, defending: bool) -> float:
+	var n := -1
+	if bool(e.get("per_round", false)):
+		n = battle_round()
+	elif bool(e.get("focus", false)):
+		n = int(me.get_meta("focus_count", 0)) if other != null and int(me.get_meta("focus_id", 0)) == other.get_instance_id() else 0
+	elif bool(e.get("per_status", false)):
+		n = status_count(me if defending else other)
+	if n < 0:
+		return 1.0
+	return float(mini(n, int(e.get("max", 99))))
+
 static func _matches(e: Dictionary, ctx: Dictionary, user: CharacterData, target) -> bool:
 	if e.has("with"):
 		var found := false
@@ -607,6 +711,22 @@ static func _matches(e: Dictionary, ctx: Dictionary, user: CharacterData, target
 		return false
 	if e.has("target_hp_below") and (target == null or float(target.current_hp) / max(1, target.max_hp) >= float(e.target_hp_below)):
 		return false
+	if e.has("user_hp_above") and (user == null or float(user.current_hp) / max(1, user.max_hp) <= float(e.user_hp_above)):
+		return false
+	if e.has("user_mp_above") and (user == null or float(user.current_mp) / max(1, user.max_mp) < float(e.user_mp_above)):
+		return false
+	if e.has("user_sp_above") and (user == null or float(user.current_sp) / max(1, user.max_sp) < float(e.user_sp_above)):
+		return false
+	if bool(e.get("area", false)) and not bool(ctx.get("area", false)):
+		return false
+	if bool(e.get("first_action", false)) and (user == null or int(user.get_meta("actions_taken", 0)) > 0):
+		return false
+	if bool(e.get("first_hit", false)) and (user == null or target == null or user.get_instance_id() in target.get_meta("hit_by", [])):
+		return false
+	if bool(e.get("target_not_acted", false)):
+		var bc = Summons.ctx()
+		if target == null or bc == null or bc.rules == null or bc.rules.queue == null or bc.rules.queue.has_acted(target):
+			return false
 	if e.has("target_status"):
 		if target == null or target.status_manager == null or not Skill.StatusEffect.has(e.target_status) \
 				or not target.status_manager.has_effect(Skill.StatusEffect[e.target_status]):
@@ -630,6 +750,7 @@ static func hit_context(user: CharacterData, target: CharacterData, physical: bo
 		cat = String(skill.category)
 		name = skill.name
 	return {"physical": physical, "elements": els, "skill": name, "category": cat, "target": target, "attacker": user,
+		"area": skill != null and skill.target == Skill.TargetType.ALL_ENEMIES,
 		"damage_type": DamageTypes.attack_type(user, damage_type) if physical else -1}
 
 ## Human-readable lines for a node's effects at `r` ranks (UI).
@@ -647,7 +768,7 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				out.append(", ".join(bits) + cond)
 			"damage": out.append("+%d%% damage%s" % [int(round(float(e.mult) * r * 100)), cond])
 			"defense": out.append("-%d%% damage taken%s" % [int(round(float(e.reduce) * r * 100)), cond])
-			"heal_bonus": out.append("+%d%% healing done" % int(round(float(e.mult) * r * 100)))
+			"heal_bonus": out.append("+%d%% healing done%s" % [int(round(float(e.mult) * r * 100)), cond])
 			"lifesteal": out.append("heal %d%% of damage dealt%s" % [int(round(float(e.fraction) * r * 100)), cond])
 			"summons":
 				if int(e.get("bonus", 0)) > 0: out.append("+%d summon%s at once" % [int(e.bonus) * r, "" if int(e.bonus) * r == 1 else "s"])
@@ -690,13 +811,21 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				for p in ["hp", "mp", "sp"]:
 					if float(e.get(p, 0)) > 0:
 						bits2.append("%d%% %s" % [int(round(float(e[p]) * r * 100)), p.to_upper()])
-				out.append(("defeating a foe restores %s" if e.type == "on_kill" else "Defending restores %s") % ", ".join(bits2))
+				if not bits2.is_empty():
+					out.append(("defeating a foe restores %s" if e.type == "on_kill" else "Defending restores %s") % ", ".join(bits2))
+				if bool(e.get("extra_action", false)):
+					out.append("a kill lets you act again at once (once a round)")
+				if e.has("cooldown"):
+					var cdd: Dictionary = e.cooldown
+					var by := (" with %s" % cdd.by) if cdd.has("by") else ""
+					out.append(("a kill%s resets %s" if int(cdd.get("cut", 99)) >= 99 else "a kill%s cuts %s's cooldown by %d") % ([by, cdd.get("skill", "?")] if int(cdd.get("cut", 99)) >= 99 else [by, cdd.get("skill", "?"), int(cdd.cut) * r]))
 			"on_block": out.append("after a blow while Defending, your next attack deals +%d%%" % int(round(float(e.get("next_damage", 0)) * r * 100)))
 			"ally_low": out.append("when an ally drops below %d%% HP, +%d%% damage for %d turns" % [int(float(e.get("below", 0.3)) * 100), int(round(float(e.get("mult", 0)) * r * 100)), int(e.get("turns", 3))])
 			"intercept": out.append("when an ally would drop below %d%% HP, you take %d%% of the blow" % [int(float(e.get("below", 0.25)) * 100), int(round(float(e.get("share", 0)) * r * 100))])
 			"save":
 				var n2 := int(e.get("count", 1)) * r
-				out.append("%s per battle, an ally who would fall is left at %s" % ["once" if n2 == 1 else "%d times" % n2,
+				out.append("%s per battle, %s who would fall %s left at %s" % ["once" if n2 == 1 else "%d times" % n2,
+					"you" if bool(e.get("self", false)) else "an ally", "are" if bool(e.get("self", false)) else "is",
 					"1 HP" if float(e.get("hp", 0)) <= 0 else "%d%% HP" % int(round(float(e.hp) * r * 100))])
 			"vow":
 				if float(e.get("taken", 0)) != 0: out.append("%+d%% damage taken through your vows" % int(round(float(e.taken) * r * 100)))
@@ -705,6 +834,29 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 				if float(e.get("regen_hp", 0)) > 0: out.append("regenerate %d%% HP each turn while you shield an ally" % int(round(float(e.regen_hp) * r * 100)))
 				if float(e.get("ally_damage", 0)) > 0: out.append("allies under your vow or ward deal +%d%% damage" % int(round(float(e.ally_damage) * r * 100)))
 			"immune": out.append("immune to %s" % "/".join(e.get("statuses", []).map(func(x): return String(x).capitalize())))
+			"on_crit", "on_dodge":
+				var bits3: Array = []
+				for p in ["hp", "mp", "sp"]:
+					if float(e.get(p, 0)) > 0:
+						bits3.append("%d%% %s" % [int(round(float(e[p]) * r * 100)), p.to_upper()])
+				if float(e.get("party_sp", 0)) > 0:
+					bits3.append("%d%% SP to the party" % int(round(float(e.party_sp) * r * 100)))
+				var when := "a critical hit" if e.type == "on_crit" else "a dodge"
+				if not bits3.is_empty():
+					out.append("%s restores %s" % [when, ", ".join(bits3)])
+				if float(e.get("counter", 0)) > 0:
+					out.append("a dodge counters at %d%%" % int(round(float(e.counter) * 100)))
+			"counter": out.append("when hit, %d%% chance to counter at %d%%" % [int(round(float(e.get("chance", 0)) * r * 100)), int(round(float(e.get("power", 0.7)) * 100))])
+			"extra_hit": out.append("%d%% chance for a basic attack to strike again (%d%%)" % [int(round(float(e.get("chance", 0)) * r * 100)), int(round(float(e.get("mult", 0.7)) * 100))])
+			"next_crit": out.append("your first hit of each battle is a critical hit")
+			"status_power":
+				var nm := "/".join((e.get("statuses", []) + ([e.status] if e.has("status") else [])).map(func(x): return String(x).capitalize()))
+				var line := "%s you inflict deal +%d%%" % [nm, int(round(float(e.get("mult", 0)) * r * 100))]
+				if float(e.get("leech", 0)) > 0:
+					line += " and heal you %d%% of it" % int(round(float(e.leech) * r * 100))
+				out.append(line)
+			"status_duration": out.append("%s you inflict last %d turn%s longer" % ["/".join(e.get("statuses", []).map(func(x): return String(x).capitalize())), int(e.get("turns", 1)) * r, "" if int(e.get("turns", 1)) * r == 1 else "s"])
+			"dot_spread": out.append("when a foe dies with your %s, it passes to another foe" % "/".join(e.get("statuses", []).map(func(x): return String(x).capitalize())))
 	return out
 
 const _TARGET_TEXT := {"ALL_ENEMIES": "hits every foe", "ALL_ALLIES": "reaches every ally", "ENEMY": "focuses on one foe", "ALLY": "targets one ally", "SELF": "affects only you"}
@@ -760,4 +912,15 @@ static func _describe_conditions(e: Dictionary) -> String:
 	if bool(e.get("weak_spot", false)): c.append("on weak spots")
 	if bool(e.get("guarding", false)): c.append("while you shield an ally")
 	if bool(e.get("defending", false)): c.append("while Defending")
+	if e.has("user_hp_above"): c.append("above %d%% HP" % int(float(e.user_hp_above) * 100))
+	if e.has("user_mp_above"): c.append("at full MP" if float(e.user_mp_above) >= 0.99 else "above %d%% MP" % int(float(e.user_mp_above) * 100))
+	if e.has("user_sp_above"): c.append("at full SP" if float(e.user_sp_above) >= 0.99 else "above %d%% SP" % int(float(e.user_sp_above) * 100))
+	if bool(e.get("area", false)): c.append("with area attacks")
+	if bool(e.get("first_action", false)): c.append("on your first action of a battle")
+	if bool(e.get("first_hit", false)): c.append("on your first hit against each foe")
+	if bool(e.get("target_not_acted", false)): c.append("vs foes that haven't acted this round")
+	if bool(e.get("per_round", false)): c.append("per round of battle")
+	if bool(e.get("focus", false)): c.append("per hit in a row on the same foe")
+	if bool(e.get("per_status", false)): c.append("per status on the target")
+	if e.has("max") and (bool(e.get("per_round", false)) or bool(e.get("focus", false)) or bool(e.get("per_status", false))): c.append("(%d max)" % int(e.max))
 	return (" " + " ".join(c)) if not c.is_empty() else ""
