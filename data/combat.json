@@ -45,7 +45,7 @@
       "Shinobi:tools": {"attack_power_mult": 1.2, "spell_power_mult": 1.2, "max_hp_mult": 1.1},
       "Kannagi:barrier_arts": {"attack_power_mult": 0.42, "spell_power_mult": 0.5, "max_hp_mult": 0.71, "power_per_level": -0.0075, "hp_per_level": -0.012},
       "Kannagi:ancestral_spirits": {"attack_power_mult": 0.95, "spell_power_mult": 1.14, "max_hp_mult": 0.97},
-      "Kannagi:kotodama": {"attack_power_mult": 0.59, "spell_power_mult": 0.71, "max_hp_mult": 0.8, "power_per_level": -0.0092, "hp_per_level": -0.007},
+      "Kannagi:kotodama": {"attack_power_mult": 0.69, "spell_power_mult": 0.83, "max_hp_mult": 0.84, "power_per_level": -0.0092, "hp_per_level": -0.007},
       "Beastmaster:predator": {"attack_power_mult": 1.2, "spell_power_mult": 1.68, "max_hp_mult": 1.1},
       "Beastmaster:behemoth": {"attack_power_mult": 1.16, "spell_power_mult": 1.62, "max_hp_mult": 1.08, "power_per_level": 0.0032},
       "Beastmaster:rites": {"attack_power_mult": 1.67, "spell_power_mult": 2.34, "max_hp_mult": 1.33, "power_per_level": 0.0042}
@@ -84,6 +84,12 @@
     "scholar_classes": ["Elementalist", "Necromancer", "Druid", "Kannagi"],
     "scholar_traits": ["scholarly"],
     "_doc": "Enemy weaknesses show ??? until found: a weakness hit reveals it for that race, a Break reveals all. Inspect reveals all when a party member is a scholar class or has a scholar trait."
+  },
+  "seal": {
+    "_doc": "SEALED (Kannagi seals): a sealed character can't use skills; a skill turns into a basic attack (or a Defend, if it was meant for an ally), and a boss's charge-up is lost. Bosses: a seal lasts at most boss_max_turns, then boss_immune_turns of immunity.",
+    "blocks_skills": true,
+    "boss_max_turns": 1,
+    "boss_immune_turns": 3
   },
   "guard": {
     "enabled": true,

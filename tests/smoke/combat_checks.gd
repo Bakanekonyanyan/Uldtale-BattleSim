@@ -937,6 +937,37 @@ func _class_profile_checks() -> void:
 			"the main tree's profile applies (%s:%s)" % [cls, br])
 	check(ClassProfile.of("Brute").is_empty() and ClassProfile.curve_dodge(0.9, 0.0) == 0.9, "monsters have no class profile")
 
+## Sealed (data/combat.json "seal"): no skills; bosses shake it off fast
+func _sealed_status_checks() -> void:
+	var hero = make_player()
+	var foe = EnemyFactory.create_enemy(1, 3, 1, 0)
+	foe.current_hp = foe.max_hp
+	var dmg = Skill.create_from_dict({"name": "Seal Test Strike", "description": "", "ability_type": "MAGICAL", "type": "DAMAGE",
+		"target": "ENEMY", "power": 30, "cooldown": 0, "duration": 0})
+	foe.apply_status_effect(Skill.StatusEffect.SEALED, 3)
+	check(foe.is_sealed(), "Sealed takes hold on a regular foe")
+	var ai = EnemyAI.new()
+	ai.initialize(foe, [hero], 3)
+	var act = ai.decide_action()
+	check(act != null and act.type == BattleAction.ActionType.ATTACK, "a sealed foe's AI picks a basic attack")
+	if true:
+		var eng = CombatEngine.new()
+		eng.initialize_multi(hero, [foe])
+		var a2 = BattleAction.skill(foe, dmg, [hero])
+		var res = eng.execute_action(a2)
+		check(a2.type == BattleAction.ActionType.ATTACK and res != null and "sealed" in String(res.message), "a sealed skill becomes a basic attack (%s)" % dmg.name)
+	# bosses: one turn at most, then immune for a while
+	var b = EnemyFactory.create_boss(1, 6, 0)
+	b.apply_status_effect(Skill.StatusEffect.SEALED, 3)
+	var cfg: Dictionary = DataRegistry.section("combat", "seal")
+	check(b.is_sealed() and int(b.get_meta("seal_immune", 0)) == int(cfg.get("boss_max_turns", 1)) + int(cfg.get("boss_immune_turns", 3)), "a boss is sealed for at most %d turn" % int(cfg.get("boss_max_turns", 1)))
+	b.update_status_effects()
+	var again = b.apply_status_effect(Skill.StatusEffect.SEALED, 3)
+	check("breaks free" in again, "a boss can't be sealed again right away")
+	for i in range(8):
+		b.update_status_effects()
+	check(not b.has_meta("seal_immune") and not b.is_sealed(), "the boss's seal immunity wears off")
+
 func _status_modifier_checks() -> void:
 	var p = make_player()
 	var acc0 = p.accuracy

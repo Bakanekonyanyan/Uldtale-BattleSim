@@ -662,7 +662,17 @@ func apply_status_effect(effect: Skill.StatusEffect, duration: int) -> String:
 				resist += h.talents.sval("status_resist", "chance")
 		if resist > 0.0 and RandomManager.randf() < resist:
 			return "%s resists %s." % [name, sname.capitalize()]
+	if effect == Skill.StatusEffect.SEALED and SkillSpecials.is_boss(self):
+		var sc: Dictionary = DataRegistry.section("combat", "seal")
+		if int(get_meta("seal_immune", 0)) > 0:
+			return "%s's spirit breaks free of the seal." % name
+		duration = mini(duration, int(sc.get("boss_max_turns", 1)))
+		set_meta("seal_immune", duration + int(sc.get("boss_immune_turns", 3)))
 	return status_manager.apply_effect(effect, duration) if status_manager else ""
+
+## Sealed (data/combat.json "seal"): no skills this turn.
+func is_sealed() -> bool:
+	return has_status_effect(Skill.StatusEffect.SEALED) and bool(DataRegistry.section("combat", "seal").get("blocks_skills", true))
 
 func remove_status_effect(effect: Skill.StatusEffect) -> String:
 	return status_manager.remove_effect(effect) if status_manager else ""
@@ -672,6 +682,12 @@ func has_status_effect(effect: Skill.StatusEffect) -> bool:
 
 func update_status_effects() -> String:
 	var msg = ""
+	if has_meta("seal_immune"):   # a boss's immunity after a seal
+		var left := int(get_meta("seal_immune")) - 1
+		if left > 0:
+			set_meta("seal_immune", left)
+		else:
+			remove_meta("seal_immune")
 	if status_manager:
 		msg = status_manager.update_effects()
 	if buff_manager:

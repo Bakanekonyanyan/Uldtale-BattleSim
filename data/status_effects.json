@@ -113,7 +113,7 @@
 			"intelligence": -3,
 			"mind": -3
 		},
-		"message": "{name}'s spirit is sealed"
+		"message": "{name}'s spirit is sealed: no skills"
 	},
 	"MARKED": {
 		"damage_type": "none",

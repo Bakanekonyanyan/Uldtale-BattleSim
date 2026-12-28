@@ -53,6 +53,8 @@ func decide_action() -> BattleAction:
 	target = choose_target()
 	if target == null:
 		return null
+	if enemy.is_sealed():   # no skills: strike or brace
+		return BattleAction.attack(enemy, target)
 	return _decide()
 
 func set_allies_source(source: Variant) -> void:

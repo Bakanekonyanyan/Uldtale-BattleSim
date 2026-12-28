@@ -609,6 +609,32 @@
      "help": "Level at which a tree's power_per_level slope is neutral."
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Sealed",
+   "path": [
+    "seal"
+   ],
+   "fields": [
+    {
+     "name": "blocks_skills",
+     "type": "bool",
+     "help": "A Sealed character can't use skills (a skill becomes a basic attack, or a Defend if aimed at an ally)."
+    },
+    {
+     "name": "boss_max_turns",
+     "type": "int",
+     "min": 0,
+     "help": "Longest seal on a boss."
+    },
+    {
+     "name": "boss_immune_turns",
+     "type": "int",
+     "min": 0,
+     "help": "Turns a boss can't be re-sealed after a seal ends."
+    }
+   ]
   }
  ]
 }

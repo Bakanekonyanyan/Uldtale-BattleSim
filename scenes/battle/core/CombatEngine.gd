@@ -37,9 +37,15 @@ func _execute_action_core(action: BattleAction) -> ActionResult:
 	
 	Log.debug("battle", "CombatEngine: Executing %s" % action.get_description())
 	
+	var sealed_note := _check_sealed(action)
 	var confusion_result = _check_confusion_before_action(action)
 	if confusion_result:
 		return confusion_result
+	if sealed_note != "":
+		var r: ActionResult = _execute_attack(action) if action.type == BattleAction.ActionType.ATTACK else _execute_defend(action)
+		if r:
+			r.message = sealed_note + ("\n" + r.message if r.message != "" else "")
+		return r
 	
 	match action.type:
 		BattleAction.ActionType.ATTACK:
@@ -80,6 +86,28 @@ func _execute_unison(action: BattleAction) -> ActionResult:
 	result.damage = total
 	result.message = "[b]UNISON STRIKE![/b] %s hit %s together for %d damage!" % [" + ".join(names), target.name, total]
 	return result
+
+## Sealed: a skill (or a charge-up) becomes a basic attack on its target, or a
+## Defend if it was meant for an ally. Rewrites `action`; returns the log line.
+func _check_sealed(action: BattleAction) -> String:
+	var actor = action.actor
+	if actor == null or not actor.is_sealed():
+		return ""
+	if action.type != BattleAction.ActionType.SKILL and action.type != BattleAction.ActionType.CHARGE:
+		return ""
+	var what := String(action.skill_data.name) if action.type == BattleAction.ActionType.SKILL and action.skill_data else "a charge-up"
+	if actor.has_meta("charging"):
+		actor.remove_meta("charging")
+	var t = action.primary_target
+	if t != null and t.is_alive() and not t in SkillSpecials.allies_of(actor) and t != actor:
+		action.type = BattleAction.ActionType.ATTACK
+		action.targets.clear()
+		action.targets.append(t)
+	else:
+		action.type = BattleAction.ActionType.DEFEND
+		action.targets.clear()
+		action.targets.append(actor)
+	return "%s is sealed and can't use %s!" % [actor.name, what]
 
 func _check_confusion_before_action(action: BattleAction) -> ActionResult:
 	var actor = action.actor

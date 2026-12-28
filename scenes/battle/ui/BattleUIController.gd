@@ -238,6 +238,8 @@ func _show_skill_menu():
 func _can_use_skill(skill: Skill, cooldown: int) -> bool:
 	if cooldown > 0:
 		return false
+	if player.is_sealed():
+		return false   # Sealed: basic attacks, Defend and items only
 	if skill.type == Skill.SkillType.REVIVE and _fallen_heroes().is_empty():
 		return false   # nobody to raise
 	if rules and not rules.link_ok(player, skill):

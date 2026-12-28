@@ -341,7 +341,7 @@ Barrier Arts (59 early / 89 late) and Kotodama (61 / 83).
 - **The cause was early fragility, not late sustain.** A Kannagi takes about half the damage per foe action a Restoration Cleric does, early and late alike, so its mitigation doesn't grow late. But at level 15 it had ~330 HP and Defended on 44–54% of its turns (Perfect Guard triggers on a hit worth 45% of current HP), so early fights dragged and timed out.
 - **Fix:** `hp_per_level`, a tree's own HP slope (replacing half the power slope): Barrier Arts −1.2% per level, Kotodama −0.7%, with Barrier Arts' power slope −0.52% → −0.75%. They're sturdier early, frailer late, and their percentage heals shrink with them.
 - **Spite capped:** Spite (a damaged foe's next blow is blunted) stacked toward a 90% cap. Now `spite_cut_max` 45% (class_mechanics.json), with Spite Mastery +5% → +3%, Wrath of Ages +10% → +5%, Spirit Ward +5% → +3% (tune_round5.py). Small effect on win rates; it's a guard against stacking.
-- **SEALED only sets up the Exorcism combo; it doesn't stop a foe's skills.** Worth knowing if you want sealing to mean more.
+- **Sealed now blocks skills** (see "Sealed" below).
 
 | Tree | Before: avg (early / late) | Now |
 |---|---|---|
@@ -350,6 +350,15 @@ Barrier Arts (59 early / 89 late) and Kotodama (61 / 83).
 | Ancestral Spirits | 75 (83 / 68) | 75 (83 / 68) |
 
 No tree now swings more than 15 points between early and late.
+
+## Sealed blocks skills
+
+Sealed used to lower intelligence and mind by 3 and set up Kotodama's Exorcism combo; nothing else.
+
+- **A Sealed character can't use skills.** A skill turns into a basic attack on its target, or a Defend if it was aimed at an ally. A boss charging a big attack loses the charge. The enemy AI picks a basic attack while sealed, and a sealed player's skill buttons are greyed out. Enforced in `CombatEngine._check_sealed`, so it covers every battle and the simulator.
+- **Bosses:** a seal lasts at most 1 turn, and then the boss can't be re-sealed for 3 turns. Without this, Sacred Seal (3 turns, cooldown 3) would lock a boss out of its skills permanently. Numbers: `data/combat.json` → `seal` (`blocks_skills`, `boss_max_turns`, `boss_immune_turns`; Content Manager → Combat → Sealed).
+- **Who can seal:** Kannagi (Sacred Seal, Word of Binding, Spirit Naginata, Binding Word, Seal of Silence). No regular enemy has a sealing skill. Hero-built opponents (Ascension Trial, title defense) can seal a player, and the boss limit doesn't protect players.
+- **Balance:** Kotodama lost its near-constant Exorcism bonus against bosses (74 → 66%); its tree factor went up 10% (→ 73%, 66 early / 80 late). Barrier Arts 77% (74 / 79), Ancestral Spirits 74% (83 / 66).
 
 ## Open decisions (for you)
 
