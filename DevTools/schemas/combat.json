@@ -362,6 +362,12 @@
      "type": "float",
      "optional": true,
      "help": "Level slope: power x(1 + this x (level - level_pivot)), HP half as much. Positive = stronger late."
+    },
+    {
+     "name": "hp_per_level",
+     "type": "float",
+     "optional": true,
+     "help": "HP level slope, replacing half of power_per_level: HP x(1 + this x (level - level_pivot))."
     }
    ]
   },
@@ -468,6 +474,12 @@
      "type": "float",
      "optional": true,
      "help": "Level slope: power x(1 + this x (level - level_pivot)), HP half as much. Positive = stronger late."
+    },
+    {
+     "name": "hp_per_level",
+     "type": "float",
+     "optional": true,
+     "help": "HP level slope, replacing half of power_per_level: HP x(1 + this x (level - level_pivot))."
     }
    ]
   },
@@ -574,6 +586,12 @@
      "type": "float",
      "optional": true,
      "help": "Level slope: power x(1 + this x (level - level_pivot)), HP half as much. Positive = stronger late."
+    },
+    {
+     "name": "hp_per_level",
+     "type": "float",
+     "optional": true,
+     "help": "HP level slope, replacing half of power_per_level: HP x(1 + this x (level - level_pivot))."
     }
    ]
   },

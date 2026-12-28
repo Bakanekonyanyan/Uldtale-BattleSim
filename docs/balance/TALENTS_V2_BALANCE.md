@@ -1,6 +1,6 @@
 # Talents v2 balance pass
 
-Status: **round 6 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
+Status: **round 6b of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
 
 ## Method
 
@@ -334,6 +334,23 @@ Boss win %, early = floors 3–10, late = 15–24:
 - **Still uneven: Kannagi Barrier Arts (59 early / 89 late) and Kotodama (61 / 83).** Their late strength is barrier and talisman sustain, which a power slope can't reach. They need node work on their late tiers (Kekkai, Torii, the talisman nodes).
 - **Whole floors** (career check): first-try 57–79% on floors 1–12, 45–63% on 13–17 (was 40–64%), 42–61% on 18–25; 44% of careers reach floor 25 (was 34%).
 
+## Round 6b: Kannagi's early/late shape
+
+Barrier Arts (59 early / 89 late) and Kotodama (61 / 83).
+
+- **The cause was early fragility, not late sustain.** A Kannagi takes about half the damage per foe action a Restoration Cleric does, early and late alike, so its mitigation doesn't grow late. But at level 15 it had ~330 HP and Defended on 44–54% of its turns (Perfect Guard triggers on a hit worth 45% of current HP), so early fights dragged and timed out.
+- **Fix:** `hp_per_level`, a tree's own HP slope (replacing half the power slope): Barrier Arts −1.2% per level, Kotodama −0.7%, with Barrier Arts' power slope −0.52% → −0.75%. They're sturdier early, frailer late, and their percentage heals shrink with them.
+- **Spite capped:** Spite (a damaged foe's next blow is blunted) stacked toward a 90% cap. Now `spite_cut_max` 45% (class_mechanics.json), with Spite Mastery +5% → +3%, Wrath of Ages +10% → +5%, Spirit Ward +5% → +3% (tune_round5.py). Small effect on win rates; it's a guard against stacking.
+- **SEALED only sets up the Exorcism combo; it doesn't stop a foe's skills.** Worth knowing if you want sealing to mean more.
+
+| Tree | Before: avg (early / late) | Now |
+|---|---|---|
+| Barrier Arts | 74 (59 / 89) | **76 (74 / 77)** |
+| Kotodama | 72 (61 / 83) | **74 (68 / 80)** |
+| Ancestral Spirits | 75 (83 / 68) | 75 (83 / 68) |
+
+No tree now swings more than 15 points between early and late.
+
 ## Open decisions (for you)
 
 - **HP from the main stat.** Options: casters' main stat (intelligence, faith, arcane) adds HP like strength does; strength adds less; or a per-class `hp_multiplier`. Any of these needs a new difficulty calibration (`balance.py calibrate-floors` / `calibrate-bosses`).
@@ -342,8 +359,7 @@ Boss win %, early = floors 3–10, late = 15–24:
 
 ## Next steps
 
-1. Kannagi's late sustain (Barrier Arts, Kotodama): node work on the late tiers.
-2. Playtest. The simulator plays one fixed policy; how the classes feel is the next real test.
+1. Playtest. The simulator plays one fixed policy; how the classes feel is the next real test.
 2. Decide the open questions above (the HP question is answered by the class categories).
 2. Round 3 on the remaining tree outliers: Purifier, Rites, Fifth Element, Gravecaller (late), Inquisitor and Crusader (late) at the bottom; War Wolf, Kenjutsu, Barrier Arts, Bloodlust at the top.
 3. Per-node overload lists, then a career run (`balance.py career --floors 25`) against the first-try targets.

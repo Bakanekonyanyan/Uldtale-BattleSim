@@ -1,7 +1,7 @@
 {
   "_doc": "Combat rules shared by real battles and headless ones (BattleRules.gd). Intents: each enemy's next action is planned and shown ahead of time; bosses charge their signature/ultimate for a turn first. Break: weakness hits (and combos) fill an enemy's break meter; at its threshold the enemy is Broken - it loses its next turn, takes extra damage until then, and a charge is cancelled. Link: a party gauge that fills from hits, combos and breaks; ultimates spend it, LINK skills add to it and pull the next ally forward, Unison Strike spends a full gauge for an attack by the whole party.",
   "class_profiles": {
-    "_doc": "Derived stats by class category (data/creation.json: Warden, Martialist, Sorcerer, Mender), then per-class overrides, then per-main-tree overrides (trees, keyed Class:branch, applied once that tree is the main tree). dodge_cap / crit_cap: the category's dodge and crit ceilings; dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). physical_defense_mult / magical_defense_mult scale defense, armour included. spell_power_mult scales spell power. mp_from_spell_stat: MP per point of a faith or arcane spell stat. ward_from_spell_stat: spell ward per point of the spell stat. attack_power_mult / max_hp_mult: per-class tuning. hp_from_main: HP per point of a non-strength main stat (main_stat 'spell' = the spell stat, otherwise the attack stat). power_per_level: a main tree's level slope, power x(1 + slope x (level - level_pivot)), HP half as much. Read by ClassProfile.gd.",
+    "_doc": "Derived stats by class category (data/creation.json: Warden, Martialist, Sorcerer, Mender), then per-class overrides, then per-main-tree overrides (trees, keyed Class:branch, applied once that tree is the main tree). dodge_cap / crit_cap: the category's dodge and crit ceilings; dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). physical_defense_mult / magical_defense_mult scale defense, armour included. spell_power_mult scales spell power. mp_from_spell_stat: MP per point of a faith or arcane spell stat. ward_from_spell_stat: spell ward per point of the spell stat. attack_power_mult / max_hp_mult: per-class tuning. hp_from_main: HP per point of a non-strength main stat (main_stat 'spell' = the spell stat, otherwise the attack stat). power_per_level: a main tree's level slope, power x(1 + slope x (level - level_pivot)), HP half as much (or hp_per_level, its own HP slope). Read by ClassProfile.gd.",
     "level_pivot": 45,
     "categories": {
       "Warden": {"dodge_cap": 0.25, "crit_cap": 0.4, "physical_defense_mult": 1.8, "magical_defense_mult": 1.3},
@@ -43,9 +43,9 @@
       "Shinobi:kage": {"attack_power_mult": 1.3, "spell_power_mult": 1.3, "max_hp_mult": 1.15},
       "Shinobi:ninjutsu": {"attack_power_mult": 1.35, "spell_power_mult": 1.35, "max_hp_mult": 1.18, "power_per_level": 0.0033},
       "Shinobi:tools": {"attack_power_mult": 1.2, "spell_power_mult": 1.2, "max_hp_mult": 1.1},
-      "Kannagi:barrier_arts": {"attack_power_mult": 0.42, "spell_power_mult": 0.5, "max_hp_mult": 0.71, "power_per_level": -0.0052},
+      "Kannagi:barrier_arts": {"attack_power_mult": 0.42, "spell_power_mult": 0.5, "max_hp_mult": 0.71, "power_per_level": -0.0075, "hp_per_level": -0.012},
       "Kannagi:ancestral_spirits": {"attack_power_mult": 0.95, "spell_power_mult": 1.14, "max_hp_mult": 0.97},
-      "Kannagi:kotodama": {"attack_power_mult": 0.59, "spell_power_mult": 0.71, "max_hp_mult": 0.8, "power_per_level": -0.0092},
+      "Kannagi:kotodama": {"attack_power_mult": 0.59, "spell_power_mult": 0.71, "max_hp_mult": 0.8, "power_per_level": -0.0092, "hp_per_level": -0.007},
       "Beastmaster:predator": {"attack_power_mult": 1.2, "spell_power_mult": 1.68, "max_hp_mult": 1.1},
       "Beastmaster:behemoth": {"attack_power_mult": 1.16, "spell_power_mult": 1.62, "max_hp_mult": 1.08, "power_per_level": 0.0032},
       "Beastmaster:rites": {"attack_power_mult": 1.67, "spell_power_mult": 2.34, "max_hp_mult": 1.33, "power_per_level": 0.0042}

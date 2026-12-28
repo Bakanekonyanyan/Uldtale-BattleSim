@@ -62,7 +62,8 @@ func _place(c: CharacterData, ally: CharacterData) -> void:
 func _spite(c: CharacterData, foe: CharacterData) -> void:
 	if foe == null or not foe.is_alive():
 		return
-	foe.set_meta("cm_spite", {"cut": minf(0.9, float(cfg.get("spite_cut", 0.4)) + fx(c, "spite_cut")),
+	# rules.spite_cut_max caps the stack (talents add to the base cut)
+	foe.set_meta("cm_spite", {"cut": minf(float(cfg.get("spite_cut_max", 0.9)), float(cfg.get("spite_cut", 0.4)) + fx(c, "spite_cut")),
 		"recoil": float(cfg.get("spite_recoil", 0.5)) * _power(c)})
 
 func before_skill(skill, c: CharacterData, targets: Array, state: Dictionary) -> float:

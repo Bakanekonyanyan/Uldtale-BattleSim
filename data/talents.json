@@ -8367,7 +8367,7 @@
 						},
 						{
 							"type": "mechanic",
-							"spite_cut": 0.05,
+							"spite_cut": 0.03,
 							"text": "Spite talismans blunt 5% more"
 						}
 					]
@@ -8996,7 +8996,7 @@
 					"effects": [
 						{
 							"type": "mechanic",
-							"spite_cut": 0.05,
+							"spite_cut": 0.03,
 							"text": "Spite blunts 5% more"
 						}
 					]
@@ -9116,7 +9116,7 @@
 						},
 						{
 							"type": "mechanic",
-							"spite_cut": 0.1,
+							"spite_cut": 0.05,
 							"text": "Spite blunts 10% more"
 						}
 					],

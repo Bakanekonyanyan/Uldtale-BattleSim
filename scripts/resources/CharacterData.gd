@@ -249,6 +249,8 @@ func calculate_secondary_attributes():
 	# 1.0 at the pivot level; HP moves half as much as power.
 	var lv_mult := ClassProfile.level_mult(prof, level)
 	var lv_hp := 1.0 + (lv_mult - 1.0) * 0.5
+	if prof.has("hp_per_level"):   # its own HP slope instead (e.g. sturdier early, frailer late)
+		lv_hp = ClassProfile.level_mult({"power_per_level": prof.hp_per_level}, level)
 	max_hp = int((vitality * 8 + strength * 3 + hp_main) * hp_multiplier * float(prof.get("max_hp_mult", 1.0)) * lv_hp * (1.0 + flat.get("max_hp_pct", 0.0)))
 	max_mp = mind * 5 + intelligence * 3
 	# faith / arcane casters draw MP from their spell stat too (intelligence already counts)

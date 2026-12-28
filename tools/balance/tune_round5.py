@@ -31,6 +31,11 @@ eff("Berserker", "war_wolf", "thick_hide", "stats", "stats", {"max_hp_pct": 0.03
 eff("Kannagi", "barrier_arts", "sacred_ground", "barrier", "regen", 0.0033, 0.0025)
 eff("Kannagi", "barrier_arts", "unbreakable_seal", "barrier", "reform", 0.15, 0.1)
 
+# round 6b, Kannagi's late sustain: Spite stacked toward its 90% cap (now 45%, class_mechanics.json)
+eff("Kannagi", "kotodama", "spite_mastery", "mechanic", "spite_cut", 0.05, 0.03)
+eff("Kannagi", "kotodama", "wrath_of_ages", "mechanic", "spite_cut", 0.1, 0.05)
+eff("Kannagi", "barrier_arts", "spirit_ward", "mechanic", "spite_cut", 0.05, 0.03)
+
 if "--dry" not in sys.argv:
     open(T, "w").write(json.dumps(t, indent="\t", ensure_ascii=False) + "\n")
 print("\n".join(log))
