@@ -31,6 +31,15 @@ static func of_character(c) -> Dictionary:
 			out.merge(tr, true)
 	return out
 
+## Power multiplier from a profile's level slope: 1 + power_per_level x
+## (level - level_pivot), never below 0.5. level_pivot is class_profiles' own.
+static func level_mult(prof: Dictionary, level: int) -> float:
+	var slope := float(prof.get("power_per_level", 0.0))
+	if slope == 0.0:
+		return 1.0
+	var pivot := float(DataRegistry.section("combat", "class_profiles").get("level_pivot", 45))
+	return maxf(0.5, 1.0 + slope * (float(level) - pivot))
+
 ## "Warden", "Martialist", "Sorcerer", "Mender", or "" (not a hero class).
 static func category(cls: String) -> String:
 	var c = DataRegistry.section("creation", "classes").get(cls, {})

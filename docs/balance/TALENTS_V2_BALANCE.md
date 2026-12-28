@@ -1,6 +1,6 @@
 # Talents v2 balance pass
 
-Status: **round 5 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
+Status: **round 6 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
 
 ## Method
 
@@ -283,6 +283,57 @@ Boss win %, average of floors 3, 5, 10, 15, 20, 24:
 - **Whole floors** (career check): first-try 51–82% on floors 1–13, 40–50% on 14–17 (the old dip), 36–73% on 18–25; 34% of careers reach floor 25.
 - The diagnostics undercount damage that lands outside an action (Kannagi's words of power, damage over time); the win rates are unaffected.
 
+## Round 6: early/late shape, floors 13–17
+
+1. **Level slope per main tree** (`power_per_level` in `class_profiles.trees`). Power ×(1 + slope × (level − 45)), HP half as much; never below ×0.5. Level 45 (`level_pivot`) is the middle of the measured levels, so a tree's average barely moves. Positive = stronger late. Set on the 19 trees whose early and late win rates differed by 12+ points, then a damped second pass on four.
+2. **Floors 13–17 smoothed by hand.** `enemy_floor_mult` 1.76 / 1.77 / 1.78 / 1.79 / 1.83 → 1.75 / 1.75 / 1.75 / 1.76 / 1.79, still never easier deeper.
+
+Boss win %, early = floors 3–10, late = 15–24:
+
+| Class | Tree | Before: avg (early / late) | Now: avg (early / late) | Slope per level |
+|---|---|---|---|---|
+| Paladin | bulwark | 74 (86 / 63) | **78** (80 / 75) | +0.39% |
+| Paladin | crusader | 73 (88 / 59) | **72** (76 / 68) | +0.50% |
+| Paladin | sanctuary | 75 (75 / 74) | **75** (75 / 75) | – |
+| Necromancer | curses | 72 (59 / 86) | **70** (67 / 73) | -0.66% |
+| Necromancer | binder | 74 (73 / 74) | **74** (73 / 75) | – |
+| Necromancer | gravecaller | 75 (79 / 71) | **74** (79 / 70) | – |
+| Myrmidon | arms master | 74 (83 / 66) | **74** (79 / 69) | +0.31% |
+| Myrmidon | skirmisher | 74 (81 / 68) | **77** (78 / 77) | +0.23% |
+| Myrmidon | mercenary | 71 (75 / 67) | **72** (75 / 68) | – |
+| Cleric | battle priest | 70 (63 / 77) | **71** (71 / 70) | -0.23% |
+| Cleric | restoration | 71 (70 / 72) | **72** (70 / 73) | – |
+| Cleric | inquisitor | 71 (73 / 69) | **71** (73 / 69) | – |
+| Samurai | iai | 72 (76 / 68) | **72** (76 / 69) | – |
+| Samurai | bushido | 69 (68 / 70) | **70** (68 / 72) | – |
+| Samurai | kenjutsu | 70 (68 / 73) | **73** (68 / 78) | – |
+| Elementalist | conflux | 72 (81 / 62) | **72** (75 / 70) | +0.32% |
+| Elementalist | stormcalling | 71 (88 / 54) | **71** (75 / 68) | +0.80% |
+| Elementalist | fifth element | 70 (85 / 55) | **68** (71 / 66) | +0.52% |
+| Druid | grove | 74 (67 / 80) | **75** (70 / 80) | -0.22% |
+| Druid | alraune | 70 (66 / 73) | **72** (66 / 78) | – |
+| Druid | purifier | 74 (78 / 70) | **72** (78 / 67) | – |
+| Monk | tiger | 70 (68 / 72) | **71** (68 / 73) | – |
+| Monk | crane | 71 (61 / 81) | **79** (74 / 83) | -0.34% |
+| Monk | verdant heart | 72 (61 / 84) | **72** (66 / 79) | -0.55% |
+| Berserker | carnage | 72 (77 / 68) | **72** (77 / 68) | – |
+| Berserker | bloodlust | 68 (74 / 61) | **67** (71 / 62) | +0.23% |
+| Berserker | war wolf | 72 (61 / 83) | **72** (68 / 77) | -0.38% |
+| Shinobi | kage | 71 (77 / 66) | **70** (77 / 64) | – |
+| Shinobi | ninjutsu | 72 (81 / 62) | **74** (77 / 71) | +0.33% |
+| Shinobi | tools | 71 (70 / 72) | **71** (70 / 72) | – |
+| Kannagi | barrier arts | 77 (62 / 92) | **74** (59 / 89) | -0.52% |
+| Kannagi | ancestral spirits | 78 (83 / 73) | **79** (83 / 75) | – |
+| Kannagi | kotodama | 72 (53 / 91) | **72** (61 / 83) | -0.92% |
+| Beastmaster | predator | 75 (77 / 73) | **76** (77 / 74) | – |
+| Beastmaster | behemoth | 71 (80 / 61) | **72** (75 / 70) | +0.32% |
+| Beastmaster | rites | 71 (83 / 59) | **68** (68 / 68) | +0.42% |
+
+- **The average early/late gap halved, 14.5 → 7.5 points.** Trees swinging more than 15 points: 15 → 2.
+- **Trees 67–79%, classes 70–75%.**
+- **Still uneven: Kannagi Barrier Arts (59 early / 89 late) and Kotodama (61 / 83).** Their late strength is barrier and talisman sustain, which a power slope can't reach. They need node work on their late tiers (Kekkai, Torii, the talisman nodes).
+- **Whole floors** (career check): first-try 57–79% on floors 1–12, 45–63% on 13–17 (was 40–64%), 42–61% on 18–25; 44% of careers reach floor 25 (was 34%).
+
 ## Open decisions (for you)
 
 - **HP from the main stat.** Options: casters' main stat (intelligence, faith, arcane) adds HP like strength does; strength adds less; or a per-class `hp_multiplier`. Any of these needs a new difficulty calibration (`balance.py calibrate-floors` / `calibrate-bosses`).
@@ -291,7 +342,8 @@ Boss win %, average of floors 3, 5, 10, 15, 20, 24:
 
 ## Next steps
 
-1. Round 6, early/late shape inside trees (see round 5's notes), then hand-smooth `enemy_floor_mult` at floors 15–16.
+1. Kannagi's late sustain (Barrier Arts, Kotodama): node work on the late tiers.
+2. Playtest. The simulator plays one fixed policy; how the classes feel is the next real test.
 2. Decide the open questions above (the HP question is answered by the class categories).
 2. Round 3 on the remaining tree outliers: Purifier, Rites, Fifth Element, Gravecaller (late), Inquisitor and Crusader (late) at the bottom; War Wolf, Kenjutsu, Barrier Arts, Bloodlust at the top.
 3. Per-node overload lists, then a career run (`balance.py career --floors 25`) against the first-try targets.

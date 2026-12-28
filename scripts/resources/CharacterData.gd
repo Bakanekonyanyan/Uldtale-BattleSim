@@ -245,7 +245,11 @@ func calculate_secondary_attributes():
 	# Resource pools - use BASE attributes only (no equipment/buffs)
 	# A non-strength main stat adds a little HP (strength already does, x3)
 	var hp_main: float = float(get(main_stat)) * float(prof.get("hp_from_main", 0.0)) if main_stat != "strength" else 0.0
-	max_hp = int((vitality * 8 + strength * 3 + hp_main) * hp_multiplier * float(prof.get("max_hp_mult", 1.0)) * (1.0 + flat.get("max_hp_pct", 0.0)))
+	# A tree's level slope (class_profiles power_per_level): stronger late or early.
+	# 1.0 at the pivot level; HP moves half as much as power.
+	var lv_mult := ClassProfile.level_mult(prof, level)
+	var lv_hp := 1.0 + (lv_mult - 1.0) * 0.5
+	max_hp = int((vitality * 8 + strength * 3 + hp_main) * hp_multiplier * float(prof.get("max_hp_mult", 1.0)) * lv_hp * (1.0 + flat.get("max_hp_pct", 0.0)))
 	max_mp = mind * 5 + intelligence * 3
 	# faith / arcane casters draw MP from their spell stat too (intelligence already counts)
 	if cast_stat != "intelligence":
@@ -341,7 +345,8 @@ func calculate_secondary_attributes():
 	# Flat gear bonuses to the powers (e.g. cloth armor "spell_power": 1). These are
 	# computed after the loop above, so they must be added here or they are lost.
 	spell_power *= float(prof.get("spell_power_mult", 1.0))   # casters hit harder with spells
-	attack_power *= float(prof.get("attack_power_mult", 1.0))
+	attack_power *= float(prof.get("attack_power_mult", 1.0)) * lv_mult
+	spell_power *= lv_mult
 	attack_power += flat.get("attack_power", 0.0)
 	spell_power += flat.get("spell_power", 0.0)
 
