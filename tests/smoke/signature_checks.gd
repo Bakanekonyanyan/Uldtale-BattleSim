@@ -1085,18 +1085,21 @@ func _npc_build_checks() -> void:
 
 func _class_skill_load_checks() -> void:
 	# loading a save gives class skills by level only (it used to give the whole list)
-	var c = CharacterFactory.create_character("ZZ_SmokeTest_Skills", "Hume", "Berserker", true)
+	# (v2: every tree's starting skill at level 1; core extras such as the
+	# Elementalist's bolts keep the 1/3/6 schedule among themselves)
+	var c = CharacterFactory.create_character("ZZ_SmokeTest_Skills", "Hume", "Elementalist", true)
 	SaveManager.save_game(c)
 	var l = SaveManager.load_game("ZZ_SmokeTest_Skills")
-	check(l.skills == ["Cleave"], "save load: a new level-1 Berserker keeps one class skill (%s)" % str(l.skills))
-	l.add_skills(["Blood Feast", "Wolf's Frenzy"])   # a save from the old bug
+	var rookie := ["Firebolt", "Blazing Ice Spear", "Volcanic Thunder Storm", "Arcane Clarity"]
+	check(rookie.all(func(x): return l.skills.has(x)) and l.skills.size() == 4, "save load: a new level-1 Elementalist has the 3 start skills and one bolt (%s)" % str(l.skills))
+	l.add_skills(["Frost Shard", "Spark"])   # a save from the old bug
 	SaveManager.save_game(l)
 	l = SaveManager.load_game("ZZ_SmokeTest_Skills")
-	check(l.skills == ["Cleave"], "save load: skills above their level are taken back (%s)" % str(l.skills))
+	check(l.skills.size() == 4 and not l.skills.has("Spark"), "save load: skills above their level are taken back (%s)" % str(l.skills))
 	l.level_up_many(2)
 	SaveManager.save_game(l)
 	l = SaveManager.load_game("ZZ_SmokeTest_Skills")
-	check(l.skills.has("Blood Feast") and not l.skills.has("Wolf's Frenzy"), "save load: level 3 has the second class skill, not the third (%s)" % str(l.skills))
+	check(l.skills.has("Frost Shard") and not l.skills.has("Spark"), "save load: level 3 has the second bolt, not the third (%s)" % str(l.skills))
 	SaveManager.delete_character("ZZ_SmokeTest_Skills")
 
 
@@ -1924,11 +1927,18 @@ func _talents_v2_checks() -> void:
 	check(rolled > 60 and rolled < 190 and not deep_on_rare, "v2: rare gear rolls a talent ~40%% of the time, never past tier 5 (%d/300)" % rolled)
 	check(TalentManager.roll_gear_talents("legendary", "Paladin").size() == 2 and TalentManager.roll_gear_talents("common", "Paladin").is_empty(), "v2: legendary rolls two talents, common none")
 	var leg: Array = TalentManager.roll_gear_talents("legendary", "Paladin")
-	check(leg.all(func(x): return TalentManager.overloadable(t.node(String(x.node)))), "v2: forks never roll on gear")
+	var fork_free := true
+	for i in 100:
+		for x in TalentManager.roll_gear_talents("legendary", "Paladin"):
+			var parts := String(x.node).split("/")
+			var nd: Dictionary = TalentManager.data().nodes[String(x["class"])][parts[0]][parts[1]]
+			if not TalentManager.overloadable(nd):
+				fork_free = false
+	check(fork_free and leg.all(func(x): return String(x["class"]) in TalentManager.v2cfg().classes), "v2: forks never roll on gear")
 	gear_item.talent_affixes = leg
 	var back = Equipment.new(gear_item.get_save_data())
 	check(back.talent_affixes.size() == 2, "v2: talent affixes survive a save")
-	check(gear_item.get_full_description().contains("(Paladin)"), "v2: the tooltip lists talent affixes")
+	check(gear_item.get_full_description().contains("(%s)" % String(leg[0]["class"])), "v2: the tooltip lists talent affixes")
 	# swapping the main tree
 	p.currency.add(t.swap_main_cost() + 10)
 	var cost: int = t.swap_main_cost()

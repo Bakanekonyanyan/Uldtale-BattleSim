@@ -554,10 +554,8 @@ func learn_class_skills() -> Array:
 	var learned: Array = []
 	var list: Array = cd.get("skills", [])
 	for i in range(list.size()):
-		var need = int(at[min(i, at.size() - 1)]) if not at.is_empty() else 1
-		if TalentManager.is_v2_class(character_class):
-			need = 1   # v2: every tree's starting skill from level 1
 		var sn = String(list[i])
+		var need := class_skill_level(list, i, at)
 		if level >= need and not sn in skills:
 			add_skills([sn])
 			learned.append(sn)
@@ -576,8 +574,25 @@ func next_class_skill() -> Dictionary:
 	var list: Array = cd.get("skills", [])
 	for i in range(list.size()):
 		if not String(list[i]) in skills:
-			return {"skill": String(list[i]), "level": int(at[min(i, at.size() - 1)])}
+			return {"skill": String(list[i]), "level": class_skill_level(list, i, at)}
 	return {}
+
+## The level class skill `list[i]` comes at. v2 classes get every tree's
+## starting skill at level 1; their other core skills (bolts, revives,
+## Release...) keep the class_skill_levels schedule, counted among themselves.
+func class_skill_level(list: Array, i: int, at: Array) -> int:
+	if at.is_empty():
+		return 1
+	if not TalentManager.is_v2_class(character_class):
+		return int(at[min(i, at.size() - 1)])
+	var starts: Array = TalentManager.start_skills(character_class)
+	if String(list[i]) in starts:
+		return 1
+	var j := 0
+	for k in range(i):
+		if not String(list[k]) in starts:
+			j += 1
+	return int(at[min(j, at.size() - 1)])
 
 func add_skills(skill_names: Array):
 	if skill_manager:

@@ -4,6 +4,34 @@ Rules and the Paladin: [../TALENTS_V2_PALADIN.md](../TALENTS_V2_PALADIN.md). One
 
 **Overload rule (all classes):** an overload rank on a passive is worth **35% of a normal rank** (rounded to taste); on a skill node, **+5% power** (or healing / ward / duration power). The 85% diminishing return applies on top. Individual nodes can override this later during balancing.
 
+## Built: all twelve classes
+
+Every class now uses the v2 engine (`settings.v2.classes` in `data/talents.json`). The eleven non-Paladin trees were written by `tools/v2_convert.py` from the node data in `tools/v2data/part1.py`–`part3.py` (one list of 11 new nodes per tree, in the layout order below). Edit those files and re-run on a clean `data/talents.json` to regenerate; the script skips a class that is already converted.
+
+- **Old nodes kept:** tier 1 stays 1, the T2 skill stays 2, the T3 passive and the old T2 forks go to tier 3 (forks get `fork: true`), the t4 choice stays 4, the old ultimate moves to tier 8 and its forks become `mut8`.
+- **New nodes per tree:** T2 passive (2 ranks), T4 skill, two T5 forks on it (`mut4`), T5 passive (2), T6 skill, T6 passive (3), two T7 capstones (`cap7`, 2 ranks), two T7 forks on the starting skill (`mutS`).
+- **Starting skills:** each branch has `start_skill`. A v2 character learns all three at level 1; other core class skills (the Elementalist's bolts, Cleric Dawn's Return, Druid Rebirth, Kannagi Spirit Recall, Shinobi Release) keep the 1/3/6 schedule among themselves (`CharacterData.class_skill_level`).
+- **64 new skills** in `data/skills.json`. Life Tap and Hunter's Mark reuse the existing skills, which are no longer on `retired_skills`.
+- **Old saves:** as with the Paladin, a save from before v2 gets every point back and picks a main tree again; every skill a talent node of the class grants is taken away (Life Tap and Hunter's Mark used to be class skills), except core class skills.
+- **Tests:** `TalentManager.sandbox` (tests and tools only) skips the tree locks and tier point gates, so the older per-class talent tests in `tests/smoke/combat_checks.gd` can still walk their v1-era paths. v2 gating is covered by `_talents_v2_checks()`.
+- **Overload:** no per-node overload lists yet, so the default applies (35% of a rank on passives, +5% power on skill nodes).
+
+### Renames and changes from the draft
+
+- Elementalist fork **Shatter** → **Shatterpoint** (the Cleric has a Shatter skill).
+- Myrmidon fork **Iron Fist** → **Iron Knuckle** (a Monk passive has that name); Myrmidon fork **Smoke Screen** → **Covering Step** (a Shinobi fork has that name).
+- Shinobi Tools capstone **Kunai Rain** → **Storm of Steel** (+Lightning Kunai damage, +status chance), and Cleric Restoration capstone **Shared Light** → **Benediction** (+healing, MP regen): both trees already have two forks on the same starting skill, and capstones can't be mutations.
+- **Life Tap** stays the existing drain (damage that heals you) rather than an HP-for-MP trade; Soul Tap makes it drain 50% harder.
+- **Way of the Retainer** renames Bushido and gives a party aura (−4% damage taken): a mutation can't change which attribute a buff raises.
+
+### Approximations ("mech" nodes and effects the engine doesn't do exactly)
+
+- **Class mechanic nodes** use the existing mechanic keys: Samurai Clean Edge (`iai`), Perfect Parry (`parry_cut`); Berserker Momentum (`lust_build`), Bottomless (`lust_heal`); Monk Tiger's Roar (`tiger_bonus`), Crane's Patience (`crane_counter`); Myrmidon Quick Study (`drill`), Steel Memory and Perfect Form (`swap_strike`), Grand Arsenal (`extra_sets`, `swaps`); Shinobi Hand Speed and Forbidden Jutsu (`jutsu_power`); Cleric Shattering Faith (`grace_hammer`), Blessing of Grace (`grace_max`); Kannagi Talisman Craft (`talisman_power`), Spite Mastery and Wrath of Ages (`spite_cut`), Resonant Voice and Unwritten Word (`word_power`); Elementalist Thermal Flux and Perfect Contradiction (`fusion_power`), Overcharge Master (`overcharge`).
+- **Storm and totem skills** (Thunderhead, Lingering Storm, Spirit Totem, Pack Leader) use the `ground` special: foes take the skill's hit at each of their turns, and allies get `reduce` / `heal` / `ally_damage`.
+- **Spirit Walk** is an Agility buff, and the node keeps half your Kinship when you switch spirits; **Apex Predator** and **Drum Rhythm** start a new spirit with Kinship.
+- **Offering** is a RESTORE skill (flat MP to the party) paid for with 15% HP.
+- **Soul Chain** uses the `link` special; **Doom** and **Explosive Tag** use `delayed`; **Curse of Agony** is a growing Poison.
+
 ## Classes
 
 - [Paladin](../TALENTS_V2_PALADIN.md)

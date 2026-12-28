@@ -122,6 +122,9 @@ var points_override: int = -1
 ## Talents v2 (settings.v2.classes): the tree you picked at level 2, the one
 ## opened at level 20 (it stops at tier v2.secondary_max_tier), and overload
 ## ranks bought past a node's maximum ({key: n}, main tree only, 85% decay).
+## Tests and tools only: skip the v2 tree locks and tier point gates (fork
+## locks, requires, rank caps and available points still apply).
+var sandbox := false
 var main_branch: String = ""
 var secondary_branch: String = ""
 var overload: Dictionary = {}
@@ -208,14 +211,16 @@ static func nodes_for(cls: String, branch: String) -> Array:
 		e["id"] = id
 		e["key"] = "%s/%s" % [branch, id]
 		e["branch"] = branch
+		e["_order"] = out.size()
 		out.append(e)
-	# by tier; on a tier, plain nodes before forks (a mutation needs its skill first)
+	# by tier; on a tier, plain nodes before forks (a mutation needs its skill
+	# first), otherwise in file order
 	out.sort_custom(func(a, b):
-		var ta = int(a.get("tier", 1)) * 2 + (1 if a.has("requires") else 0)
-		var tb = int(b.get("tier", 1)) * 2 + (1 if b.has("requires") else 0)
+		var ta = int(a.get("tier", 1)) * 2 + (1 if a.has("requires") or a.get("fork", false) else 0)
+		var tb = int(b.get("tier", 1)) * 2 + (1 if b.has("requires") or b.get("fork", false) else 0)
 		if ta != tb:
 			return ta < tb
-		return String(a.id) < String(b.id))
+		return int(a._order) < int(b._order))
 	return out
 
 func tree() -> String:
@@ -298,7 +303,7 @@ func why_not(key: String) -> String:
 	if n.has("requires") and rank("%s/%s" % [n.branch, n.requires]) <= 0:
 		var req = node("%s/%s" % [n.branch, n.requires])
 		return "Needs %s first." % req.get("name", n.requires)
-	var need = tier_requirement(int(n.get("tier", 1)))
+	var need = 0 if sandbox else tier_requirement(int(n.get("tier", 1)))
 	var have = spent_in_branch(n.branch)
 	# points spent in this node itself don't count toward its own tier
 	if have - rank(key) < need:
@@ -308,7 +313,7 @@ func why_not(key: String) -> String:
 ## v2: may this node's tree take points? ("" = yes)
 func _tree_why_not(n: Dictionary) -> String:
 	var b := String(n.branch)
-	if main_branch == "" or b == main_branch:
+	if sandbox or main_branch == "" or b == main_branch:
 		return ""
 	var cfg := v2cfg()
 	if secondary_branch == "":
@@ -517,11 +522,17 @@ func load_save_data(saved: Dictionary) -> void:
 			ranks[k] = int(saved[k])
 	if is_v2():
 		var v: Dictionary = saved.get("_v2", {})
-		if v.is_empty() and not ranks.is_empty():
+		if v.is_empty() and saved.keys().any(func(k): return not String(k).begins_with("_")):
 			# an old save: refund every point; the talent screen asks for a main tree
-			for s0 in talent_skills():
-				character.remove_skill(s0)
-				character.equipped_skills.erase(s0)
+			# (every skill a node of this class grants, ranked or not: old trees
+			# handed out some of them, such as Life Tap, as class skills)
+			var core: Array = DataRegistry.get_data("classes").get("playable", {}).get(tree(), {}).get("skills", [])
+			for b in branches_for(tree()):
+				for nd in nodes_for(tree(), b.id):
+					var s0 := String(nd.get("skill", ""))
+					if s0 != "" and not s0 in core:
+						character.remove_skill(s0)
+						character.equipped_skills.erase(s0)
 			ranks.clear()
 			migrated_v2 = true
 		main_branch = String(v.get("main", ""))

@@ -3684,6 +3684,1132 @@
 			"mp_cost": 40,
 			"sp_cost": 0,
 			"cooldown": 5
+		},
+		"Moonlit Cut": {
+			"name": "Moonlit Cut",
+			"description": "A wide draw across every foe that opens bleeding wounds.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ALL_ENEMIES",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 3,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 3,
+			"damage_type": "SLASH",
+			"status_effect": "BLEED",
+			"weapon_bonus": {
+				"katana": 1.2,
+				"great_katana": 1.2
+			}
+		},
+		"Ghost Draw": {
+			"name": "Ghost Draw",
+			"description": "A draw so fast it's over before it began: damage to one foe, and you act first next round.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 4,
+			"damage_type": "SLASH",
+			"special": {
+				"act_first": true
+			}
+		},
+		"Unbroken Line": {
+			"name": "Unbroken Line",
+			"description": "The party takes the samurai's stance: stronger, and immune to Stagger for 2 turns.",
+			"ability_type": "PHYSICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 15,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 4,
+			"attribute_target": "STRENGTH",
+			"special": {
+				"grant_immune": [
+					"STAGGERED"
+				]
+			}
+		},
+		"Final Oath": {
+			"name": "Final Oath",
+			"description": "Spend 25% of your HP: the party gains Strength for 2 turns.",
+			"ability_type": "PHYSICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 6,
+			"attribute_target": "STRENGTH",
+			"hp_cost": 0.25
+		},
+		"Counter Stance": {
+			"name": "Counter Stance",
+			"description": "Until your next turn, every blow aimed at you is answered with a counter at 60%.",
+			"ability_type": "PHYSICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 20,
+			"cooldown": 4,
+			"special": {
+				"counter_turns": 1,
+				"counter_power": 0.6
+			}
+		},
+		"Odachi Sweep": {
+			"name": "Odachi Sweep",
+			"description": "A great two-handed sweep across every foe; +25% against Staggered foes.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ALL_ENEMIES",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 35,
+			"cooldown": 3,
+			"damage_type": "SLASH",
+			"weapon_bonus": {
+				"two_handed": 1.2
+			}
+		},
+		"Skullsplitter": {
+			"name": "Skullsplitter",
+			"description": "An overhead blow on one foe that Staggers; +50% against a foe already Staggered.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 40,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 3,
+			"damage_type": "BLUNT",
+			"status_effect": "STAGGERED",
+			"weapon_bonus": {
+				"two_handed": 1.2
+			}
+		},
+		"Reaver's Arc": {
+			"name": "Reaver's Arc",
+			"description": "Three swings at random foes, 45% power each.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 60,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 35,
+			"cooldown": 4,
+			"damage_type": "SLASH",
+			"special": {
+				"random_hits": 3,
+				"hit_mult": 0.45
+			}
+		},
+		"Bloodletting": {
+			"name": "Bloodletting",
+			"description": "Open a deep wound: damage and a long Bleed.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 3,
+			"mp_cost": 0,
+			"sp_cost": 20,
+			"cooldown": 2,
+			"damage_type": "SLASH",
+			"status_effect": "BLEED"
+		},
+		"Feeding Frenzy": {
+			"name": "Feeding Frenzy",
+			"description": "Three savage bites on one foe, each with 30% lifesteal.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 3,
+			"damage_type": "SLASH",
+			"special": {
+				"hits": 3,
+				"hit_mult": 1.0
+			}
+		},
+		"Alpha's Challenge": {
+			"name": "Alpha's Challenge",
+			"description": "Roar: foes' single-target attacks are drawn to you for 2 turns, and you take 15% less.",
+			"ability_type": "PHYSICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 4,
+			"special": {
+				"taunt": true,
+				"self_reduce": 0.15
+			}
+		},
+		"Howl of the Den": {
+			"name": "Howl of the Den",
+			"description": "Heal the party and cleanse their statuses.",
+			"ability_type": "PHYSICAL",
+			"type": "HEAL",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 40,
+			"cooldown": 5,
+			"special": {
+				"kind": "cleanse"
+			}
+		},
+		"Tiger Pounce": {
+			"name": "Tiger Pounce",
+			"description": "Leap onto one foe; you act first next round.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 30,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 20,
+			"cooldown": 3,
+			"damage_type": "BLUNT",
+			"special": {
+				"act_first": true
+			}
+		},
+		"Raging Tiger": {
+			"name": "Raging Tiger",
+			"description": "Four blows on one foe at 30% each.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 60,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 3,
+			"damage_type": "BLUNT",
+			"special": {
+				"hits": 4,
+				"hit_mult": 0.3
+			}
+		},
+		"Crane Kick": {
+			"name": "Crane Kick",
+			"description": "A high kick; until your next turn, a dodge counters at full power.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 30,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 20,
+			"cooldown": 3,
+			"damage_type": "BLUNT",
+			"special": {
+				"dodge_counter_turns": 1
+			}
+		},
+		"Redirect": {
+			"name": "Redirect",
+			"description": "The next blow aimed at you before your next turn is turned onto another foe.",
+			"ability_type": "PHYSICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 4,
+			"special": {
+				"redirect": true
+			}
+		},
+		"Serpent Coil": {
+			"name": "Serpent Coil",
+			"description": "Coil around a foe: for 3 turns it can't dodge.",
+			"ability_type": "PHYSICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 15,
+			"duration": 3,
+			"mp_cost": 0,
+			"sp_cost": 20,
+			"cooldown": 3,
+			"damage_type": "BLUNT",
+			"special": {
+				"no_dodge": true
+			}
+		},
+		"Lotus Palm": {
+			"name": "Lotus Palm",
+			"description": "Heal an ally 25% and cleanse their statuses.",
+			"ability_type": "MAGICAL",
+			"type": "HEAL",
+			"target": "ALLY",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 0,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"special": {
+				"kind": "cleanse"
+			}
+		},
+		"Weapon Throw": {
+			"name": "Weapon Throw",
+			"description": "Hurl the weapon in hand at one foe.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 40,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 15,
+			"cooldown": 2,
+			"damage_type": "PIERCE"
+		},
+		"Armory Barrage": {
+			"name": "Armory Barrage",
+			"description": "Strike three times, 50% each.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 50,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 35,
+			"cooldown": 4,
+			"special": {
+				"hits": 3,
+				"hit_mult": 0.5
+			}
+		},
+		"Feint": {
+			"name": "Feint",
+			"description": "Fake out one foe: for 2 turns it can't dodge, and your next hit is a critical.",
+			"ability_type": "PHYSICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 15,
+			"cooldown": 3,
+			"special": {
+				"no_dodge": true,
+				"next_crit": true
+			}
+		},
+		"Crossing Fangs": {
+			"name": "Crossing Fangs",
+			"description": "Cut two different foes at 70% each.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 2,
+			"damage_type": "SLASH",
+			"special": {
+				"extra_targets": 1,
+				"extra_mult": 1.0
+			}
+		},
+		"Dirty Trick": {
+			"name": "Dirty Trick",
+			"description": "Sand in the eyes: Blind for 2 turns.",
+			"ability_type": "PHYSICAL",
+			"type": "INFLICT_STATUS",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 15,
+			"cooldown": 3,
+			"status_effect": "BLIND"
+		},
+		"Execution Order": {
+			"name": "Execution Order",
+			"description": "Strike a foe hard (+30% if it is Marked); a kill resets the cooldown.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 60,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 4,
+			"damage_type": "PIERCE"
+		},
+		"Shadow Step": {
+			"name": "Shadow Step",
+			"description": "Vanish: you can't be targeted until your next turn.",
+			"ability_type": "PHYSICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 20,
+			"cooldown": 4,
+			"special": {
+				"untargetable": true
+			}
+		},
+		"Shadow Puppet": {
+			"name": "Shadow Puppet",
+			"description": "Bind a foe's shadow: its next attack hits another foe.",
+			"ability_type": "MAGICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 1,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 5,
+			"special": {
+				"puppet": true
+			}
+		},
+		"Earth Wall Jutsu": {
+			"name": "Earth Wall Jutsu",
+			"description": "Raise an earth wall before the party: -15% damage taken for 2 turns.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"kind": "shelter",
+				"reduce": 0.15
+			}
+		},
+		"Chain Lightning Jutsu": {
+			"name": "Chain Lightning Jutsu",
+			"description": "Lightning that leaps through 3 foes, 20% weaker each jump.",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"elements": [
+				"LIGHTNING"
+			],
+			"special": {
+				"bounce": 2,
+				"falloff": 0.8
+			}
+		},
+		"Explosive Tag": {
+			"name": "Explosive Tag",
+			"description": "Plant a tag: at the start of the foe's next turn it explodes for heavy fire damage, 30% to the other foes.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 45,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 20,
+			"cooldown": 3,
+			"elements": [
+				"FIRE"
+			],
+			"special": {
+				"delayed": {
+					"turns": 1,
+					"splash": 0.3
+				}
+			}
+		},
+		"Wire Snare": {
+			"name": "Wire Snare",
+			"description": "Wire wraps a foe: its next turn is pushed far back.",
+			"ability_type": "PHYSICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 10,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 5,
+			"turn_delay": 2,
+			"attribute_target": "AGILITY"
+		},
+		"Spirit of the Glade": {
+			"name": "Spirit of the Glade",
+			"description": "Wake an alraune sprout for a few turns: it tends the hurt.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"kind": "summon",
+				"id": "alraune_sprout"
+			}
+		},
+		"Entangling Roots": {
+			"name": "Entangling Roots",
+			"description": "Roots grip every foe: slower, and no dodging for 2 turns.",
+			"ability_type": "MAGICAL",
+			"type": "DEBUFF",
+			"target": "ALL_ENEMIES",
+			"category": "ADVANCED",
+			"power": 10,
+			"duration": 2,
+			"mp_cost": 35,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"elements": [
+				"EARTH"
+			],
+			"attribute_target": "AGILITY",
+			"special": {
+				"no_dodge": true
+			}
+		},
+		"Blossom Shield": {
+			"name": "Blossom Shield",
+			"description": "A barrier of petals on an ally that soaks up the next blows.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 0,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"kind": "ward"
+			}
+		},
+		"Seed of Life": {
+			"name": "Seed of Life",
+			"description": "Plant a seed in an ally: if they fall in the next 4 turns, they rise at 30% HP.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 40,
+			"sp_cost": 0,
+			"cooldown": 6,
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"pre_revive": {
+					"turns": 4,
+					"hp": 0.3
+				}
+			}
+		},
+		"Purge": {
+			"name": "Purge",
+			"description": "Strip up to 2 buffs from a foe; earth damage for each removed.",
+			"ability_type": "MAGICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 1,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"dispel": 2,
+				"dispel_power": 1.0
+			}
+		},
+		"Briar Cage": {
+			"name": "Briar Cage",
+			"description": "Cage a foe in briars: for 3 turns it takes earth damage each time it acts.",
+			"ability_type": "MAGICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 3,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"elements": [
+				"EARTH"
+			],
+			"special": {
+				"act_punish": 0.6
+			}
+		},
+		"Shatter": {
+			"name": "Shatter",
+			"description": "A crushing blow that breaks the foe's armour for 3 turns.",
+			"ability_type": "PHYSICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 30,
+			"duration": 3,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 3,
+			"damage_type": "BLUNT",
+			"attribute_target": "FORTITUDE"
+		},
+		"Righteous Charge": {
+			"name": "Righteous Charge",
+			"description": "Charge one foe; half the damage dealt becomes your barrier.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 40,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 4,
+			"damage_type": "BLUNT",
+			"special": {
+				"to_barrier": 0.5
+			}
+		},
+		"Prayer of Mending": {
+			"name": "Prayer of Mending",
+			"description": "A prayer that leaps 3 times, healing whoever is most hurt each time.",
+			"ability_type": "MAGICAL",
+			"type": "HEAL",
+			"target": "ALLY",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 0,
+			"mp_cost": 35,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"element": "HOLY",
+			"special": {
+				"bounce": 3,
+				"falloff": 1.0
+			}
+		},
+		"Guardian Angel": {
+			"name": "Guardian Angel",
+			"description": "Watch over an ally: if they fall in the next 3 turns, they rise at 40% HP.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 40,
+			"sp_cost": 0,
+			"cooldown": 6,
+			"element": "HOLY",
+			"special": {
+				"pre_revive": {
+					"turns": 3,
+					"hp": 0.4
+				}
+			}
+		},
+		"Condemn": {
+			"name": "Condemn",
+			"description": "Brand a foe and Seal it for 2 turns.",
+			"ability_type": "MAGICAL",
+			"type": "INFLICT_STATUS",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 2,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"element": "HOLY",
+			"status_effect": [
+				"BRANDED",
+				"SEALED"
+			]
+		},
+		"Pyre of Judgement": {
+			"name": "Pyre of Judgement",
+			"description": "Every Burn on the foes flares at once: their remaining damage lands now, +20%.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 35,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"element": "HOLY",
+			"special": {
+				"detonate": "BURN",
+				"bonus": 0.2
+			}
+		},
+		"Shikigami Ward": {
+			"name": "Shikigami Ward",
+			"description": "A paper spirit wards an ally (a small barrier) and fully stops the next blow at them.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "ADVANCED",
+			"power": 15,
+			"duration": 0,
+			"mp_cost": 20,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"special": {
+				"kind": "ward",
+				"block_next": 1
+			}
+		},
+		"Kekkai": {
+			"name": "Kekkai",
+			"description": "A sacred circle: the party takes 15% less damage and resists statuses for 2 turns.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 35,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"special": {
+				"kind": "shelter",
+				"reduce": 0.15,
+				"resist": 0.3
+			}
+		},
+		"Shared Burden": {
+			"name": "Shared Burden",
+			"description": "Every ally moves to the party's average HP%.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 5,
+			"special": {
+				"hp_balance": true
+			}
+		},
+		"Offering": {
+			"name": "Offering",
+			"description": "Give 15% of your HP: the party restores MP.",
+			"ability_type": "MAGICAL",
+			"type": "RESTORE",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 0,
+			"cooldown": 5,
+			"hp_cost": 0.15
+		},
+		"Word of Binding": {
+			"name": "Word of Binding",
+			"description": "Speak a foe's true name: it is Sealed for 2 turns.",
+			"ability_type": "MAGICAL",
+			"type": "INFLICT_STATUS",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 2,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"status_effect": "SEALED"
+		},
+		"Echo of Creation": {
+			"name": "Echo of Creation",
+			"description": "A whisper at one foe, then the last skill you used speaks again at 70%.",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 10,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"special": {
+				"echo_last": 0.7
+			}
+		},
+		"Flash Freeze": {
+			"name": "Flash Freeze",
+			"description": "Freeze a foe; a Burn on it is consumed for +60% ice damage.",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 1,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"elements": [
+				"ICE"
+			],
+			"status_effect": "FREEZE",
+			"special": {
+				"consume": "BURN",
+				"consume_mult": 0.6
+			}
+		},
+		"Cinder Storm": {
+			"name": "Cinder Storm",
+			"description": "A storm of fire and ice over every foe.",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ALL_ENEMIES",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 2,
+			"mp_cost": 40,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"elements": [
+				"FIRE",
+				"ICE"
+			],
+			"status_effect": "BURN",
+			"mech": {
+				"fusion": [
+					"FIRE",
+					"ICE"
+				]
+			}
+		},
+		"Chain Lightning": {
+			"name": "Chain Lightning",
+			"description": "Lightning leaps through 3 foes, 20% weaker each jump.",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"elements": [
+				"LIGHTNING"
+			],
+			"special": {
+				"bounce": 2,
+				"falloff": 0.8
+			}
+		},
+		"Thunderhead": {
+			"name": "Thunderhead",
+			"description": "A storm cloud for 3 turns: it strikes every foe at the start of their turns.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 3,
+			"mp_cost": 40,
+			"sp_cost": 0,
+			"cooldown": 5,
+			"elements": [
+				"LIGHTNING"
+			],
+			"special": {
+				"kind": "ground",
+				"reduce": 0.0
+			}
+		},
+		"Mana Shield": {
+			"name": "Mana Shield",
+			"description": "For 3 turns, half the damage you take comes from MP instead.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 3,
+			"mp_cost": 20,
+			"sp_cost": 0,
+			"cooldown": 5,
+			"special": {
+				"mana_shield": 0.5,
+				"mana_cost": 1.0
+			}
+		},
+		"Elemental Overload": {
+			"name": "Elemental Overload",
+			"description": "Your next damage spell strikes as whichever element the foe resists least, +20%.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 0,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"special": {
+				"best_element": true
+			}
+		},
+		"Savage Leap": {
+			"name": "Savage Leap",
+			"description": "Leap onto a foe: damage and Bleed.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 40,
+			"duration": 3,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 3,
+			"damage_type": "SLASH",
+			"status_effect": "BLEED"
+		},
+		"Trample": {
+			"name": "Trample",
+			"description": "Stamp on every foe; it can Stagger.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ALL_ENEMIES",
+			"category": "ADVANCED",
+			"power": 25,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 3,
+			"damage_type": "BLUNT",
+			"status_effect": "STAGGERED"
+		},
+		"Roc's Dive": {
+			"name": "Roc's Dive",
+			"description": "Dive on one foe from above and Mark it; you act first next round.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 35,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 3,
+			"damage_type": "PIERCE",
+			"status_effect": "MARKED",
+			"special": {
+				"act_first": true
+			}
+		},
+		"Spirit Totem": {
+			"name": "Spirit Totem",
+			"description": "Plant a totem for 3 turns: allies mend 3% HP a turn and take a little less damage.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 3,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"special": {
+				"kind": "ground",
+				"heal": 0.03,
+				"reduce": 0.0
+			}
+		},
+		"Spirit Walk": {
+			"name": "Spirit Walk",
+			"description": "Walk with the spirits: a quickening that steadies the host.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 20,
+			"duration": 3,
+			"mp_cost": 15,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"attribute_target": "AGILITY"
+		},
+		"Curse of Agony": {
+			"name": "Curse of Agony",
+			"description": "A curse of dark pain that grows 25% stronger each turn, for 4 turns.",
+			"ability_type": "MAGICAL",
+			"type": "INFLICT_STATUS",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 4,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"elements": [
+				"DARK"
+			],
+			"status_effect": "POISON",
+			"special": {
+				"growing": 0.25
+			}
+		},
+		"Doom": {
+			"name": "Doom",
+			"description": "Doom a foe: in 3 turns it takes heavy dark damage, plus 30% of all damage it took meanwhile.",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 60,
+			"duration": 0,
+			"mp_cost": 40,
+			"sp_cost": 0,
+			"cooldown": 6,
+			"elements": [
+				"DARK"
+			],
+			"special": {
+				"delayed": {
+					"turns": 3,
+					"share": 0.3
+				}
+			}
+		},
+		"Soul Chain": {
+			"name": "Soul Chain",
+			"description": "Chain a foe to your partner: 30% of the damage your partner takes is dealt to the foe as well.",
+			"ability_type": "MAGICAL",
+			"type": "DEBUFF",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"power": 10,
+			"duration": 3,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"elements": [
+				"DARK"
+			],
+			"special": {
+				"link": 0.3
+			}
+		},
+		"Corpse Explosion": {
+			"name": "Corpse Explosion",
+			"description": "Detonate a corpse on the field: dark damage to every foe.",
+			"ability_type": "MAGICAL",
+			"type": "DAMAGE",
+			"target": "ALL_ENEMIES",
+			"category": "ADVANCED",
+			"power": 40,
+			"duration": 0,
+			"mp_cost": 25,
+			"sp_cost": 0,
+			"cooldown": 3,
+			"elements": [
+				"DARK"
+			],
+			"special": {
+				"needs_corpse": true
+			}
+		},
+		"Bone Wall": {
+			"name": "Bone Wall",
+			"description": "Raise a wall of bones that draws single-target attacks to you for 2 turns.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "SELF",
+			"category": "ADVANCED",
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4,
+			"special": {
+				"taunt": true,
+				"self_reduce": 0.1
+			}
 		}
 	}
 }

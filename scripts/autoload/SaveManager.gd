@@ -293,7 +293,7 @@ func load_game(character_name: String) -> CharacterData:
 	var prog = DataRegistry.get_data("progression")
 	var at: Array = prog.get("class_skill_levels", [1, 1, 1]) if prog is Dictionary else [1, 1, 1]
 	for i in range(class_skills.size()):
-		var need := int(at[min(i, at.size() - 1)]) if not at.is_empty() else 1
+		var need := player.class_skill_level(class_skills, i, at)
 		if player.level < need and player.skills.has(String(class_skills[i])):
 			player.remove_skill(String(class_skills[i]))
 	player.learn_class_skills()

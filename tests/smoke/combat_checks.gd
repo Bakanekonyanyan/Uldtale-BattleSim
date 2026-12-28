@@ -456,6 +456,7 @@ func _talent_checks() -> void:
 	
 	# skill upgrade: Samurai Iai Mastery adds Iaido power
 	var sam = CharacterFactory.create_character("S", "Hume", "Samurai", true)
+	sam.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	sam.level = 10
 	var iaido_before = sam.get_skill_instance("Iaido").power
 	for k in ["iai/swift_draw", "iai/swift_draw", "iai/swift_draw", "iai/flash_draw", "iai/iai_mastery"]:
@@ -482,6 +483,7 @@ func _talent_checks() -> void:
 	CombatEngine.new()._execute_attack(BattleAction.attack(zerk, foe))
 	check(zerk.current_hp > hp0, "Thirst: basic attacks heal the Berserker (%d -> %d)" % [hp0, zerk.current_hp])
 	var nec = CharacterFactory.create_character("N", "Hume", "Necromancer", true)
+	nec.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	nec.level = 8
 	for k in ["curses/malediction", "curses/malediction", "curses/crippling_hex", "curses/malediction", "curses/lingering_curse", "curses/lingering_curse", "curses/blight_mastery"]:
 		nec.talents.learn(k)
@@ -519,6 +521,7 @@ func _class_depth_checks() -> void:
 	check(shape_ok, "every branch has three forks of two options (skill mutation, passive, ultimate mutation)")
 	# a fork locks the other option; respec frees it
 	var sam = CharacterFactory.create_character("S", "Hume", "Samurai", true)
+	sam.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	sam.level = 20
 	sam.currency.copper = 100000
 	for k in ["iai/swift_draw", "iai/swift_draw", "iai/swift_draw", "iai/flash_draw"]:
@@ -1047,6 +1050,7 @@ func _summon_checks() -> void:
 ## cursed foes rising, and old saves.
 func _necromancer_checks() -> void:
 	var nec = CharacterFactory.create_character("N", "Hume", "Necromancer", true)
+	nec.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	nec.level = 30
 	nec.learn_class_skills()
 	nec.vitality += 100   # sturdy enough for the blows below
@@ -1111,6 +1115,7 @@ func _necromancer_checks() -> void:
 	Summons.dismiss_all(ctx)
 	# Gravecaller
 	var gc = CharacterFactory.create_character("GC", "Hume", "Necromancer", true)
+	gc.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	gc.level = 30
 	var plain = Summons.create(gc, "skeleton_warrior")
 	for k in ["gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/bone_spear", "gravecaller/grave_chill", "gravecaller/grave_chill", "gravecaller/marrow_lance", "gravecaller/legion", "gravecaller/danse_macabre", "gravecaller/grand_danse"]:
@@ -1150,6 +1155,7 @@ func _necromancer_checks() -> void:
 	Summons.dismiss_all(ctx)
 	# Death's Partner: one Death Knight for the battle, guarding you
 	var dp = CharacterFactory.create_character("DP", "Hume", "Necromancer", true)
+	dp.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	dp.level = 30
 	for k in ["gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/deaths_embrace", "gravecaller/bone_spear", "gravecaller/grave_chill", "gravecaller/grave_chill", "gravecaller/bone_volley", "gravecaller/legion", "gravecaller/danse_macabre", "gravecaller/deaths_partner"]:
 		dp.talents.learn(k)
@@ -1183,6 +1189,7 @@ func _necromancer_checks() -> void:
 ## Druid rework: a Mender that heals, cleanses and calls the grove.
 func _druid_checks() -> void:
 	var dru = CharacterFactory.create_character("D", "Hume", "Druid", true)
+	dru.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	dru.level = 30
 	dru.learn_class_skills()
 	dru.vitality += 100
@@ -1255,6 +1262,7 @@ func _druid_checks() -> void:
 	Summons.dismiss_all(ctx)
 	# Bloom: Alraune Sprout heals the most hurt; Verdant Bond heals summons
 	var bl = CharacterFactory.create_character("B", "Hume", "Druid", true)
+	bl.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	bl.level = 30
 	for k in ["grove/grove_kinship", "grove/grove_kinship", "grove/grove_kinship", "grove/call_the_grove", "grove/deep_roots", "grove/alraune_sprout", "grove/verdant_bond"]:
 		bl.talents.learn(k)
@@ -1285,6 +1293,7 @@ func _druid_checks() -> void:
 ## Beastmaster rework: Spirit Hosting (SpiritHost.gd, data/spirits.json).
 func _beastmaster_checks() -> void:
 	var bm = CharacterFactory.create_character("B", "Hume", "Beastmaster", true)
+	bm.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	bm.level = 30
 	bm.learn_class_skills()
 	bm.vitality += 60
@@ -1353,6 +1362,7 @@ func _beastmaster_checks() -> void:
 	SpiritHost.clear(bm)
 	# Spirit Rites
 	var sh = CharacterFactory.create_character("S", "Hume", "Beastmaster", true)
+	sh.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	sh.level = 30
 	for k in ["rites/war_paint", "rites/war_paint", "rites/war_paint", "rites/spirit_drum", "rites/offering", "rites/calming_drum", "rites/offering", "rites/spirits_due", "rites/offering", "rites/great_hunt", "rites/pack_spirit"]:
 		sh.talents.learn(k)
@@ -1374,6 +1384,7 @@ func _beastmaster_checks() -> void:
 	SpiritHost.clear(ally)
 	# Behemoth branch: the Great Bear mends itself
 	var gb = CharacterFactory.create_character("GB", "Hume", "Beastmaster", true)
+	gb.talents.sandbox = true   # v1-era path tests: no v2 tree locks or tier gates
 	gb.level = 30
 	for k in ["behemoth/behemoth_blood", "behemoth/behemoth_blood", "behemoth/host_roc", "behemoth/behemoth_blood", "behemoth/great_bear"]:
 		gb.talents.learn(k)

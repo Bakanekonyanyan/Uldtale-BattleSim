@@ -1,6 +1,6 @@
 # Talents v2: main and secondary trees, overload, gear talents (DRAFT, Paladin first)
 
-Status: **built for the Paladin** (design approved: one starting skill per tree; gear ranks can boost the secondary tree; draft numbers stand until balancing). The effect types (section 4), the v2 tree engine, overload, gear talent affixes and the Paladin's 63-node trees are in the game; see section 5. The other eleven classes are drafted ([talents_v2/](talents_v2/README.md)) and still on the old 5-tier trees until their data is written. Names, numbers and lines
+Status: **built for the Paladin** (design approved: one starting skill per tree; gear ranks can boost the secondary tree; draft numbers stand until balancing). The effect types (section 4), the v2 tree engine, overload, gear talent affixes and the Paladin's 63-node trees are in the game; see section 5. The other eleven classes are now on v2 trees too ([talents_v2/](talents_v2/README.md#built-all-twelve-classes)). Names, numbers and lines
 are mine to be edited. Once the format is approved, the other eleven classes
 follow the same template (drafted: [talents_v2/](talents_v2/README.md)), then the code.
 
