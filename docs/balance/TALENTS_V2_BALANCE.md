@@ -89,6 +89,71 @@ v1 is the last build before the v2 trees (989d861); "v2 as converted" is the con
 6. **Support trees are weak solo by design.** Druid Purifier and Alraune, Kannagi Ancestral Spirits and Beastmaster Rites have few damage skills; they need a party check (`--party=2`) before judging them.
 7. **Damage over time isn't counted** in damage per action (ticks happen outside actions), which undersells Poison and Burn trees a little in the diagnostics, not in the win rates.
 
+## Class stat sheets (measured, no changes made)
+
+`godot --headless res://tests/balance_sim.tscn -- sheet --runs=10`: auto-built heroes averaged over their three main trees, geared for floors 5, 10 and 20, plus 30 boss fights each. "Phys / magic taken" is the share of a hit that gets through defense. "Physical share" is how much of the damage the hero took was physical. Dodge and crit are the stat values; "dodged" is the share of enemy attacks avoided in the fights (dodge counted up to 75%).
+
+
+### Level 15
+
+| Class | Main stat | HP | MP | Attack | Spell | Phys taken | Magic taken | Dodge | Crit | Physical share | Dodged | Boss win |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Berserker | strength | 517 | 162 | 141 | 62 | 56% | 71% | 5.5% | 19.2% | 69% | 5.6% | 70% |
+| Paladin | strength | 464 | 199 | 114 | 98 | 57% | 68% | 10.3% | 19.5% | 60% | 8.2% | 60% |
+| Cleric | strength / faith | 360 | 250 | 99 | 119 | 68% | 70% | 14.6% | 17.4% | 79% | 12.7% | 43% |
+| Monk | dexterity | 360 | 208 | 109 | 89 | 71% | 74% | 28.4% | 35.0% | 63% | 30.6% | 57% |
+| Samurai | dexterity | 386 | 194 | 124 | 67 | 59% | 69% | 26.5% | 31.9% | 68% | 22.4% | 80% |
+| Myrmidon | dexterity | 359 | 173 | 128 | 67 | 69% | 78% | 23.9% | 27.8% | 78% | 20.9% | 60% |
+| Shinobi | dexterity / int | 295 | 220 | 124 | 97 | 74% | 78% | 36.7% | 38.8% | 73% | 35.8% | 50% |
+| Kannagi | arcane | 321 | 257 | 113 | 125 | 71% | 70% | 17.2% | 21.0% | 78% | 15.9% | 57% |
+| Beastmaster | arcane | 393 | 199 | 117 | 115 | 67% | 72% | 15.8% | 23.6% | 83% | 16.5% | 57% |
+| Druid | arcane / faith | 361 | 238 | 97 | 119 | 71% | 71% | 18.0% | 19.2% | 82% | 17.5% | 43% |
+| Necromancer | intelligence | 346 | 339 | 69 | 131 | 72% | 73% | 17.7% | 27.1% | 71% | 15.9% | 47% |
+| Elementalist | intelligence | 328 | 323 | 67 | 145 | 73% | 74% | 16.1% | 22.4% | 79% | 14.3% | 30% |
+
+### Level 33
+
+| Class | Main stat | HP | MP | Attack | Spell | Phys taken | Magic taken | Dodge | Crit | Physical share | Dodged | Boss win |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Berserker | strength | 1027 | 306 | 247 | 116 | 46% | 63% | 16.0% | 28.8% | 70% | 13.3% | 97% |
+| Paladin | strength | 880 | 367 | 201 | 182 | 46% | 59% | 20.9% | 28.7% | 60% | 17.2% | 80% |
+| Cleric | strength / faith | 726 | 444 | 179 | 213 | 54% | 58% | 24.6% | 26.8% | 81% | 23.1% | 70% |
+| Monk | dexterity | 687 | 377 | 199 | 160 | 59% | 63% | 49.9% | 51.1% | 78% | 48.0% | 93% |
+| Samurai | dexterity | 750 | 360 | 224 | 119 | 47% | 58% | 43.5% | 48.5% | 70% | 39.7% | 80% |
+| Myrmidon | dexterity | 725 | 317 | 230 | 120 | 55% | 67% | 43.5% | 46.0% | 71% | 39.6% | 83% |
+| Shinobi | dexterity / int | 587 | 409 | 221 | 175 | 62% | 66% | 58.1% | 59.6% | 69% | 53.8% | 63% |
+| Kannagi | arcane | 648 | 461 | 216 | 230 | 58% | 56% | 30.3% | 31.1% | 75% | 29.0% | 73% |
+| Beastmaster | arcane | 772 | 370 | 219 | 218 | 56% | 61% | 31.0% | 35.2% | 70% | 32.1% | 80% |
+| Druid | arcane / faith | 693 | 425 | 179 | 212 | 58% | 58% | 29.4% | 27.9% | 81% | 27.6% | 50% |
+| Necromancer | intelligence | 676 | 638 | 121 | 236 | 60% | 61% | 30.0% | 37.6% | 74% | 27.2% | 77% |
+| Elementalist | intelligence | 642 | 601 | 122 | 254 | 62% | 61% | 27.6% | 34.0% | 70% | 24.1% | 53% |
+
+### Level 75
+
+| Class | Main stat | HP | MP | Attack | Spell | Phys taken | Magic taken | Dodge | Crit | Physical share | Dodged | Boss win |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Berserker | strength | 2428 | 642 | 505 | 245 | 32% | 45% | 45.2% | 59.1% | 82% | 45.3% | 83% |
+| Paladin | strength | 2031 | 756 | 406 | 373 | 33% | 41% | 46.3% | 58.1% | 80% | 45.2% | 40% |
+| Cleric | strength / faith | 1658 | 898 | 362 | 437 | 39% | 39% | 49.8% | 55.0% | 82% | 48.3% | 57% |
+| Monk | dexterity | 1509 | 773 | 408 | 321 | 43% | 45% | 86.3% | 92.8% | 88% | 64.8% | 90% |
+| Samurai | dexterity | 1685 | 744 | 451 | 248 | 36% | 43% | 80.3% | 81.6% | 64% | 71.7% | 80% |
+| Myrmidon | dexterity | 1673 | 653 | 465 | 249 | 40% | 49% | 78.4% | 83.3% | 71% | 66.7% | 73% |
+| Shinobi | dexterity / int | 1280 | 853 | 450 | 347 | 45% | 48% | 98.1% | 98.2% | 72% | 73.5% | 67% |
+| Kannagi | arcane | 1485 | 937 | 449 | 463 | 42% | 39% | 55.8% | 61.9% | 82% | 53.7% | 77% |
+| Beastmaster | arcane | 1766 | 771 | 450 | 451 | 40% | 43% | 60.4% | 65.4% | 88% | 58.4% | 37% |
+| Druid | arcane / faith | 1579 | 861 | 370 | 424 | 43% | 40% | 54.1% | 55.5% | 74% | 51.4% | 43% |
+| Necromancer | intelligence | 1553 | 1337 | 251 | 487 | 43% | 43% | 54.9% | 69.5% | 73% | 52.0% | 43% |
+| Elementalist | intelligence | 1405 | 1257 | 254 | 506 | 45% | 43% | 54.9% | 67.9% | 81% | 52.3% | 33% |
+
+### What the sheets show
+
+- **Dodge and crit grow without limit.** Both are linear in raw stats (`/ 200`), and with no level cap every class ends up a dodge tank: at level 75 even the Berserker has 45% dodge, dexterity classes 78–98%, and crit is 55–98% everywhere. Dexterity classes do dodge more, but the gap shrinks as everyone approaches the ceiling.
+- **The 75% dodge cap leaks (bug).** `calculate_secondary_attributes` clamps dodge before adding gear and talent dodge, so final dodge can pass 75% (Shinobi ~98% at level 75).
+- **Casters don't resist magic better.** Their magic-taken share is about the same as their physical one (~43% at level 75); only strength classes resist magic worse than physical. And 64–88% of the damage heroes take is physical, so spell ward matters little as things stand.
+- **Casters don't hit harder.** Spell power at level 75 (Elementalist 506, Necromancer 487) equals the Berserker's attack power (505).
+- **MP does follow the fantasy for intelligence casters** (~1,300 at level 75 vs 640–900), but faith and arcane casters (Cleric, Druid, Kannagi) sit with the melee classes.
+- **The HP gap is about 1.9×** at level 75 (Shinobi 1,280 to Berserker 2,428).
+
 ## Open decisions (for you)
 
 - **HP from the main stat.** Options: casters' main stat (intelligence, faith, arcane) adds HP like strength does; strength adds less; or a per-class `hp_multiplier`. Any of these needs a new difficulty calibration (`balance.py calibrate-floors` / `calibrate-bosses`).

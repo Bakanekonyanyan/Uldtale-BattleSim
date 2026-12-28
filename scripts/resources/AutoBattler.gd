@@ -341,6 +341,20 @@ static func _tally(st: Dictionary, actor, action, lost: Vector2, ctx) -> void:
 	else:
 		st["taken"] = float(st.get("taken", 0.0)) + max(0.0, lost.x)
 		st["foe_acts"] = int(st.get("foe_acts", 0)) + 1
+		var offensive: bool = action.type == BattleAction.ActionType.ATTACK or (action.type == BattleAction.ActionType.SKILL \
+				and action.skill_data != null and action.skill_data.type in [Skill.SkillType.DAMAGE, Skill.SkillType.DRAIN])
+		if offensive:
+			var phys: bool = action.type == BattleAction.ActionType.ATTACK or action.skill_data.ability_type == Skill.AbilityType.PHYSICAL
+			var kk := "taken_phys" if phys else "taken_mag"
+			st[kk] = float(st.get(kk, 0.0)) + max(0.0, lost.x)
+			var p = ctx.player
+			if action.targets.has(p) or (action.type == BattleAction.ActionType.SKILL and action.skill_data.target == Skill.TargetType.ALL_ENEMIES):
+				# expected share of this attack the hero avoids: a miss, or a dodge
+				var acc: float = clampf(actor.accuracy, 0.0, 1.0)
+				var dg: float = clampf(p.dodge, 0.0, 0.75)
+				st["atk_on_hero"] = int(st.get("atk_on_hero", 0)) + 1
+				st["miss_exp"] = float(st.get("miss_exp", 0.0)) + (1.0 - acc)
+				st["dodge_exp"] = float(st.get("dodge_exp", 0.0)) + acc * dg
 
 ## The class mechanic's pick (ClassMechanic.ai_pick: Grace heals, finishers,
 ## seal releases...) as an action, or null to let the usual policy decide.

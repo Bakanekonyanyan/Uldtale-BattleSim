@@ -43,6 +43,10 @@ func _ready():
 		duel_report(args)
 		get_tree().quit()
 		return
+	if mode == "sheet":
+		sheet_report(args)
+		get_tree().quit()
+		return
 	if mode == "trees":
 		trees_report(args)
 		get_tree().quit()
@@ -337,6 +341,53 @@ func duel_report(args: Array) -> void:
 		parts.append("%s: win %d%%, HP left %d%% (when won), %.1f turns" % [pol, int(round(100.0 * st.won / st.n)), int(round(100.0 * st.hp / max(1, st.won))), st.turns / st.n])
 	print("DUEL TOTAL|floor %d wave %d level %d party %d|%s" % [fl, wave, lvl, sim_party, "  ".join(parts)])
 	sim_party = 0
+	print("SIM DONE")
+
+## Class stat sheets: per class and level (averaged over its three main
+## trees), the hero's numbers and what boss fights throw at it.
+##   tool: sheet --levels=5:15,10:33,20:75 --runs=10
+## SHEET|class|level|HP|MP|SP|attack|spell|phys taken %|magic taken %|dodge|accuracy|crit
+## FIGHT|class|level|physical share of damage taken|missed %|dodged %|win %
+func sheet_report(args: Array) -> void:
+	var opts := {"classes": ",".join(CLASSES), "levels": "5:15,10:33,20:75", "runs": "10"}
+	for a in args.slice(1):
+		var kv = String(a).trim_prefix("--").split("=", true, 1)
+		if kv.size() == 2:
+			opts[kv[0]] = kv[1]
+	var runs = int(opts.runs)
+	for cls in Array(String(opts.classes).split(",", false)):
+		for lv in String(opts.levels).split(",", false):
+			var fl := int(lv.split(":")[0])
+			var lvl := int(lv.split(":")[1])
+			var sum := {}
+			var st := {}
+			var won := 0
+			var n := 0
+			for bi in range(3):
+				for i in range(runs):
+					var sd = 90000 + i * 104729 + bi * 7919 + fl * 131 + hash(cls) % 9973
+					_reseed(sd)
+					var p = AutoBattler.build_hero({"name": "Hero", "race": "Hume", "cls": cls, "level": lvl, "gear_floor": fl, "branch": bi})
+					p.is_player = true
+					var row := {"hp": p.max_hp, "mp": p.max_mp, "sp": p.max_sp, "ap": p.attack_power, "spw": p.spell_power,
+						"phys": BattleFormulas.mitigation(BattleFormulas.physical_defense(p)), "mag": BattleFormulas.mitigation(BattleFormulas.magical_defense(p)),
+						"dodge": p.dodge, "acc": p.accuracy, "crit": p.critical_hit_rate}
+					for k in row:
+						sum[k] = float(sum.get(k, 0.0)) + float(row[k])
+					n += 1
+					var enemies = make_enemies(fl, 6)
+					_reseed(sd + 1)
+					var r = AutoBattler.fight(p, enemies, fl, true, [] as Array[CharacterData], {"potions": false, "setup": true, "policy": "smart", "guard": true, "stats": st})
+					if r.won:
+						won += 1
+			var avg := func(k): return float(sum.get(k, 0.0)) / max(1, n)
+			print("SHEET|%s|%d|%d|%d|%d|%d|%d|%d|%d|%.1f|%.1f|%.1f" % [cls, lvl, avg.call("hp"), avg.call("mp"), avg.call("sp"), avg.call("ap"), avg.call("spw"),
+				int(round(100 * avg.call("phys"))), int(round(100 * avg.call("mag"))), 100 * avg.call("dodge"), 100 * avg.call("acc"), 100 * avg.call("crit")])
+			var tp := float(st.get("taken_phys", 0.0))
+			var tm := float(st.get("taken_mag", 0.0))
+			var atk: int = maxi(1, int(st.get("atk_on_hero", 0)))
+			print("FIGHT|%s|%d|%d|%.1f|%.1f|%d" % [cls, lvl, int(round(100 * tp / max(1.0, tp + tm))),
+				100 * float(st.get("miss_exp", 0.0)) / atk, 100 * float(st.get("dodge_exp", 0.0)) / atk, int(round(100.0 * won / max(1, n)))])
 	print("SIM DONE")
 
 ## Talent tree balance: every class x main tree, duels from full health at
