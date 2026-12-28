@@ -1,5 +1,17 @@
 {
   "_doc": "Combat rules shared by real battles and headless ones (BattleRules.gd). Intents: each enemy's next action is planned and shown ahead of time; bosses charge their signature/ultimate for a turn first. Break: weakness hits (and combos) fill an enemy's break meter; at its threshold the enemy is Broken - it loses its next turn, takes extra damage until then, and a charge is cancelled. Link: a party gauge that fills from hits, combos and breaks; ultimates spend it, LINK skills add to it and pull the next ally forward, Unison Strike spends a full gauge for an attack by the whole party.",
+  "class_profiles": {
+    "_doc": "Derived stats by class category (data/creation.json: Warden, Martialist, Sorcerer, Mender), then per-class overrides. dodge_cap: the category's dodge ceiling; dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). physical_defense_mult / magical_defense_mult scale defense, armour included. spell_power_mult scales spell power. mp_from_spell_stat: MP per point of a faith or arcane spell stat. ward_from_spell_stat: spell ward per point of the spell stat. hp_from_main: HP per point of a non-strength main stat (main_stat 'spell' = the spell stat, otherwise the attack stat). Read by ClassProfile.gd.",
+    "categories": {
+      "Warden": {"dodge_cap": 0.25, "physical_defense_mult": 1.8, "magical_defense_mult": 1.3},
+      "Martialist": {"dodge_cap": 0.6, "hp_from_main": 1.5},
+      "Sorcerer": {"dodge_cap": 0.4, "main_stat": "spell", "hp_from_main": 1.5, "spell_power_mult": 1.25, "mp_from_spell_stat": 3, "ward_from_spell_stat": 0.3},
+      "Mender": {"dodge_cap": 0.4, "main_stat": "spell", "hp_from_main": 1.5, "spell_power_mult": 1.15, "mp_from_spell_stat": 3, "ward_from_spell_stat": 0.3}
+    },
+    "classes": {
+      "Samurai": {"_doc": "The one Warden who dodges rather than shrugs: the Martialist ceiling, no extra defense.", "dodge_cap": 0.6, "physical_defense_mult": 1.0, "magical_defense_mult": 1.0}
+    }
+  },
   "intents": {
     "boss_charge": true,
     "charge_power_mult": 2.0,

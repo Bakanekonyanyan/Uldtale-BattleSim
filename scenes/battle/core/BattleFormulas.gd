@@ -88,10 +88,10 @@ static func magical_offense(c: CharacterData) -> float:
 	return c.spell_power
 
 static func physical_defense(c: CharacterData) -> float:
-	return c.toughness + get_armor(c) * ARMOR_SCALE
+	return (c.toughness + get_armor(c) * ARMOR_SCALE) * c.physical_defense_mult
 
 static func magical_defense(c: CharacterData) -> float:
-	return c.spell_ward + get_armor(c) * ARMOR_SCALE * ARMOR_VS_MAGIC
+	return (c.spell_ward + get_armor(c) * ARMOR_SCALE * ARMOR_VS_MAGIC) * c.magical_defense_mult
 
 ## Fraction of damage that gets through a given defense value (0..1].
 static func mitigation(defense: float) -> float:

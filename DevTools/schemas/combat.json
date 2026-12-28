@@ -2,7 +2,7 @@
  "tab": "Combat",
  "file": "data/combat.json",
  "order": 12,
- "description": "Combat rules (BattleRules.gd): enemy intents and boss charge-ups, Break (weakness hits), the party Link gauge and Unison Strike.",
+ "description": "Combat rules (BattleRules.gd): enemy intents and boss charge-ups, Break (weakness hits), the party Link gauge and Unison Strike. Class categories (Warden, Martialist, Sorcerer, Mender): dodge ceilings, defense, caster power, MP and HP (ClassProfile.gd).",
  "sections": [
   {
    "kind": "settings",
@@ -256,6 +256,148 @@
      "name": "unison_mult",
      "type": "float",
      "min": 0
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Class categories",
+   "path": [
+    "class_profiles",
+    "categories"
+   ],
+   "key_style": "pascal",
+   "fields": [
+    {
+     "name": "dodge_cap",
+     "type": "float",
+     "min": 0,
+     "max": 0.75,
+     "optional": true,
+     "help": "Dodge ceiling. Dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). 0 = no class ceiling."
+    },
+    {
+     "name": "physical_defense_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales physical defense, armour included (Wardens shrug hits off)."
+    },
+    {
+     "name": "magical_defense_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales magical defense, armour included."
+    },
+    {
+     "name": "spell_power_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales spell power (casters hit harder)."
+    },
+    {
+     "name": "mp_from_spell_stat",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "MP per point of a faith or arcane spell stat (intelligence already gives MP)."
+    },
+    {
+     "name": "ward_from_spell_stat",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Spell ward per point of the spell stat."
+    },
+    {
+     "name": "hp_from_main",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "HP per point of a non-strength main stat (strength already gives 3)."
+    },
+    {
+     "name": "main_stat",
+     "type": "enum",
+     "options": [
+      "attack",
+      "spell"
+     ],
+     "optional": true,
+     "help": "Which stat counts as main for hp_from_main: the attack stat or the spell stat."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Class overrides",
+   "path": [
+    "class_profiles",
+    "classes"
+   ],
+   "key_style": "pascal",
+   "fields": [
+    {
+     "name": "dodge_cap",
+     "type": "float",
+     "min": 0,
+     "max": 0.75,
+     "optional": true,
+     "help": "Dodge ceiling. Dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). 0 = no class ceiling."
+    },
+    {
+     "name": "physical_defense_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales physical defense, armour included (Wardens shrug hits off)."
+    },
+    {
+     "name": "magical_defense_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales magical defense, armour included."
+    },
+    {
+     "name": "spell_power_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales spell power (casters hit harder)."
+    },
+    {
+     "name": "mp_from_spell_stat",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "MP per point of a faith or arcane spell stat (intelligence already gives MP)."
+    },
+    {
+     "name": "ward_from_spell_stat",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Spell ward per point of the spell stat."
+    },
+    {
+     "name": "hp_from_main",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "HP per point of a non-strength main stat (strength already gives 3)."
+    },
+    {
+     "name": "main_stat",
+     "type": "enum",
+     "options": [
+      "attack",
+      "spell"
+     ],
+     "optional": true,
+     "help": "Which stat counts as main for hp_from_main: the attack stat or the spell stat."
     }
    ]
   }

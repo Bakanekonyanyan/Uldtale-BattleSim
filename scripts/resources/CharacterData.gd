@@ -58,6 +58,9 @@ var is_defending: bool = false
 ## Scales max HP. Regular enemies use < 1.0 so a lone hero can beat a group
 ## (set by EnemyFactory; players and PvP opponents keep 1.0).
 var hp_multiplier: float = 1.0
+var physical_defense_mult: float = 1.0   # class category (ClassProfile): wardens shrug hits off
+var magical_defense_mult: float = 1.0
+const MAX_DODGE := 0.75   # hard cap for everyone; class ceilings (ClassProfile) sit below it
 ## Scales damage this character deals (see BattleFormulas.hit_damage).
 ## Set by EnemyFactory; players and PvP opponents keep 1.0.
 var damage_multiplier: float = 1.0
@@ -234,9 +237,19 @@ func calculate_secondary_attributes():
 	var old_max_mp = max_mp
 	var old_max_sp = max_sp
 	
+	# Class category (Warden / Martialist / Sorcerer / Mender): data/combat.json class_profiles
+	var prof := ClassProfile.of(character_class)
+	var main_stat := ClassProfile.main_stat(prof, attack_power_type, spell_power_type)
+	var cast_stat := ClassProfile.spell_stat(spell_power_type)
+	
 	# Resource pools - use BASE attributes only (no equipment/buffs)
-	max_hp = int((vitality * 8 + strength * 3) * hp_multiplier * (1.0 + flat.get("max_hp_pct", 0.0)))
+	# A non-strength main stat adds a little HP (strength already does, x3)
+	var hp_main: float = float(get(main_stat)) * float(prof.get("hp_from_main", 0.0)) if main_stat != "strength" else 0.0
+	max_hp = int((vitality * 8 + strength * 3 + hp_main) * hp_multiplier * (1.0 + flat.get("max_hp_pct", 0.0)))
 	max_mp = mind * 5 + intelligence * 3
+	# faith / arcane casters draw MP from their spell stat too (intelligence already counts)
+	if cast_stat != "intelligence":
+		max_mp += int(float(get(cast_stat)) * float(prof.get("mp_from_spell_stat", 0.0)))
 	max_sp = endurance * 5 + agility * 3
 	
 	# Initialize resources on first calculation
@@ -262,6 +275,11 @@ func calculate_secondary_attributes():
 	toughness = eff.vitality * 0.45 + eff.strength * 0.25 + eff.endurance * 0.15 + eff.fortitude * 0.15
 	dodge = 0.05 + (eff.agility * 0.55 + eff.dexterity * 0.35 + eff.fortitude * 0.10) / 200.0
 	spell_ward = eff.mind * 0.45 + eff.faith * 0.25 + eff.arcane * 0.15 + eff.fortitude * 0.15
+	# casters ward magic with their spell stat; wardens shrug hits off
+	spell_ward += float(eff[cast_stat]) * float(prof.get("ward_from_spell_stat", 0.0))
+	# armour included: BattleFormulas.physical_defense / magical_defense
+	physical_defense_mult = float(prof.get("physical_defense_mult", 1.0))
+	magical_defense_mult = float(prof.get("magical_defense_mult", 1.0))
 	
 	# Offensive
 	# Base 85%: at 75% a third of attacks missed once dodge was factored in
@@ -270,7 +288,7 @@ func calculate_secondary_attributes():
 	if status_manager:
 		var mods = status_manager.get_combat_modifiers()
 		accuracy *= mods.accuracy_mult
-		dodge = clamp(dodge * mods.dodge_mult + mods.dodge_bonus, 0.0, 0.75)
+		dodge = max(0.0, dodge * mods.dodge_mult + mods.dodge_bonus)
 	
 	critical_hit_rate = 0.05 + (eff.dexterity * 0.4 + eff.agility * 0.25 + eff.intelligence * 0.2 + eff.fortitude * 0.15) / 200.0
 	
@@ -286,6 +304,9 @@ func calculate_secondary_attributes():
 	var pen = ArmorTraining.penalties(self)
 	accuracy = max(0.1, accuracy + float(pen.accuracy))
 	dodge = max(0.0, dodge + float(pen.dodge))
+	# The class's dodge ceiling, then the hard cap. Applied last, after gear,
+	# talents and statuses: the cap used to be applied before gear dodge was added.
+	dodge = clampf(ClassProfile.curve_dodge(dodge, float(prof.get("dodge_cap", 0.0))), 0.0, MAX_DODGE)
 	armor_sp_mult = 1.0 + float(pen.sp_cost)
 	
 	# Attack power
@@ -317,6 +338,7 @@ func calculate_secondary_attributes():
 	
 	# Flat gear bonuses to the powers (e.g. cloth armor "spell_power": 1). These are
 	# computed after the loop above, so they must be added here or they are lost.
+	spell_power *= float(prof.get("spell_power_mult", 1.0))   # casters hit harder with spells
 	attack_power += flat.get("attack_power", 0.0)
 	spell_power += flat.get("spell_power", 0.0)
 

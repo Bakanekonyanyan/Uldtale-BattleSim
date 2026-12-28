@@ -192,6 +192,7 @@ func _party_checks() -> void:
 	for n in [a, b, c]:   # the days of that expedition sent some out on jobs
 		n.status = "idle"
 		n.rapport = 50
+		n.injured_until = 0   # and the world sim may have hurt one
 	b.rapport = 10
 	check(not PartyManager.recruit(p, int(b.id)).ok, "strangers won't join (rapport below Friend)")
 	var r = PartyManager.recruit(p, int(a.id))

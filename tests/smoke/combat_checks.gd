@@ -841,7 +841,7 @@ func _combo_checks() -> void:
 	pair[1].apply_status_effect(Skill.StatusEffect.FREEZE, 3)
 	pair[0].accuracy = 10.0; pair[0].critical_hit_rate = 0.0; pair[1].dodge = 0.0
 	var res = smash.use(pair[0], [pair[1]])
-	check(abs(float(res.damage) / plain - 1.5) < 0.05, "Shatter: Blunt hit on a frozen target x1.5 (%d vs %d)" % [res.damage, plain])
+	check(abs(float(res.damage) - plain * 1.5) <= 1.0, "Shatter: Blunt hit on a frozen target x1.5 (%d vs %d)" % [res.damage, plain])
 	check("Shatter" in res.message, "combo shows in the combat log")
 	check(not pair[1].status_manager.has_effect(Skill.StatusEffect.FREEZE), "the combo consumes Freeze")
 	
@@ -902,6 +902,29 @@ func _buff_checks() -> void:
 
 # ------------------------------------------------------------------ alchemist
 
+## Class categories (data/combat.json class_profiles, ClassProfile.gd)
+func _class_profile_checks() -> void:
+	var mk = func(cls: String, lvl: int) -> CharacterData:
+		return AutoBattler.build_hero({"name": cls, "race": "Hume", "cls": cls, "level": lvl, "gear_floor": 20})
+	var war = mk.call("Paladin", 75)
+	var mar = mk.call("Shinobi", 75)
+	var sor = mk.call("Elementalist", 75)
+	var sam = mk.call("Samurai", 75)
+	check(war.dodge < sor.dodge and sor.dodge < mar.dodge, "dodge: Warden < caster < martialist at level 75 (%.2f / %.2f / %.2f)" % [war.dodge, sor.dodge, mar.dodge])
+	check(sam.dodge > sor.dodge, "the Samurai dodges like a martialist (%.2f)" % sam.dodge)
+	check(war.max_hp > mar.max_hp and war.max_hp > sor.max_hp, "Wardens have the most HP")
+	check(war.physical_defense_mult > 1.0 and sam.physical_defense_mult == 1.0, "Wardens shrug hits off (the Samurai doesn't)")
+	check(BattleFormulas.mitigation(BattleFormulas.physical_defense(war)) < BattleFormulas.mitigation(BattleFormulas.physical_defense(mar)), "a Warden lets less of a hit through than a martialist")
+	check(sor.spell_power > sor.attack_power * 1.5, "casters hit much harder with spells (%d vs %d)" % [sor.spell_power, sor.attack_power])
+	var dru = mk.call("Druid", 33)
+	var ber = mk.call("Berserker", 33)
+	check(dru.max_mp > ber.max_mp * 1.5, "faith/arcane casters draw MP from their spell stat (%d vs %d)" % [dru.max_mp, ber.max_mp])
+	# the hard cap holds after gear and statuses (it used to be applied before gear dodge)
+	mar.agility += 400
+	mar.calculate_secondary_attributes()
+	check(mar.dodge <= CharacterData.MAX_DODGE and mar.dodge < 0.6, "dodge never passes the class ceiling or the 75%% cap (%.2f)" % mar.dodge)
+	check(ClassProfile.of("Brute").is_empty() and ClassProfile.curve_dodge(0.9, 0.0) == 0.9, "monsters have no class profile")
+
 func _status_modifier_checks() -> void:
 	var p = make_player()
 	var acc0 = p.accuracy
@@ -913,7 +936,10 @@ func _status_modifier_checks() -> void:
 	p.remove_status_effect(Skill.StatusEffect.BLIND)
 	check(is_equal_approx(p.accuracy, acc0), "accuracy restored when Blind ends")
 	p.apply_status_effect(Skill.StatusEffect.EVASIVE, 3)
-	check(is_equal_approx(p.dodge, dodge0 + 0.25), "Evasive adds +25% dodge")
+	# +25% raw dodge, bent by the class's dodge ceiling (ClassProfile), never past the hard cap
+	var cap := float(ClassProfile.of(p.character_class).get("dodge_cap", 0.0))
+	check(p.dodge > dodge0 + 0.05 and p.dodge <= dodge0 + 0.25 + 0.0001 and p.dodge <= CharacterData.MAX_DODGE and (cap <= 0.0 or p.dodge < cap),
+		"Evasive adds up to +25%% dodge, within the class ceiling (%.2f -> %.2f)" % [dodge0, p.dodge])
 	p.remove_status_effect(Skill.StatusEffect.EVASIVE)
 	check(is_equal_approx(p.dodge, dodge0), "dodge restored when Evasive ends")
 	var evasion: Skill = SkillManager.get_skill("Evasion").duplicate()

@@ -194,6 +194,7 @@ func _phase0_checks() -> void:
 	_buff_checks()
 	_alchemy_checks()
 	_status_modifier_checks()
+	_class_profile_checks()
 	_blacksmith_checks()
 	_material_checks()
 	_market_checks()

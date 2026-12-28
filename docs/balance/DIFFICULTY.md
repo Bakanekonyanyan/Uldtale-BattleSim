@@ -39,6 +39,10 @@ A wall at floors 6-9; almost nobody passed floor 10 of 25. Two causes:
 
 Targets (smart solo player, gear current, no upgrades): first-try clears
 ~85% on floors 1-3, ~75% on 4-10, ~65% on 11-20, ~55% on 21-25.
+(Later lowered to ~60% / 55% / 50% for floors 1-10 / 11-20 / 21-25: the
+"Rookie difficulty" pass; these are `balance.py calibrate-floors`' defaults.
+Last recalibrated December 2026 after the class-category stat redesign, see
+TALENTS_V2_BALANCE.md.)
 
 ## After (10 careers x 12 classes)
 

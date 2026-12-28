@@ -1,6 +1,6 @@
 # Talents v2 balance pass
 
-Status: **round 2 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
+Status: **round 3 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
 
 ## Method
 
@@ -154,6 +154,52 @@ v1 is the last build before the v2 trees (989d861); "v2 as converted" is the con
 - **MP does follow the fantasy for intelligence casters** (~1,300 at level 75 vs 640–900), but faith and arcane casters (Cleric, Druid, Kannagi) sit with the melee classes.
 - **The HP gap is about 1.9×** at level 75 (Shinobi 1,280 to Berserker 2,428).
 
+## Class categories (stat redesign, round 3)
+
+Your direction: wardens have the most HP and shrug hits off; dexterity classes dodge more as they level; casters have less HP but more MP, much more damage, better spell resistance and utility, and dodge more than wardens (no heavy gear) but less than dexterity classes. The categories are the ones the character creator already shows (`data/creation.json`).
+
+| Category | Classes | Dodge ceiling | Other |
+|---|---|---|---|
+| Warden | Berserker, Paladin | 25% | Physical defense ×1.8, magical ×1.3, armour included |
+| Warden (exception) | Samurai | 60% | Dodges like a martialist; no extra defense |
+| Martialist | Monk, Myrmidon, Shinobi | 60% | +1.5 HP per point of dexterity |
+| Sorcerer | Elementalist, Necromancer, Beastmaster | 40% | Spell power ×1.25; spell ward +0.3 per spell-stat point; +3 MP per faith/arcane point; +1.5 HP per spell-stat point |
+| Mender | Cleric, Druid, Kannagi | 40% | Same as Sorcerer with spell power ×1.15 (their heals scale too) |
+
+- **Dodge ceiling.** Dodge is unchanged up to half the ceiling, then bends toward it and never reaches it, so more agility always helps a little. The hard 75% cap now applies last, after gear, talents and statuses; it used to be applied before gear and talent dodge, so it leaked (a level-75 Shinobi dodged 98%).
+- **Monsters** have no category: only the fixed 75% cap changes for them.
+- All numbers are in `data/combat.json` → `class_profiles` (Content Manager → Combat → Class categories / Class overrides), read by `scripts/resources/ClassProfile.gd`. A class override (like the Samurai's) replaces its category's numbers.
+- **Not changed yet:** crit still grows without limit (55–98% at level 75). It needs the same kind of ceiling; dexterity classes would get the highest.
+
+**Difficulty recalibrated** afterwards (the late floors had been tuned around heroes dodging 50–98%): `calibrate-bosses` (3 rounds) and `calibrate-floors` (2 rounds) against the current targets (bosses 50% / 55% / 65%; first-try floor clears 60% / 55% / 50%). Floors 1–12 got slightly tougher (the casters' gains raised the average), late bosses about 10–15% softer.
+
+| | Floors 1–10 | 11–20 | 21–25 |
+|---|---|---|---|
+| Boss duel wins (target 50–65%) | 53–66% | 60–67% | 65% |
+| First-try floor clears (target 60 / 55 / 50%) | 51–74% | 42–70% | 49–58% |
+
+**Per class, boss duels** (trees report; early = floors 3–10, late = 15–24; "before" is round 2, before the categories):
+
+| Class | Category | Before: early / late / all | After: early / late / all |
+|---|---|---|---|
+| Berserker | Warden | 84 / 86 / **85** | 80 / 80 / **80** |
+| Paladin | Warden | 59 / 57 / **58** | 46 / 53 / **50** |
+| Samurai | Warden* | 74 / 78 / **76** | 52 / 60 / **56** |
+| Monk | Martialist | 69 / 92 / **80** | 51 / 75 / **63** |
+| Myrmidon | Martialist | 71 / 75 / **73** | 61 / 50 / **55** |
+| Shinobi | Martialist | 59 / 68 / **63** | 46 / 34 / **40** |
+| Elementalist | Sorcerer | 48 / 36 / **42** | 48 / 43 / **45** |
+| Necromancer | Sorcerer | 52 / 33 / **42** | 46 / 49 / **47** |
+| Beastmaster | Sorcerer | 63 / 48 / **56** | 49 / 36 / **42** |
+| Cleric | Mender | 60 / 59 / **59** | 70 / 67 / **69** |
+| Druid | Mender | 33 / 44 / **38** | 41 / 53 / **47** |
+| Kannagi | Mender | 70 / 84 / **77** | 71 / 90 / **81** |
+
+- The shape matches the intent: Wardens hold up evenly early and late, casters (Necromancer, Elementalist, Druid) are no longer worst late, dexterity classes no longer coast on near-total dodge.
+- **Dexterity classes fell the most** (Shinobi 63 → 40, Myrmidon 73 → 55, Samurai 76 → 56): their talents and skills were costed when they dodged nearly everything.
+- **Still apart:** Kannagi (81) and Berserker (80) at the top; Shinobi, Beastmaster, Elementalist, Druid and Necromancer at 40–47.
+
+
 ## Open decisions (for you)
 
 - **HP from the main stat.** Options: casters' main stat (intelligence, faith, arcane) adds HP like strength does; strength adds less; or a per-class `hp_multiplier`. Any of these needs a new difficulty calibration (`balance.py calibrate-floors` / `calibrate-bosses`).
@@ -162,6 +208,7 @@ v1 is the last build before the v2 trees (989d861); "v2 as converted" is the con
 
 ## Next steps
 
-1. Decide the three questions above.
+1. Round 4 on the class spread: the martialists' and the Sorcerers' category numbers (dodge ceiling 60% → 65%, Sorcerer spell power ×1.25 → ×1.4), crit ceilings, then the tree outliers; recalibrate difficulty after.
+2. Decide the open questions above (the HP question is answered by the class categories).
 2. Round 3 on the remaining tree outliers: Purifier, Rites, Fifth Element, Gravecaller (late), Inquisitor and Crusader (late) at the bottom; War Wolf, Kenjutsu, Barrier Arts, Bloodlust at the top.
 3. Per-node overload lists, then a career run (`balance.py career --floors 25`) against the first-try targets.
