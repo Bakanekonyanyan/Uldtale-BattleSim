@@ -86,7 +86,7 @@
     "_doc": "Enemy weaknesses show ??? until found: a weakness hit reveals it for that race, a Break reveals all. Inspect reveals all when a party member is a scholar class or has a scholar trait."
   },
   "seal": {
-    "_doc": "SEALED (Kannagi seals): a sealed character can't use skills; a skill turns into a basic attack (or a Defend, if it was meant for an ally), and a boss's charge-up is lost. Bosses: a seal lasts at most boss_max_turns, then boss_immune_turns of immunity.",
+    "_doc": "SEALED (Kannagi seals): a sealed character can't use skills; a skill turns into a basic attack (or a Defend, if it was meant for an ally), and a boss's charge-up is lost. Bosses and the player's side (player, companions, summons): a seal lasts at most boss_max_turns, then boss_immune_turns of immunity. Regular foes get the full duration.",
     "blocks_skills": true,
     "boss_max_turns": 1,
     "boss_immune_turns": 3

@@ -1560,7 +1560,7 @@
 		},
 		"Sacred Seal": {
 			"name": "Sacred Seal",
-			"description": "Press an ofuda seal onto the foe, binding its spirit: it can't use skills while Sealed (bosses shake it off after a turn).",
+			"description": "Press an ofuda seal onto the foe, binding its spirit: it can't use skills while Sealed (bosses and heroes shake it off after a turn).",
 			"ability_type": "MAGICAL",
 			"type": "DEBUFF",
 			"target": "ENEMY",
@@ -4488,7 +4488,7 @@
 		},
 		"Word of Binding": {
 			"name": "Word of Binding",
-			"description": "Speak a foe's true name: it is Sealed for 2 turns and can't use skills (bosses: 1 turn).",
+			"description": "Speak a foe's true name: it is Sealed for 2 turns and can't use skills (bosses and heroes: 1 turn).",
 			"ability_type": "MAGICAL",
 			"type": "INFLICT_STATUS",
 			"target": "ENEMY",

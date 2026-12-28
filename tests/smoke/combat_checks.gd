@@ -967,6 +967,13 @@ func _sealed_status_checks() -> void:
 	for i in range(8):
 		b.update_status_effects()
 	check(not b.has_meta("seal_immune") and not b.is_sealed(), "the boss's seal immunity wears off")
+	# the player's side gets the same limit
+	var ph = make_player()
+	ph.is_player = true
+	ph.apply_status_effect(Skill.StatusEffect.SEALED, 3)
+	check(ph.is_sealed() and int(ph.get_meta("seal_immune", 0)) == int(cfg.get("boss_max_turns", 1)) + int(cfg.get("boss_immune_turns", 3)), "a hero is sealed for at most %d turn, like a boss" % int(cfg.get("boss_max_turns", 1)))
+	check("breaks free" in ph.apply_status_effect(Skill.StatusEffect.SEALED, 3), "and can't be re-sealed right away")
+	check(int(foe.get_meta("seal_immune", 0)) == 0, "regular foes get the full seal")
 
 func _status_modifier_checks() -> void:
 	var p = make_player()

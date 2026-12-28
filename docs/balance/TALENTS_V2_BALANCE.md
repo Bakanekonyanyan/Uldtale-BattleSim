@@ -356,8 +356,8 @@ No tree now swings more than 15 points between early and late.
 Sealed used to lower intelligence and mind by 3 and set up Kotodama's Exorcism combo; nothing else.
 
 - **A Sealed character can't use skills.** A skill turns into a basic attack on its target, or a Defend if it was aimed at an ally. A boss charging a big attack loses the charge. The enemy AI picks a basic attack while sealed, and a sealed player's skill buttons are greyed out. Enforced in `CombatEngine._check_sealed`, so it covers every battle and the simulator.
-- **Bosses:** a seal lasts at most 1 turn, and then the boss can't be re-sealed for 3 turns. Without this, Sacred Seal (3 turns, cooldown 3) would lock a boss out of its skills permanently. Numbers: `data/combat.json` → `seal` (`blocks_skills`, `boss_max_turns`, `boss_immune_turns`; Content Manager → Combat → Sealed).
-- **Who can seal:** Kannagi (Sacred Seal, Word of Binding, Spirit Naginata, Binding Word, Seal of Silence). No regular enemy has a sealing skill. Hero-built opponents (Ascension Trial, title defense) can seal a player, and the boss limit doesn't protect players.
+- **Bosses and the player's side:** a seal lasts at most 1 turn, and then the target can't be re-sealed for 3 turns. Regular foes get the full duration. Without this, Sacred Seal (3 turns, cooldown 3) would lock a boss out of its skills permanently. Numbers: `data/combat.json` → `seal` (`blocks_skills`, `boss_max_turns`, `boss_immune_turns`; Content Manager → Combat → Sealed).
+- **Who can seal:** Kannagi (Sacred Seal, Word of Binding, Spirit Naginata, Binding Word, Seal of Silence). No regular enemy has a sealing skill. Hero-built opponents (Ascension Trial, title defense) can seal a player; the player's side (player, companions, summons) gets the same limit as bosses.
 - **Balance:** Kotodama lost its near-constant Exorcism bonus against bosses (74 → 66%); its tree factor went up 10% (→ 73%, 66 early / 80 late). Barrier Arts 77% (74 / 79), Ancestral Spirits 74% (83 / 66).
 
 ## Open decisions (for you)

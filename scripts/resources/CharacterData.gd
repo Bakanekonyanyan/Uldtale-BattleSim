@@ -662,7 +662,8 @@ func apply_status_effect(effect: Skill.StatusEffect, duration: int) -> String:
 				resist += h.talents.sval("status_resist", "chance")
 		if resist > 0.0 and RandomManager.randf() < resist:
 			return "%s resists %s." % [name, sname.capitalize()]
-	if effect == Skill.StatusEffect.SEALED and SkillSpecials.is_boss(self):
+	# bosses and the player's side: a short seal, then immunity (combat.json "seal")
+	if effect == Skill.StatusEffect.SEALED and (SkillSpecials.is_boss(self) or BattleFormulas.is_hero_side(self)):
 		var sc: Dictionary = DataRegistry.section("combat", "seal")
 		if int(get_meta("seal_immune", 0)) > 0:
 			return "%s's spirit breaks free of the seal." % name

@@ -626,13 +626,13 @@
      "name": "boss_max_turns",
      "type": "int",
      "min": 0,
-     "help": "Longest seal on a boss."
+     "help": "Longest seal on a boss or on the player's side (player, companions)."
     },
     {
      "name": "boss_immune_turns",
      "type": "int",
      "min": 0,
-     "help": "Turns a boss can't be re-sealed after a seal ends."
+     "help": "Turns a boss or a hero can't be re-sealed after a seal ends."
     }
    ]
   }
