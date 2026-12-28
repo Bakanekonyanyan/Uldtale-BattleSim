@@ -557,3 +557,85 @@ func _bond_checks() -> void:
 	BondManager.react(p, "breather")
 	check(int(npc.rapport) == min(100, r0 + 5), "and frowns at a Breather")
 	PartyManager.party_ids(p).clear()
+
+## Adventurers' own social moves (SocialLife.gd) and clans (Clans.gd)
+func _social_life_checks() -> void:
+	var p = make_player()
+	AdventurerManager.state(p)
+	var prev_cur = CharacterManager.get_current_character()
+	CharacterManager.current_character_resource.set_meta("current_character", p)
+	for n in AdventurerManager.active(p):
+		n.status = "job"
+		n.job = {"kind": "job", "location": LocationManager.get_ids()[0], "floor": 1, "ends": 99999}
+	var mk = func(traits: Array, rap := 0) -> Dictionary:
+		var n = AdventurerManager._add(p, AdventurerManager.generate(p, [6, 6]))
+		n.traits = traits
+		n.status = "idle"
+		n.memories = []
+		n.rapport = rap
+		return n
+	var day = WorldClock.day(p)
+	var warm = mk.call(["cheerful"], 40)
+	var cold = mk.call(["aloof"], 40)
+	check(SocialLife.approach_chance(p, warm) > SocialLife.approach_chance(p, cold) * 2, "the cheerful come over far more than the aloof (%.2f vs %.2f)" % [SocialLife.approach_chance(p, warm), SocialLife.approach_chance(p, cold)])
+	# a gift: you get the item, they're pleased, you owe them
+	var e = SocialLife.add_approach(p, warm, "gift", day)
+	check(SocialLife.pending(p).has(e) and String(e.get("item", "")) != "", "a gift approach waits in the Tavern (%s)" % e.get("item", ""))
+	var sc = SocialLife.scene(p, e)
+	check(sc.choices.size() == 3 and String(sc.text).contains(warm.name), "the gift scene names them and offers three answers")
+	var r0 = int(warm.rapport)
+	var items0 = p.inventory.items.size()
+	var res = SocialLife.respond(p, e, "give_back")
+	check(int(warm.rapport) > r0 and p.inventory.items.size() >= items0 and int(res.gift_to) == int(warm.id) and not SocialLife.pending(p).has(e), "accepting a gift: rapport up, the item is yours, and you can give one back")
+	p.inventory.add_item(ItemManager.get_item("health_potion"), 1)
+	var key = p.inventory.items.keys().filter(func(k): return not p.equipment.values().has(p.inventory.items[k].item))[0]
+	var g = AdventurerManager.gift(p, int(warm.id), key)
+	check(g.ok and String(g.reason).contains("returned the favour") and int(warm.owes_you) == 1, "giving back within a week returns the favour, and now they owe you")
+	check(SocialLife.pick_kind(p, warm, day) != "", "someone who owes you has something to come over for")
+	# a drink: buying the next round costs a round
+	var e2 = SocialLife.add_approach(p, cold, "drink", day)
+	p.currency.add(AdventurerManager.drink_price(p) * 3)
+	var m0 = p.currency.copper
+	SocialLife.respond(p, e2, "return")
+	check(p.currency.copper == m0 - AdventurerManager.drink_price(p) and int(cold.drank_day) == day, "buying the next round costs one and counts as your drink")
+	# NPC acts: a favour owed gets repaid
+	var a = mk.call(["kind"])
+	var b = mk.call(["loyal"])
+	RelationsManager.change(p, a, b, 10, day)
+	RelationsManager.set_owes(p, a, b, true)
+	check(RelationsManager.owes(p, a, b) and SocialLife._target(p, a, [a, b, warm, cold]) == b, "whoever owes a favour seeks out their creditor")
+	for n in AdventurerManager.active(p):
+		if not n in [a, b]:
+			n.status = "job"
+	var before = RelationsManager.affinity(p, a, b)
+	for i in range(6):
+		SocialLife._npc_acts(p, day)
+	check(RelationsManager.affinity(p, a, b) > before and TemperamentManager.talk(p, 30).any(func(l): return String(l.text).contains(TemperamentManager._first(a)) or String(l.text).contains(TemperamentManager._first(b))), "adventurers buy each other rounds (Tavern talk)")
+	# clans: a leader and two friends found one
+	var lead = mk.call(["honorable"], 50)
+	var f1 = mk.call(["loyal"], 30)
+	var f2 = mk.call(["kind"], 30)
+	RelationsManager.change(p, lead, f1, 50, day)
+	RelationsManager.change(p, lead, f2, 50, day)
+	for i in range(40):
+		if not Clans.clan_of(p, lead).is_empty():
+			break
+		Clans._found(p, day)
+	var c = Clans.clan_of(p, lead)
+	check(not c.is_empty() and int(c.leader) == int(lead.id) and Clans.clan_of(p, f1) == c and Clans.clan_of(p, f2) == c, "a leader with friends founds a clan (%s)" % c.get("name", "-"))
+	check(Clans.describe(p, f1).contains(String(c.get("name", "?"))) and Clans.overview(p, c).contains(lead.name), "the Tavern shows the clan")
+	var fee0 = PartyManager.hire_fee(p, f1)
+	Clans.join(p, c)
+	check(Clans.same_clan_as_player(p, f1) and PartyManager.hire_fee(p, f1) < fee0, "joining a clan: clan-mates hire cheaper (%d -> %d)" % [fee0, PartyManager.hire_fee(p, f1)])
+	var rf = int(f1.rapport)
+	Clans.leave(p)
+	check(Clans.player_clan(p).is_empty() and int(f1.rapport) < rf, "leaving costs rapport with its members")
+	# the leader goes: someone steps up; down to one member, it dissolves
+	lead.status = "dead"
+	Clans._tidy(p, day)
+	check(int(c.leader) in [int(f1.id), int(f2.id)], "a new leader steps up")
+	f2.status = "dead"
+	Clans._tidy(p, day)
+	check(not Clans.all(p).has(c), "a clan of one dissolves")
+	p.town_state.erase("approaches")
+	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)

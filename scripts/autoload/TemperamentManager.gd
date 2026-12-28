@@ -50,6 +50,10 @@ func _news(player: CharacterData, s: Dictionary, text: String) -> void:
 		WorldClock.add_news(player, text, "tavern")
 
 ## Recent Tavern talk, newest first.
+## Add a line to the Tavern talk (SocialLife).
+func add_talk(player: CharacterData, text: String, headline := false) -> void:
+	_news(player, {"headline": headline}, text)
+
 func talk(player: CharacterData, count := 12) -> Array:
 	var t: Array = _state(player).get("talk", []).duplicate()
 	t.reverse()

@@ -281,7 +281,9 @@ func simulate_day(player: CharacterData, day: int) -> void:
 	_prune_departed(player)
 	RelationsManager.prune(player)
 	RelationsManager.town_day(player, day)
+	SocialLife.daily(player, day)
 	DramaManager.daily(player, day)
+	Clans.daily(player, day)
 	TemperamentManager.daily(player, day)
 	# newcomers keep the guild alive
 	var st: Dictionary = _s("settings")
@@ -620,6 +622,7 @@ func drink(player: CharacterData, id: int) -> Dictionary:
 	var g = _gain(npc, _rangef(_s("social").get("drink_rapport", [3, 7])), "drink")
 	_set_rapport(player, npc, g)
 	var r = "You buy %s a drink (%s, +%d rapport)." % [npc.name, Currency.format_copper(cost), g]
+	r += SocialLife.on_player_favour(player, npc)
 	PersonalityManager.player_event(player, "drink")
 	if RandomManager.randf() < 0.3:
 		var t = _reveal(npc)
@@ -656,4 +659,5 @@ func gift(player: CharacterData, id: int, inventory_key: String) -> Dictionary:
 	PersonalityManager.player_event(player, "gift")
 	MemoryManager.add(npc, "gifted_me", "you", day)
 	var said = PersonalityManager.say(npc, "gift_liked" if likes >= 1.0 else "gift_meh", player)
-	return {"ok": true, "reason": "You give %s to %s. %s (+%d rapport)%s" % [item.display_name, npc.name, react, g, ("\n" + said) if said != "" else ""]}
+	var back = SocialLife.on_player_favour(player, npc)
+	return {"ok": true, "reason": "You give %s to %s. %s (+%d rapport)%s%s" % [item.display_name, npc.name, react, g, back, ("\n" + said) if said != "" else ""]}

@@ -3,8 +3,8 @@
 # traits), buy them a drink, give gifts. Rules live in AdventurerManager.
 extends Control
 
-enum Tab { ROSTER, DEPARTED }
-const TAB_NAMES := ["Adventurers", "Fallen & retired"]
+enum Tab { ROSTER, DEPARTED, CLANS }
+const TAB_NAMES := ["Adventurers", "Fallen & retired", "Clans"]
 
 var player_character: CharacterData
 var tab: Tab = Tab.ROSTER
@@ -26,6 +26,9 @@ var stories_button: Button
 var involve_menu: PopupMenu
 var _involve_acts: Array = []   # Callables, by menu id
 var bard_button: Button
+var clan_button: Button
+var shown_clans: Array = []
+var selected_clan := 0
 var gift_menu: PopupMenu
 var status_label: Label
 
@@ -46,7 +49,34 @@ func _play_bond_scenes() -> void:
 			continue
 		var d = UiKit.info(self, scene.title, scene.text, 520)
 		await d.tree_exited
+	await _play_approaches()
 	_refresh()
+
+## Adventurers who came looking for you (SocialLife): one dialog each, you answer.
+func _play_approaches() -> void:
+	for e in SocialLife.pending(player_character):
+		var sc = SocialLife.scene(player_character, e)
+		if sc.is_empty() or sc.choices.is_empty():
+			continue
+		var d = UiKit.info(self, sc.title, sc.text, 540)
+		var picked := [String(sc.choices[0][0])]
+		d.ok_button_text = String(sc.choices[0][1])
+		for c in sc.choices.slice(1):
+			d.add_button(String(c[1]), true, String(c[0]))
+		d.custom_action.connect(func(a):
+			picked[0] = String(a)
+			d.queue_free())
+		await d.tree_exited
+		var r = SocialLife.respond(player_character, e, picked[0])
+		if String(r.text) != "":
+			var d2 = UiKit.info(self, sc.title, String(r.text))
+			await d2.tree_exited
+		if int(r.gift_to) >= 0:
+			tab = Tab.ROSTER
+			selected_id = int(r.gift_to)
+			_refresh()
+			_on_gift_pressed()
+			return
 
 func set_player(character: CharacterData) -> void:
 	player_character = character
@@ -63,6 +93,12 @@ func _build_ui() -> void:
 	npc_list = ItemList.new()
 	ScreenChrome.place(npc_list, ScreenChrome.LIST_RECT)
 	npc_list.item_selected.connect(func(i):
+		if tab == Tab.CLANS:
+			if i >= 0 and i < shown_clans.size():
+				selected_clan = i
+				details.text = Clans.overview(player_character, shown_clans[i])
+				clan_button.visible = int(player_character.town_state.get("clan", -1)) == int(shown_clans[i].id)
+			return
 		if i >= 0 and i < shown.size():
 			selected_id = int(shown[i].id)
 			_update_details())
@@ -83,6 +119,8 @@ func _build_ui() -> void:
 	stories_button = _button(ui, "Stories", Vector2(874, 644), _on_stories, Vector2(120, 40))  # Back to Town starts at 1008
 	involve_button = _button(ui, "Get involved...", Vector2(496, 578), _on_involve, Vector2(176, 40))
 	involve_button.tooltip_text = "Their drive, and stepping into their business: introductions, making peace, taking sides."
+	clan_button = _button(ui, "Leave clan", Vector2(496, 578), _on_clan_button, Vector2(176, 40))
+	clan_button.visible = false
 	involve_menu = PopupMenu.new()
 	involve_menu.id_pressed.connect(func(id: int):
 		if id >= 0 and id < _involve_acts.size():
@@ -149,8 +187,13 @@ func _refresh() -> void:
 			if ra != rb:
 				return ra > rb
 			return String(a.name) < String(b.name))
-	else:
+	elif tab == Tab.DEPARTED:
 		shown = all.filter(func(n): return not AdventurerManager.is_active(n))
+	else:
+		_refresh_clans()
+		return
+	clan_button.visible = false
+	involve_button.visible = true
 	npc_list.clear()
 	for n in shown:
 		var mark = ""
@@ -184,6 +227,39 @@ func _refresh() -> void:
 		selected_id = -1
 	_update_details()
 
+## Clans tab: the Guild's clans in the list, one clan's details on the right.
+func _refresh_clans() -> void:
+	var p = player_character
+	shown = []
+	shown_clans = Clans.all(p).duplicate()
+	shown_clans.sort_custom(func(a, b): return Clans.renown(p, a) > Clans.renown(p, b))
+	npc_list.clear()
+	for c in shown_clans:
+		var mine = int(p.town_state.get("clan", -1)) == int(c.id)
+		var idx = npc_list.add_item("%s%s  (%d)" % ["◆ " if mine else "", c.name, c.members.size()])
+		if mine:
+			npc_list.set_item_custom_fg_color(idx, Color(0.6, 1.0, 0.6))
+	for b in [chat_button, drink_button, gift_button, party_button, hire_button]:
+		b.disabled = true
+	involve_button.visible = false
+	var i := clampi(selected_clan, 0, maxi(0, shown_clans.size() - 1))
+	if shown_clans.is_empty():
+		details.text = "[i]No clans have formed yet. Friends who trust each other enough band together, given time.[/i]"
+		clan_button.visible = false
+		return
+	npc_list.select(i)
+	var c: Dictionary = shown_clans[i]
+	details.text = Clans.overview(p, c)
+	clan_button.visible = int(p.town_state.get("clan", -1)) == int(c.id)
+
+func _on_clan_button() -> void:
+	var d = UiKit.info(self, "Leave your clan?", "Your clan-mates won't take it well.")
+	d.ok_button_text = "Leave"
+	d.add_cancel_button("Stay")
+	d.confirmed.connect(func():
+		status_label.text = Clans.leave(player_character)
+		_refresh())
+
 func _selected() -> Dictionary:
 	return AdventurerManager.get_npc(player_character, selected_id) if selected_id >= 0 else {}
 
@@ -213,6 +289,7 @@ func _update_details() -> void:
 	t += MemoryManager.tavern_text(n, p)
 	t += RelationsManager.describe(p, n)
 	t += DramaManager.describe(p, n)
+	t += Clans.describe(p, n)
 	if String(n.get("birthplace", "")) != "":
 		t += "[color=gray]From %s%s.[/color]\n" % [Regions.describe(String(n.birthplace)), " - your homeland" if Regions.same_region(p, n) else ""]
 	if n.has("heir_of"):

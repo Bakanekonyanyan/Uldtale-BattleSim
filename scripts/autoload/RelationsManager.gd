@@ -67,6 +67,20 @@ func friends(player: CharacterData, npc: Dictionary) -> Array:
 func rivals(player: CharacterData, npc: Dictionary) -> Array:
 	return relations_of(player, npc).filter(func(r): return r.status in ["rivals", "feud"] and AdventurerManager.is_active(r.npc)).map(func(r): return r.npc)
 
+## `debtor` owes `creditor` a favour (a round or a gift; SocialLife).
+func owes(player: CharacterData, debtor: Dictionary, creditor: Dictionary) -> bool:
+	var r: Dictionary = _store(player).get(_key(debtor, creditor), {})
+	return int(r.get("owed_by", -1)) == int(debtor.id)
+
+func set_owes(player: CharacterData, debtor: Dictionary, creditor: Dictionary, on: bool) -> void:
+	var r: Dictionary = _store(player).get(_key(debtor, creditor), {})
+	if r.is_empty():
+		return
+	if on:
+		r["owed_by"] = int(debtor.id)
+	elif int(r.get("owed_by", -1)) == int(debtor.id):
+		r.erase("owed_by")
+
 # ------------------------------------------------------------------ changes
 
 ## Change affinity between two adventurers. Returns the new status if it

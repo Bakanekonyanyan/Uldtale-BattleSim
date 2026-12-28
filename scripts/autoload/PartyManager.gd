@@ -95,9 +95,10 @@ func why_not_recruit(player: CharacterData, id: int) -> String:
 func hire_fee(player: CharacterData, npc: Dictionary) -> int:
 	var by_rank: Dictionary = _c().get("hire_fee_by_rank", {})
 	var fee = int(by_rank.get(String(npc.get("rank", "F")), 40)) + int(_c().get("hire_copper_per_level", 0)) * max(1, int(npc.get("level", 1)))
+	var off := Clans.hire_discount(player, npc)   # clan-mates
 	if int(npc.get("rapport", 0)) >= int(_c().get("recruit_rapport", 40)):
-		fee = int(round(fee * (1.0 - float(_c().get("hire_friend_discount", 0.5)))))
-	return fee
+		off = maxf(off, float(_c().get("hire_friend_discount", 0.5)))
+	return int(round(fee * (1.0 - off)))
 
 ## "" if `id` can be hired for one expedition now, else why not.
 func why_not_hire(player: CharacterData, id: int) -> String:

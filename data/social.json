@@ -215,7 +215,7 @@
 	"relations": {
 		"_doc": "NPC-to-NPC relationships (RelationsManager.gd). Affinity -100..100 between two adventurers who've interacted; each keeps at most max_per_npc relations (the weakest is forgotten).",
 		"max_per_npc": 8,
-		"town_pairs_per_day": 6,
+		"town_pairs_per_day": 3,
 		"compatible": [
 			[
 				"kind",
@@ -510,5 +510,331 @@
 			"break_below": 20,
 			"break_rivalry": 5
 		}
+	},
+	"life": {
+		"_doc": "Adventurers' own social moves (SocialLife.gd). approaches: they come up to YOU in the Tavern (queued, played when you walk in). acts: they do the same with each other (Tavern talk). Favours are remembered: whoever got a drink or a gift wants to return it.",
+		"approaches": {
+			"max_pending": 3,
+			"expire_days": 3,
+			"per_day": 2,
+			"base_chance": 0.02,
+			"per_rapport": 0.0012,
+			"owed_bonus": 0.12,
+			"clan_mult": 1.5,
+			"fame_bonus": 0.02,
+			"trait_mult": {
+				"cheerful": 1.6,
+				"kind": 1.3,
+				"boastful": 1.3,
+				"ambitious": 1.2,
+				"loyal": 1.1,
+				"aloof": 0.4,
+				"cowardly": 0.7,
+				"cruel": 0.5,
+				"greedy": 0.6,
+				"lazy": 0.8
+			},
+			"kinds": {
+				"introduce": {
+					"weight": 3,
+					"max_rapport": 9,
+					"rapport": [
+						2,
+						4
+					]
+				},
+				"drink": {
+					"weight": 5,
+					"min_rapport": -5,
+					"rapport": [
+						3,
+						6
+					],
+					"return_rapport": [
+						5,
+						9
+					],
+					"snub_rapport": -3,
+					"proud": [
+						"boastful",
+						"cruel",
+						"ambitious"
+					]
+				},
+				"gift": {
+					"weight": 3,
+					"min_rapport": 20,
+					"generous_min": 8,
+					"generous": [
+						"kind",
+						"cheerful",
+						"loyal"
+					],
+					"thank_rapport": [
+						2,
+						4
+					],
+					"refuse_respect": 1,
+					"refuse_hurt": -4,
+					"respect": [
+						"kind",
+						"honorable"
+					],
+					"gear_at": 60,
+					"gear_chance": 0.25
+				},
+				"toast": {
+					"weight": 4,
+					"min_rapport": 0,
+					"days_after_clear": 3,
+					"rapport": [
+						2,
+						4
+					],
+					"house_rapport": 2
+				}
+			},
+			"return_days": 7,
+			"return_bonus": 3,
+			"gift_pools": [
+				{
+					"max_level": 10,
+					"items": [
+						"health_potion",
+						"antidote_herb",
+						"awakening_spice",
+						"stone_shard",
+						"glowcap_mushroom",
+						"linen_cloth",
+						"rawhide",
+						"iron_ore",
+						"homeward_thread",
+						"coagulant_bandage"
+					]
+				},
+				{
+					"max_level": 25,
+					"items": [
+						"mana_potion",
+						"stamina_potion",
+						"flame_flask",
+						"frost_crystal",
+						"smoke_bomb",
+						"warmth_charm",
+						"clarity_droplet",
+						"silk_cloth",
+						"thick_hide",
+						"mithril_ore",
+						"field_dressing"
+					]
+				},
+				{
+					"max_level": 999,
+					"items": [
+						"greater_health_potion",
+						"ether",
+						"berserker_brew",
+						"holy_water",
+						"thunder_orb",
+						"sages_draught",
+						"ironbark_tonic",
+						"spellweave_cloth",
+						"drake_hide",
+						"monster_core",
+						"waystone"
+					]
+				}
+			],
+			"lines": {
+				"introduce": [
+					"{name} slides onto the bench beside you. \"Don't think we've met. {name}, {cls}. I've heard your name around the board.\"",
+					"{name} raises a mug from across the room, then wanders over. \"You're the one everyone's talking about. I'm {name}.\""
+				],
+				"drink": [
+					"{name} sets a mug in front of you. \"On me. You look like you've earned it.\"",
+					"\"Barkeep! One for my friend here.\" {name} grins and pushes a drink your way.",
+					"{name} drops into the seat across from you with two mugs. \"Can't drink alone, can I?\""
+				],
+				"gift": [
+					"{name} presses something into your hands. \"Picked this up on my last job. Thought of you.\" ({item})",
+					"\"Here - I've no use for it, and you'll put it to work.\" {name} hands you {item}.",
+					"{name} looks almost shy. \"For watching my back. Don't make a fuss.\" ({item})"
+				],
+				"toast": [
+					"{name} climbs onto a bench. \"To {you}, who came back from {place} with the boss's head!\" The room drinks.",
+					"{name} raises a mug in your direction. \"Heard about {place}. Here's to you!\""
+				]
+			}
+		},
+		"acts": {
+			"per_day": 3,
+			"want_friends": 2,
+			"lonely_mult": 1.5,
+			"kinds": {
+				"buy_round": {
+					"weight": 5,
+					"min_aff": -10,
+					"aff": [
+						2,
+						4
+					],
+					"owes": true,
+					"line": [
+						"{a} bought {b} a round.",
+						"{a} slid a mug across the table to {b}.",
+						"{a} stood {b} a drink and an earful about the lower floors.",
+						"{a} and {b} closed out the night over a pitcher."
+					]
+				},
+				"gift": {
+					"weight": 2,
+					"min_aff": 15,
+					"aff": [
+						4,
+						7
+					],
+					"owes": true,
+					"line": [
+						"{a} gave {b} {gift}.",
+						"{a} pressed {gift} into {b}'s hands.",
+						"{b} got {gift} from {a}, \"for luck\"."
+					]
+				},
+				"share_meal": {
+					"weight": 3,
+					"min_aff": 5,
+					"aff": [
+						1,
+						3
+					],
+					"line": [
+						"{a} and {b} shared a meal and swapped stories.",
+						"{a} cooked for {b}. It was mostly edible.",
+						"{a} and {b} split a roast and argued about the best way through the caves."
+					]
+				},
+				"repay": {
+					"weight": 6,
+					"aff": [
+						3,
+						5
+					],
+					"line": [
+						"{a} returned {b}'s kindness with a round of their own.",
+						"{a} paid {b} back with a drink.",
+						"{a} settled up with {b} - and then some."
+					]
+				},
+				"snub": {
+					"weight": 0,
+					"aff": [
+						-4,
+						-2
+					],
+					"line": [
+						"{b} turned down {a}'s offer of a drink.",
+						"{b} gave {a} the cold shoulder.",
+						"{a} tried to make friends with {b}. It went badly."
+					]
+				}
+			},
+			"snub_on_clash": 0.5,
+			"gift_names": [
+				"a whetstone",
+				"a pouch of healing herbs",
+				"a lucky charm",
+				"a sharpened knife",
+				"a warm cloak",
+				"a flask of good brandy",
+				"a map of the lower floors",
+				"a carved token",
+				"a spare set of bandages",
+				"a monster fang on a cord"
+			],
+			"friends_line": "{a} and {b} have become fast friends."
+		}
+	},
+	"clans": {
+		"_doc": "Clans (Clans.gd): bigger than a company. A leader with enough friends founds one; clans recruit their members' friends, bond weekly, fall out with rival clans, and can invite you. Weekly.",
+		"max_clans": 5,
+		"max_members": 6,
+		"found_min_friends": 2,
+		"found_chance": 0.3,
+		"leader_traits": [
+			"ambitious",
+			"honorable",
+			"loyal",
+			"cheerful",
+			"boastful"
+		],
+		"recruit_chance": 0.6,
+		"recruit_min_aff": 30,
+		"recruit_min_avg": 0,
+		"leave_below": -25,
+		"bond_per_week": 1,
+		"rival_aff": -1,
+		"player": {
+			"invite_leader_rapport": 45,
+			"invite_avg_rapport": 10,
+			"invite_chance": 0.5,
+			"hire_discount": 0.5,
+			"weekly_rapport": 1,
+			"leave_rapport": -10,
+			"decline_cooldown_days": 21
+		},
+		"names": {
+			"forms": [
+				"The {adj} {noun}",
+				"{noun} of the {adj} {thing}"
+			],
+			"adj": [
+				"Iron",
+				"Silver",
+				"Ember",
+				"Gloam",
+				"Oaken",
+				"Storm",
+				"Ashen",
+				"Golden",
+				"Hollow",
+				"Crimson",
+				"Moonlit",
+				"Thorned"
+			],
+			"noun": [
+				"Oath",
+				"Hearth",
+				"Banner",
+				"Kin",
+				"Covenant",
+				"Lodge",
+				"Brotherhood",
+				"Sisterhood",
+				"Accord",
+				"Vanguard",
+				"Order",
+				"Hold"
+			],
+			"thing": [
+				"Flame",
+				"Gate",
+				"Tree",
+				"Crown",
+				"Hound",
+				"Star",
+				"Shield",
+				"River"
+			]
+		},
+		"mottos": [
+			"No one walks alone.",
+			"We go down together and come up together.",
+			"First in, last out.",
+			"Coin, steel and each other.",
+			"The deep remembers us.",
+			"Mend, guard, strike.",
+			"Loud cups, sharp blades.",
+			"Kin before glory."
+		]
 	}
 }

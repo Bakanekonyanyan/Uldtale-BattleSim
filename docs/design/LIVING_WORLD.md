@@ -650,3 +650,72 @@ and each world keeps its own temperament (one quarrelsome, one close-knit).
 - Not done: weight "feel" bonuses (cloth spell power, plate toughness) - the
   items' own stats carry that for now.
 
+
+## K. Social life: adventurers make the first move (built)
+
+Before this, social life was one-way: you chatted, bought drinks and gave
+gifts; adventurers' bonds with each other came from shared jobs and a few
+generic "meetings" a day. Now they act too. Code: `SocialLife.gd`
+(`data/social.json` → `life`) and `Clans.gd` (→ `clans`); both are Content
+Manager sections (Social tab).
+
+### They approach you
+Each day, anyone in town may come looking for you; it waits in the Tavern
+(at most 3, for 3 days) and plays as a scene when you walk in. The chance
+grows with their rapport, if they owe you a favour, if your rank is at least
+theirs, for your clan-mates, and by temperament (the cheerful far more, the
+aloof rarely; a grudge stops it).
+- **Introduce** (strangers who've never chatted): "Pull up a chair" (rapport,
+  may reveal a trait) or "Not now".
+- **Drink**: "Cheers!", "Next round's on me" (costs a round, more rapport),
+  or "Not tonight" (the proud take it badly).
+- **Gift**: a real item for your pack, from a pool by their level (consumables,
+  materials; close friends sometimes give gear for your class). "Thank them",
+  "Give something back..." (opens your gift menu on them) or "I can't accept
+  this" (the kind and honourable respect it; others are hurt).
+- **Toast**: for a few days after you kill a boss. "Raise your glass" or "Buy
+  the house a round" (rapport with everyone in town).
+- **Clan invitation** (below).
+
+### Favours
+A drink or a gift leaves the receiver owing the giver. Adventurers who owe
+you come looking for you (and lean toward drinks and gifts). If one gave you
+something, returning the favour within a week (a drink or a gift) adds a
+bonus. Between adventurers the same: whoever owes seeks out their creditor
+and repays, and the Tavern talk says so.
+
+### They befriend each other
+A few acts a day (on top of the old meetings, now 3 a day): buying rounds,
+gifts, shared meals, repaying a kindness, and snubs between clashing
+temperaments. The sociable act more, and anyone with fewer than two friends
+seeks company harder. They look for someone they owe, someone they know,
+a friend's friend, or a stranger they might get on with. Lines go to the
+Tavern talk (Rumours), with a line when two become friends.
+
+Measured over 140 days (two seeds): the old world reached 1 friendship and
+8 rivalries; now about 9-10 friendships (4-8 sworn), 4-7 rivalries, and the
+first clan around days 70-110.
+
+### Clans
+Bigger and longer-lived than a company (max 6). Weekly:
+- **Found**: someone with a leader's temperament (ambitious, honourable,
+  loyal, cheerful, boastful) and 2+ friends outside clans may found one with
+  them (one a week, at most 5 clans). Name and motto from lists; news and a
+  Chronicle entry.
+- **Recruit**: members bring in friends; a company joins together.
+- **Bond**: every pair of clan-mates +1 affinity a week.
+- **Leave**: whoever falls out with the clan or its leader walks out.
+- **Rivals**: clans whose leaders are rivals or clash grate on each other.
+- **Succession**: a fallen or retired leader is replaced by the highest-ranked
+  member; a clan of one dissolves.
+- **You**: a leader with rapport 45+ (members averaging 10+) may invite you.
+  Clan-mates hire for 50% less, approach you more and gain 1 rapport a week;
+  leaving costs 10 rapport with each. Turn one down and it won't ask again
+  for 3 weeks.
+- **Tavern**: a Clans tab (name, motto, leader, renown, rivals, members, your
+  membership with a Leave button) and a clan line on each adventurer.
+
+### Not done (ideas)
+- Founding your own clan and recruiting into it.
+- Clan jobs and clan halls; clan-vs-clan contests.
+- Adventurers asking you for favours (a loan, a rescue, a word with a rival).

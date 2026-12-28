@@ -720,6 +720,483 @@
      "help": "archetype + stage that is jealous, margin, affinity per week, gossip_at / sabotage_at (opinion of the rival), gossip_listeners, gossip_affinity, sabotage_chance, caught_chance, caught_affinity, injury_days, break_below (rapport: they turn on you), break_rivalry."
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Social life (adventurers' own moves)",
+   "path": [
+    "life"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "approaches",
+     "type": "object",
+     "help": "Adventurers coming up to you in the Tavern (queued daily, played when you walk in).",
+     "fields": [
+      {
+       "name": "max_pending",
+       "type": "int",
+       "help": "Most approaches waiting at once."
+      },
+      {
+       "name": "expire_days",
+       "type": "int",
+       "help": "Days an approach waits before they give up."
+      },
+      {
+       "name": "per_day",
+       "type": "int",
+       "help": "Most new approaches a day."
+      },
+      {
+       "name": "base_chance",
+       "type": "float",
+       "help": "Daily chance for anyone in town."
+      },
+      {
+       "name": "per_rapport",
+       "type": "float",
+       "help": "Extra chance per point of their rapport with you."
+      },
+      {
+       "name": "owed_bonus",
+       "type": "float",
+       "help": "Extra chance if they owe you a favour."
+      },
+      {
+       "name": "clan_mult",
+       "type": "float",
+       "help": "Chance multiplier for your clan-mates."
+      },
+      {
+       "name": "fame_bonus",
+       "type": "float",
+       "help": "Extra chance if your rank is at least theirs."
+      },
+      {
+       "name": "trait_mult",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "source": "traits"
+       },
+       "value": {
+        "type": "float"
+       },
+       "help": "Trait -> how much more (or less) they come over. Also how sociable they are with each other."
+      },
+      {
+       "name": "kinds",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "weight",
+          "type": "float"
+         },
+         {
+          "name": "min_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "max_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "rapport",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "optional": true
+         },
+         {
+          "name": "return_rapport",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "optional": true
+         },
+         {
+          "name": "snub_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "proud",
+          "type": "enum_list",
+          "source": "traits",
+          "optional": true
+         },
+         {
+          "name": "generous_min",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "generous",
+          "type": "enum_list",
+          "source": "traits",
+          "optional": true
+         },
+         {
+          "name": "thank_rapport",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "optional": true
+         },
+         {
+          "name": "refuse_respect",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "refuse_hurt",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "respect",
+          "type": "enum_list",
+          "source": "traits",
+          "optional": true
+         },
+         {
+          "name": "gear_at",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "gear_chance",
+          "type": "float",
+          "optional": true
+         },
+         {
+          "name": "days_after_clear",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "house_rapport",
+          "type": "int",
+          "optional": true
+         }
+        ]
+       },
+       "help": "introduce, drink, gift, toast: weight (how often), min_rapport / max_rapport, rapport ranges for your answers, proud / respect traits (react to a refusal), gear_at + gear_chance (close friends may give gear), days_after_clear (toast)."
+      },
+      {
+       "name": "return_days",
+       "type": "int",
+       "help": "Days you have to return a favour for the bonus."
+      },
+      {
+       "name": "return_bonus",
+       "type": "int",
+       "help": "Rapport for returning a favour in time."
+      },
+      {
+       "name": "gift_pools",
+       "type": "object_list",
+       "help": "What they give you, by their level (the first pool whose max_level covers them).",
+       "fields": [
+        {
+         "name": "max_level",
+         "type": "int"
+        },
+        {
+         "name": "items",
+         "type": "ref_list",
+         "source": "items",
+         "help": "Consumables or materials."
+        }
+       ]
+      },
+      {
+       "name": "lines",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "list",
+        "item": {
+         "type": "str"
+        }
+       },
+       "help": "Scene text by kind. {name}, {cls}, {you}, {item}, {place}."
+      }
+     ]
+    },
+    {
+     "name": "acts",
+     "type": "object",
+     "help": "Adventurers doing the same with each other (Tavern talk).",
+     "fields": [
+      {
+       "name": "per_day",
+       "type": "int",
+       "help": "Acts a day across the Guild."
+      },
+      {
+       "name": "want_friends",
+       "type": "int",
+       "help": "Fewer friends than this: they seek company more."
+      },
+      {
+       "name": "lonely_mult",
+       "type": "float",
+       "help": "How much more the lonely seek company."
+      },
+      {
+       "name": "kinds",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "weight",
+          "type": "float"
+         },
+         {
+          "name": "min_aff",
+          "type": "int",
+          "help": "Least affinity for this act.",
+          "optional": true
+         },
+         {
+          "name": "aff",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "help": "Affinity it adds (x1.3 with good chemistry)."
+         },
+         {
+          "name": "owes",
+          "type": "bool",
+          "help": "The receiver owes a favour back.",
+          "optional": true
+         },
+         {
+          "name": "line",
+          "type": "list",
+          "item": {
+           "type": "str"
+          },
+          "help": "Tavern talk lines (one picked at random). {a} the giver, {b} the other, {gift} the gift."
+         }
+        ]
+       },
+       "help": "buy_round, gift, share_meal, repay (returning a favour), snub (a clash)."
+      },
+      {
+       "name": "snub_on_clash",
+       "type": "float",
+       "help": "Chance a clashing pair's act becomes a snub."
+      },
+      {
+       "name": "gift_names",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "help": "What they give each other."
+      },
+      {
+       "name": "friends_line",
+       "type": "str",
+       "help": "Talk line when two become friends."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Clans",
+   "path": [
+    "clans"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "max_clans",
+     "type": "int"
+    },
+    {
+     "name": "max_members",
+     "type": "int"
+    },
+    {
+     "name": "found_min_friends",
+     "type": "int",
+     "help": "Friends (outside clans) a leader needs to found one."
+    },
+    {
+     "name": "found_chance",
+     "type": "float",
+     "help": "Weekly chance a would-be leader founds one (one clan a week at most)."
+    },
+    {
+     "name": "leader_traits",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "Who founds clans."
+    },
+    {
+     "name": "recruit_chance",
+     "type": "float",
+     "help": "Weekly chance a clan takes in someone."
+    },
+    {
+     "name": "recruit_min_aff",
+     "type": "int",
+     "help": "A member's affinity with the recruit."
+    },
+    {
+     "name": "recruit_min_avg",
+     "type": "int",
+     "help": "Recruit's average affinity with the clan."
+    },
+    {
+     "name": "leave_below",
+     "type": "int",
+     "help": "Average affinity with clan-mates below which a member walks."
+    },
+    {
+     "name": "bond_per_week",
+     "type": "int",
+     "help": "Affinity every pair of clan-mates gains weekly."
+    },
+    {
+     "name": "rival_aff",
+     "type": "int",
+     "help": "Rival clans: weekly affinity hit (x3, one random pair)."
+    },
+    {
+     "name": "player",
+     "type": "object",
+     "help": "You and clans.",
+     "fields": [
+      {
+       "name": "invite_leader_rapport",
+       "type": "int",
+       "help": "The leader's rapport with you before they invite you."
+      },
+      {
+       "name": "invite_avg_rapport",
+       "type": "int",
+       "help": "Members' average rapport with you."
+      },
+      {
+       "name": "invite_chance",
+       "type": "float",
+       "help": "Weekly chance of an invitation once eligible."
+      },
+      {
+       "name": "hire_discount",
+       "type": "float",
+       "help": "Hire-fee discount on clan-mates."
+      },
+      {
+       "name": "weekly_rapport",
+       "type": "int",
+       "help": "Rapport with each clan-mate each week."
+      },
+      {
+       "name": "leave_rapport",
+       "type": "int",
+       "help": "Rapport with each member when you leave."
+      },
+      {
+       "name": "decline_cooldown_days",
+       "type": "int",
+       "help": "Days before a clan you turned down asks again."
+      }
+     ]
+    },
+    {
+     "name": "names",
+     "type": "object",
+     "help": "Clan names: a form filled from the lists.",
+     "fields": [
+      {
+       "name": "forms",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "help": "{adj}, {noun}, {thing}."
+      },
+      {
+       "name": "adj",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "noun",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "thing",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      }
+     ]
+    },
+    {
+     "name": "mottos",
+     "type": "list",
+     "item": {
+      "type": "str"
+     }
+    }
+   ]
   }
  ]
 }

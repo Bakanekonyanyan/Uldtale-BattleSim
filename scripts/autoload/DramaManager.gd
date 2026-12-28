@@ -471,6 +471,7 @@ func _on_player_floor_cleared(player: CharacterData, location_id: String, fl: in
 	if player == null:
 		return
 	var day = WorldClock.day(player)
+	player.town_state["last_clear"] = {"day": day, "place": "%s floor %d" % [LocationManager.get_display_name(location_id), fl]}   # toasts (SocialLife)
 	for n in AdventurerManager.active(player):
 		var v: Dictionary = n.get("vengeance", {})
 		if v.has("location") and String(v.location) == location_id and fl >= int(v.floor):

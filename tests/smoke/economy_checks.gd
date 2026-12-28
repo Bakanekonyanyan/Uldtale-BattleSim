@@ -207,6 +207,7 @@ func _phase0_checks() -> void:
 	call("_relations_checks")   # defined further down the chain (world/social parts)
 	call("_drama_checks")   # defined further down the chain (world/social parts)
 	call("_temperament_checks")   # defined further down the chain (world/social parts)
+	call("_social_life_checks")   # defined further down the chain (world/social parts)
 	call("_chronicle_checks")   # defined further down the chain (world/social parts)
 	call("_worldgen_checks")   # defined further down the chain (world/social parts)
 	call("_town_life_checks")   # defined further down the chain (world/social parts)
