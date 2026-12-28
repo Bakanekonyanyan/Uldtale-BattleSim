@@ -119,6 +119,16 @@ var tree_class: String = ""
 ## Attribute-threshold passives currently on (data/thresholds.json), by id.
 var thresholds_on: Array = []
 var points_override: int = -1
+## Talents v2 (settings.v2.classes): the tree you picked at level 2, the one
+## opened at level 20 (it stops at tier v2.secondary_max_tier), and overload
+## ranks bought past a node's maximum ({key: n}, main tree only, 85% decay).
+var main_branch: String = ""
+var secondary_branch: String = ""
+var overload: Dictionary = {}
+## Talent ranks from worn gear ({key: n}); full value, never overload.
+var gear: Dictionary = {}
+## Set when an old save was refunded for the v2 trees (the talent screen says so).
+var migrated_v2 := false
 ## While batching (building heroes and enemies), learn() skips the rebuild;
 ## end_batch() does it once.
 var _batching := false
@@ -143,6 +153,37 @@ static func data() -> Dictionary:
 
 static func settings() -> Dictionary:
 	return data().get("settings", {})
+
+static func v2cfg() -> Dictionary:
+	return settings().get("v2", {})
+
+## Classes on the v2 trees (8 tiers, main/secondary, overload, gear ranks).
+static func is_v2_class(cls: String) -> bool:
+	return cls in v2cfg().get("classes", [])
+
+func is_v2() -> bool:
+	return is_v2_class(tree())
+
+## The ultimate's tier: 8 on v2 trees, 5 on the old ones.
+static func max_tier_for(cls: String) -> int:
+	return int(v2cfg().get("tiers", 8)) if is_v2_class(cls) else 5
+
+## The skill each tree of a class starts with (v2: branches.<cls>.<b>.start_skill).
+static func start_skills(cls: String) -> Array:
+	var out: Array = []
+	for b in branches_for(cls):
+		if b.has("start_skill"):
+			out.append(String(b.start_skill))
+	return out
+
+## A node that overload can deepen: passives and skills, not forks/mutations.
+static func overloadable(n: Dictionary) -> bool:
+	return not n.is_empty() and not n.has("requires") and not bool(n.get("fork", false))
+
+## Value of k overload ranks: 1 + 0.85 + 0.85^2 ... (never past 1 / (1 - 0.85)).
+static func decay_sum(k: int) -> float:
+	var d := float(v2cfg().get("overload_decay", 0.85))
+	return (1.0 - pow(d, k)) / (1.0 - d) if k > 0 else 0.0
 
 ## {branch_id: {name, description, order}} for a class, sorted by order.
 static func branches_for(cls: String) -> Array:
@@ -170,8 +211,8 @@ static func nodes_for(cls: String, branch: String) -> Array:
 		out.append(e)
 	# by tier; on a tier, plain nodes before forks (a mutation needs its skill first)
 	out.sort_custom(func(a, b):
-		var ta = int(a.get("tier", 1)) * 2 + (1 if a.has("choice") and not a.has("fork_alt") and String(a.get("choice")) != "t4" else 0)
-		var tb = int(b.get("tier", 1)) * 2 + (1 if b.has("choice") and not b.has("fork_alt") and String(b.get("choice")) != "t4" else 0)
+		var ta = int(a.get("tier", 1)) * 2 + (1 if a.has("requires") else 0)
+		var tb = int(b.get("tier", 1)) * 2 + (1 if b.has("requires") else 0)
 		if ta != tb:
 			return ta < tb
 		return String(a.id) < String(b.id))
@@ -205,7 +246,21 @@ func spent_points() -> int:
 	var s := 0
 	for k in ranks:
 		s += int(ranks[k])
+	for k in overload:
+		s += int(overload[k])
 	return s
+
+func overload_points() -> int:
+	var s := 0
+	for k in overload:
+		s += int(overload[k])
+	return s
+
+func overload_rank(key: String) -> int:
+	return int(overload.get(key, 0))
+
+func gear_rank(key: String) -> int:
+	return int(gear.get(key, 0)) if rank(key) > 0 else 0
 
 func available_points() -> int:
 	return total_points() - spent_points()
@@ -221,7 +276,7 @@ func rank(key: String) -> int:
 	return int(ranks.get(key, 0))
 
 func tier_requirement(tier: int) -> int:
-	var t: Array = settings().get("tier_points", [0, 2, 4, 6, 8])
+	var t: Array = v2cfg().get("tier_points", [0, 2, 5, 8, 11, 14, 17, 20]) if is_v2() else settings().get("tier_points", [0, 2, 4, 6, 8])
 	return int(t[clamp(tier - 1, 0, t.size() - 1)])
 
 ## "" if the node can take another rank now, else the reason.
@@ -230,7 +285,11 @@ func why_not(key: String) -> String:
 	if n.is_empty():
 		return "Unknown talent."
 	if rank(key) >= int(n.get("max_rank", 1)):
-		return "Already at max rank."
+		return overload_why_not(key) if is_v2() else "Already at max rank."
+	if is_v2():   # a locked tree says so before anything else
+		var tw := _tree_why_not(n)
+		if tw != "":
+			return tw
 	if available_points() <= 0:
 		return "No talent points left (1 per level)."
 	var lock = locked_by(key)
@@ -245,6 +304,127 @@ func why_not(key: String) -> String:
 	if have - rank(key) < need:
 		return "Needs %d points in this branch (has %d)." % [need, have - rank(key)]
 	return ""
+
+## v2: may this node's tree take points? ("" = yes)
+func _tree_why_not(n: Dictionary) -> String:
+	var b := String(n.branch)
+	if main_branch == "" or b == main_branch:
+		return ""
+	var cfg := v2cfg()
+	if secondary_branch == "":
+		if character.level < int(cfg.get("secondary_level", 20)):
+			return "Your secondary tree opens at level %d." % int(cfg.get("secondary_level", 20))
+	elif b != secondary_branch:
+		return "Locked: not your main or secondary tree."
+	if int(n.get("tier", 1)) > int(cfg.get("secondary_max_tier", 5)):
+		return "Your secondary tree stops at tier %d." % int(cfg.get("secondary_max_tier", 5))
+	return ""
+
+## v2: "" if an overload point can go into this (maxed) node now.
+func overload_why_not(key: String) -> String:
+	var n = node(key)
+	if String(n.get("branch", "")) != main_branch:
+		return "Already at max rank (only your main tree overloads)."
+	if not overloadable(n):
+		return "Already at max rank (a fork can't be overloaded)."
+	var lvl := int(v2cfg().get("overload_level", 40))
+	if character.level < lvl:
+		return "Already at max rank (overload opens at level %d)." % lvl
+	if not main_full():
+		return "Already at max rank (fill your main tree to overload)."
+	if available_points() <= 0:
+		return "No talent points left (1 per level)."
+	return ""
+
+## Every node of the main tree at max rank, one pick per fork/choice.
+func main_full() -> bool:
+	if main_branch == "":
+		return false
+	var groups := {}
+	for n in nodes_for(tree(), main_branch):
+		var full: bool = rank(n.key) >= int(n.get("max_rank", 1))
+		if n.has("choice"):
+			groups[n.choice] = bool(groups.get(n.choice, false)) or full
+		elif not full:
+			return false
+	for g in groups:
+		if not groups[g]:
+			return false
+	return true
+
+## v2: pick the main tree (first time, or after swap_main).
+func choose_main(branch: String) -> bool:
+	if not is_v2() or main_branch != "" or not branch in branches_for(tree()).map(func(x): return x.id):
+		return false
+	main_branch = branch
+	migrated_v2 = false
+	return true
+
+func swap_main_cost() -> int:
+	return respec_cost() * int(v2cfg().get("main_swap_mult", 5))
+
+## v2: refund everything and make another tree main (costs swap_main_cost()).
+func swap_main(branch: String, free := false) -> bool:
+	if not is_v2() or branch == main_branch:
+		return false
+	if not free:
+		if character.currency.copper < swap_main_cost():
+			return false
+		character.currency.subtract(swap_main_cost())
+	respec(true)
+	main_branch = ""
+	return choose_main(branch)
+
+## v2 NPCs and auto-builds: spread spare points over the main tree's
+## overloadable nodes, round-robin (spreading pays more than stacking).
+func spend_overload_evenly(weights: Dictionary = {}) -> void:
+	if not is_v2() or main_branch == "":
+		return
+	var pool: Array = nodes_for(tree(), main_branch).filter(func(n): return overloadable(n) and rank(n.key) > 0)
+	if pool.is_empty():
+		return
+	var guard := 0
+	while available_points() > 0 and guard < 1000:
+		guard += 1
+		pool.sort_custom(func(a, b): return overload_rank(a.key) / max(0.1, float(weights.get(a.id, 1.0))) < overload_rank(b.key) / max(0.1, float(weights.get(b.id, 1.0))))
+		if not learn(pool[0].key):
+			return
+
+## Talent affix rolls for a new piece of gear (docs/design/TALENTS_V2_PALADIN.md):
+## magic 20% +1, rare 40% +1, epic +1-2, legendary +2 and +1 on a second node.
+## 60% your own class (when it has v2 trees), else a random v2 class; nodes in
+## tiers past gear_low_tiers (5) only on epic or legendary.
+static func roll_gear_talents(rarity: String, own_class := "") -> Array:
+	var classes: Array = v2cfg().get("classes", [])
+	if classes.is_empty():
+		return []
+	var rolls: Array = []
+	match rarity:
+		"magic":
+			if RandomManager.randf() < 0.2: rolls = [1]
+		"rare":
+			if RandomManager.randf() < 0.4: rolls = [1]
+		"epic":
+			rolls = [1 + (1 if RandomManager.randf() < 0.5 else 0)]
+		"legendary":
+			rolls = [2, 1]
+	if rolls.is_empty():
+		return []
+	var cls: String = own_class if own_class in classes and RandomManager.randf() < 0.6 else String(classes[RandomManager.randi() % classes.size()])
+	var deep_ok: bool = rarity in ["epic", "legendary"]
+	var pool: Array = []
+	for b in branches_for(cls):
+		for n in nodes_for(cls, b.id):
+			if overloadable(n) and (deep_ok or int(n.get("tier", 1)) <= int(v2cfg().get("gear_low_tiers", 5))):
+				pool.append(n.key)
+	var out: Array = []
+	for r in rolls:
+		if pool.is_empty():
+			break
+		var k: String = pool[RandomManager.randi() % pool.size()]
+		pool.erase(k)
+		out.append({"class": cls, "node": k, "ranks": r})
+	return out
 
 ## The name of the node in the same fork that was chosen instead ("" if none).
 func locked_by(key: String) -> String:
@@ -262,8 +442,19 @@ func can_learn(key: String) -> bool:
 func learn(key: String) -> bool:
 	if not can_learn(key):
 		return false
-	ranks[key] = rank(key) + 1
 	var n = node(key)
+	if is_v2():
+		if main_branch == "":
+			main_branch = String(n.branch)   # the first point picks the main tree
+		elif String(n.branch) != main_branch and secondary_branch == "":
+			secondary_branch = String(n.branch)
+		if rank(key) >= int(n.get("max_rank", 1)):
+			overload[key] = overload_rank(key) + 1
+			if not _batching:
+				_rebuild()
+				_apply()
+			return true
+	ranks[key] = rank(key) + 1
 	if n.has("skill") and rank(key) == 1:
 		# keep the current loadout (implicitly "first N known" if never chosen)
 		if character.equipped_skills.is_empty():
@@ -289,6 +480,8 @@ func respec(free := false) -> bool:
 		character.remove_skill(skill_name)
 		character.equipped_skills.erase(skill_name)
 	ranks.clear()
+	overload.clear()
+	secondary_branch = ""   # the main tree stays (swap_main changes it)
 	_rebuild()
 	_apply()
 	return true
@@ -309,13 +502,35 @@ static func loadout_size() -> int:
 # ------------------------------------------------------------------ save
 
 func get_save_data() -> Dictionary:
-	return ranks.duplicate()
+	var d := ranks.duplicate()
+	if is_v2():
+		d["_v2"] = {"main": main_branch, "secondary": secondary_branch, "overload": overload.duplicate()}
+	return d
 
 func load_save_data(saved: Dictionary) -> void:
 	ranks.clear()
+	overload.clear()
+	main_branch = ""
+	secondary_branch = ""
 	for k in saved:
-		if not node(k).is_empty():
+		if not String(k).begins_with("_") and not node(k).is_empty():
 			ranks[k] = int(saved[k])
+	if is_v2():
+		var v: Dictionary = saved.get("_v2", {})
+		if v.is_empty() and not ranks.is_empty():
+			# an old save: refund every point; the talent screen asks for a main tree
+			for s0 in talent_skills():
+				character.remove_skill(s0)
+				character.equipped_skills.erase(s0)
+			ranks.clear()
+			migrated_v2 = true
+		main_branch = String(v.get("main", ""))
+		secondary_branch = String(v.get("secondary", ""))
+		for k in v.get("overload", {}):
+			if not node(k).is_empty():
+				overload[k] = int(v.overload[k])
+		if character.has_method("learn_class_skills"):
+			character.learn_class_skills()   # every tree's starting skill
 	# skills a class no longer has (class reworks): drop them, and give the
 	# class's current starting skills to characters made before the change
 	var retired: Array = settings().get("retired_skills", {}).get(tree(), [])
@@ -360,10 +575,54 @@ func _rebuild() -> void:
 		var r = int(ranks[key])
 		if r <= 0:
 			continue
-		for e in node(key).get("effects", []):
-			_add_effect(e, r)
+		var n = node(key)
+		var mx := int(n.get("max_rank", 1))
+		var with_gear: int = r + int(gear.get(key, 0))   # gear ranks: full value
+		for e in n.get("effects", []):
+			_add_effect(e, mini(with_gear, mx))
+		var deep: float = float(max(0, with_gear - mx)) + decay_sum(overload_rank(key))
+		if deep > 0.0:
+			_add_overload(n, deep)
 
-func _add_effect(e: Dictionary, r: int) -> void:
+## Ranks past a node's maximum (gear at full value, overload with decay):
+## the node's "overload" effects, else +5% power for a skill node, else its
+## own effects at overload_scale (default 0.35) per rank.
+func _add_overload(n: Dictionary, r: float) -> void:
+	if n.has("overload"):
+		for e in n.overload:
+			_add_effect(e, r)
+		return
+	if n.has("skill"):
+		_add_effect({"type": "skill", "skill": String(n.skill), "power_pct": 0.05}, r)
+	var sc := float(n.get("overload_scale", 0.35))
+	for e in n.get("effects", []):
+		if String(e.get("type", "")) in ["mutate", "immune", "next_crit", "combo"] and n.has("skill"):
+			continue
+		_add_effect(e, r * sc)
+
+## Gear talent affixes on what `character` wears, for this tree: {key: ranks}.
+func gear_ranks() -> Dictionary:
+	var out := {}
+	if character == null or not is_v2():
+		return out
+	for slot in character.equipment:
+		var it = character.equipment[slot]
+		if it is Equipment:
+			for a in it.talent_affixes:
+				if String(a.get("class", "")) == tree():
+					out[String(a.node)] = int(out.get(String(a.node), 0)) + int(a.get("ranks", 1))
+	return out
+
+## Re-read gear talent ranks; rebuild if they changed. True if they did.
+func refresh_gear() -> bool:
+	var g := gear_ranks()
+	if g == gear:
+		return false
+	gear = g
+	_rebuild()
+	return true
+
+func _add_effect(e: Dictionary, r: float) -> void:
 	match String(e.get("type", "")):
 		"stats":
 			if e.has("with"):   # only while wielding it: checked in stat_bonuses()
@@ -389,7 +648,7 @@ func _add_effect(e: Dictionary, r: int) -> void:
 					_fx.kill_vanish = true
 				if e.has("cooldown"):
 					var cd: Dictionary = e.cooldown.duplicate()
-					cd["cut"] = int(cd.get("cut", 99)) * (r if int(cd.get("cut", 99)) < 99 else 1)
+					cd["cut"] = int(round(int(cd.get("cut", 99)) * (r if int(cd.get("cut", 99)) < 99 else 1.0)))
 					_fx.kill_cd.append(cd)
 		"counter", "extra_hit":
 			var key2 := String(e.type)
@@ -493,6 +752,8 @@ func _add_effect(e: Dictionary, r: int) -> void:
 			for f in ["power", "cooldown", "duration", "mp_cost", "sp_cost"]:
 				if e.has(f):
 					m[f] = m.get(f, 0) + int(e[f]) * r
+			if e.has("power_pct"):   # overload: +5% power per rank
+				m["power_pct"] = float(m.get("power_pct", 0.0)) + float(e.power_pct) * r
 			if e.has("cost_pct"):   # -0.2 = costs 20% less
 				m["cost_pct"] = float(m.get("cost_pct", 0.0)) + float(e.cost_pct) * r
 			_fx.skill[name] = m
@@ -550,6 +811,8 @@ func raw_attribute(attr: String) -> int:
 
 ## Re-check thresholds (called before stats are recalculated). Heroes only.
 func refresh_thresholds() -> void:
+	if character != null and is_v2() and refresh_gear():
+		character.refresh_talent_skill_mods()
 	if character == null or not character.is_player:
 		if not thresholds_on.is_empty():
 			thresholds_on = []

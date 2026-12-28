@@ -113,6 +113,7 @@ static func _spend_points(p: CharacterData) -> void:
 static func _spend_talents(p: CharacterData, start_branch: int, npc: Dictionary = {}) -> void:
 	p.talents.begin_batch()   # one rebuild at the end, not one per point
 	_spend_talents_in(p, start_branch, npc)
+	p.talents.spend_overload_evenly()   # v2: past a full main tree
 	p.talents.end_batch()
 
 static func _spend_talents_in(p: CharacterData, start_branch: int, npc: Dictionary = {}) -> void:
@@ -125,7 +126,7 @@ static func _spend_talents_in(p: CharacterData, start_branch: int, npc: Dictiona
 		for nd in nodes:
 			if nd.has("choice") and nd.key != fork_pick(nodes, String(nd.choice), npc):
 				continue   # their temperament picked the other option
-			while p.talents.can_learn(nd.key):
+			while p.talents.rank(nd.key) < int(nd.get("max_rank", 1)) and p.talents.can_learn(nd.key):
 				p.talents.learn(nd.key)
 			if p.talents.available_points() <= 0:
 				return

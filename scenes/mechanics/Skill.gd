@@ -311,6 +311,8 @@ func calculate_level_bonuses():
 			mp_cost = max(1, mp_cost + int(talent_mods.get("mp_cost", 0)))
 		if sp_cost > 0:
 			sp_cost = max(1, sp_cost + int(talent_mods.get("sp_cost", 0)))
+		if float(talent_mods.get("power_pct", 0.0)) != 0.0:   # overload / gear ranks on a skill node
+			power = max(0, int(round(power * (1.0 + float(talent_mods.power_pct)))))
 		var cp := float(talent_mods.get("cost_pct", 0.0))
 		if cp != 0.0:
 			mp_cost = max(1, int(round(mp_cost * (1.0 + cp)))) if mp_cost > 0 else 0

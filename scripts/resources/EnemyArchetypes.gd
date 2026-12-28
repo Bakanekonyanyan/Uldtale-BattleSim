@@ -144,7 +144,7 @@ static func apply_talents(c: CharacterData, archetype_id: String, points: int, u
 	var nodes = TalentManager.nodes_for(cls, branch)
 	var ult: Dictionary = {}
 	for n in nodes:
-		if int(n.get("tier", 1)) == 5:
+		if int(n.get("tier", 1)) == TalentManager.max_tier_for(cls) and n.has("skill"):
 			ult = n
 	var progressed := true
 	c.talents.begin_batch()
@@ -155,7 +155,7 @@ static func apply_talents(c: CharacterData, archetype_id: String, points: int, u
 			progressed = true
 			continue
 		for n in nodes:
-			if c.talents.can_learn(n.key):
+			if c.talents.rank(n.key) < int(n.get("max_rank", 1)) and c.talents.can_learn(n.key):
 				c.talents.learn(n.key)
 				progressed = true
 				break
@@ -168,7 +168,7 @@ static func ultimate_skill(c: CharacterData, archetype_id: String, branch_overri
 	var t: Dictionary = get_archetype(archetype_id).get("talents", {})
 	var branch = branch_override if branch_override != "" else String(t.get("branch", ""))
 	for n in TalentManager.nodes_for(String(t.get("class", "")), branch):
-		if int(n.get("tier", 1)) == 5 and n.has("skill"):
+		if int(n.get("tier", 1)) == TalentManager.max_tier_for(String(t.get("class", ""))) and n.has("skill"):
 			if c.talents.rank(n.key) > 0:
 				return String(n.skill)
 			if granted:

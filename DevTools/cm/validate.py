@@ -384,11 +384,28 @@ class Validator:
                     extra = set(e) - self.CONDITIONS - {"type", "mult", "reduce", "fraction"}
                     if extra:
                         add("warning", "Talents", ref, where, f"unknown condition(s): {', '.join(sorted(extra))}")
+        v2 = (p.data["Talents"].get("settings") or {}).get("v2") or {}
+        v2_classes = set(v2.get("classes") or [])
         for cls, bs in (p.data["Talents"].get("nodes") or {}).items():
+            top = int(v2.get("tiers", 8)) if cls in v2_classes else 5
             for b, nodes in bs.items():
-                tiers = sorted(int(v.get("tier", 0)) for k, v in nodes.items() if isinstance(v, dict))
-                if tiers != [1, 2, 3, 4, 5]:
-                    add("warning", "Talents", None, "", f"{cls}/{b}: tiers are {tiers} (expected one node per tier 1-5)")
+                tiers = sorted({int(v.get("tier", 0)) for k, v in nodes.items() if isinstance(v, dict)})
+                if tiers != list(range(1, top + 1)):
+                    add("warning", "Talents", None, "", f"{cls}/{b}: tiers are {tiers} (expected every tier 1-{top})")
+                if cls in v2_classes:
+                    start = ((p.data["Talents"].get("branches") or {}).get(cls) or {}).get(b, {}).get("start_skill")
+                    if not start:
+                        add("warning", "Talents", None, "", f"{cls}/{b}: a v2 tree needs a start_skill")
+                    elif start not in skills:
+                        add("error", "Talents", None, "", f"{cls}/{b}: unknown start_skill '{start}'")
+                    for k, v in nodes.items():
+                        if not isinstance(v, dict):
+                            continue
+                        for e in v.get("overload") or []:
+                            if e.get("type") not in self.EFFECT_TYPES:
+                                add("error", "Talents", None, f"{cls}/{b}/{k}", f"unknown overload effect type '{e.get('type')}'")
+                        if any((e.get("type") == "mutate") for e in v.get("effects") or []) and not (v.get("fork") or v.get("requires")):
+                            add("warning", "Talents", None, f"{cls}/{b}/{k}", "a mutation should be a fork (\"fork\": true) so overload and gear skip it")
 
     def _blacksmith(self):
         p, add = self.p, self.r.add

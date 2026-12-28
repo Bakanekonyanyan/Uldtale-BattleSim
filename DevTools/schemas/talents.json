@@ -57,6 +57,68 @@
       "source": "skills"
      },
      "help": "Skills a class no longer has after a rework: removed from saved characters on load, who also get the class's current starting skills."
+    },
+    {
+     "name": "v2",
+     "type": "object",
+     "optional": true,
+     "help": "Talents v2: classes on 8-tier main/secondary trees with overload and gear ranks (docs/design/TALENTS_V2_PALADIN.md).",
+     "fields": [
+      {
+       "name": "classes",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "optional": true
+      },
+      {
+       "name": "tiers",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "tier_points",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "optional": true,
+       "help": "Points needed in a tree for tiers 1..8."
+      },
+      {
+       "name": "secondary_level",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "secondary_max_tier",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "overload_level",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "overload_decay",
+       "type": "float",
+       "optional": true
+      },
+      {
+       "name": "main_swap_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Changing the main tree costs this x the respec cost."
+      },
+      {
+       "name": "gear_low_tiers",
+       "type": "int",
+       "optional": true,
+       "help": "Gear talent affixes on magic/rare gear only roll nodes up to this tier."
+      }
+     ]
     }
    ]
   },
@@ -87,6 +149,13 @@
      "type": "int",
      "min": 0,
      "max": 2
+    },
+    {
+     "name": "start_skill",
+     "type": "ref",
+     "source": "skills",
+     "optional": true,
+     "help": "v2: the skill this tree gives at level 1."
     }
    ]
   },
@@ -120,8 +189,9 @@
      "name": "tier",
      "type": "int",
      "min": 1,
-     "max": 5,
-     "default": 1
+     "max": 8,
+     "default": 1,
+     "help": "Tier 1-5 (old trees) or 1-8 (v2 trees: settings.v2.classes)."
     },
     {
      "name": "max_rank",
@@ -160,6 +230,24 @@
      "type": "bool",
      "optional": true,
      "help": "Marks the added second option of the tier-4 fork."
+    },
+    {
+     "name": "fork",
+     "type": "bool",
+     "optional": true,
+     "help": "v2: a mutation fork (never overloaded, never on gear)."
+    },
+    {
+     "use": "effects",
+     "name": "overload",
+     "optional": true,
+     "help": "v2: effects per overload rank (and per gear rank past the max). Default: +5% power for a skill node, else the node's effects x overload_scale."
+    },
+    {
+     "name": "overload_scale",
+     "type": "float",
+     "optional": true,
+     "help": "v2: share of a rank each overload rank gives when 'overload' is absent (0.35)."
     }
    ]
   }

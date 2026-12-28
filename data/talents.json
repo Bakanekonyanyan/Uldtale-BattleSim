@@ -41,6 +41,29 @@
 			"Myrmidon": [
 				"Poison Blade"
 			]
+		},
+		"v2": {
+			"_comment": "Talents v2 (docs/design/TALENTS_V2_PALADIN.md). Classes listed here use 8 tiers, a main tree (picked with the first point), a secondary tree (from secondary_level, up to secondary_max_tier), overload past a full main tree (from overload_level, each rank worth overload_decay of the one before) and gear talent ranks (gear_low_tiers: deeper nodes only on epic+ gear). main_swap_mult x the respec cost makes another tree main.",
+			"classes": [
+				"Paladin"
+			],
+			"tiers": 8,
+			"tier_points": [
+				0,
+				2,
+				5,
+				8,
+				11,
+				14,
+				17,
+				20
+			],
+			"secondary_level": 20,
+			"secondary_max_tier": 5,
+			"overload_level": 40,
+			"overload_decay": 0.85,
+			"main_swap_mult": 5,
+			"gear_low_tiers": 5
 		}
 	},
 	"branches": {
@@ -48,17 +71,20 @@
 			"bulwark": {
 				"name": "Bulwark",
 				"description": "Sword and board: the shield of the party.",
-				"order": 0
+				"order": 0,
+				"start_skill": "Divine Shield"
 			},
 			"crusader": {
 				"name": "Crusader",
 				"description": "Holy offense; two-handers welcome.",
-				"order": 1
+				"order": 1,
+				"start_skill": "Holy Strike"
 			},
 			"sanctuary": {
 				"name": "Sanctuary",
 				"description": "Wards, vows and holy ground: no ally falls while you stand.",
-				"order": 2
+				"order": 2,
+				"start_skill": "Guardian's Vow"
 			}
 		},
 		"Samurai": {
@@ -278,45 +304,29 @@
 					"description": "Slam your shield into the foe, knocking it off balance.",
 					"skill": "Shield Bash"
 				},
-				"bastion": {
-					"name": "Bastion",
-					"tier": 3,
-					"max_rank": 3,
-					"description": "Your guard becomes a wall.",
+				"iron_stance": {
+					"name": "Iron Stance",
+					"tier": 2,
+					"max_rank": 2,
+					"description": "While Defending you take less damage and catch your breath.",
 					"effects": [
 						{
 							"type": "defense",
 							"reduce": 0.04,
-							"with": "shield"
+							"defending": true
 						},
 						{
-							"type": "stats",
-							"stats": {
-								"fortitude": 1
-							}
-						}
-					]
-				},
-				"unbreakable": {
-					"name": "Unbreakable",
-					"tier": 4,
-					"max_rank": 2,
-					"description": "When the line is about to break, you hold.",
-					"effects": [
-						{
-							"type": "defense",
-							"reduce": 0.1,
-							"user_hp_below": 0.4
+							"type": "on_defend",
+							"sp": 0.03
 						}
 					],
-					"choice": "t4"
-				},
-				"aegis_of_dawn": {
-					"name": "Aegis of Dawn",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "Solara's light hardens into a radiant aegis that heals and turns blows back.",
-					"skill": "Aegis of Dawn"
+					"overload": [
+						{
+							"type": "defense",
+							"reduce": 0.015,
+							"defending": true
+						}
+					]
 				},
 				"concussive_rim": {
 					"name": "Concussive Rim",
@@ -337,7 +347,8 @@
 							"skill": "Shield Bash",
 							"duration": 1
 						}
-					]
+					],
+					"fork": true
 				},
 				"rebuke": {
 					"name": "Rebuke",
@@ -356,6 +367,61 @@
 							},
 							"name": "Rebuke"
 						}
+					],
+					"fork": true
+				},
+				"bastion": {
+					"name": "Bastion",
+					"tier": 3,
+					"max_rank": 3,
+					"description": "Your guard becomes a wall.",
+					"effects": [
+						{
+							"type": "defense",
+							"reduce": 0.04,
+							"with": "shield"
+						},
+						{
+							"type": "stats",
+							"stats": {
+								"fortitude": 1
+							}
+						}
+					],
+					"overload": [
+						{
+							"type": "defense",
+							"reduce": 0.015,
+							"with": "shield"
+						}
+					]
+				},
+				"wall_of_dawn": {
+					"name": "Wall of Dawn",
+					"tier": 4,
+					"max_rank": 1,
+					"description": "Plant your shield: the party takes less damage and foes are drawn to you.",
+					"skill": "Wall of Dawn"
+				},
+				"unbreakable": {
+					"name": "Unbreakable",
+					"tier": 4,
+					"max_rank": 2,
+					"description": "When the line is about to break, you hold.",
+					"effects": [
+						{
+							"type": "defense",
+							"reduce": 0.1,
+							"user_hp_below": 0.4
+						}
+					],
+					"choice": "t4",
+					"overload": [
+						{
+							"type": "defense",
+							"reduce": 0.03,
+							"user_hp_below": 0.4
+						}
 					]
 				},
 				"retribution": {
@@ -363,7 +429,6 @@
 					"tier": 4,
 					"max_rank": 2,
 					"choice": "t4",
-					"fork_alt": true,
 					"description": "Every blow you absorb sharpens your reply.",
 					"effects": [
 						{
@@ -371,13 +436,201 @@
 							"mult": 0.08,
 							"user_hp_below": 0.7
 						}
+					],
+					"overload": [
+						{
+							"type": "damage",
+							"mult": 0.025,
+							"user_hp_below": 0.7
+						}
 					]
+				},
+				"phalanx": {
+					"name": "Phalanx",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Wall of Dawn lasts a turn longer but no longer draws attacks.",
+					"choice": "mut4",
+					"requires": "wall_of_dawn",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Wall of Dawn",
+							"special": {
+								"taunt": false
+							},
+							"name": "Phalanx"
+						},
+						{
+							"type": "skill",
+							"skill": "Wall of Dawn",
+							"duration": 1
+						}
+					]
+				},
+				"wall_of_thorns": {
+					"name": "Wall of Thorns",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Whoever strikes a sheltered ally takes 15% of the blow back.",
+					"choice": "mut4",
+					"requires": "wall_of_dawn",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Wall of Dawn",
+							"special": {
+								"thorns": 0.15
+							},
+							"name": "Wall of Thorns"
+						}
+					]
+				},
+				"tower": {
+					"name": "Tower",
+					"tier": 5,
+					"max_rank": 2,
+					"description": "Broad and immovable.",
+					"effects": [
+						{
+							"type": "stats",
+							"stats": {
+								"vitality": 2
+							}
+						}
+					],
+					"overload": [
+						{
+							"type": "stats",
+							"stats": {
+								"vitality": 1
+							}
+						}
+					]
+				},
+				"dawnbreaker_charge": {
+					"name": "Dawnbreaker Charge",
+					"tier": 6,
+					"max_rank": 1,
+					"description": "Charge behind your shield: damage that grows with your Toughness.",
+					"skill": "Dawnbreaker Charge"
+				},
+				"last_wall": {
+					"name": "Last Wall",
+					"tier": 6,
+					"max_rank": 3,
+					"description": "When an ally would drop below 25% HP, you take part of that hit instead.",
+					"effects": [
+						{
+							"type": "intercept",
+							"below": 0.25,
+							"share": 0.1
+						}
+					],
+					"overload": [
+						{
+							"type": "intercept",
+							"below": 0.25,
+							"share": 0.03
+						}
+					]
+				},
+				"immovable": {
+					"name": "Immovable",
+					"tier": 7,
+					"max_rank": 2,
+					"description": "You can't be Staggered and take less damage.",
+					"choice": "cap7",
+					"effects": [
+						{
+							"type": "immune",
+							"statuses": [
+								"STAGGERED"
+							]
+						},
+						{
+							"type": "defense",
+							"reduce": 0.04
+						}
+					],
+					"overload": [
+						{
+							"type": "defense",
+							"reduce": 0.01
+						}
+					]
+				},
+				"reprisal": {
+					"name": "Reprisal",
+					"tier": 7,
+					"max_rank": 2,
+					"description": "A blow taken while Defending empowers your next attack.",
+					"choice": "cap7",
+					"effects": [
+						{
+							"type": "on_block",
+							"next_damage": 0.2
+						}
+					],
+					"overload": [
+						{
+							"type": "on_block",
+							"next_damage": 0.05
+						}
+					]
+				},
+				"radiant_shield": {
+					"name": "Radiant Shield",
+					"tier": 7,
+					"max_rank": 1,
+					"description": "Divine Shield covers the whole party at 70% power.",
+					"choice": "mutS",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Divine Shield",
+							"target": "ALL_ALLIES",
+							"power_mult": 0.7,
+							"name": "Radiant Shield"
+						}
+					]
+				},
+				"suns_rebuke": {
+					"name": "Sun's Rebuke",
+					"tier": 7,
+					"max_rank": 1,
+					"description": "Divine Shield is half again as strong but lasts a turn less.",
+					"choice": "mutS",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Divine Shield",
+							"power_mult": 1.5,
+							"name": "Sun's Rebuke"
+						},
+						{
+							"type": "skill",
+							"skill": "Divine Shield",
+							"duration": -1
+						}
+					]
+				},
+				"aegis_of_dawn": {
+					"name": "Aegis of Dawn",
+					"tier": 8,
+					"max_rank": 1,
+					"description": "Solara's light hardens into a radiant aegis that heals and turns blows back.",
+					"skill": "Aegis of Dawn"
 				},
 				"dawn_bulwark": {
 					"name": "Dawn Bulwark",
-					"tier": 5,
+					"tier": 8,
 					"max_rank": 1,
-					"choice": "mut5",
+					"choice": "mut8",
 					"requires": "aegis_of_dawn",
 					"description": "The aegis spreads over everyone you protect.",
 					"effects": [
@@ -388,13 +641,14 @@
 							"power_mult": 0.6,
 							"name": "Dawn Bulwark"
 						}
-					]
+					],
+					"fork": true
 				},
 				"unyielding_dawn": {
 					"name": "Unyielding Dawn",
-					"tier": 5,
+					"tier": 8,
 					"max_rank": 1,
-					"choice": "mut5",
+					"choice": "mut8",
 					"requires": "aegis_of_dawn",
 					"description": "Solara's light holds longer and closes your wounds as it rises.",
 					"effects": [
@@ -411,7 +665,8 @@
 							},
 							"name": "Unyielding Dawn"
 						}
-					]
+					],
+					"fork": true
 				}
 			},
 			"crusader": {
@@ -431,6 +686,13 @@
 							"mult": 0.03,
 							"guarding": true
 						}
+					],
+					"overload": [
+						{
+							"type": "damage",
+							"mult": 0.015,
+							"element": "HOLY"
+						}
 					]
 				},
 				"radiant_cleave": {
@@ -439,6 +701,64 @@
 					"max_rank": 1,
 					"description": "A sweeping blow trailing holy light that dazzles every foe.",
 					"skill": "Radiant Cleave"
+				},
+				"momentum_of_faith": {
+					"name": "Momentum of Faith",
+					"tier": 2,
+					"max_rank": 2,
+					"description": "Each foe you defeat restores MP and SP.",
+					"effects": [
+						{
+							"type": "on_kill",
+							"mp": 0.04,
+							"sp": 0.04
+						}
+					],
+					"overload": [
+						{
+							"type": "on_kill",
+							"mp": 0.015,
+							"sp": 0.015
+						}
+					]
+				},
+				"focused_radiance": {
+					"name": "Focused Radiance",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "radiant_cleave",
+					"description": "Gather the arc into a single burning line.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Radiant Cleave",
+							"target": "ENEMY",
+							"power_mult": 1.6,
+							"name": "Focused Radiance"
+						}
+					],
+					"fork": true
+				},
+				"searing_arc": {
+					"name": "Searing Arc",
+					"tier": 3,
+					"max_rank": 1,
+					"choice": "mut2",
+					"requires": "radiant_cleave",
+					"description": "The light trails holy fire.",
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Radiant Cleave",
+							"add_status": [
+								"BURN"
+							],
+							"add_element": "HOLY",
+							"name": "Searing Arc"
+						}
+					],
+					"fork": true
 				},
 				"zeal": {
 					"name": "Zeal",
@@ -452,7 +772,22 @@
 							"ability": "PHYSICAL",
 							"with": "two_handed"
 						}
+					],
+					"overload": [
+						{
+							"type": "damage",
+							"mult": 0.02,
+							"ability": "PHYSICAL",
+							"with": "two_handed"
+						}
 					]
+				},
+				"crusaders_brand": {
+					"name": "Crusader's Brand",
+					"tier": 4,
+					"max_rank": 1,
+					"description": "Mark a foe with Solara's brand: it takes more holy damage from everyone.",
+					"skill": "Crusader's Brand"
 				},
 				"sanctified_blows": {
 					"name": "Sanctified Blows",
@@ -473,55 +808,11 @@
 					],
 					"choice": "t4"
 				},
-				"solaras_verdict": {
-					"name": "Solara's Verdict",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "Call down the full judgement of the Radiant Dawn on one foe.",
-					"skill": "Solara's Verdict"
-				},
-				"focused_radiance": {
-					"name": "Focused Radiance",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "radiant_cleave",
-					"description": "Gather the arc into a single burning line.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Radiant Cleave",
-							"target": "ENEMY",
-							"power_mult": 1.6,
-							"name": "Focused Radiance"
-						}
-					]
-				},
-				"searing_arc": {
-					"name": "Searing Arc",
-					"tier": 3,
-					"max_rank": 1,
-					"choice": "mut2",
-					"requires": "radiant_cleave",
-					"description": "The light trails holy fire.",
-					"effects": [
-						{
-							"type": "mutate",
-							"skill": "Radiant Cleave",
-							"add_status": [
-								"BURN"
-							],
-							"add_element": "HOLY",
-							"name": "Searing Arc"
-						}
-					]
-				},
 				"zealots_charge": {
 					"name": "Zealot's Charge",
 					"tier": 4,
 					"max_rank": 2,
 					"choice": "t4",
-					"fork_alt": true,
 					"description": "A two-handed blade swung in Solara's name.",
 					"effects": [
 						{
@@ -529,13 +820,212 @@
 							"mult": 0.06,
 							"with": "two_handed"
 						}
+					],
+					"overload": [
+						{
+							"type": "damage",
+							"mult": 0.02,
+							"with": "two_handed"
+						}
 					]
+				},
+				"brand_of_ash": {
+					"name": "Brand of Ash",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "When a Branded foe dies, the brand leaps to another.",
+					"choice": "mut4",
+					"requires": "crusaders_brand",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Crusader's Brand",
+							"special": {
+								"brand_jump": true
+							},
+							"name": "Brand of Ash"
+						}
+					]
+				},
+				"brand_of_truth": {
+					"name": "Brand of Truth",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Branded foes can't dodge and lose a buff.",
+					"choice": "mut4",
+					"requires": "crusaders_brand",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Crusader's Brand",
+							"special": {
+								"brand_truth": true
+							},
+							"name": "Brand of Truth"
+						}
+					]
+				},
+				"holy_fervor": {
+					"name": "Holy Fervor",
+					"tier": 5,
+					"max_rank": 2,
+					"description": "Critical strikes come easier with a two-handed weapon.",
+					"effects": [
+						{
+							"type": "stats",
+							"stats": {
+								"critical_hit_rate": 0.03
+							},
+							"with": "two_handed"
+						}
+					],
+					"overload": [
+						{
+							"type": "stats",
+							"stats": {
+								"critical_hit_rate": 0.01
+							},
+							"with": "two_handed"
+						}
+					]
+				},
+				"dawnfall": {
+					"name": "Dawnfall",
+					"tier": 6,
+					"max_rank": 1,
+					"description": "Leap and bring the blade down; harder on Branded foes.",
+					"skill": "Dawnfall",
+					"effects": [
+						{
+							"type": "damage",
+							"mult": 0.3,
+							"skill": "Dawnfall",
+							"target_status": "BRANDED"
+						}
+					]
+				},
+				"burning_zeal": {
+					"name": "Burning Zeal",
+					"tier": 6,
+					"max_rank": 3,
+					"description": "Burns you inflict deal more damage.",
+					"effects": [
+						{
+							"type": "status_power",
+							"status": "BURN",
+							"mult": 0.1
+						}
+					],
+					"overload": [
+						{
+							"type": "status_power",
+							"status": "BURN",
+							"mult": 0.03
+						}
+					]
+				},
+				"avenging_light": {
+					"name": "Avenging Light",
+					"tier": 7,
+					"max_rank": 2,
+					"description": "When an ally drops below 30% HP, you deal more damage for 3 turns.",
+					"choice": "cap7",
+					"effects": [
+						{
+							"type": "ally_low",
+							"below": 0.3,
+							"mult": 0.15,
+							"turns": 3
+						}
+					],
+					"overload": [
+						{
+							"type": "ally_low",
+							"below": 0.3,
+							"mult": 0.04,
+							"turns": 3
+						}
+					]
+				},
+				"unrelenting": {
+					"name": "Unrelenting",
+					"tier": 7,
+					"max_rank": 2,
+					"description": "Radiant Cleave and Dawnfall cost less.",
+					"choice": "cap7",
+					"effects": [
+						{
+							"type": "skill",
+							"skill": "Radiant Cleave",
+							"cost_pct": -0.15
+						},
+						{
+							"type": "skill",
+							"skill": "Dawnfall",
+							"cost_pct": -0.15
+						}
+					],
+					"overload": [
+						{
+							"type": "skill",
+							"skill": "Radiant Cleave",
+							"cost_pct": -0.04
+						},
+						{
+							"type": "skill",
+							"skill": "Dawnfall",
+							"cost_pct": -0.04
+						}
+					]
+				},
+				"hammer_of_dawn": {
+					"name": "Hammer of Dawn",
+					"tier": 7,
+					"max_rank": 1,
+					"description": "Holy Strike hits one foe at 2.2x power.",
+					"choice": "mutS",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Holy Strike",
+							"target": "ENEMY",
+							"power_mult": 2.2,
+							"name": "Hammer of Dawn"
+						}
+					]
+				},
+				"wildfire_strike": {
+					"name": "Wildfire Strike",
+					"tier": 7,
+					"max_rank": 1,
+					"description": "Your Burns may leap to another foe each time they tick.",
+					"choice": "mutS",
+					"fork": true,
+					"effects": [
+						{
+							"type": "dot_spread",
+							"statuses": [
+								"BURN"
+							],
+							"tick_chance": 0.5
+						}
+					]
+				},
+				"solaras_verdict": {
+					"name": "Solara's Verdict",
+					"tier": 8,
+					"max_rank": 1,
+					"description": "Call down the full judgement of the Radiant Dawn on one foe.",
+					"skill": "Solara's Verdict"
 				},
 				"verdict_of_many": {
 					"name": "Verdict of Many",
-					"tier": 5,
+					"tier": 8,
 					"max_rank": 1,
-					"choice": "mut5",
+					"choice": "mut8",
 					"requires": "solaras_verdict",
 					"description": "Judgement falls on every foe at once.",
 					"effects": [
@@ -546,13 +1036,14 @@
 							"power_mult": 0.6,
 							"name": "Verdict of Many"
 						}
-					]
+					],
+					"fork": true
 				},
 				"final_judgement": {
 					"name": "Final Judgement",
-					"tier": 5,
+					"tier": 8,
 					"max_rank": 1,
-					"choice": "mut5",
+					"choice": "mut8",
 					"requires": "solaras_verdict",
 					"description": "The guilty and the broken are judged hardest.",
 					"effects": [
@@ -567,7 +1058,8 @@
 							"skill": "Solara's Verdict",
 							"cooldown": -1
 						}
-					]
+					],
+					"fork": true
 				}
 			},
 			"sanctuary": {
@@ -584,6 +1076,14 @@
 								"faith": 1
 							}
 						}
+					],
+					"overload": [
+						{
+							"type": "stats",
+							"stats": {
+								"toughness": 1
+							}
+						}
 					]
 				},
 				"sacred_ward": {
@@ -593,39 +1093,23 @@
 					"description": "Raise a barrier of Solara's light around an ally.",
 					"skill": "Sacred Ward"
 				},
-				"warding_light": {
-					"name": "Warding Light",
-					"tier": 3,
-					"max_rank": 3,
-					"description": "Your wards hold more.",
-					"effects": [
-						{
-							"type": "skill",
-							"skill": "Sacred Ward",
-							"power": 5
-						}
-					]
-				},
-				"shield_of_the_faithful": {
-					"name": "Shield of the Faithful",
-					"tier": 4,
+				"devoted": {
+					"name": "Devoted",
+					"tier": 2,
 					"max_rank": 2,
-					"description": "Your vows hold longer.",
+					"description": "Blows you take through Guardian's Vow hurt less.",
 					"effects": [
 						{
-							"type": "skill",
-							"skill": "Guardian's Vow",
-							"duration": 1
+							"type": "vow",
+							"taken": -0.06
 						}
 					],
-					"choice": "t4"
-				},
-				"sanctuary": {
-					"name": "Sanctuary",
-					"tier": 5,
-					"max_rank": 1,
-					"description": "Consecrate the ground under the party: for two turns, no ally can fall.",
-					"skill": "Sanctuary"
+					"overload": [
+						{
+							"type": "vow",
+							"taken": -0.02
+						}
+					]
 				},
 				"shared_ward": {
 					"name": "Shared Ward",
@@ -642,7 +1126,8 @@
 							"power_mult": 0.5,
 							"name": "Shared Ward"
 						}
-					]
+					],
+					"fork": true
 				},
 				"searing_ward": {
 					"name": "Searing Ward",
@@ -660,6 +1145,54 @@
 							},
 							"name": "Searing Ward"
 						}
+					],
+					"fork": true
+				},
+				"warding_light": {
+					"name": "Warding Light",
+					"tier": 3,
+					"max_rank": 3,
+					"description": "Your wards hold more.",
+					"effects": [
+						{
+							"type": "skill",
+							"skill": "Sacred Ward",
+							"power": 5
+						}
+					],
+					"overload": [
+						{
+							"type": "skill",
+							"skill": "Sacred Ward",
+							"power": 2
+						}
+					]
+				},
+				"consecration": {
+					"name": "Consecration",
+					"tier": 4,
+					"max_rank": 1,
+					"description": "Hallow the ground: foes are seared each turn, allies take less damage.",
+					"skill": "Consecration"
+				},
+				"shield_of_the_faithful": {
+					"name": "Shield of the Faithful",
+					"tier": 4,
+					"max_rank": 2,
+					"description": "Your vows hold longer.",
+					"effects": [
+						{
+							"type": "skill",
+							"skill": "Guardian's Vow",
+							"duration": 1
+						}
+					],
+					"choice": "t4",
+					"overload": [
+						{
+							"type": "vow",
+							"share": 0.03
+						}
 					]
 				},
 				"martyrs_resolve": {
@@ -667,7 +1200,6 @@
 					"tier": 4,
 					"max_rank": 2,
 					"choice": "t4",
-					"fork_alt": true,
 					"description": "While you shield another, the blows land softer on you.",
 					"effects": [
 						{
@@ -675,13 +1207,189 @@
 							"reduce": 0.08,
 							"guarding": true
 						}
+					],
+					"overload": [
+						{
+							"type": "defense",
+							"reduce": 0.025,
+							"guarding": true
+						}
 					]
+				},
+				"hallowed_ground": {
+					"name": "Hallowed Ground",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Consecration also mends allies 3% HP a turn.",
+					"choice": "mut4",
+					"requires": "consecration",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Consecration",
+							"special": {
+								"heal": 0.03
+							},
+							"name": "Hallowed Ground"
+						}
+					]
+				},
+				"searing_ground": {
+					"name": "Searing Ground",
+					"tier": 5,
+					"max_rank": 1,
+					"description": "Consecration burns half again as hard and can Blind.",
+					"choice": "mut4",
+					"requires": "consecration",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Consecration",
+							"special": {
+								"damage_mult": 1.5,
+								"blind": true
+							},
+							"name": "Searing Ground"
+						}
+					]
+				},
+				"aegis_bond": {
+					"name": "Aegis Bond",
+					"tier": 5,
+					"max_rank": 2,
+					"description": "Allies under your Vow or Ward deal more damage.",
+					"effects": [
+						{
+							"type": "vow",
+							"ally_damage": 0.04
+						}
+					],
+					"overload": [
+						{
+							"type": "vow",
+							"ally_damage": 0.015
+						}
+					]
+				},
+				"intercession": {
+					"name": "Intercession",
+					"tier": 6,
+					"max_rank": 1,
+					"description": "Throw yourself before everyone: the whole party is under your vow.",
+					"skill": "Intercession"
+				},
+				"martyrs_grace": {
+					"name": "Martyr's Grace",
+					"tier": 6,
+					"max_rank": 3,
+					"description": "While an ally is under your Vow, you regenerate.",
+					"effects": [
+						{
+							"type": "vow",
+							"regen_hp": 0.02
+						}
+					],
+					"overload": [
+						{
+							"type": "vow",
+							"regen_hp": 0.007
+						}
+					]
+				},
+				"unfailing": {
+					"name": "Unfailing",
+					"tier": 7,
+					"max_rank": 2,
+					"description": "Once per battle per rank, an ally who would fall is left at 1 HP.",
+					"choice": "cap7",
+					"effects": [
+						{
+							"type": "save",
+							"count": 1,
+							"hp": 0.0
+						}
+					],
+					"overload": [
+						{
+							"type": "save",
+							"count": 0,
+							"hp": 0.05
+						}
+					]
+				},
+				"radiant_bond": {
+					"name": "Radiant Bond",
+					"tier": 7,
+					"max_rank": 2,
+					"description": "Damage you take through vows restores MP.",
+					"choice": "cap7",
+					"effects": [
+						{
+							"type": "vow",
+							"mp_on_taken": 0.03
+						}
+					],
+					"overload": [
+						{
+							"type": "vow",
+							"mp_on_taken": 0.01
+						}
+					]
+				},
+				"oath_of_two": {
+					"name": "Oath of Two",
+					"tier": 7,
+					"max_rank": 1,
+					"description": "Guardian's Vow binds two allies.",
+					"choice": "mutS",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Guardian's Vow",
+							"special": {
+								"targets": 2
+							},
+							"name": "Oath of Two"
+						}
+					]
+				},
+				"blood_oath": {
+					"name": "Blood Oath",
+					"tier": 7,
+					"max_rank": 1,
+					"description": "Guardian's Vow takes 70% of the blows, but they hurt you less.",
+					"choice": "mutS",
+					"fork": true,
+					"effects": [
+						{
+							"type": "mutate",
+							"skill": "Guardian's Vow",
+							"special": {
+								"share": 0.7
+							},
+							"name": "Blood Oath"
+						},
+						{
+							"type": "vow",
+							"taken": -0.2
+						}
+					]
+				},
+				"sanctuary": {
+					"name": "Sanctuary",
+					"tier": 8,
+					"max_rank": 1,
+					"description": "Consecrate the ground under the party: for two turns, no ally can fall.",
+					"skill": "Sanctuary"
 				},
 				"lasting_sanctuary": {
 					"name": "Lasting Sanctuary",
-					"tier": 5,
+					"tier": 8,
 					"max_rank": 1,
-					"choice": "mut5",
+					"choice": "mut8",
 					"requires": "sanctuary",
 					"description": "The holy ground holds a turn longer.",
 					"effects": [
@@ -695,13 +1403,14 @@
 							"skill": "Sanctuary",
 							"duration": 1
 						}
-					]
+					],
+					"fork": true
 				},
 				"judgement_ground": {
 					"name": "Judgement Ground",
-					"tier": 5,
+					"tier": 8,
 					"max_rank": 1,
-					"choice": "mut5",
+					"choice": "mut8",
 					"requires": "sanctuary",
 					"description": "Foes that strike inside the holy ground reel.",
 					"effects": [
@@ -713,7 +1422,8 @@
 							},
 							"name": "Judgement Ground"
 						}
-					]
+					],
+					"fork": true
 				}
 			}
 		},

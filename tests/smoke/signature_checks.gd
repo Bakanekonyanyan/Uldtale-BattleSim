@@ -25,6 +25,7 @@ func _signature_checks() -> void:
 	_talent_fx_checks()
 	_core_fx_checks()
 	_longtail_fx_checks()
+	_talents_v2_checks()
 
 ## A level-30 hero of `cls` with class skills, tough and deep-pocketed enough
 ## (MP, SP) for tests.
@@ -1828,3 +1829,135 @@ func _longtail_fx_checks() -> void:
 	check(TalentManager.describe_effects(dn, 1).size() >= 8, "descriptions: the long-tail effects have talent-screen lines")
 	reset.call()
 	Summons.bind(outer)
+
+
+## Talents v2 engine (Paladin): main / secondary trees, tiers, overload, gear
+## ranks, swapping the main tree, old-save migration, auto-builds.
+func _talents_v2_checks() -> void:
+	var p = CharacterFactory.create_character("V2Pal", "Hume", "Paladin", true)
+	var t: TalentManager = p.talents
+	check(t.is_v2() and TalentManager.max_tier_for("Paladin") == 8, "v2: the Paladin is on the 8-tier trees")
+	for sk in ["Holy Strike", "Divine Shield", "Guardian's Vow"]:
+		check(p.skills.has(sk), "v2: a new Paladin starts with %s (one skill per tree)" % sk)
+	check(TalentManager.start_skills("Paladin").size() == 3, "v2: every Paladin tree names its starting skill")
+	var ids: Dictionary = {}
+	for b in TalentManager.branches_for("Paladin"):
+		ids[b.id] = TalentManager.nodes_for("Paladin", b.id).size()
+	check(ids.values().all(func(n): return n == 21), "v2: 21 nodes per Paladin tree (%s)" % str(ids))
+	# level 2: the first point picks the main tree
+	p.level = 2
+	check(t.learn("bulwark/shield_discipline") and t.main_branch == "bulwark", "v2: the first point makes Bulwark the main tree")
+	p.level = 19
+	t.begin_batch()
+	for k in ["bulwark/shield_discipline", "bulwark/shield_discipline", "bulwark/shield_bash", "bulwark/iron_stance", "bulwark/iron_stance"]:
+		t.learn(k)
+	t.end_batch()
+	check(t.why_not("bulwark/bastion") == "", "v2: tier 3 opens at 5 points in the tree")
+	check(t.why_not("crusader/righteous_fury").contains("level 20"), "v2: the secondary tree waits for level 20")
+	p.level = 20
+	check(t.learn("crusader/righteous_fury") and t.secondary_branch == "crusader", "v2: at level 20 a second tree becomes the secondary")
+	check(t.why_not("sanctuary/steadfast_faith").contains("Locked"), "v2: the third tree stays locked")
+	check(t.tier_requirement(8) == 20 and t.tier_requirement(6) == 14, "v2: tier gates 0/2/5/8/11/14/17/20")
+	# fill the main tree and part of the secondary at level 60
+	p.level = 60
+	t.respec(true)
+	check(t.main_branch == "bulwark" and t.secondary_branch == "" and t.spent_points() == 0, "v2: a respec keeps the main tree, frees the secondary")
+	t.begin_batch()
+	for b in ["bulwark", "crusader"]:
+		for n in TalentManager.nodes_for("Paladin", b):
+			if n.has("choice") and t.locked_by(n.key) != "":
+				continue
+			while t.rank(n.key) < int(n.max_rank) and t.can_learn(n.key):
+				t.learn(n.key)
+	t.end_batch()
+	check(t.main_full(), "v2: the main tree fills with 25 points (%d spent in Bulwark)" % t.spent_in_branch("bulwark"))
+	check(t.spent_in_branch("bulwark") == 25, "v2: a full main tree is 25 points")
+	check(t.spent_in_branch("crusader") == 16, "v2: the secondary stops at tier 5 (16 points, has %d)" % t.spent_in_branch("crusader"))
+	check(t.why_not("crusader/dawnfall").contains("tier 5"), "v2: the secondary can't reach tier 6")
+	check(t.rank("crusader/dawnfall") == 0 and not p.skills.has("Dawnfall"), "v2: no tier-6 secondary skill")
+	# overload: main tree only, not forks, 85% decay
+	var r0: float = t.defense_mult({"with": "shield"}) if t.has_method("defense_mult") else 0.0
+	check(t.why_not("bulwark/concussive_rim") != "" or t.why_not("bulwark/rebuke") != "", "v2: forks can't be overloaded")
+	check(t.why_not("crusader/zeal").contains("main tree"), "v2: the secondary can't be overloaded")
+	var before: int = t.available_points()
+	check(t.learn("bulwark/bastion") and t.overload_rank("bulwark/bastion") == 1 and t.available_points() == before - 1, "v2: an overload point deepens Bastion past 3/3")
+	check(is_equal_approx(TalentManager.decay_sum(5), (1.0 - pow(0.85, 5)) / 0.15) and TalentManager.decay_sum(200) < 6.67, "v2: overload decays 85%% per rank, never past 6.7x")
+	t.learn("bulwark/wall_of_dawn")
+	check(float(t.skill_mods("Wall of Dawn").get("power_pct", 0.0)) > 0.04, "v2: overloading a skill node adds power")
+	var p40 = CharacterFactory.create_character("V2Low", "Hume", "Paladin", true)
+	p40.level = 39
+	p40.talents.begin_batch()
+	for n in TalentManager.nodes_for("Paladin", "bulwark"):
+		if n.has("choice") and p40.talents.locked_by(n.key) != "":
+			continue
+		while p40.talents.rank(n.key) < int(n.max_rank) and p40.talents.can_learn(n.key):
+			p40.talents.learn(n.key)
+	p40.talents.end_batch()
+	check(p40.talents.main_full() and p40.talents.why_not("bulwark/bastion").contains("level 40"), "v2: overload opens at level 40")
+	# gear ranks: on learned nodes, past the max, full value, not overload
+	var gear_item: Equipment = null
+	for it in ItemManager.get_all_equipment() if ItemManager.has_method("get_all_equipment") else []:
+		if it is Equipment and it.slot in ["head", "chest", "body", "legs", "feet", "hands"]:
+			gear_item = it
+			break
+	if gear_item == null:
+		gear_item = Equipment.new({"id": "v2_test_helm", "name": "Test Helm", "type": "armor", "slot": "head", "armor_value": 1, "rarity_applied": true, "rarity": "epic"})
+	gear_item.talent_affixes = [{"class": "Paladin", "node": "bulwark/tower", "ranks": 2}, {"class": "Paladin", "node": "sanctuary/devoted", "ranks": 1}]
+	var vit0: float = float(t.stat_bonuses().get("vitality", 0.0))
+	p.equipment["head"] = gear_item
+	p.calculate_secondary_attributes()
+	check(t.gear_rank("bulwark/tower") == 2 and float(t.stat_bonuses().get("vitality", 0.0)) > vit0, "v2: gear +2 Tower lifts a learned node past its max")
+	check(t.gear_rank("sanctuary/devoted") == 0, "v2: gear ranks need the node learned")
+	check(t.overload_rank("bulwark/tower") == 0, "v2: gear ranks aren't overload")
+	p.equipment.erase("head")
+	p.calculate_secondary_attributes()
+	check(t.gear_rank("bulwark/tower") == 0, "v2: taking the gear off removes its ranks")
+	# rolling talent affixes
+	var rolled := 0
+	var deep_on_rare := false
+	for i in 300:
+		var a: Array = TalentManager.roll_gear_talents("rare", "Paladin")
+		rolled += a.size()
+		for x in a:
+			if int(t.node(String(x.node)).get("tier", 1)) > 5:
+				deep_on_rare = true
+	check(rolled > 60 and rolled < 190 and not deep_on_rare, "v2: rare gear rolls a talent ~40%% of the time, never past tier 5 (%d/300)" % rolled)
+	check(TalentManager.roll_gear_talents("legendary", "Paladin").size() == 2 and TalentManager.roll_gear_talents("common", "Paladin").is_empty(), "v2: legendary rolls two talents, common none")
+	var leg: Array = TalentManager.roll_gear_talents("legendary", "Paladin")
+	check(leg.all(func(x): return TalentManager.overloadable(t.node(String(x.node)))), "v2: forks never roll on gear")
+	gear_item.talent_affixes = leg
+	var back = Equipment.new(gear_item.get_save_data())
+	check(back.talent_affixes.size() == 2, "v2: talent affixes survive a save")
+	check(gear_item.get_full_description().contains("(Paladin)"), "v2: the tooltip lists talent affixes")
+	# swapping the main tree
+	p.currency.add(t.swap_main_cost() + 10)
+	var cost: int = t.swap_main_cost()
+	check(cost == t.respec_cost() * 5, "v2: changing the main tree costs 5x a respec")
+	check(t.swap_main("crusader") and t.main_branch == "crusader" and t.spent_points() == 0 and t.overload.is_empty(), "v2: swap main refunds everything")
+	# saving and loading; old saves are refunded
+	t.learn("crusader/righteous_fury")
+	var sd: Dictionary = t.get_save_data()
+	var q = CharacterFactory.create_character("V2Load", "Hume", "Paladin", true)
+	q.level = 30
+	q.talents.load_save_data(sd)
+	check(q.talents.main_branch == "crusader" and q.talents.rank("crusader/righteous_fury") == 1, "v2: the main tree and ranks load back")
+	var old = CharacterFactory.create_character("V2Old", "Hume", "Paladin", true)
+	old.level = 12
+	old.talents.load_save_data({"bulwark/shield_discipline": 3, "bulwark/shield_bash": 1})
+	check(old.talents.spent_points() == 0 and old.talents.migrated_v2 and old.talents.main_branch == "" and not old.skills.has("Shield Bash"), "v2: an old save's points are refunded and it picks a main tree")
+	check(old.skills.has("Divine Shield") and old.skills.has("Holy Strike"), "v2: a migrated Paladin keeps every starting skill")
+	# auto-builds (NPCs): main, then secondary, then overload spread out
+	var npc = CharacterFactory.create_character("V2Npc", "Hume", "Paladin", true)
+	npc.level = 70
+	AutoBattler._spend_talents(npc, 2)
+	var nt: TalentManager = npc.talents
+	check(nt.main_branch == "sanctuary" and nt.main_full() and nt.secondary_branch == "bulwark", "v2 auto-build: Sanctuary main, Bulwark secondary")
+	check(nt.overload_points() > 0 and nt.available_points() == 0, "v2 auto-build: the rest goes to overload (%d)" % nt.overload_points())
+	var spread: Array = nt.overload.values()
+	check(spread.max() - spread.min() <= 1, "v2 auto-build: overload is spread evenly")
+	check(npc.skills.has("Intercession") and npc.skills.has("Sanctuary"), "v2 auto-build: the main tree's skills are learned")
+	# the new skills exist and work
+	for sk in ["Wall of Dawn", "Dawnbreaker Charge", "Crusader's Brand", "Dawnfall", "Consecration", "Intercession"]:
+		check(SkillManager.get_skill(sk) != null, "v2: skill %s exists" % sk)
+	var describe: Array = TalentManager.describe_effects(t.node("bulwark/last_wall"), 1)
+	check(not describe.is_empty(), "v2: new nodes describe themselves")

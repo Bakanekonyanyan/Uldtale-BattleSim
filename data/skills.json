@@ -3564,6 +3564,126 @@
 			"attribute_target": "NONE",
 			"sp_cost": 0,
 			"cooldown": 0
+		},
+		"Wall of Dawn": {
+			"name": "Wall of Dawn",
+			"description": "Plant your shield in Solara's light: for 2 turns every ally takes 20% less damage, and foes' single blows are drawn to you.",
+			"ability_type": "PHYSICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"element": "HOLY",
+			"special": {
+				"kind": "shelter",
+				"reduce": 0.2,
+				"taunt": true
+			},
+			"power": 0,
+			"duration": 2,
+			"mp_cost": 0,
+			"sp_cost": 30,
+			"cooldown": 4
+		},
+		"Dawnbreaker Charge": {
+			"name": "Dawnbreaker Charge",
+			"description": "Charge one foe behind your shield: damage that grows with your Toughness, it reels, and you stay braced until your next turn.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"damage_type": "BLUNT",
+			"status_effect": "STAGGERED",
+			"special": {
+				"stat_power": {
+					"stat": "toughness",
+					"per": 0.5
+				},
+				"defend": true
+			},
+			"weapon_bonus": {
+				"shield": 1.2
+			},
+			"power": 25,
+			"duration": 1,
+			"mp_cost": 0,
+			"sp_cost": 25,
+			"cooldown": 3
+		},
+		"Crusader's Brand": {
+			"name": "Crusader's Brand",
+			"description": "Brand a foe with Solara's mark: for 3 turns it takes more holy damage from everyone.",
+			"ability_type": "MAGICAL",
+			"type": "INFLICT_STATUS",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"element": "HOLY",
+			"status_effect": "BRANDED",
+			"power": 0,
+			"duration": 3,
+			"mp_cost": 20,
+			"sp_cost": 0,
+			"cooldown": 3
+		},
+		"Dawnfall": {
+			"name": "Dawnfall",
+			"description": "Leap and bring the blade down: heavy holy damage to one foe, and half as much to two more.",
+			"ability_type": "PHYSICAL",
+			"type": "DAMAGE",
+			"target": "ENEMY",
+			"category": "ADVANCED",
+			"elements": [
+				"HOLY"
+			],
+			"special": {
+				"extra_targets": 2,
+				"extra_mult": 0.5
+			},
+			"weapon_bonus": {
+				"two_handed": 1.2
+			},
+			"power": 45,
+			"duration": 0,
+			"mp_cost": 0,
+			"sp_cost": 35,
+			"cooldown": 3
+		},
+		"Consecration": {
+			"name": "Consecration",
+			"description": "Hallow the ground for 3 turns: foes are seared at the start of their turns, allies take 5% less damage.",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALL_ALLIES",
+			"category": "ADVANCED",
+			"element": "HOLY",
+			"special": {
+				"kind": "ground",
+				"reduce": 0.05
+			},
+			"power": 15,
+			"duration": 3,
+			"mp_cost": 30,
+			"sp_cost": 0,
+			"cooldown": 4
+		},
+		"Intercession": {
+			"name": "Intercession",
+			"description": "Throw yourself before everyone: until your next turn every ally is under a 30% vow, and you brace (20% less damage).",
+			"ability_type": "MAGICAL",
+			"type": "BUFF",
+			"target": "ALLY",
+			"category": "ADVANCED",
+			"element": "HOLY",
+			"special": {
+				"kind": "vow",
+				"share": 0.3,
+				"all": true,
+				"self_reduce": 0.2
+			},
+			"power": 0,
+			"duration": 1,
+			"mp_cost": 40,
+			"sp_cost": 0,
+			"cooldown": 5
 		}
 	}
 }

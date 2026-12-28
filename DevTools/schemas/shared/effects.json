@@ -16,7 +16,39 @@
     "mutate": "turn a skill into a new version",
     "summons": "stronger, longer-lasting or more summons",
     "spirit": "Spirit Hosting (Beastmaster)",
-    "mechanic": "the class's signature mechanic (Grace, Arsenal, Bloodlust...)"
+    "mechanic": "the class's signature mechanic (Grace, Arsenal, Bloodlust...)",
+    "on_kill": "restore/stack when you defeat a foe",
+    "on_defend": "restore when you Defend",
+    "on_block": "a blow taken while Defending empowers your next attack",
+    "ally_low": "bonus when an ally drops low",
+    "intercept": "take part of a blow aimed at a low ally",
+    "save": "once per battle, a fall is stopped at 1 HP",
+    "vow": "Guardian's Vow tweaks",
+    "immune": "can't get these statuses",
+    "on_crit": "restore on a critical hit",
+    "on_dodge": "restore / counter on a dodge",
+    "counter": "chance to strike back when hit",
+    "extra_hit": "chance of a second basic strike",
+    "next_crit": "your first strike in battle crits",
+    "status_power": "your statuses hit harder / leech",
+    "status_duration": "your statuses last longer",
+    "dot_spread": "your statuses spread on death / on a tick",
+    "on_heal": "long-tail talent effect (see TalentManager.gd header)",
+    "on_cleanse": "long-tail talent effect (see TalentManager.gd header)",
+    "overkill": "long-tail talent effect (see TalentManager.gd header)",
+    "summon_fall": "long-tail talent effect (see TalentManager.gd header)",
+    "status_resist": "long-tail talent effect (see TalentManager.gd header)",
+    "thorns": "long-tail talent effect (see TalentManager.gd header)",
+    "execute": "long-tail talent effect (see TalentManager.gd header)",
+    "echo": "long-tail talent effect (see TalentManager.gd header)",
+    "overheal": "long-tail talent effect (see TalentManager.gd header)",
+    "party_leech": "long-tail talent effect (see TalentManager.gd header)",
+    "barrier": "long-tail talent effect (see TalentManager.gd header)",
+    "ally_dodge": "long-tail talent effect (see TalentManager.gd header)",
+    "aura": "long-tail talent effect (see TalentManager.gd header)",
+    "last_stand": "long-tail talent effect (see TalentManager.gd header)",
+    "battle_reward": "long-tail talent effect (see TalentManager.gd header)",
+    "dispel": "long-tail talent effect (see TalentManager.gd header)"
   },
   "variants": {
     "stats": [
@@ -259,6 +291,18 @@
         "type": "int",
         "optional": true,
         "help": "SP cost +x (negative = cheaper)."
+      },
+      {
+        "name": "cost_pct",
+        "type": "float",
+        "optional": true,
+        "help": "Cost x(1+this): -0.2 = 20% cheaper."
+      },
+      {
+        "name": "power_pct",
+        "type": "float",
+        "optional": true,
+        "help": "Power x(1+this) (overload)."
       }
     ],
     "mutate": [
@@ -704,6 +748,263 @@
         "optional": true,
         "help": "Elementalist: fusion spells refund x of their MP."
       }
-    ]
+    ],
+    "on_kill": [
+      {
+        "name": "hp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "mp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "sp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "extra_action",
+        "type": "bool",
+        "optional": true
+      },
+      {
+        "name": "stack",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "max",
+        "type": "int",
+        "optional": true
+      },
+      {
+        "name": "vanish",
+        "type": "bool",
+        "optional": true
+      }
+    ],
+    "on_defend": [
+      {
+        "name": "hp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "mp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "sp",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "on_block": [
+      {
+        "name": "next_damage",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "ally_low": [
+      {
+        "name": "below",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "mult",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "turns",
+        "type": "int",
+        "optional": true
+      }
+    ],
+    "intercept": [
+      {
+        "name": "below",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "share",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "save": [
+      {
+        "name": "count",
+        "type": "int",
+        "optional": true
+      },
+      {
+        "name": "hp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "self",
+        "type": "bool",
+        "optional": true
+      }
+    ],
+    "vow": [
+      {
+        "name": "taken",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "share",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "mp_on_taken",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "regen_hp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "ally_damage",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "immune": [
+      {
+        "name": "statuses",
+        "type": "enum_list",
+        "source": "gd:StatusEffect"
+      }
+    ],
+    "on_crit": [
+      {
+        "name": "hp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "mp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "sp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "party_sp",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "on_dodge": [
+      {
+        "name": "hp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "mp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "sp",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "counter",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "counter": [
+      {
+        "name": "chance",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "power",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "extra_hit": [
+      {
+        "name": "chance",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "mult",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "next_crit": [],
+    "status_power": [
+      {
+        "name": "status",
+        "type": "str",
+        "optional": true
+      },
+      {
+        "name": "mult",
+        "type": "float",
+        "optional": true
+      },
+      {
+        "name": "leech",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "status_duration": [
+      {
+        "name": "turns",
+        "type": "int",
+        "optional": true
+      }
+    ],
+    "dot_spread": [
+      {
+        "name": "tick_chance",
+        "type": "float",
+        "optional": true
+      }
+    ],
+    "on_heal": [],
+    "on_cleanse": [],
+    "overkill": [],
+    "summon_fall": [],
+    "status_resist": [],
+    "thorns": [],
+    "execute": [],
+    "echo": [],
+    "overheal": [],
+    "party_leech": [],
+    "barrier": [],
+    "ally_dodge": [],
+    "aura": [],
+    "last_stand": [],
+    "battle_reward": [],
+    "dispel": []
   }
 }

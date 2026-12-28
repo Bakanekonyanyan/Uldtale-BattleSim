@@ -14,6 +14,7 @@ var node_buttons: Array[Button] = []
 var node_keys: Array = []
 var details: RichTextLabel
 var learn_button: Button
+var swap_button: Button
 var respec_button: Button
 var status_label: Label
 var loadout_box: GridContainer
@@ -44,6 +45,8 @@ func _build_ui() -> void:
 	for i in 3:
 		var b := Button.new()
 		b.toggle_mode = true
+		b.add_theme_font_size_override("font_size", 15)
+		b.clip_text = true
 		ScreenChrome.place(b, Rect2(32 + i * 150, 72, 142, 36))
 		b.pressed.connect(func(): _set_branch(i))
 		ui.add_child(b)
@@ -53,8 +56,9 @@ func _build_ui() -> void:
 	branch_desc.autowrap_mode = TextServer.AUTOWRAP_WORD
 	ScreenChrome.place(branch_desc, Rect2(32, 112, 440, 40))
 	ui.add_child(branch_desc)
-	# up to 12 nodes per branch, laid out in rows by _refresh (forks side by side)
-	for i in 12:
+	# up to 24 nodes per branch, laid out in rows by _refresh (forks side by side;
+	# on v2 trees one row per tier)
+	for i in 24:
 		var nb := Button.new()
 		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		nb.clip_text = true
@@ -76,6 +80,11 @@ func _build_ui() -> void:
 	ScreenChrome.place(learn_button, Rect2(14, 276, 160, 42))
 	learn_button.pressed.connect(_on_learn)
 	panel.add_child(learn_button)
+	swap_button = Button.new()
+	ScreenChrome.place(swap_button, Rect2(190, 276, 340, 42))
+	swap_button.pressed.connect(_on_swap_main)
+	swap_button.visible = false
+	panel.add_child(swap_button)
 	
 	var lp := Panel.new()
 	ScreenChrome.place(lp, Rect2(496, 412, 672, 212))
@@ -127,17 +136,30 @@ func _refresh() -> void:
 		var b = branch_buttons[i]
 		b.visible = i < branches.size()
 		if i < branches.size():
-			b.text = "%s (%d)" % [branches[i].name, t.spent_in_branch(branches[i].id)]
+			b.text = "%s (%d)%s" % [branches[i].name, t.spent_in_branch(branches[i].id), _tree_tag(t, branches[i].id)]
 			b.set_pressed_no_signal(i == branch_index)
+			var shut: bool = t.is_v2() and t.main_branch != "" and t.secondary_branch != "" and not branches[i].id in [t.main_branch, t.secondary_branch]
+			b.modulate = Color(0.6, 0.56, 0.6) if shut else Color.WHITE
+			b.tooltip_text = "Locked: not your main or secondary tree." if shut else ""
 	if branches.is_empty():
 		details.text = "[i]No talents for this class yet.[/i]"
 		return
 	var br = branches[clamp(branch_index, 0, branches.size() - 1)]
 	branch_desc.text = br.get("description", "")
+	if br.has("start_skill"):
+		branch_desc.text += "  Starts with %s." % br.start_skill
 	var nodes = TalentManager.nodes_for(player_character.character_class, br.id)
 	# rows: each plain node on its own row, each fork's options side by side
 	var rows: Array = []
 	var fork_rows := {}
+	var v2 := t.is_v2()
+	if v2:   # one row per tier
+		for n in nodes:
+			if not fork_rows.has(int(n.tier)):
+				fork_rows[int(n.tier)] = []
+				rows.append(fork_rows[int(n.tier)])
+			fork_rows[int(n.tier)].append(n)
+		nodes = []
 	for n in nodes:
 		if n.has("choice"):
 			if not fork_rows.has(n.choice):
@@ -151,10 +173,10 @@ func _refresh() -> void:
 	var row_h = min(80, int(480 / max(1, rows.size())))
 	for ri in range(rows.size()):
 		var row: Array = rows[ri]
-		var w = int((440 - 8 * (row.size() - 1)) / row.size())
+		var w = int((440 - 6 * (row.size() - 1)) / row.size())
 		for ci in range(row.size()):
 			nodes.append(row[ci])
-			rects.append(Rect2(32 + ci * (w + 8), 156 + ri * row_h, w, row_h - 6))
+			rects.append(Rect2(32 + ci * (w + 6), 156 + ri * row_h, w, row_h - 6))
 	node_keys = nodes.map(func(n): return n.key)
 	if selected_key == "" and not nodes.is_empty():
 		selected_key = nodes[0].key
@@ -168,7 +190,16 @@ func _refresh() -> void:
 		var r = t.rank(n.key)
 		var kind = _kind(n)
 		var locked = t.locked_by(n.key) != ""
-		nb.text = "  T%d  %s\n  %s   %s" % [n.tier, n.name, kind, "locked" if locked else "%d / %d" % [r, int(n.max_rank)]]
+		var rank_txt := "locked" if locked else "%d / %d" % [r, int(n.max_rank)]
+		if not locked and t.overload_rank(n.key) > 0:
+			rank_txt += " +%d" % t.overload_rank(n.key)
+		if not locked and t.gear_rank(n.key) > 0:
+			rank_txt += " (gear +%d)" % t.gear_rank(n.key)
+		if v2:
+			nb.text = " %s\n %s" % [n.name, rank_txt if r > 0 or locked else kind.split(" (")[0]]
+			nb.tooltip_text = "Tier %d  %s" % [n.tier, kind]
+		else:
+			nb.text = "  T%d  %s\n  %s   %s" % [n.tier, n.name, kind, rank_txt]
 		var color = Color(ACCENT) if r > 0 else (Color("e6dccb") if t.can_learn(n.key) else Color(MUTED))
 		if locked:
 			color = Color(0.45, 0.4, 0.42)
@@ -179,16 +210,32 @@ func _refresh() -> void:
 		nb.set_pressed_no_signal(n.key == selected_key)
 	_update_details()
 	_update_loadout()
+	if t.migrated_v2:
+		status_label.text = "The talent trees were rebuilt: your points are refunded. Pick a main tree."
 	respec_button.text = "Respec (%s)" % Currency.format_copper(t.respec_cost())
 	respec_button.disabled = t.spent_points() == 0
 
+## " - Main" / " - Secondary" / " - Locked" on v2 trees.
+static func _tree_tag(t: TalentManager, branch: String) -> String:
+	if not t.is_v2() or t.main_branch == "":
+		return ""
+	if branch == t.main_branch:
+		return " ★"
+	if branch == t.secondary_branch:
+		return " · 2nd"
+	if t.secondary_branch == "":
+		return ""
+	return ""   # locked: the tab is greyed out instead (no room for the word)
+
 static func _kind(n: Dictionary) -> String:
-	if String(n.get("choice", "")) in ["mut2", "mut5"]:
+	if n.has("requires") or bool(n.get("fork", false)) or String(n.get("choice", "")) in ["mut2", "mut5"]:
 		return "Mutation (choose 1)"
+	if String(n.get("choice", "")) == "cap7":
+		return "Capstone (choose 1)"
 	if n.has("choice"):
 		return "Passive (choose 1)"
 	if n.has("skill"):
-		return "Ultimate" if int(n.tier) == 5 else "Skill"
+		return "Ultimate" if int(n.tier) in [5, 8] else "Skill"   # v1 trees end at tier 5, v2 at 8
 	return "Passive"
 
 func _update_details() -> void:
@@ -223,12 +270,42 @@ func _update_details() -> void:
 			txt += "[b]Now:[/b] %s\n" % "; ".join(now)
 		if not nxt.is_empty():
 			txt += "[b]Next rank:[/b] [color=%s]%s[/color]\n" % [GOOD, "; ".join(nxt)]
+	if t.is_v2() and TalentManager.overloadable(n) and r > 0:
+		var ol := t.overload_rank(selected_key)
+		var per: Array = TalentManager.describe_effects({"effects": n.get("overload", [])}, 1) if n.has("overload") else (["+5% power"] if n.has("skill") else ["35% of a rank"])
+		txt += "[color=%s]Overload (main tree, level %d+, tree full): %s per rank, each worth 85%% of the last.[/color]\n" % [MUTED, int(TalentManager.v2cfg().get("overload_level", 40)), "; ".join(per)]
+		if ol > 0:
+			txt += "[color=%s]Overloaded +%d (worth %.1f ranks).[/color]\n" % [ACCENT, ol, TalentManager.decay_sum(ol)]
+		if t.gear_rank(selected_key) > 0:
+			txt += "[color=#ffd479]Gear: +%d rank%s (full value, not overload).[/color]\n" % [t.gear_rank(selected_key), "s" if t.gear_rank(selected_key) > 1 else ""]
 	var why = t.why_not(selected_key)
 	learn_button.disabled = why != ""
-	learn_button.text = "Learn" if r == 0 else "Rank up"
-	if why != "" and r < int(n.max_rank):
+	learn_button.text = "Learn" if r == 0 else ("Overload" if r >= int(n.max_rank) else "Rank up")
+	if t.is_v2() and t.main_branch == "" and why == "":
+		txt += "\n[color=%s]Your first point makes %s your main tree. The secondary opens at level %d.[/color]" % [GOOD, _branch_name(n.branch), int(TalentManager.v2cfg().get("secondary_level", 20))]
+	if why != "" and (r < int(n.max_rank) or t.is_v2()):
 		txt += "\n[color=%s]%s[/color]" % [MUTED, why]
+	swap_button.visible = t.is_v2() and t.main_branch != "" and n.branch != t.main_branch
+	swap_button.text = "Make %s main (%s)" % [_branch_name(n.branch), Currency.format_copper(t.swap_main_cost())]
 	details.text = txt
+
+func _branch_name(id: String) -> String:
+	for b in _branches():
+		if b.id == id:
+			return String(b.name)
+	return id
+
+func _on_swap_main() -> void:
+	var t: TalentManager = player_character.talents
+	var n = t.node(selected_key)
+	if n.is_empty():
+		return
+	if t.swap_main(String(n.branch)):
+		status_label.text = "%s is your main tree now; every point is refunded." % _branch_name(n.branch)
+	else:
+		status_label.text = "Changing your main tree costs %s - not enough money." % Currency.format_copper(t.swap_main_cost())
+	selected_key = ""
+	_refresh()
 
 func _update_loadout() -> void:
 	for c in loadout_box.get_children():

@@ -555,6 +555,8 @@ func learn_class_skills() -> Array:
 	var list: Array = cd.get("skills", [])
 	for i in range(list.size()):
 		var need = int(at[min(i, at.size() - 1)]) if not at.is_empty() else 1
+		if TalentManager.is_v2_class(character_class):
+			need = 1   # v2: every tree's starting skill from level 1
 		var sn = String(list[i])
 		if level >= need and not sn in skills:
 			add_skills([sn])

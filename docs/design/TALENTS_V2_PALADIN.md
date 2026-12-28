@@ -1,6 +1,6 @@
 # Talents v2: main and secondary trees, overload, gear talents (DRAFT, Paladin first)
 
-Status: **design approved** (one starting skill per tree; gear ranks can boost the secondary tree; draft numbers stand until balancing). **The new effect types are built** (section 4); the trees, overload and gear talents are not yet. Names, numbers and lines
+Status: **built for the Paladin** (design approved: one starting skill per tree; gear ranks can boost the secondary tree; draft numbers stand until balancing). The effect types (section 4), the v2 tree engine, overload, gear talent affixes and the Paladin's 63-node trees are in the game; see section 5. The other eleven classes are drafted ([talents_v2/](talents_v2/README.md)) and still on the old 5-tier trees until their data is written. Names, numbers and lines
 are mine to be edited. Once the format is approved, the other eleven classes
 follow the same template (drafted: [talents_v2/](talents_v2/README.md)), then the code.
 
@@ -244,3 +244,46 @@ Tests: `_talent_fx_checks` in `tests/smoke/signature_checks.gd`.
 **Not built yet:**
 - **Wildfire Strike** (Burn spreads *when it ticks*): statuses now record who applied them, and `dot_spread` passes a status on when its bearer dies; spreading on a tick is a small addition still to make. **Burning Zeal** is now buildable as `status_power` (see the core effects in [talents_v2/README.md](talents_v2/README.md)).
 - **Tower's Break resistance.**
+
+---
+
+## 5. Built: the v2 tree engine
+
+**Switch:** `data/talents.json` → `settings.v2` (`classes`, `tier_points`, `secondary_level`, `secondary_max_tier`, `overload_level`, `overload_decay`, `main_swap_mult`, `gear_low_tiers`). A class listed in `v2.classes` uses the rules below; every other class keeps the old trees untouched. Each v2 branch names its `start_skill`.
+
+**Code:** `TalentManager.gd`:
+- `main_branch`, `secondary_branch`, `overload`, `gear`;
+- `why_not` / `_tree_why_not` / `overload_why_not`, `main_full`, `choose_main`, `swap_main`, `spend_overload_evenly`;
+- `_rebuild` / `_add_overload` (ranks + gear + overload), `decay_sum`;
+- `roll_gear_talents`, `gear_ranks` / `refresh_gear`.
+
+**Node fields:**
+- `fork: true` marks a mutation (never overloaded, never rolled on gear);
+- `overload` lists effects per overload rank. Without it: +5% power for a skill node, else the node's effects × `overload_scale` (0.35);
+- choice groups: `mut2` (tier 3), `t4`, `mut4` (tier 5), `cap7`, `mutS` (tier 7 start-skill forks), `mut8`.
+
+**Rules as built:**
+- **Starting skills:** every tree's starting skill from level 1 (`learn_class_skills`).
+- **Main tree:** the first point picks it.
+- **Secondary tree:** the first point in another tree at level 20 or later makes it the secondary. It stops at tier 5; the third tree is locked.
+- **Respec** keeps the main tree and frees the secondary. **Make X main** costs 5× and refunds everything.
+- **Overload:** level 40 and a full main tree (25 points; one pick per choice). Each point goes into a maxed passive or skill node of the main tree; ranks decay at 85% (never past 6.7×).
+- **Gear talent affixes:** `Equipment.talent_affixes`, rolled in `generate_for_floor`, saved everywhere `secondary_modifiers` is saved, and listed in the tooltip.
+  - They add ranks to learned nodes, past the max at full value, and never count as overload.
+  - Rolls: magic 20% +1, rare 40% +1, epic +1–2, legendary +2 and +1. 60% your class (if it has v2 trees, else a random v2 class). Tiers 6–8 only on epic or legendary.
+- **Old saves:** a v2 class without the `_v2` save block has its points and talent skills refunded once. The talent screen says so; the first point picks the new main tree.
+- **NPCs and auto-builds:** `AutoBattler._spend_talents`. Main = the playstyle branch; then the next branch as secondary from level 20; then overload spread evenly.
+- **Enemy archetypes:** they spend in one branch, so it becomes their main. The ultimate is read from the top tier (`max_tier_for`).
+- **Talent screen:** one row per tier; tabs marked ★ (main) and 2nd, the locked tree greyed; `3 / 3 +7` for overload and `(gear +2)` for gear ranks; an Overload button; Make X main.
+
+**Changes from the draft (for you to review):**
+- **Shield Wall → Wall of Dawn.** "Shield Wall" is already a shield weapon art, so the Paladin skill needed another name.
+- **Radiant Shield:** Divine Shield covers the whole party at 70% power. Covering only the vowed ally needs new code.
+- **Tower:** +2 Vitality per rank. The Break resistance isn't built (there's no Break stat yet).
+- **Unrelenting:** −15% cost per rank. The draft's "rank 2 also −1 cooldown" needs a per-rank effect.
+- **Wildfire Strike:** a 50% chance per tick to spread.
+
+**Not built yet:**
+- Enemy secondary trees from floor ~10.
+- NPC overload weighted by personality (today it's an even spread).
+- Item names that use the talent affix ("of the Unbroken Line").

@@ -432,9 +432,10 @@ func _talent_checks() -> void:
 	p.currency.copper = 100000
 	var t: TalentManager = p.talents
 	check(t.total_points() == 0 and not t.can_learn("bulwark/shield_discipline"), "level 1: no talent points")
-	check(p.skills.size() == 1, "a rookie knows one class skill (%s)" % ", ".join(p.skills))
+	var v2_rookie := TalentManager.is_v2_class("Paladin")   # v2 trees: every tree's starting skill at level 1
+	check(p.skills.size() == (3 if v2_rookie else 1), "a rookie knows %s (%s)" % ["a skill per tree" if v2_rookie else "one class skill", ", ".join(p.skills)])
 	p.level_up(); p.level_up()
-	check(p.skills.size() == 2 and p.has_meta("learned_skills"), "the second class skill comes at level 3")
+	check(p.skills.size() == (3 if v2_rookie else 2), "the second class skill comes at level 3 (or already known on v2 trees)")
 	p.level = 6
 	p.learn_class_skills()
 	check(p.skills.size() == 3, "the third at level 6")
@@ -511,7 +512,7 @@ func _class_depth_checks() -> void:
 	for cls in TalentManager.data().get("nodes", {}):
 		for b in TalentManager.branches_for(cls):
 			var nodes = TalentManager.nodes_for(cls, b.id)
-			for ch in ["mut2", "t4", "mut5"]:
+			for ch in (["mut2", "t4", "mut4", "cap7", "mutS", "mut8"] if TalentManager.is_v2_class(cls) else ["mut2", "t4", "mut5"]):
 				if nodes.filter(func(n): return n.get("choice", "") == ch).size() != 2:
 					shape_ok = false
 					print("  bad fork ", cls, "/", b.id, " ", ch)
@@ -539,7 +540,7 @@ func _class_depth_checks() -> void:
 	# after-use: Rebuke gives the Paladin Reflect after a Shield Bash
 	var pal = CharacterFactory.create_character("P", "Hume", "Paladin", true)
 	pal.level = 20
-	for k in ["bulwark/shield_discipline", "bulwark/shield_discipline", "bulwark/shield_discipline", "bulwark/shield_bash", "bulwark/rebuke"]:
+	for k in ["bulwark/shield_discipline", "bulwark/shield_discipline", "bulwark/shield_discipline", "bulwark/shield_bash", "bulwark/iron_stance", "bulwark/rebuke"]:
 		pal.talents.learn(k)
 	var foe = make_player()
 	foe.is_player = false
@@ -556,8 +557,9 @@ func _class_depth_checks() -> void:
 	check(ally.status_manager.has_effect(Skill.StatusEffect.REGENERATION), "healing skills apply their statuses (Dawn's Embrace regenerates)")
 	# NPC builds follow temperament
 	var nodes = TalentManager.nodes_for("Paladin", "bulwark")
-	var bold = AutoBattler.fork_pick(nodes, "mut5", {"id": 1, "traits": ["reckless", "ambitious"]})
-	var careful = AutoBattler.fork_pick(nodes, "mut5", {"id": 1, "traits": ["kind", "loyal"]})
+	var ult_fork := "mut8" if TalentManager.is_v2_class("Paladin") else "mut5"
+	var bold = AutoBattler.fork_pick(nodes, ult_fork, {"id": 1, "traits": ["reckless", "ambitious"]})
+	var careful = AutoBattler.fork_pick(nodes, ult_fork, {"id": 1, "traits": ["kind", "loyal"]})
 	check(bold.ends_with("unyielding_dawn") and careful.ends_with("dawn_bulwark"), "the bold keep the Aegis; the careful spread it to the party (%s / %s)" % [bold, careful])
 	var hero = AutoBattler.build_hero({"name": "N", "race": "Hume", "cls": "Paladin", "level": 40, "branch": 0, "gear_floor": 5, "traits": ["kind"]})
 	var forks_taken = hero.talents.ranks.keys().filter(func(k): return hero.talents.node(k).has("choice"))
@@ -612,7 +614,7 @@ func _class_rework_checks() -> void:
 	check(ally.current_hp == 850, "the vow ends after its turns")
 	# Sacred Ward soaks; Searing Ward burns the breaker
 	pal.level = 30
-	for k in ["sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/sacred_ward", "sanctuary/searing_ward"]:
+	for k in ["sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/sacred_ward", "sanctuary/devoted", "sanctuary/searing_ward"]:
 		pal.talents.learn(k)
 	var ward = pal.get_skill_instance("Sacred Ward")
 	check(ward != null and ward.special.get("burn", false), "Searing Ward mutates Sacred Ward")
@@ -635,7 +637,7 @@ func _class_rework_checks() -> void:
 	# Martyr's Resolve softens what the Paladin takes while guarding
 	var pal2 = CharacterFactory.create_character("P2", "Hume", "Paladin", true)
 	pal2.level = 30
-	for k in ["sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/sacred_ward", "sanctuary/warding_light", "sanctuary/warding_light", "sanctuary/martyrs_resolve", "sanctuary/martyrs_resolve"]:
+	for k in ["sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/steadfast_faith", "sanctuary/sacred_ward", "sanctuary/devoted", "sanctuary/devoted", "sanctuary/warding_light", "sanctuary/warding_light", "sanctuary/martyrs_resolve", "sanctuary/martyrs_resolve"]:
 		pal2.talents.learn(k)
 	check(pal2.talents.rank("sanctuary/martyrs_resolve") == 2, "Martyr's Resolve learned")
 	var ally2 = make_player()

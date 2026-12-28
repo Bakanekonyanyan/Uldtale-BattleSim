@@ -35,6 +35,9 @@ var stat_modifiers: Dictionary = {}
 ## Secondary-stat affixes ({"critical_hit_rate": 0.02, "dodge": 0.015}); fractions,
 ## added through get_flat_bonuses() like a talisman's dodge.
 var secondary_modifiers: Dictionary = {}
+## Talent affixes (Talents v2): [{"class": "Paladin", "node": "bulwark/bastion", "ranks": 2}].
+## They add ranks to a node the wearer has learned, past its maximum, at full value.
+var talent_affixes: Array = []
 var status_effect_chance: float = 0.0
 var status_effect_type: Skill.StatusEffect = Skill.StatusEffect.NONE
 var bonus_damage: int = 0
@@ -124,6 +127,7 @@ func generate_for_floor(floor: int, min_rarity_tier: int = 0):
 	status_effect_type = mods.status_effect
 	status_effect_chance = mods.status_chance
 	bonus_damage = mods.bonus_damage
+	talent_affixes = TalentManager.roll_gear_talents(rarity, _owner_class())
 	
 	# 4. Scale base stats
 	damage = equipment_scaler.scale_damage(damage, item_level, rarity)
@@ -145,6 +149,20 @@ func generate_for_floor(floor: int, min_rarity_tier: int = 0):
 	
 	rarity_applied = true
 	Log.debug("items", "Equipment: Generated ilvl %d %s (%s)" % [item_level, display_name, rarity])
+
+## The class a talent affix favours: whoever is adventuring now.
+func _owner_class() -> String:
+	var p = DungeonStateManager.active_player if DungeonStateManager else null
+	return String(p.character_class) if p is CharacterData else ""
+
+## "+2 Bastion (Paladin)" lines for tooltips.
+func talent_affix_lines() -> Array:
+	var out: Array = []
+	for a in talent_affixes:
+		var parts := String(a.get("node", "")).split("/")
+		var nd: Dictionary = TalentManager.data().get("nodes", {}).get(String(a.get("class", "")), {}).get(parts[0], {}).get(parts[1] if parts.size() > 1 else "", {})
+		out.append("+%d %s (%s)" % [int(a.get("ranks", 1)), String(nd.get("name", a.get("node", "?"))), String(a.get("class", ""))])
+	return out
 
 func _generate_new(data: Dictionary):
 	"""Generate fresh equipment"""
@@ -377,6 +395,8 @@ func get_full_description() -> String:
 			desc += "\n[color=green][b]Attribute Bonuses:[/b][/color]\n"
 		for stat in secondary_modifiers:
 			desc += "  [color=lime]+%.1f%% %s[/color]\n" % [float(secondary_modifiers[stat]) * 100.0, rarity_generator.secondary_label(String(stat))]
+	for tl in talent_affix_lines():
+		desc += "  [color=#ffd479]%s[/color]\n" % tl
 	
 	if status_effect_type != Skill.StatusEffect.NONE:
 		var effect_color = equipment_namer.get_status_color(status_effect_type)
@@ -493,6 +513,7 @@ func _load_from_save(data: Dictionary):
 	status_effect_type = data.get("status_effect_type", Skill.StatusEffect.NONE)
 	bonus_damage = data.get("bonus_damage", 0)
 	secondary_modifiers = data.get("secondary_modifiers", {}).duplicate()
+	talent_affixes = Array(data.get("talent_affixes", [])).duplicate(true)
 	item_prefix = data.get("item_prefix", "")
 	item_suffix = data.get("item_suffix", "")
 	flavor_text = data.get("flavor_text", "")
@@ -516,6 +537,7 @@ func get_save_data() -> Dictionary:
 		"status_effect_type": status_effect_type,
 		"bonus_damage": bonus_damage,
 		"secondary_modifiers": secondary_modifiers,
+		"talent_affixes": talent_affixes,
 		"item_prefix": item_prefix,
 		"item_suffix": item_suffix,
 		"flavor_text": flavor_text
