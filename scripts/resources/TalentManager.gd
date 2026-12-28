@@ -363,6 +363,8 @@ func choose_main(branch: String) -> bool:
 		return false
 	main_branch = branch
 	migrated_v2 = false
+	if character:
+		character.calculate_secondary_attributes()   # main-tree class profile (ClassProfile.of_character)
 	return true
 
 func swap_main_cost() -> int:

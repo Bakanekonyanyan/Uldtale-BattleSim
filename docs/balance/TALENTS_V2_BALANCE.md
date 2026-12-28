@@ -1,6 +1,6 @@
 # Talents v2 balance pass
 
-Status: **round 4 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
+Status: **round 5 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
 
 ## Method
 
@@ -228,6 +228,61 @@ Boss win %, average of floors 3, 5, 10, 15, 20, 24:
 - **Whole floors** (career check, 8 careers × 12 classes, no edits): first-try clears 57–76% on floors 1–14 (target 60%), 41–54% on 19–25 (target 50%), 35% of careers reach floor 25. Floors 15–16 dip to 37–40%; the dip was there before (44–46%) and is worth a hand-smoothing of `enemy_floor_mult` there.
 - The factors are blunt by design, one dial per class. Berserker −37% and Kannagi −33% are large: their strength is concentrated in one tree (War Wolf, Barrier Arts), so trimming those trees and walking the factor back is the better end state.
 
+## Round 5: trees inside each class
+
+1. **The factor moved from class to main tree.** `class_profiles.trees`, keyed `Class:branch`, applies once that tree is the hero's main tree (`ClassProfile.of_character`; `TalentManager.choose_main` now recalculates stats). The class factors are gone. Each tree's factor is its class factor plus its own correction, which also removes the big class-wide cuts (Berserker −37%, Kannagi −33%).
+2. **Node trims where power can't reach** (`tools/balance/tune_round5.py`, 9 changes):
+   - War Wolf and Barrier Arts win through damage reduction, regeneration and barriers, not damage.
+   - War Wolf: Iron Will 3% → 2%, Last Stand 12% → 8%, Wolf's Blood regen 1.5% → 1%, Thick Hide HP 3% → 2.5%.
+   - Barrier Arts: Barrier Mastery +10 → +6, Sanctuary 5% → 3%, Spirit Ward regen 1.5% → 1%, Sacred Ground 0.33% → 0.25%, Unbreakable Seal reform 15% → 10%.
+3. **Summons grow with the caster's level** where a profile says so (`summon_power_per_level`, Summons.gd). Summons wear no gear, so they fell behind late. Gravecaller (summons 1.2% per level) went from 83–97% early and 27–43% late to 79 / 71.
+
+Boss win %, average of floors 3, 5, 10, 15, 20, 24:
+
+| Class | Tree | Round 5 start | Now | Early / late | Tree factor |
+|---|---|---|---|---|---|
+| Paladin | bulwark | 73 | **74** | 86 / 63 | +18% |
+| Paladin | crusader | 64 | **73** | 88 / 59 | +31% |
+| Paladin | sanctuary | 73 | **75** | 75 / 74 | +18% |
+| Necromancer | curses | 79 | **72** | 59 / 86 | +14% |
+| Necromancer | binder | 78 | **74** | 73 / 74 | +16% |
+| Necromancer | gravecaller | 59 | **75** | 79 / 71 | +20% |
+| Myrmidon | arms master | 65 | **74** | 83 / 66 | +21% |
+| Myrmidon | skirmisher | 78 | **74** | 81 / 68 | +5% |
+| Myrmidon | mercenary | 77 | **71** | 75 / 67 | -1% |
+| Cleric | battle priest | 74 | **70** | 63 / 77 | -15% |
+| Cleric | restoration | 73 | **71** | 70 / 72 | -13% |
+| Cleric | inquisitor | 65 | **71** | 73 / 69 | -2% |
+| Samurai | iai | 72 | **72** | 76 / 68 | +9% |
+| Samurai | bushido | 58 | **69** | 68 / 70 | +28% |
+| Samurai | kenjutsu | 91 | **70** | 68 / 73 | -26% |
+| Elementalist | conflux | 77 | **72** | 81 / 62 | +15% |
+| Elementalist | stormcalling | 68 | **71** | 88 / 54 | +29% |
+| Elementalist | fifth element | 63 | **70** | 85 / 55 | +44% |
+| Druid | grove | 86 | **74** | 67 / 80 | -5% |
+| Druid | alraune | 79 | **70** | 66 / 73 | +7% |
+| Druid | purifier | 49 | **74** | 78 / 70 | +51% |
+| Monk | tiger | 70 | **70** | 68 / 72 | +4% |
+| Monk | crane | 73 | **71** | 61 / 81 | -1% |
+| Monk | verdant heart | 72 | **72** | 61 / 84 | +1% |
+| Berserker | carnage | 54 | **72** | 77 / 68 | -17% |
+| Berserker | bloodlust | 60 | **68** | 74 / 61 | -21% |
+| Berserker | war wolf | 90 | **72** | 61 / 83 | -50% |
+| Shinobi | kage | 75 | **71** | 77 / 66 | +30% |
+| Shinobi | ninjutsu | 72 | **72** | 81 / 62 | +35% |
+| Shinobi | tools | 80 | **71** | 70 / 72 | +20% |
+| Kannagi | barrier arts | 87 | **77** | 62 / 92 | -50% |
+| Kannagi | ancestral spirits | 43 | **78** | 83 / 73 | -5% |
+| Kannagi | kotodama | 73 | **72** | 53 / 91 | -35% |
+| Beastmaster | predator | 81 | **75** | 77 / 73 | +20% |
+| Beastmaster | behemoth | 83 | **71** | 80 / 61 | +16% |
+| Beastmaster | rites | 54 | **71** | 83 / 59 | +67% |
+
+- **All 36 trees: 68–78%. Classes: 70–76%. No class has more than 6 points between its trees.**
+- **Early/late shape still varies within that average.** Barrier Arts goes 62 early to 92 late, Kotodama 53 to 91, Stormcalling 88 to 54, Bloodlust 74 to 61. A tree that's weak early and dominant late, or the reverse, averages fine but feels uneven. Next round: a level slope on the tree factor, or node work on the early or late tiers.
+- **Whole floors** (career check): first-try 51–82% on floors 1–13, 40–50% on 14–17 (the old dip), 36–73% on 18–25; 34% of careers reach floor 25.
+- The diagnostics undercount damage that lands outside an action (Kannagi's words of power, damage over time); the win rates are unaffected.
+
 ## Open decisions (for you)
 
 - **HP from the main stat.** Options: casters' main stat (intelligence, faith, arcane) adds HP like strength does; strength adds less; or a per-class `hp_multiplier`. Any of these needs a new difficulty calibration (`balance.py calibrate-floors` / `calibrate-bosses`).
@@ -236,7 +291,7 @@ Boss win %, average of floors 3, 5, 10, 15, 20, 24:
 
 ## Next steps
 
-1. Round 5, trees inside each class: bring every tree within about 15 points of its class (the list above), then walk the large class factors (Berserker, Kannagi) back toward 0.
+1. Round 6, early/late shape inside trees (see round 5's notes), then hand-smooth `enemy_floor_mult` at floors 15–16.
 2. Decide the open questions above (the HP question is answered by the class categories).
 2. Round 3 on the remaining tree outliers: Purifier, Rites, Fifth Element, Gravecaller (late), Inquisitor and Crusader (late) at the bottom; War Wolf, Kenjutsu, Barrier Arts, Bloodlust at the top.
 3. Per-node overload lists, then a career run (`balance.py career --floors 25`) against the first-try targets.

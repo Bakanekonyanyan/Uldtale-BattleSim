@@ -107,6 +107,11 @@ static func create(caster: CharacterData, id: String) -> CharacterData:
 	var key := float(power_attribute(caster))
 	if caster.talents:
 		key *= 1.0 + float(caster.talents.summon_fx("power"))   # Death's Embrace
+	# summons don't wear gear: a class profile can grow them with the caster's level
+	# (class_profiles summon_power_per_level, e.g. Gravecaller as main tree)
+	var per_lv := float(ClassProfile.of_character(caster).get("summon_power_per_level", 0.0))
+	if per_lv > 0.0:
+		key *= 1.0 + per_lv * max(0, int(caster.level) - 1)
 	var attrs: Dictionary = d.get("attrs", {})
 	for a in ATTRS:
 		s.set(a, max(1, int(round(key * float(attrs.get(a, 0.5))))))

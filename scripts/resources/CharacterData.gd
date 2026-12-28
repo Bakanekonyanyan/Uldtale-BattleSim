@@ -238,7 +238,7 @@ func calculate_secondary_attributes():
 	var old_max_sp = max_sp
 	
 	# Class category (Warden / Martialist / Sorcerer / Mender): data/combat.json class_profiles
-	var prof := ClassProfile.of(character_class)
+	var prof := ClassProfile.of_character(self)
 	var main_stat := ClassProfile.main_stat(prof, attack_power_type, spell_power_type)
 	var cast_stat := ClassProfile.spell_stat(spell_power_type)
 	

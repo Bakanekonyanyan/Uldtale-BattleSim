@@ -19,6 +19,18 @@ static func of(cls: String) -> Dictionary:
 	out.merge(cfg.get("classes", {}).get(cls, {}), true)
 	return out
 
+## A character's profile: its class's, then its main tree's ("Class:branch" in
+## class_profiles.trees, e.g. "Berserker:war_wolf"), which tunes one tree
+## without touching the class's other two.
+static func of_character(c) -> Dictionary:
+	var out := of(String(c.character_class))
+	var t = c.talents
+	if t != null and String(t.main_branch) != "":
+		var tr = DataRegistry.section("combat", "class_profiles").get("trees", {}).get("%s:%s" % [c.character_class, t.main_branch], {})
+		if tr is Dictionary:
+			out.merge(tr, true)
+	return out
+
 ## "Warden", "Martialist", "Sorcerer", "Mender", or "" (not a hero class).
 static func category(cls: String) -> String:
 	var c = DataRegistry.section("creation", "classes").get(cls, {})

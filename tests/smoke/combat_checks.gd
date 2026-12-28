@@ -924,6 +924,17 @@ func _class_profile_checks() -> void:
 	mar.calculate_secondary_attributes()
 	var mcap := float(ClassProfile.of("Shinobi").get("dodge_cap", CharacterData.MAX_DODGE))
 	check(mar.dodge <= CharacterData.MAX_DODGE and mar.dodge < mcap, "dodge never passes the class ceiling or the 75%% cap (%.2f)" % mar.dodge)
+	# main-tree overrides (class_profiles.trees "Class:branch") follow the main tree
+	var trees: Dictionary = DataRegistry.section("combat", "class_profiles").get("trees", {})
+	if not trees.is_empty():
+		var key: String = String(trees.keys()[0])
+		var cls := key.split(":")[0]
+		var h = mk.call(cls, 33)
+		var br := String(h.talents.main_branch)
+		var want: Dictionary = trees.get("%s:%s" % [cls, br], {})
+		var prof := ClassProfile.of_character(h)
+		check(want.is_empty() or is_equal_approx(float(prof.get("max_hp_mult", 1.0)), float(want.get("max_hp_mult", 1.0))),
+			"the main tree's profile applies (%s:%s)" % [cls, br])
 	check(ClassProfile.of("Brute").is_empty() and ClassProfile.curve_dodge(0.9, 0.0) == 0.9, "monsters have no class profile")
 
 func _status_modifier_checks() -> void:

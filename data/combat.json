@@ -1,7 +1,7 @@
 {
   "_doc": "Combat rules shared by real battles and headless ones (BattleRules.gd). Intents: each enemy's next action is planned and shown ahead of time; bosses charge their signature/ultimate for a turn first. Break: weakness hits (and combos) fill an enemy's break meter; at its threshold the enemy is Broken - it loses its next turn, takes extra damage until then, and a charge is cancelled. Link: a party gauge that fills from hits, combos and breaks; ultimates spend it, LINK skills add to it and pull the next ally forward, Unison Strike spends a full gauge for an attack by the whole party.",
   "class_profiles": {
-    "_doc": "Derived stats by class category (data/creation.json: Warden, Martialist, Sorcerer, Mender), then per-class overrides. dodge_cap / crit_cap: the category's dodge and crit ceilings; dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). physical_defense_mult / magical_defense_mult scale defense, armour included. spell_power_mult scales spell power. mp_from_spell_stat: MP per point of a faith or arcane spell stat. ward_from_spell_stat: spell ward per point of the spell stat. attack_power_mult / max_hp_mult: per-class tuning. hp_from_main: HP per point of a non-strength main stat (main_stat 'spell' = the spell stat, otherwise the attack stat). Read by ClassProfile.gd.",
+    "_doc": "Derived stats by class category (data/creation.json: Warden, Martialist, Sorcerer, Mender), then per-class overrides, then per-main-tree overrides (trees, keyed Class:branch, applied once that tree is the main tree). dodge_cap / crit_cap: the category's dodge and crit ceilings; dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). physical_defense_mult / magical_defense_mult scale defense, armour included. spell_power_mult scales spell power. mp_from_spell_stat: MP per point of a faith or arcane spell stat. ward_from_spell_stat: spell ward per point of the spell stat. attack_power_mult / max_hp_mult: per-class tuning. hp_from_main: HP per point of a non-strength main stat (main_stat 'spell' = the spell stat, otherwise the attack stat). Read by ClassProfile.gd.",
     "categories": {
       "Warden": {"dodge_cap": 0.25, "crit_cap": 0.4, "physical_defense_mult": 1.8, "magical_defense_mult": 1.3},
       "Martialist": {"dodge_cap": 0.65, "crit_cap": 0.6, "hp_from_main": 1.5},
@@ -9,18 +9,45 @@
       "Mender": {"dodge_cap": 0.4, "crit_cap": 0.35, "main_stat": "spell", "hp_from_main": 1.5, "spell_power_mult": 1.2, "mp_from_spell_stat": 3, "ward_from_spell_stat": 0.3}
     },
     "classes": {
-      "Berserker": {"attack_power_mult": 0.63, "spell_power_mult": 0.63, "max_hp_mult": 0.81},
-      "Paladin": {"attack_power_mult": 1.2, "spell_power_mult": 1.2, "max_hp_mult": 1.1},
-      "Samurai": {"_doc": "The one Warden who dodges rather than shrugs: the Martialist ceiling, no extra defense.", "dodge_cap": 0.65, "crit_cap": 0.6, "physical_defense_mult": 1.0, "magical_defense_mult": 1.0, "attack_power_mult": 1.09, "spell_power_mult": 1.09, "max_hp_mult": 1.04},
-      "Monk": {"attack_power_mult": 1.01, "spell_power_mult": 1.01, "max_hp_mult": 1.0},
-      "Myrmidon": {"attack_power_mult": 1.08, "spell_power_mult": 1.08, "max_hp_mult": 1.04},
-      "Shinobi": {"attack_power_mult": 1.35, "spell_power_mult": 1.35, "max_hp_mult": 1.18},
-      "Elementalist": {"attack_power_mult": 1.24, "spell_power_mult": 1.74, "max_hp_mult": 1.12},
-      "Necromancer": {"attack_power_mult": 1.27, "spell_power_mult": 1.78, "max_hp_mult": 1.14},
-      "Beastmaster": {"attack_power_mult": 1.36, "spell_power_mult": 1.9, "max_hp_mult": 1.18},
-      "Cleric": {"attack_power_mult": 0.89, "spell_power_mult": 1.07, "max_hp_mult": 0.94},
-      "Druid": {"attack_power_mult": 1.2, "spell_power_mult": 1.44, "max_hp_mult": 1.1},
-      "Kannagi": {"attack_power_mult": 0.67, "spell_power_mult": 0.8, "max_hp_mult": 0.83}
+      "Samurai": {"_doc": "The one Warden who dodges rather than shrugs: the Martialist ceiling, no extra defense.", "dodge_cap": 0.65, "crit_cap": 0.6, "physical_defense_mult": 1.0, "magical_defense_mult": 1.0}
+    },
+    "trees": {
+      "Paladin:bulwark": {"attack_power_mult": 1.18, "spell_power_mult": 1.18, "max_hp_mult": 1.09},
+      "Paladin:crusader": {"attack_power_mult": 1.31, "spell_power_mult": 1.31, "max_hp_mult": 1.16},
+      "Paladin:sanctuary": {"attack_power_mult": 1.18, "spell_power_mult": 1.18, "max_hp_mult": 1.09},
+      "Necromancer:curses": {"attack_power_mult": 1.14, "spell_power_mult": 1.6, "max_hp_mult": 1.07},
+      "Necromancer:binder": {"attack_power_mult": 1.16, "spell_power_mult": 1.62, "max_hp_mult": 1.08},
+      "Necromancer:gravecaller": {"attack_power_mult": 1.2, "spell_power_mult": 1.68, "max_hp_mult": 1.1, "summon_power_per_level": 0.012},
+      "Myrmidon:arms_master": {"attack_power_mult": 1.21, "spell_power_mult": 1.21, "max_hp_mult": 1.1},
+      "Myrmidon:skirmisher": {"attack_power_mult": 1.05, "spell_power_mult": 1.05, "max_hp_mult": 1.02},
+      "Myrmidon:mercenary": {"attack_power_mult": 0.99, "spell_power_mult": 0.99, "max_hp_mult": 0.99},
+      "Cleric:battle_priest": {"attack_power_mult": 0.85, "spell_power_mult": 1.02, "max_hp_mult": 0.93},
+      "Cleric:restoration": {"attack_power_mult": 0.87, "spell_power_mult": 1.04, "max_hp_mult": 0.94},
+      "Cleric:inquisitor": {"attack_power_mult": 0.98, "spell_power_mult": 1.18, "max_hp_mult": 0.99},
+      "Samurai:iai": {"attack_power_mult": 1.09, "spell_power_mult": 1.09, "max_hp_mult": 1.04},
+      "Samurai:bushido": {"attack_power_mult": 1.28, "spell_power_mult": 1.28, "max_hp_mult": 1.14},
+      "Samurai:kenjutsu": {"attack_power_mult": 0.74, "spell_power_mult": 0.74, "max_hp_mult": 0.87},
+      "Elementalist:conflux": {"attack_power_mult": 1.15, "spell_power_mult": 1.61, "max_hp_mult": 1.07},
+      "Elementalist:stormcalling": {"attack_power_mult": 1.29, "spell_power_mult": 1.81, "max_hp_mult": 1.15},
+      "Elementalist:fifth_element": {"attack_power_mult": 1.44, "spell_power_mult": 2.02, "max_hp_mult": 1.22},
+      "Druid:grove": {"attack_power_mult": 0.95, "spell_power_mult": 1.14, "max_hp_mult": 0.97},
+      "Druid:alraune": {"attack_power_mult": 1.07, "spell_power_mult": 1.28, "max_hp_mult": 1.03},
+      "Druid:purifier": {"attack_power_mult": 1.51, "spell_power_mult": 1.81, "max_hp_mult": 1.25},
+      "Monk:tiger": {"attack_power_mult": 1.04, "spell_power_mult": 1.04, "max_hp_mult": 1.02},
+      "Monk:crane": {"attack_power_mult": 0.99, "spell_power_mult": 0.99, "max_hp_mult": 0.99},
+      "Monk:verdant_heart": {"attack_power_mult": 1.01, "spell_power_mult": 1.01, "max_hp_mult": 1.0},
+      "Berserker:carnage": {"attack_power_mult": 0.83, "spell_power_mult": 0.83, "max_hp_mult": 0.92},
+      "Berserker:bloodlust": {"attack_power_mult": 0.79, "spell_power_mult": 0.79, "max_hp_mult": 0.9},
+      "Berserker:war_wolf": {"attack_power_mult": 0.5, "spell_power_mult": 0.5, "max_hp_mult": 0.75},
+      "Shinobi:kage": {"attack_power_mult": 1.3, "spell_power_mult": 1.3, "max_hp_mult": 1.15},
+      "Shinobi:ninjutsu": {"attack_power_mult": 1.35, "spell_power_mult": 1.35, "max_hp_mult": 1.18},
+      "Shinobi:tools": {"attack_power_mult": 1.2, "spell_power_mult": 1.2, "max_hp_mult": 1.1},
+      "Kannagi:barrier_arts": {"attack_power_mult": 0.5, "spell_power_mult": 0.6, "max_hp_mult": 0.75},
+      "Kannagi:ancestral_spirits": {"attack_power_mult": 0.95, "spell_power_mult": 1.14, "max_hp_mult": 0.97},
+      "Kannagi:kotodama": {"attack_power_mult": 0.65, "spell_power_mult": 0.78, "max_hp_mult": 0.82},
+      "Beastmaster:predator": {"attack_power_mult": 1.2, "spell_power_mult": 1.68, "max_hp_mult": 1.1},
+      "Beastmaster:behemoth": {"attack_power_mult": 1.16, "spell_power_mult": 1.62, "max_hp_mult": 1.08},
+      "Beastmaster:rites": {"attack_power_mult": 1.67, "spell_power_mult": 2.34, "max_hp_mult": 1.33}
     }
   },
   "intents": {

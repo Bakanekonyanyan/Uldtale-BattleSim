@@ -3127,7 +3127,7 @@
 						{
 							"type": "stats",
 							"stats": {
-								"max_hp_pct": 0.03,
+								"max_hp_pct": 0.025,
 								"toughness": 2
 							}
 						}
@@ -3162,7 +3162,7 @@
 					"effects": [
 						{
 							"type": "defense",
-							"reduce": 0.03
+							"reduce": 0.02
 						},
 						{
 							"type": "mechanic",
@@ -3216,7 +3216,7 @@
 					"effects": [
 						{
 							"type": "defense",
-							"reduce": 0.12,
+							"reduce": 0.08,
 							"user_hp_below": 0.3
 						}
 					],
@@ -3232,7 +3232,7 @@
 					"effects": [
 						{
 							"type": "regen",
-							"hp": 0.015
+							"hp": 0.01
 						}
 					]
 				},
@@ -8293,7 +8293,7 @@
 						{
 							"type": "skill",
 							"skill": "Spirit Barrier",
-							"power": 10
+							"power": 6
 						}
 					]
 				},
@@ -8343,7 +8343,7 @@
 					"effects": [
 						{
 							"type": "defense",
-							"reduce": 0.05
+							"reduce": 0.03
 						},
 						{
 							"type": "mechanic",
@@ -8363,7 +8363,7 @@
 					"effects": [
 						{
 							"type": "regen",
-							"hp": 0.015
+							"hp": 0.01
 						},
 						{
 							"type": "mechanic",
@@ -8445,7 +8445,7 @@
 					"effects": [
 						{
 							"type": "barrier",
-							"regen": 0.0033
+							"regen": 0.0025
 						}
 					]
 				},
@@ -8458,7 +8458,7 @@
 					"effects": [
 						{
 							"type": "barrier",
-							"reform": 0.15
+							"reform": 0.1
 						}
 					]
 				},
