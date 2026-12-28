@@ -1,6 +1,6 @@
 # Talents v2 balance pass
 
-Status: **round 3 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
+Status: **round 4 of an ongoing pass** (December 2026). Numbers are win rates from the simulator, not final; see "Open decisions" before the next round.
 
 ## Method
 
@@ -169,7 +169,7 @@ Your direction: wardens have the most HP and shrug hits off; dexterity classes d
 - **Dodge ceiling.** Dodge is unchanged up to half the ceiling, then bends toward it and never reaches it, so more agility always helps a little. The hard 75% cap now applies last, after gear, talents and statuses; it used to be applied before gear and talent dodge, so it leaked (a level-75 Shinobi dodged 98%).
 - **Monsters** have no category: only the fixed 75% cap changes for them.
 - All numbers are in `data/combat.json` → `class_profiles` (Content Manager → Combat → Class categories / Class overrides), read by `scripts/resources/ClassProfile.gd`. A class override (like the Samurai's) replaces its category's numbers.
-- **Not changed yet:** crit still grows without limit (55–98% at level 75). It needs the same kind of ceiling; dexterity classes would get the highest.
+- **Crit** (55–98% at level 75) got its own ceilings in round 4, below.
 
 **Difficulty recalibrated** afterwards (the late floors had been tuned around heroes dodging 50–98%): `calibrate-bosses` (3 rounds) and `calibrate-floors` (2 rounds) against the current targets (bosses 50% / 55% / 65%; first-try floor clears 60% / 55% / 50%). Floors 1–12 got slightly tougher (the casters' gains raised the average), late bosses about 10–15% softer.
 
@@ -200,6 +200,34 @@ Your direction: wardens have the most HP and shrug hits off; dexterity classes d
 - **Still apart:** Kannagi (81) and Berserker (80) at the top; Shinobi, Beastmaster, Elementalist, Druid and Necromancer at 40–47.
 
 
+## Round 4: every class at 65–80% (your target)
+
+1. **Crit ceilings**, same curve as dodge: Martialist and Samurai 60%, Sorcerer 45%, Warden 40%, Mender 35%. Martialist dodge ceiling 60% → 65%, Sorcerer spell power ×1.25 → ×1.4, Mender ×1.15 → ×1.2. These alone barely moved anything: the crit ceiling cancelled the extra spell power.
+2. **Per-class factor** (`class_profiles.classes`): one number per class, written as attack power ×(1 + f), spell power ×(category bonus) × (1 + f), max HP ×(1 + f/2). Two passes. A +20% power / +10% HP change was worth about 15 points.
+3. **Bosses eased** from floor 3: `boss_floor_mult` ×0.88, then ×1.04 (net about −8.5%). Floors 1–2 unchanged.
+
+Boss win %, average of floors 3, 5, 10, 15, 20, 24:
+
+| Class | Round 4 start | Now | Early / late | Class factor | Trees now |
+|---|---|---|---|---|---|
+| Paladin | 45 | **70** | 78 / 62 | +20% | bulwark 73, crusader 64, sanctuary 73 |
+| Necromancer | 47 | **72** | 72 / 72 | +27% | curses 79, binder 78, gravecaller 59 |
+| Myrmidon | 56 | **73** | 78 / 69 | +8% | arms master 65, skirmisher 78, mercenary 77 |
+| Cleric | 68 | **71** | 70 / 71 | -11% | battle priest 74, restoration 73, inquisitor 65 |
+| Samurai | 55 | **74** | 74 / 74 | +9% | iai 72, bushido 58, kenjutsu 91 |
+| Elementalist | 47 | **69** | 80 / 58 | +24% | conflux 77, stormcalling 68, fifth element 63 |
+| Druid | 50 | **71** | 72 / 71 | +20% | grove 86, alraune 79, purifier 49 |
+| Monk | 61 | **72** | 64 / 80 | +1% | tiger 70, crane 73, verdant heart 72 |
+| Berserker | 80 | **68** | 66 / 70 | -37% | carnage 54, bloodlust 60, war wolf 90 |
+| Shinobi | 39 | **76** | 80 / 72 | +35% | kage 75, ninjutsu 72, tools 80 |
+| Kannagi | 79 | **68** | 59 / 77 | -33% | barrier arts 87, ancestral spirits 43, kotodama 73 |
+| Beastmaster | 41 | **73** | 79 / 67 | +36% | predator 81, behemoth 83, rites 54 |
+
+- **All twelve classes are at 68–76%.**
+- **Trees inside a class still differ a lot.** The class average is in range, but some trees aren't: Kannagi Ancestral Spirits 43, Druid Purifier 49, Berserker Carnage 54, Beastmaster Rites 54, Samurai Bushido 58, Gravecaller 59 at the bottom; Samurai Kenjutsu 91, Berserker War Wolf 90, Kannagi Barrier Arts 87 at the top. The class factor can't fix that; it's tree-node work (round 5).
+- **Whole floors** (career check, 8 careers × 12 classes, no edits): first-try clears 57–76% on floors 1–14 (target 60%), 41–54% on 19–25 (target 50%), 35% of careers reach floor 25. Floors 15–16 dip to 37–40%; the dip was there before (44–46%) and is worth a hand-smoothing of `enemy_floor_mult` there.
+- The factors are blunt by design, one dial per class. Berserker −37% and Kannagi −33% are large: their strength is concentrated in one tree (War Wolf, Barrier Arts), so trimming those trees and walking the factor back is the better end state.
+
 ## Open decisions (for you)
 
 - **HP from the main stat.** Options: casters' main stat (intelligence, faith, arcane) adds HP like strength does; strength adds less; or a per-class `hp_multiplier`. Any of these needs a new difficulty calibration (`balance.py calibrate-floors` / `calibrate-bosses`).
@@ -208,7 +236,7 @@ Your direction: wardens have the most HP and shrug hits off; dexterity classes d
 
 ## Next steps
 
-1. Round 4 on the class spread: the martialists' and the Sorcerers' category numbers (dodge ceiling 60% → 65%, Sorcerer spell power ×1.25 → ×1.4), crit ceilings, then the tree outliers; recalibrate difficulty after.
+1. Round 5, trees inside each class: bring every tree within about 15 points of its class (the list above), then walk the large class factors (Berserker, Kannagi) back toward 0.
 2. Decide the open questions above (the HP question is answered by the class categories).
 2. Round 3 on the remaining tree outliers: Purifier, Rites, Fifth Element, Gravecaller (late), Inquisitor and Crusader (late) at the bottom; War Wolf, Kenjutsu, Barrier Arts, Bloodlust at the top.
 3. Per-node overload lists, then a career run (`balance.py career --floors 25`) against the first-try targets.

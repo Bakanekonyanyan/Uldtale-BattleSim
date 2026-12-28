@@ -245,7 +245,7 @@ func calculate_secondary_attributes():
 	# Resource pools - use BASE attributes only (no equipment/buffs)
 	# A non-strength main stat adds a little HP (strength already does, x3)
 	var hp_main: float = float(get(main_stat)) * float(prof.get("hp_from_main", 0.0)) if main_stat != "strength" else 0.0
-	max_hp = int((vitality * 8 + strength * 3 + hp_main) * hp_multiplier * (1.0 + flat.get("max_hp_pct", 0.0)))
+	max_hp = int((vitality * 8 + strength * 3 + hp_main) * hp_multiplier * float(prof.get("max_hp_mult", 1.0)) * (1.0 + flat.get("max_hp_pct", 0.0)))
 	max_mp = mind * 5 + intelligence * 3
 	# faith / arcane casters draw MP from their spell stat too (intelligence already counts)
 	if cast_stat != "intelligence":
@@ -307,6 +307,8 @@ func calculate_secondary_attributes():
 	# The class's dodge ceiling, then the hard cap. Applied last, after gear,
 	# talents and statuses: the cap used to be applied before gear dodge was added.
 	dodge = clampf(ClassProfile.curve_dodge(dodge, float(prof.get("dodge_cap", 0.0))), 0.0, MAX_DODGE)
+	# Crit gets the same kind of class ceiling (it grew without limit: 55-98% by level 75)
+	critical_hit_rate = clampf(ClassProfile.curve_dodge(critical_hit_rate, float(prof.get("crit_cap", 0.0))), 0.0, 1.0)
 	armor_sp_mult = 1.0 + float(pen.sp_cost)
 	
 	# Attack power
@@ -339,6 +341,7 @@ func calculate_secondary_attributes():
 	# Flat gear bonuses to the powers (e.g. cloth armor "spell_power": 1). These are
 	# computed after the loop above, so they must be added here or they are lost.
 	spell_power *= float(prof.get("spell_power_mult", 1.0))   # casters hit harder with spells
+	attack_power *= float(prof.get("attack_power_mult", 1.0))
 	attack_power += flat.get("attack_power", 0.0)
 	spell_power += flat.get("spell_power", 0.0)
 

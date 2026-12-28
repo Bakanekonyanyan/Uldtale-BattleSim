@@ -277,6 +277,14 @@
      "help": "Dodge ceiling. Dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). 0 = no class ceiling."
     },
     {
+     "name": "crit_cap",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "optional": true,
+     "help": "Crit ceiling, same curve as dodge_cap. 0 = no class ceiling."
+    },
+    {
      "name": "physical_defense_mult",
      "type": "float",
      "min": 0,
@@ -296,6 +304,20 @@
      "min": 0,
      "optional": true,
      "help": "Scales spell power (casters hit harder)."
+    },
+    {
+     "name": "attack_power_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales attack power (per-class tuning)."
+    },
+    {
+     "name": "max_hp_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales max HP (per-class tuning)."
     },
     {
      "name": "mp_from_spell_stat",
@@ -348,6 +370,14 @@
      "help": "Dodge ceiling. Dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). 0 = no class ceiling."
     },
     {
+     "name": "crit_cap",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "optional": true,
+     "help": "Crit ceiling, same curve as dodge_cap. 0 = no class ceiling."
+    },
+    {
      "name": "physical_defense_mult",
      "type": "float",
      "min": 0,
@@ -367,6 +397,20 @@
      "min": 0,
      "optional": true,
      "help": "Scales spell power (casters hit harder)."
+    },
+    {
+     "name": "attack_power_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales attack power (per-class tuning)."
+    },
+    {
+     "name": "max_hp_mult",
+     "type": "float",
+     "min": 0,
+     "optional": true,
+     "help": "Scales max HP (per-class tuning)."
     },
     {
      "name": "mp_from_spell_stat",

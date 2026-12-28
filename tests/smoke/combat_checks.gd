@@ -922,7 +922,8 @@ func _class_profile_checks() -> void:
 	# the hard cap holds after gear and statuses (it used to be applied before gear dodge)
 	mar.agility += 400
 	mar.calculate_secondary_attributes()
-	check(mar.dodge <= CharacterData.MAX_DODGE and mar.dodge < 0.6, "dodge never passes the class ceiling or the 75%% cap (%.2f)" % mar.dodge)
+	var mcap := float(ClassProfile.of("Shinobi").get("dodge_cap", CharacterData.MAX_DODGE))
+	check(mar.dodge <= CharacterData.MAX_DODGE and mar.dodge < mcap, "dodge never passes the class ceiling or the 75%% cap (%.2f)" % mar.dodge)
 	check(ClassProfile.of("Brute").is_empty() and ClassProfile.curve_dodge(0.9, 0.0) == 0.9, "monsters have no class profile")
 
 func _status_modifier_checks() -> void:
