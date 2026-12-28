@@ -115,6 +115,64 @@ static func _spend_talents(p: CharacterData, start_branch: int, npc: Dictionary 
 	_spend_talents_in(p, start_branch, npc)
 	p.talents.spend_overload_evenly()   # v2: past a full main tree
 	p.talents.end_batch()
+	auto_loadout(p)
+
+## An auto-built hero's battle loadout: the main tree's talent skills (deepest
+## first) and its starting skill, then the secondary tree's, then the rest in
+## the order they were learned. (Without this, a class whose core skills fill
+## the six slots never casts its tree skills.)
+static func auto_loadout(p: CharacterData) -> void:
+	var picked: Array = []
+	var cls := p.character_class
+	var order: Array = []
+	if p.talents.main_branch != "":
+		order.append(p.talents.main_branch)
+	if p.talents.secondary_branch != "":
+		order.append(p.talents.secondary_branch)
+	for br in order:
+		var nodes: Array = TalentManager.nodes_for(cls, br).filter(func(n): return n.has("skill") and p.talents.rank(n.key) > 0)
+		nodes.sort_custom(func(a, b): return int(a.get("tier", 1)) > int(b.get("tier", 1)))
+		for n in nodes:
+			if String(n.skill) in p.skills and not String(n.skill) in picked:
+				picked.append(String(n.skill))
+		for b in TalentManager.branches_for(cls):
+			if String(b.id) == br and String(b.get("start_skill", "")) in p.skills and not String(b.start_skill) in picked:
+				picked.append(String(b.start_skill))
+	for sn in p.skills:
+		if not sn in picked:
+			picked.append(sn)
+	# keep it fightable: the cheapest damage skill (a filler for when MP runs
+	# low) is always in, and at most 3 slots go to non-damage skills
+	var size := TalentManager.loadout_size()
+	var dmg_types := [Skill.SkillType.DAMAGE, Skill.SkillType.DRAIN]
+	var filler := ""
+	var cheapest := 1 << 30
+	for sn in picked:
+		var sk: Skill = p.get_skill_instance(sn)
+		if sk != null and sk.type in dmg_types and sk.mp_cost + sk.sp_cost < cheapest:
+			cheapest = sk.mp_cost + sk.sp_cost
+			filler = sn
+	var final: Array = [filler] if filler != "" else []
+	var utility := 0
+	var skipped: Array = []
+	for sn in picked:
+		if final.size() >= size:
+			break
+		if sn == filler:
+			continue
+		var sk: Skill = p.get_skill_instance(sn)
+		var is_dmg: bool = sk != null and sk.type in dmg_types
+		if not is_dmg and utility >= 3:
+			skipped.append(sn)
+			continue
+		if not is_dmg:
+			utility += 1
+		final.append(sn)
+	for sn in skipped:
+		if final.size() >= size:
+			break
+		final.append(sn)
+	p.set_equipped_skills(final)
 
 static func _spend_talents_in(p: CharacterData, start_branch: int, npc: Dictionary = {}) -> void:
 	var branches = TalentManager.branches_for(p.character_class)
@@ -174,6 +232,11 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 	planner.plan_all_intents()
 	var turns := 0
 	var breaks := 0
+	var st = opts.get("stats", null)   # Dictionary to fill with diagnostics, or null
+	if st != null:
+		st["max_hp"] = float(st.get("max_hp", 0.0)) + p.max_hp
+		st["power"] = float(st.get("power", 0.0)) + max(p.attack_power, p.spell_power)
+		st["foe_hp"] = float(st.get("foe_hp", 0.0)) + enemies.reduce(func(acc, e): return acc + e.max_hp, 0)
 	while not ctx.is_battle_decided() and turns < 300:
 		var actor = q.current_actor()
 		if actor == null:
@@ -211,7 +274,10 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 			action = planner.take_intent(actor)
 		while action:
 			var snap = rules.before_action(action)
+			var hp_before := _side_hp(ctx) if st != null else Vector2.ZERO
 			engine.execute_action(action)
+			if st != null:   # balance diagnostics (opts.stats)
+				_tally(st, actor, action, hp_before - _side_hp(ctx), ctx)
 			for line in rules.after_action(action, snap):
 				if line.contains("BREAK"):
 					breaks += 1
@@ -229,9 +295,52 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 		Summons.prune()
 		q.rejoin_revived()
 		q.advance()
+	if st != null:
+		st["fights"] = int(st.get("fights", 0)) + 1
+		if turns >= 300:
+			st["timeouts"] = int(st.get("timeouts", 0)) + 1
 	Summons.dismiss_all(ctx)
 	Summons.bind(outer_battle)
 	return {"won": ctx.did_player_win(), "turns": turns, "breaks": breaks, "hp_frac": float(max(0, p.current_hp)) / max(1, p.max_hp)}
+
+## Balance diagnostics: total HP of the hero side (x) and the foes (y).
+static func _side_hp(ctx) -> Vector2:
+	var h := 0.0
+	var e := 0.0
+	for c in ctx.get_heroes():
+		h += max(0, c.current_hp)
+	for c in ctx.enemies:
+		e += max(0, c.current_hp)
+	return Vector2(h, e)
+
+## Balance diagnostics: who did what. hero_dmg / hero_acts, taken / foe_acts,
+## the hero's skill counts ("skills") and basic attacks ("attacks").
+static func _tally(st: Dictionary, actor, action, lost: Vector2, ctx) -> void:
+	if ctx.is_hero_side(actor):
+		var k := "hero" if actor == ctx.player else "side"
+		st[k + "_dmg"] = float(st.get(k + "_dmg", 0.0)) + max(0.0, lost.y)
+		st[k + "_acts"] = int(st.get(k + "_acts", 0)) + 1
+		if actor == ctx.player:
+			if action.type == BattleAction.ActionType.SKILL and action.skill_data != null:
+				var sk: Dictionary = st.get("skills", {})
+				sk[action.skill_data.name] = int(sk.get(action.skill_data.name, 0)) + 1
+				st["skills"] = sk
+			elif action.type == BattleAction.ActionType.ATTACK:
+				st["attacks"] = int(st.get("attacks", 0)) + 1
+			else:
+				st["other"] = int(st.get("other", 0)) + 1
+				var kk := "act_" + String(BattleAction.ActionType.keys()[action.type])
+				st[kk] = int(st.get(kk, 0)) + 1
+			var cheapest := 1 << 30
+			for sn in actor.get_battle_skills():
+				var sk: Skill = actor.get_skill_instance(sn)
+				if sk != null and sk.mp_cost > 0:
+					cheapest = mini(cheapest, sk.mp_cost)
+			if cheapest < (1 << 30) and actor.current_mp < cheapest:
+				st["mp_dry"] = int(st.get("mp_dry", 0)) + 1
+	else:
+		st["taken"] = float(st.get("taken", 0.0)) + max(0.0, lost.x)
+		st["foe_acts"] = int(st.get("foe_acts", 0)) + 1
 
 ## The class mechanic's pick (ClassMechanic.ai_pick: Grace heals, finishers,
 ## seal releases...) as an action, or null to let the usual policy decide.

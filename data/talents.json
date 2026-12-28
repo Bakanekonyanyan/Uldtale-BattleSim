@@ -859,8 +859,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.06,
-							"with": "two_handed"
+							"mult": 0.04
 						}
 					],
 					"overload": [
@@ -918,9 +917,8 @@
 						{
 							"type": "stats",
 							"stats": {
-								"critical_hit_rate": 0.03
-							},
-							"with": "two_handed"
+								"critical_hit_rate": 0.02
+							}
 						}
 					],
 					"overload": [
@@ -2163,7 +2161,7 @@
 						{
 							"type": "stats",
 							"stats": {
-								"dodge": 0.03
+								"dodge": 0.02
 							}
 						},
 						{
@@ -2267,7 +2265,7 @@
 						{
 							"type": "stats",
 							"stats": {
-								"dodge": 0.015
+								"dodge": 0.01
 							}
 						}
 					]
@@ -2333,7 +2331,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.013,
+							"mult": 0.01,
 							"with": "two_handed"
 						}
 					]
@@ -2800,7 +2798,7 @@
 					"effects": [
 						{
 							"type": "lifesteal",
-							"fraction": 0.03
+							"fraction": 0.02
 						},
 						{
 							"type": "mechanic",
@@ -3129,7 +3127,7 @@
 						{
 							"type": "stats",
 							"stats": {
-								"max_hp_pct": 0.04,
+								"max_hp_pct": 0.03,
 								"toughness": 2
 							}
 						}
@@ -3164,7 +3162,7 @@
 					"effects": [
 						{
 							"type": "defense",
-							"reduce": 0.04
+							"reduce": 0.03
 						},
 						{
 							"type": "mechanic",
@@ -3254,7 +3252,7 @@
 						{
 							"type": "stats",
 							"stats": {
-								"max_hp_pct": 0.03
+								"max_hp_pct": 0.02
 							}
 						},
 						{
@@ -3350,7 +3348,7 @@
 					"effects": [
 						{
 							"type": "counter",
-							"chance": 0.075,
+							"chance": 0.05,
 							"power": 0.7
 						}
 					]
@@ -3593,7 +3591,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.03,
+							"mult": 0.02,
 							"target_hp_below": 0.5
 						}
 					]
@@ -3978,7 +3976,7 @@
 						{
 							"type": "on_dodge",
 							"sp": 0.03,
-							"counter": 0.1
+							"counter": 0.06
 						}
 					]
 				},
@@ -5822,7 +5820,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.02,
+							"mult": 0.03,
 							"ability": "MAGICAL"
 						}
 					]
@@ -5881,7 +5879,7 @@
 						{
 							"type": "stats",
 							"stats": {
-								"mind": 1
+								"mind": 3
 							}
 						}
 					]
@@ -6466,7 +6464,7 @@
 					"effects": [
 						{
 							"type": "regen",
-							"mp": 0.01
+							"mp": 0.02
 						}
 					]
 				},
@@ -6522,7 +6520,7 @@
 					"effects": [
 						{
 							"type": "heal_bonus",
-							"mult": 0.01
+							"mult": 0.03
 						},
 						{
 							"type": "overheal",
@@ -7143,7 +7141,7 @@
 					"effects": [
 						{
 							"type": "status_resist",
-							"chance": 0.013,
+							"chance": 0.03,
 							"party": 1
 						}
 					]
@@ -7170,7 +7168,7 @@
 					"effects": [
 						{
 							"type": "overheal",
-							"damage": 0.3
+							"damage": 0.6
 						}
 					]
 				},
@@ -7940,12 +7938,12 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.025,
+							"mult": 0.04,
 							"target_status": "MARKED"
 						},
 						{
 							"type": "damage",
-							"mult": 0.025,
+							"mult": 0.04,
 							"target_status": "BRANDED"
 						}
 					]
@@ -8120,7 +8118,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.01,
+							"mult": 0.025,
 							"element": "HOLY"
 						}
 					]
@@ -8460,7 +8458,7 @@
 					"effects": [
 						{
 							"type": "barrier",
-							"reform": 0.25
+							"reform": 0.15
 						}
 					]
 				},
@@ -9380,7 +9378,7 @@
 					"effects": [
 						{
 							"type": "defense",
-							"reduce": 0.01
+							"reduce": 0.02
 						}
 					]
 				},
@@ -9705,7 +9703,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.013,
+							"mult": 0.03,
 							"element": "LIGHTNING",
 							"target_status": "SOAKED"
 						}
@@ -9856,7 +9854,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.015,
+							"mult": 0.04,
 							"ability": "MAGICAL"
 						}
 					]
@@ -9967,7 +9965,7 @@
 					"effects": [
 						{
 							"type": "echo",
-							"chance": 0.04
+							"chance": 0.06
 						}
 					]
 				},
@@ -10028,7 +10026,7 @@
 						{
 							"type": "stats",
 							"stats": {
-								"mind": 1
+								"mind": 3
 							}
 						}
 					]
@@ -10042,9 +10040,9 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.06,
+							"mult": 0.1,
 							"ability": "MAGICAL",
-							"user_mp_above": 0.99
+							"user_mp_above": 0.5
 						}
 					]
 				},
@@ -10963,7 +10961,7 @@
 					"effects": [
 						{
 							"type": "aura",
-							"damage": 0.007
+							"damage": 0.02
 						}
 					]
 				},
@@ -10976,8 +10974,8 @@
 					"effects": [
 						{
 							"type": "aura",
-							"damage": 0.015,
-							"reduce": 0.01
+							"damage": 0.03,
+							"reduce": 0.02
 						}
 					]
 				},
@@ -10991,7 +10989,7 @@
 						{
 							"type": "status_power",
 							"status": "POISON",
-							"mult": 0.1
+							"mult": 0.15
 						}
 					]
 				},
@@ -11222,7 +11220,7 @@
 					"effects": [
 						{
 							"type": "defense",
-							"reduce": 0.02,
+							"reduce": 0.03,
 							"my_status": true
 						}
 					]
@@ -11408,7 +11406,7 @@
 					"effects": [
 						{
 							"type": "summons",
-							"power": 0.08
+							"power": 0.1
 						}
 					]
 				},
@@ -11427,7 +11425,7 @@
 					"effects": [
 						{
 							"type": "summons",
-							"power": 0.03
+							"power": 0.06
 						}
 					]
 				},
@@ -11581,7 +11579,7 @@
 					"effects": [
 						{
 							"type": "damage",
-							"mult": 0.01,
+							"mult": 0.025,
 							"per_summon": true,
 							"max": 4
 						}
@@ -11611,7 +11609,7 @@
 					"effects": [
 						{
 							"type": "summons",
-							"power": 0.05,
+							"power": 0.08,
 							"turns": 1
 						}
 					]
@@ -11884,7 +11882,7 @@
 					"effects": [
 						{
 							"type": "summons",
-							"power": 0.017
+							"power": 0.03
 						}
 					]
 				},

@@ -43,6 +43,10 @@ func _ready():
 		duel_report(args)
 		get_tree().quit()
 		return
+	if mode == "trees":
+		trees_report(args)
+		get_tree().quit()
+		return
 	if mode == "compare":
 		compare_report(args)
 		get_tree().quit()
@@ -333,6 +337,82 @@ func duel_report(args: Array) -> void:
 		parts.append("%s: win %d%%, HP left %d%% (when won), %.1f turns" % [pol, int(round(100.0 * st.won / st.n)), int(round(100.0 * st.hp / max(1, st.won))), st.turns / st.n])
 	print("DUEL TOTAL|floor %d wave %d level %d party %d|%s" % [fl, wave, lvl, sim_party, "  ".join(parts)])
 	sim_party = 0
+	print("SIM DONE")
+
+## Talent tree balance: every class x main tree, duels from full health at
+## checkpoints (floor:wave:level). Same seeds for every tree, so the trees of
+## a class fight identical battles.
+##   tool: trees --checkpoints=5:3:10,5:6:10,10:6:20 --runs=40 --policy=smart
+## Prints TREE ROW|<class>|<branch>|<win% per checkpoint>|<avg HP left>|<avg turns>
+func trees_report(args: Array) -> void:
+	var opts := {"classes": ",".join(CLASSES), "checkpoints": "3:6:8,5:3:15,5:6:15,10:3:33,10:6:33,15:6:53,20:6:75,24:6:91", "runs": "30", "policy": "smart", "party": "0", "diag": "0", "trees": "", "guard": "on"}
+	for a in args.slice(1):
+		var kv = String(a).trim_prefix("--").split("=", true, 1)
+		if kv.size() == 2:
+			opts[kv[0]] = kv[1]
+	var cps: Array = []
+	for c in String(opts.checkpoints).split(",", false):
+		var f = c.split(":")
+		cps.append([int(f[0]), int(f[1]), int(f[2]) if f.size() > 2 else int(f[0]) * 2])
+	var runs = int(opts.runs)
+	var only: Array = Array(String(opts.trees).split(",", false))
+	var party := clampi(int(opts.party), 0, 2)
+	var diag := String(opts.diag) == "1"
+	print("TREE HEAD|" + "|".join(cps.map(func(c): return "F%dW%dL%d" % c)))
+	for cls in Array(String(opts.classes).split(",", false)):
+		var branches = TalentManager.branches_for(cls)
+		for bi in range(branches.size()):
+			if not only.is_empty() and not String(branches[bi].id) in only:
+				continue
+			var st := {}
+			var cells: Array = []
+			var hp := 0.0
+			var turns := 0.0
+			var won_n := 0
+			var n := 0
+			for cp in cps:
+				var w := 0
+				for i in range(runs):
+					var sd = 70000 + i * 104729 + cp[0] * 131 + cp[1] * 17 + hash(cls) % 9973
+					_reseed(sd)
+					var p = AutoBattler.build_hero({"name": "Hero", "race": "Hume", "cls": cls, "level": cp[2], "gear_floor": cp[0], "branch": bi})
+					p.is_player = true
+					var allies: Array[CharacterData] = []
+					for k in range(party):
+						allies.append(AutoBattler.build_hero({"name": "Ally %d" % k, "race": "Hume", "cls": PARTY_CLASSES[(i + k) % PARTY_CLASSES.size()], "level": cp[2], "gear_floor": cp[0], "branch": 0}))
+					sim_party = party
+					var enemies = make_enemies(cp[0], cp[1])
+					sim_party = 0
+					_reseed(sd + 1)
+					var fo := {"potions": false, "setup": true, "policy": String(opts.policy), "guard": String(opts.guard) == "on"}
+					if diag:
+						fo["stats"] = st
+					var r = AutoBattler.fight(p, enemies, cp[0], cp[1] == 6, allies, fo)
+					n += 1
+					turns += r.turns
+					if r.won:
+						w += 1
+						won_n += 1
+						hp += r.hp_frac
+				cells.append(str(int(round(100.0 * w / runs))))
+			print("TREE ROW|%s|%s|%s|%d|%.1f" % [cls, branches[bi].id, "|".join(cells), int(round(100.0 * hp / max(1, won_n))), turns / max(1, n)])
+			if diag:
+				var sk: Dictionary = st.get("skills", {})
+				var names: Array = sk.keys()
+				names.sort_custom(func(a, b): return int(sk[a]) > int(sk[b]))
+				var acts := int(st.get("hero_acts", 0))
+				var top: Array = names.slice(0, 6).map(func(x): return "%s %d%%" % [x, int(round(100.0 * int(sk[x]) / max(1, acts)))])
+				print("TREE DIAG|%s|%s|dmg/act %.0f|side dmg/act %.0f|taken/foe act %.0f|timeouts %d|attacks %d%%|other %d%%|%s" % [cls, branches[bi].id,
+					float(st.get("hero_dmg", 0.0)) / max(1, acts), float(st.get("side_dmg", 0.0)) / max(1, int(st.get("side_acts", 0))),
+					float(st.get("taken", 0.0)) / max(1, int(st.get("foe_acts", 0))), int(st.get("timeouts", 0)),
+					int(round(100.0 * int(st.get("attacks", 0)) / max(1, acts))), int(round(100.0 * int(st.get("other", 0)) / max(1, acts))), ", ".join(top)])
+				var extra: Array = []
+				for k in st:
+					if String(k).begins_with("act_") or k == "mp_dry":
+						extra.append("%s %d%%" % [k, int(round(100.0 * int(st[k]) / max(1, acts)))])
+				var nf: int = maxi(1, int(st.get("fights", 1)))
+				extra.append("maxHP %.0f, power %.0f, foe HP %.0f" % [float(st.get("max_hp", 0)) / nf, float(st.get("power", 0)) / nf, float(st.get("foe_hp", 0)) / nf])
+				print("TREE DIAG2|%s|%s|%s" % [cls, branches[bi].id, ", ".join(extra)])
 	print("SIM DONE")
 
 ## A career: start at level 1 on floor 1 and climb. Each floor the hero is

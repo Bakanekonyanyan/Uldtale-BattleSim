@@ -51,6 +51,15 @@ usually wise.
 | First-try floor clears, careful solo hero, 2 potions | 60% on floors 1–10, 55% on 11–20, 50% on 21–25 | `--targets 1-10:0.60,11-20:0.55,21-25:0.50` |
 | Boss duels, careful solo hero at full HP | 50% on floor 1, 55% on 2–5, 65% from 6 | `--targets 1:0.50,2-5:0.55,6-25:0.65` |
 
+## Talent trees
+
+`res://tests/balance_sim.tscn -- trees` duels every class × main tree at
+career levels and prints win rates per checkpoint (`--diag=1` for damage,
+Defends, MP and the most-cast skills; `--party=2`, `--guard=off`,
+`--classes=`, `--trees=`, `--checkpoints=F:W:L,...`). Results and findings:
+docs/balance/TALENTS_V2_BALANCE.md. `tune_round1.py` / `tune_round2.py` are
+the number changes made so far (each refuses to run on data that has moved).
+
 ## Other simulators
 
 These are Godot scenes you can run yourself, with the copy from `verify` or
