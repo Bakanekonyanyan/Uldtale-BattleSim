@@ -908,8 +908,33 @@ much the law knows of your crimes - separate from town standing. It fades
   Fight (win: they're hurt, +4 notoriety) or surrender / lose (the fine
   from your purse, your banked loot confiscated, notoriety eased).
 - Guild → Rank shows your notoriety.
-- Next slices: NPC outlaws and Guild bounties on them (lawful friction);
-  underworld standing, contracts, expulsion, gangs and hideouts.
+- Next slice: underworld standing, contracts, expulsion, gangs and
+  hideouts.
+
+### Crime and the law, slice 2: NPC outlaws and Guild warrants (built)
+`Outlaw.gd` (`social.json` → `outlaw.npcs`; encounter `outlaw`).
+- **Crooks**: of the greedy and cruel (never the honourable or devout),
+  half are crooked (decided once). Each day in town a crook may (5%) rob
+  another adventurer, lift your purse (up to 10% of it) or raid your clan
+  stash. Half are noticed: +12 notoriety, the victim's grudge, Tavern talk.
+  You notice a theft from you by your level against theirs (else "your
+  purse is lighter").
+- **Warrants**: at 20 notoriety the Guild posts one (60 x level + 10 x
+  notoriety). Shown in Guild → Rank, and on their Tavern page ("WANTED").
+  Lifted when their notoriety fades below 10 (8% a week).
+- **Bringing them in**:
+  - On an expedition they may turn up (encounter `outlaw`): *Bring them
+    in* (fight after the wave; win: the reward, 15 Guild Points, town
+    standing, a reputation deed), *Take the bribe* (70% of the reward,
+    +5 notoriety on you) or *Let them go* (+12 rapport). A friend gets
+    its own line.
+  - In the Tavern, *Turn them in to the watch* (55% + 8% per rank above
+    them): half the reward. A friend (rapport 40+) never forgives it.
+  - Honourable or ambitious adventurers bring them in on their own (15%
+    per warrant per week).
+- **The cells**: brought in, they're jailed 5-9 days (status `jailed`, out
+  of town, notoriety cleared), then released.
+- 140-day sim: ~15 NPC crimes, 2 warrants.
 
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).

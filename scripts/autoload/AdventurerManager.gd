@@ -230,6 +230,8 @@ func status_text(player: CharacterData, npc: Dictionary) -> String:
 			return "%s %s, floor %d (back on day %d)" % [what.capitalize(), LocationManager.get_display_name(String(j.location)), int(j.floor), int(j.ends)]
 		"injured":
 			return "Recovering from injuries (until day %d)" % int(npc.injured_until)
+		"jailed":
+			return "In the town cells (until day %d)" % int(npc.get("jailed_until", 0))
 		"dead":
 			return "Fell in battle"
 		"retired":
@@ -273,6 +275,11 @@ func simulate_day(player: CharacterData, day: int) -> void:
 				if day >= int(npc.injured_until):
 					npc.status = "idle"
 					_history(npc, day, "Recovered and back in town.")
+			"jailed":   # Outlaw.gd: brought in on a Guild warrant
+				if day >= int(npc.get("jailed_until", 0)):
+					npc.status = "idle"
+					npc["back_day"] = day
+					_history(npc, day, "Released from the town cells.")
 			"idle":
 				if int(npc.get("back_day", -1)) != day:
 					_maybe_start(player, npc, day)

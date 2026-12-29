@@ -2610,6 +2610,165 @@
        "help": "{you}, {place}"
       }
      ]
+    },
+    {
+     "name": "npcs",
+     "type": "object",
+     "optional": true,
+     "help": "NPC outlaws and Guild warrants.",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "text"
+      },
+      {
+       "name": "crook_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "never_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "crook_share",
+       "type": "float",
+       "help": "Of those who could, the share who are crooked."
+      },
+      {
+       "name": "crime_chance",
+       "type": "float",
+       "help": "Per crook per day in town."
+      },
+      {
+       "name": "kinds",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "options": [
+         "rob_npc",
+         "rob_you",
+         "stash"
+        ]
+       },
+       "value": {
+        "type": "float"
+       },
+       "help": "Crime weights."
+      },
+      {
+       "name": "notice_chance",
+       "type": "float"
+      },
+      {
+       "name": "notoriety_per_crime",
+       "type": "float"
+      },
+      {
+       "name": "rob_copper_per_level",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "x their level"
+      },
+      {
+       "name": "rob_you_max_frac",
+       "type": "float",
+       "help": "Most of your purse they take."
+      },
+      {
+       "name": "you_notice_base",
+       "type": "float"
+      },
+      {
+       "name": "you_notice_per_level",
+       "type": "float",
+       "help": "Per level you're above them."
+      },
+      {
+       "name": "warrant_at",
+       "type": "float"
+      },
+      {
+       "name": "reward_per_level",
+       "type": "int"
+      },
+      {
+       "name": "reward_per_notoriety",
+       "type": "float"
+      },
+      {
+       "name": "points",
+       "type": "int",
+       "help": "Guild Points for bringing one in."
+      },
+      {
+       "name": "jail_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days in the cells."
+      },
+      {
+       "name": "fade_per_week",
+       "type": "float"
+      },
+      {
+       "name": "npc_hunt_chance",
+       "type": "float",
+       "help": "Weekly chance an honourable adventurer brings each one in."
+      },
+      {
+       "name": "hunter_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "turn_in_base",
+       "type": "float"
+      },
+      {
+       "name": "turn_in_per_rank",
+       "type": "float"
+      },
+      {
+       "name": "turn_in_fail_rapport",
+       "type": "int"
+      },
+      {
+       "name": "betrayed_rapport",
+       "type": "int",
+       "help": "Turning in a friend."
+      },
+      {
+       "name": "let_go_rapport",
+       "type": "int"
+      },
+      {
+       "name": "bribe_mult",
+       "type": "float",
+       "help": "Their bribe = reward x this."
+      },
+      {
+       "name": "bribe_notoriety",
+       "type": "float"
+      },
+      {
+       "name": "standing_help",
+       "type": "float"
+      }
+     ]
     }
    ]
   }

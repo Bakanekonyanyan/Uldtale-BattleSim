@@ -222,7 +222,7 @@ func _refresh() -> void:
 			mark = "⚔ "
 		elif "Close friend" in tg or "Friend" in tg:
 			mark = "♥ "
-		var where = "" if AdventurerManager.in_town(n) else ("  (away)" if String(n.status) == "job" else "")
+		var where = "" if AdventurerManager.in_town(n) else ("  (away)" if String(n.status) == "job" else ("  (in the cells)" if String(n.status) == "jailed" else ""))
 		if tab == Tab.DEPARTED:
 			where = "  (fallen)" if String(n.status) == "dead" else "  (retired)"
 		var idx = npc_list.add_item("%s%s  %s-%s%s" % [mark, n.name, n.rank, n.cls, where])
@@ -493,6 +493,7 @@ func _update_details() -> void:
 	t += Clans.describe(p, n)
 	t += Favours.describe(p, n)
 	t += Mentoring.describe(p, n)
+	t += Outlaw.describe_npc(p, n)
 	if String(n.get("birthplace", "")) != "":
 		t += "[color=gray]From %s%s.[/color]\n" % [Regions.describe(String(n.birthplace)), " - your homeland" if Regions.same_region(p, n) else ""]
 	if n.has("heir_of"):
@@ -625,6 +626,9 @@ func _on_involve() -> void:
 	elif not Mentoring.is_student(n) and RankManager.get_rank_index(p) >= RankManager.rank_index(String(Mentoring.cfg().get("min_rank", "C"))):
 		var mw := Mentoring.why_not(p, n)
 		add.call("Take as apprentice", func(): _after(Mentoring.take(p, n)), mw != "", mw if mw != "" else "Weekly lessons: they learn fast, and may come to fight the way you do.")
+	if not Outlaw.warrant_for(p, n).is_empty():
+		involve_menu.add_separator()
+		add.call("Turn them in to the watch", func(): _after(Outlaw.turn_in(p, n)), not AdventurerManager.in_town(n), "About %d%% the watch catches them; half the warrant is yours.%s" % [int(round(Outlaw.turn_in_chance(p, n) * 100)), " They're your friend." if int(n.rapport) >= 40 else ""])
 	involve_menu.add_separator()
 	var ppw := Outlaw.why_not_pickpocket(p, n)
 	add.call("Pick their pocket", func(): _crime_after(Outlaw.pickpocket(p, n)), ppw != "", ppw if ppw != "" else "About %d%%. Others in town may see." % int(round(Outlaw.pickpocket_chance(p, n) * 100)))

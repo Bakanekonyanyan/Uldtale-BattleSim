@@ -13,6 +13,8 @@
 #                  here only - Guild rules and town law forbid them in town.
 #   bounty_hunter - while you're Wanted (Outlaw.gd), adventurers come to
 #                  collect the bounty on you: fight or surrender
+#   outlaw       - an adventurer the Guild has a warrant for (Outlaw.gd):
+#                  bring them in (fight), take their bribe, or let them go
 #   saboteur     - an enemy of yours joins the wave mid-battle, or attacks
 #                  when you think the wave is won
 # finish() applies the consequences when the battle ends.
@@ -56,6 +58,8 @@ func candidates(player: CharacterData, type: String) -> Array:
 		return Clans.battle_candidates(player)
 	if type == "bounty_hunter":
 		return Outlaw.hunters(player)
+	if type == "outlaw":
+		return Outlaw.outlaw_candidates(player)
 	for n in AdventurerManager.active(player):
 		if String(n.status) == "party" or PartyManager.is_member(player, int(n.id)):
 			continue
@@ -282,6 +286,20 @@ func begin(enc: Dictionary, player: CharacterData, parent: Node) -> Dictionary:
 				f.set_meta("encounter", "bounty_hunter")
 				foes.append(f)
 			out.pending.append({"side": "enemy", "chars": foes, "trigger": "victory", "text": _fmt(String(c.get("text_fight", "")), npc)})
+		"outlaw":
+			var w = Outlaw.warrant_for(player, npc)
+			var friend = int(npc.rapport) >= 40
+			var text = String(c.get("text_friend" if friend else "text", "")).format({"name": npc.name, "reward": Currency.format_copper(int(w.get("reward", 0)))})
+			var bribe = Outlaw.bribe_amount(player, npc)
+			text += "\n\n" + String(c.get("bribe_line", "")).format({"name": npc.name, "bribe": Currency.format_copper(bribe)})
+			var pick = await choice(parent, "A wanted adventurer", text, [["fight", "Bring them in"], ["bribe", "Take the bribe"], ["let_go", "Let them go"]])
+			if pick != "fight":
+				enc.resolved = true
+				out.log.append(Outlaw.let_go(player, npc, pick == "bribe"))
+				return out
+			var foe = build_combatant(player, npc, true)
+			foe.set_meta("encounter", "outlaw")
+			out.pending.append({"side": "enemy", "chars": [foe], "trigger": "victory", "text": _fmt(String(c.get("text_fight", "")), npc)})
 		"saboteur":
 			var foe = build_combatant(player, npc, true)
 			foe.set_meta("encounter", "saboteur")
@@ -356,6 +374,13 @@ func finish(enc: Dictionary, player: CharacterData, won: bool, joined: Array) ->
 				if not o.is_empty():
 					group.append(o)
 			lines.append(Outlaw.on_hunt(player, "won" if won else "lost", group))
+		"outlaw":
+			if enc.get("resolved", false) or not joined.any(func(j): return String(j.get_meta("encounter", "")) == "outlaw"):
+				return lines
+			if won:
+				lines.append(Outlaw.bring_in(player, npc))
+			else:
+				lines.append("%s gets away." % npc.name)
 		"helper":
 			if joined.is_empty():
 				return lines

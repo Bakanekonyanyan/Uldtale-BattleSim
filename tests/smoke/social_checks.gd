@@ -644,6 +644,7 @@ func _social_life_checks() -> void:
 	_mentoring_checks(p, mk, day)
 	_town_standing_checks(p, mk, day)
 	_outlaw_checks(p, mk, day)
+	_npc_outlaw_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1128,4 +1129,76 @@ func _outlaw_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	for i in range(30):
 		Outlaw.weekly(p)
 	check(Outlaw.tier_name(p) == "Clean", "notoriety fades if you lie low")
+	p.town_state.erase("outlaw")
+
+## NPC outlaws and Guild warrants (Outlaw.gd)
+func _npc_outlaw_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state.erase("outlaw")
+	var crook = mk.call(["greedy"], 0)
+	crook["crook"] = true
+	var saint = mk.call(["honorable", "greedy"], 0)
+	check(Outlaw.is_crook(crook) and not Outlaw.is_crook_type(saint), "the greedy and cruel may turn crook - never the honourable")
+	var nc = Outlaw._nc()
+	nc["crime_chance"] = 1.0
+	nc["notice_chance"] = 1.0
+	nc["kinds"] = {"rob_npc": 1}
+	for n in AdventurerManager.active(p):
+		if n != crook and Outlaw.is_crook(n):
+			n["_t"] = n.traits
+			n.traits = ["kind"]
+	for i in range(4):
+		Outlaw.npc_daily(p, day)
+	check(not Outlaw.warrant_for(p, crook).is_empty() and WorldClock.get_news(p).any(func(x): return String(x.get("text", "")).contains("warrant for %s" % crook.name)), "noticed crimes: the Guild posts a warrant (%d notoriety)" % int(Outlaw.npc_notoriety(crook)))
+	nc["kinds"] = {"rob_you": 1}
+	nc["you_notice_base"] = 5.0
+	p.currency.add(10000)
+	var m0 = p.currency.copper
+	Outlaw.npc_daily(p, day)
+	check(p.currency.copper < m0 and MemoryManager.about_of(p, MemoryManager.key_npc(crook)).any(func(m): return m.kind == "robbed_me"), "a crook lifts your purse - and you saw who")
+	nc["crime_chance"] = 0.03
+	nc["notice_chance"] = 0.5
+	nc["you_notice_base"] = 0.4
+	nc["kinds"] = {"rob_npc": 4, "rob_you": 3, "stash": 1}
+	for n in AdventurerManager.active(p):
+		if n.has("_t"):
+			n.traits = n["_t"]
+			n.erase("_t")
+	check(Outlaw.describe_npc(p, crook).contains("WANTED") and Outlaw.describe_warrants(p).contains(crook.name), "the warrant shows in the Tavern and the Guild")
+	crook.status = "job"
+	crook.job = {"kind": "job", "location": "the_dungeon", "floor": 1, "ends": day + 5}
+	var enc = EncounterManager.roll({"player_character": p, "current_wave": 2, "is_boss_fight": false}, "outlaw")
+	check(String(enc.get("type", "")) == "outlaw", "a wanted adventurer turns up on an expedition")
+	var r0 = int(crook.rapport)
+	var m1 = p.currency.copper
+	Outlaw.let_go(p, crook, true)
+	check(p.currency.copper > m1 and Outlaw.notoriety(p) > 0.0, "taking their bribe: coin, and a mark on your own record")
+	var m2 = p.currency.copper
+	var pts = int(GuildManager.state(p).points)
+	var line = Outlaw.bring_in(p, crook)
+	check(p.currency.copper > m2 and int(GuildManager.state(p).points) > pts and String(crook.status) == "jailed" and Outlaw.warrant_for(p, crook).is_empty(), "bringing them in: the reward, Guild Points, and the cells (%s)" % line)
+	check(not AdventurerManager.in_town(crook) and AdventurerManager.status_text(p, crook).contains("cells"), "jailed adventurers are out of circulation")
+	AdventurerManager.simulate_day(p, int(crook.jailed_until))
+	check(String(crook.status) == "idle", "they're released when their time is up")
+	# turning in a friend
+	var pal = mk.call(["cruel"], 60)
+	pal["crook"] = true
+	pal["outlaw_notoriety"] = 30.0
+	Outlaw.warrants(p).append({"npc": int(pal.id), "posted": day, "reward": 500})
+	nc["turn_in_base"] = 5.0
+	var tr = Outlaw.turn_in(p, pal)
+	nc["turn_in_base"] = 0.55
+	check(tr.ok and String(pal.status) == "jailed" and int(pal.rapport) < 60 and MemoryManager.about_of(pal, "you").any(func(m): return m.kind == "betrayed_me"), "turning in a friend: they go to the cells, and never forgive you")
+	pal.status = "idle"
+	# honourable adventurers hunt warrants too
+	var rogue = mk.call(["cruel"], 0)
+	rogue["outlaw_notoriety"] = 40.0
+	rogue.level = 1
+	Outlaw.warrants(p).append({"npc": int(rogue.id), "posted": day, "reward": 300})
+	var cop = mk.call(["honorable"], 0)
+	cop.level = 20
+	nc["npc_hunt_chance"] = 1.0
+	Outlaw.npc_weekly(p, day)
+	nc["npc_hunt_chance"] = 0.25
+	check(String(rogue.status) == "jailed", "honourable adventurers bring outlaws in on their own")
+	rogue.status = "idle"
 	p.town_state.erase("outlaw")

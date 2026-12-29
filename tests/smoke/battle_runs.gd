@@ -281,6 +281,51 @@ func _bounty_hunter_run() -> void:
 	battle.queue_free()
 	await get_tree().process_frame
 
+## A wanted adventurer, brought in for real (Outlaw.gd).
+func _outlaw_run() -> void:
+	print("=== BATTLE: wanted outlaw")
+	var player = make_player(-2)
+	player.name = "ZZ_SmokeTest_Warden"
+	DungeonStateManager.active_player = player
+	var roster: Array = AdventurerManager.active(player)
+	for n in roster:
+		n.status = "idle"
+	var o: Dictionary = roster[0]
+	o.level = 1
+	o["outlaw_notoriety"] = 30.0
+	Outlaw.warrants(player).append({"npc": int(o.id), "posted": 1, "reward": 400})
+	EncounterManager.auto_choice = "fight"
+	var enemies: Array[CharacterData] = [EnemyFactory.create_enemy(1, 1, 2)]
+	var battle = load("res://scenes/battle/Battle.tscn").instantiate()
+	get_tree().root.add_child(battle)
+	var done := [false, false]
+	battle.battle_completed.connect(func(won, _xp): done[0] = true; done[1] = won)
+	battle.set_player(player)
+	battle.set_enemies(enemies)
+	battle.set_encounter({"type": "outlaw", "npc_id": int(o.id), "location": "the_dungeon"})
+	battle.set_dungeon_info(false, 2, 1, 5, "Outlaw smoke test")
+	var frames := 0
+	while not done[0] and frames < 90000:
+		frames += 1
+		await get_tree().process_frame
+		for child in battle.get_children():
+			if child.has_signal("take_breather_selected") and not child.has_meta("clicked"):
+				child.set_meta("clicked", true)
+				child.take_breather_selected.emit()
+		if battle.get("_awaiting_player_action") and not battle.get("_action_in_progress") and not battle.context.main_action_taken:
+			var living = battle.context.get_living_enemies()
+			if living.is_empty():
+				continue
+			battle.ui_controller.action_selected.emit(BattleAction.attack(battle.ui_controller.player, living[0]))
+	EncounterManager.auto_choice = ""
+	check(done[0], "outlaw: completed (frames=%d)" % frames)
+	check(battle.context.enemies.size() == 2, "outlaw: they made a stand after the wave (%d enemies)" % battle.context.enemies.size())
+	if done[1]:
+		check(String(o.status) == "jailed" and Outlaw.warrant_for(player, o).is_empty(), "outlaw: beaten and brought in to the cells")
+	player.town_state.erase("outlaw")
+	battle.queue_free()
+	await get_tree().process_frame
+
 ## The Breather reward screen shows the level-up screen when XP levels you.
 func _levelup_on_breather_check() -> void:
 	var p = make_player(-2)

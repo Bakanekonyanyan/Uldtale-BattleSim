@@ -344,6 +344,18 @@
      "name": "_note",
      "type": "text",
      "optional": true
+    },
+    {
+     "name": "text_friend",
+     "type": "str",
+     "optional": true,
+     "help": "outlaw: when the wanted adventurer is your friend. {name}, {reward}"
+    },
+    {
+     "name": "bribe_line",
+     "type": "str",
+     "optional": true,
+     "help": "outlaw: their offer. {name}, {bribe}"
     }
    ]
   }

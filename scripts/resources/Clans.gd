@@ -747,7 +747,7 @@ static func overview(player: CharacterData, c: Dictionary) -> String:
 	t += "\n[b]Members[/b]\n"
 	for m in members(player, c):
 		var role := "★ " if int(m.id) == int(c.get("leader", -2)) else ("☆ " if int(m.id) == int(c.get("sub", -1)) else "")
-		var away := "" if String(m.status) in ["idle", "injured"] else "  (away)"
+		var away := "" if String(m.status) in ["idle", "injured"] else ("  (in the cells)" if String(m.status) == "jailed" else "  (away)")
 		t += "  %s%s  %s-%s, Lv %d   rapport %d%s\n" % [role, m.name, m.rank, m.cls, int(m.level), int(m.rapport), away]
 	if mine and not c.get("log", []).is_empty():
 		t += "\n[b]Clan business[/b]\n"

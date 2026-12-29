@@ -1118,6 +1118,16 @@
 				"generosity": 3,
 				"spread": 2,
 				"talk": "{name} graduated under {you}. Not everyone takes the time to teach."
+			},
+			"brought_in": {
+				"valour": 3,
+				"word": 1,
+				"spread": 0,
+				"talk": "{you} brought {name} in for the Guild's warrant."
+			},
+			"took_bribe": {
+				"word": -3,
+				"spread": 0
 			}
 		},
 		"labels": {
@@ -1454,6 +1464,55 @@
 			"confiscate": 1.0,
 			"resist_notoriety": 4,
 			"win_news": "Bounty hunters came for {you} in {place} and limped home empty-handed."
+		},
+		"npcs": {
+			"_doc": "NPC outlaws (Outlaw.gd). Crooked adventurers (crook_traits, never the honourable; only crook_share of them, decided once each) commit crimes in town: robbing other adventurers, lifting your purse, or raiding your clan's stash. A crime may be noticed (notice_chance): the crook gains notoriety; robbing you, you notice by your level against theirs. At warrant_at notoriety the Guild posts a warrant (reward copper x level + per notoriety). Anyone can bring them in: you, by catching them on an expedition (encounter outlaw) or turning them in to the watch in the Tavern; or an honourable Guild adventurer (weekly). Brought in: the cells for jail_days, notoriety cleared. Warrants are lifted when notoriety fades below half.",
+			"crook_traits": [
+				"cruel",
+				"greedy"
+			],
+			"never_traits": [
+				"honorable",
+				"devout"
+			],
+			"crime_chance": 0.05,
+			"kinds": {
+				"rob_npc": 4,
+				"rob_you": 3,
+				"stash": 1
+			},
+			"notice_chance": 0.5,
+			"notoriety_per_crime": 12,
+			"rob_copper_per_level": [
+				10,
+				30
+			],
+			"rob_you_max_frac": 0.1,
+			"you_notice_base": 0.4,
+			"you_notice_per_level": 0.04,
+			"warrant_at": 20,
+			"reward_per_level": 60,
+			"reward_per_notoriety": 10,
+			"points": 15,
+			"jail_days": [
+				5,
+				9
+			],
+			"fade_per_week": 0.92,
+			"npc_hunt_chance": 0.15,
+			"hunter_traits": [
+				"honorable",
+				"ambitious"
+			],
+			"turn_in_base": 0.55,
+			"turn_in_per_rank": 0.08,
+			"turn_in_fail_rapport": -15,
+			"betrayed_rapport": -30,
+			"let_go_rapport": 12,
+			"bribe_mult": 0.7,
+			"bribe_notoriety": 5,
+			"standing_help": 5,
+			"crook_share": 0.5
 		}
 	}
 }

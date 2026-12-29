@@ -374,3 +374,239 @@ static func describe(player: CharacterData) -> String:
 		return ""
 	var col := "#ff6b6b" if is_wanted(player) else "#ffd166"
 	return "[b]Notoriety:[/b] [color=%s]%s (%d)[/color]%s\n\n" % [col, tier_name(player), int(round(notoriety(player))), "  bounty hunters are looking for you" if is_wanted(player) else ""]
+
+# ================================================================== NPC OUTLAWS
+# Crooked adventurers rob others, lift your purse, raid your clan stash.
+# Noticed crimes earn them notoriety; at warrant_at the Guild posts a
+# warrant. You bring them in (expedition encounter "outlaw", or turning them
+# in to the watch), or an honourable adventurer does. Brought in: the cells.
+
+static func _nc() -> Dictionary:
+	return cfg().get("npcs", {})
+
+## Could turn crook (by temperament): greedy or cruel, never honourable.
+static func is_crook_type(npc: Dictionary) -> bool:
+	var t: Array = npc.get("traits", [])
+	return t.any(func(x): return x in _nc().get("crook_traits", [])) and not t.any(func(x): return x in _nc().get("never_traits", []))
+
+## Actually crooked: of those who could, only crook_share are (decided once, kept).
+static func is_crook(npc: Dictionary) -> bool:
+	if not is_crook_type(npc):
+		return false
+	if not npc.has("crook"):
+		npc["crook"] = RandomManager.randf() < float(_nc().get("crook_share", 0.5))
+	return bool(npc.crook)
+
+static func npc_notoriety(npc: Dictionary) -> float:
+	return float(npc.get("outlaw_notoriety", 0.0))
+
+static func warrants(player: CharacterData) -> Array:
+	if not st(player).has("warrants"):
+		st(player)["warrants"] = []
+	return st(player).warrants
+
+static func warrant_for(player: CharacterData, npc: Dictionary) -> Dictionary:
+	for w in warrants(player):
+		if int(w.npc) == int(npc.get("id", -1)):
+			return w
+	return {}
+
+static func _reward(npc: Dictionary) -> int:
+	var c := _nc()
+	return int(c.get("reward_per_level", 60)) * maxi(1, int(npc.level)) + int(round(npc_notoriety(npc) * float(c.get("reward_per_notoriety", 10))))
+
+## Running counts of NPC crime in this world (for the sim and the curious).
+static func _count(player: CharacterData, key: String) -> void:
+	if not st(player).has("stats"):
+		st(player)["stats"] = {}
+	st(player).stats[key] = int(st(player).stats.get(key, 0)) + 1
+
+static func _npc_crime(player: CharacterData, npc: Dictionary, noticed: bool, day: int) -> void:
+	_count(player, "npc_crimes")
+	if not noticed:
+		return
+	npc["outlaw_notoriety"] = npc_notoriety(npc) + float(_nc().get("notoriety_per_crime", 8))
+	if warrant_for(player, npc).is_empty() and npc_notoriety(npc) >= float(_nc().get("warrant_at", 20)):
+		var w := {"npc": int(npc.id), "posted": day, "reward": _reward(npc)}
+		warrants(player).append(w)
+		_count(player, "warrants")
+		AdventurerManager._history(npc, day, "The Guild posted a warrant for them.")
+		WorldClock.add_news(player, "The Guild has posted a warrant for %s: %s to whoever brings them in." % [npc.name, Currency.format_copper(int(w.reward))], "guild")
+	elif not warrant_for(player, npc).is_empty():
+		warrant_for(player, npc).reward = _reward(npc)
+
+## Daily: crooks in town may strike.
+static func npc_daily(player: CharacterData, day: int) -> void:
+	var c := _nc()
+	var town := AdventurerManager.active(player).filter(func(n): return AdventurerManager.in_town(n) and String(n.status) != "party")
+	for crook in town:
+		if not is_crook(crook) or RandomManager.randf() >= float(c.get("crime_chance", 0.03)):
+			continue
+		var kinds: Dictionary = c.get("kinds", {}).duplicate()
+		var pc := Clans.player_clan(player)
+		if player.has_meta("away_on_expedition") or WorldGen.is_prehistory(player):
+			kinds.erase("rob_you")
+		if pc.is_empty() or not ClanHall.has_hall(pc) or ClanHall.stash(pc).is_empty():
+			kinds.erase("stash")
+		if kinds.is_empty():
+			continue
+		var k := String(SocialLife._weighted(kinds.keys(), func(x): return float(kinds[x])))
+		var noticed := RandomManager.randf() < float(c.get("notice_chance", 0.5))
+		match k:
+			"rob_npc":
+				var marks := town.filter(func(n): return n != crook)
+				if marks.is_empty():
+					continue
+				var mark: Dictionary = marks[RandomManager.randi() % marks.size()]
+				if noticed:
+					RelationsManager.change(player, mark, crook, -15, day)
+					MemoryManager.add(mark, "robbed_me", MemoryManager.key_npc(crook), day)
+					TemperamentManager.add_talk(player, "%s's purse went missing, and %s was seen nearby." % [TemperamentManager._first(mark), TemperamentManager._first(crook)])
+				else:
+					TemperamentManager.add_talk(player, "Someone lifted %s's purse last night. Nobody saw who." % TemperamentManager._first(mark))
+				_npc_crime(player, crook, noticed, day)
+			"rob_you":
+				var take := mini(AdventurerManager._range(c.get("rob_copper_per_level", [10, 30])) * maxi(1, int(crook.level)), int(player.currency.copper * float(c.get("rob_you_max_frac", 0.1))))
+				if take <= 0:
+					continue
+				player.currency.subtract(take)
+				var see := clampf(float(c.get("you_notice_base", 0.4)) + (player.level - int(crook.level)) * float(c.get("you_notice_per_level", 0.04)), 0.05, 0.95)
+				if RandomManager.randf() < see:
+					MemoryManager.add(player, "robbed_me", MemoryManager.key_npc(crook), day)
+					AdventurerManager._set_rapport(player, crook, -10)
+					WorldClock.add_news(player, "%s lifted your purse in the Tavern (%s). You saw their face." % [crook.name, Currency.format_copper(take)], "rival")
+					noticed = true
+				else:
+					WorldClock.add_news(player, "Your purse is %s lighter. You never felt a thing." % Currency.format_copper(take), "rival")
+				_npc_crime(player, crook, noticed, day)
+			"stash":
+				var ids: Array = ClanHall.stash(pc).keys()
+				var id := String(ids[RandomManager.randi() % ids.size()])
+				ClanHall.stash(pc)[id] = int(ClanHall.stash(pc)[id]) - 1
+				if int(ClanHall.stash(pc)[id]) <= 0:
+					ClanHall.stash(pc).erase(id)
+				Clans._log(player, pc, ("%s was seen leaving the hall with a %s from the stash." % [crook.name, Favours._item_name(id)]) if noticed else "A %s went missing from the stash." % Favours._item_name(id))
+				_npc_crime(player, crook, noticed, day)
+
+## Weekly: notoriety fades, warrants lift, honourable adventurers hunt.
+static func npc_weekly(player: CharacterData, day: int) -> void:
+	var c := _nc()
+	for npc in AdventurerManager.active(player):
+		if npc.has("outlaw_notoriety"):
+			npc.outlaw_notoriety = npc_notoriety(npc) * float(c.get("fade_per_week", 0.9))
+	for w in warrants(player).duplicate():
+		var o := AdventurerManager.get_npc(player, int(w.npc))
+		if o.is_empty() or not AdventurerManager.is_active(o):
+			warrants(player).erase(w)
+			continue
+		if npc_notoriety(o) < float(c.get("warrant_at", 20)) / 2.0:
+			warrants(player).erase(w)
+			WorldClock.add_news(player, "The Guild has lifted its warrant for %s." % o.name, "guild")
+			continue
+		if String(o.status) == "jailed" or RandomManager.randf() >= float(c.get("npc_hunt_chance", 0.25)):
+			continue
+		var hunters := AdventurerManager.active(player).filter(func(h): return h != o and AdventurerManager.in_town(h) and String(h.status) == "idle" \
+			and int(h.level) >= int(o.level) - 2 and h.get("traits", []).any(func(t): return t in c.get("hunter_traits", [])))
+		if hunters.is_empty():
+			continue
+		var h: Dictionary = hunters[RandomManager.randi() % hunters.size()]
+		h.points = int(h.get("points", 0)) + int(c.get("points", 15))
+		RelationsManager.change(player, o, h, -20, day)
+		AdventurerManager._history(h, day, "Brought in %s for the Guild's warrant." % o.name)
+		_jail_npc(player, o, day, "%s brought %s in for the Guild's warrant." % [h.name, o.name])
+
+static func _jail_npc(player: CharacterData, o: Dictionary, day: int, news: String) -> void:
+	var w := warrant_for(player, o)
+	warrants(player).erase(w)
+	_count(player, "jailed")
+	if PartyManager.is_member(player, int(o.id)):
+		PartyManager.party_ids(player).erase(int(o.id))
+	o.status = "jailed"
+	o.job = {}
+	o["jailed_until"] = day + AdventurerManager._range(_nc().get("jail_days", [5, 9]))
+	o.outlaw_notoriety = 0.0
+	AdventurerManager._history(o, day, "Was locked in the town cells.")
+	WorldClock.add_news(player, news, "guild")
+
+## You bring them in (won the fight). Returns the line.
+static func bring_in(player: CharacterData, o: Dictionary) -> String:
+	var w := warrant_for(player, o)
+	var reward := int(w.get("reward", _reward(o)))
+	var day := WorldClock.day(player)
+	player.currency.add(reward)
+	GuildManager.state(player).points = int(GuildManager.state(player).points) + int(_nc().get("points", 15))
+	TownStanding.st(player).help = float(TownStanding.st(player).get("help", 0.0)) + float(_nc().get("standing_help", 5))
+	MemoryManager.add(o, "beat_me", "you", day)
+	Reputation.deed(player, "brought_in", o)
+	_jail_npc(player, o, day, "%s brought %s in for the Guild's warrant." % [player.name, o.name])
+	return "You haul %s back to town in irons. The Guild pays %s and %d Guild Points." % [o.name, Currency.format_copper(reward), int(_nc().get("points", 15))]
+
+## Let a wanted adventurer go (free, or for their bribe). Returns the line.
+static func let_go(player: CharacterData, o: Dictionary, bribe: bool) -> String:
+	var c := _nc()
+	var day := WorldClock.day(player)
+	if bribe:
+		var amt := int(round(int(warrant_for(player, o).get("reward", _reward(o))) * float(c.get("bribe_mult", 0.7))))
+		player.currency.add(amt)
+		add_notoriety(player, float(c.get("bribe_notoriety", 5)))
+		Reputation.deed(player, "took_bribe", o)
+		o.rapport = clampi(int(o.rapport) + 5, -100, 100)
+		return "You pocket %s and look the other way. %s melts into the trees." % [Currency.format_copper(amt), o.name]
+	AdventurerManager._set_rapport(player, o, int(c.get("let_go_rapport", 12)))
+	MemoryManager.add(o, "helped_me", "you", day)
+	return "You let %s go. They won't forget it (+%d rapport)." % [o.name, int(c.get("let_go_rapport", 12))]
+
+static func bribe_amount(player: CharacterData, o: Dictionary) -> int:
+	return int(round(int(warrant_for(player, o).get("reward", _reward(o))) * float(_nc().get("bribe_mult", 0.7))))
+
+## Wanted adventurers you could meet out here.
+static func outlaw_candidates(player: CharacterData) -> Array:
+	var out: Array = []
+	for w in warrants(player):
+		var o := AdventurerManager.get_npc(player, int(w.npc))
+		if not o.is_empty() and String(o.status) in ["idle", "job"] and not PartyManager.is_member(player, int(o.id)):
+			out.append(o)
+	return out
+
+static func turn_in_chance(player: CharacterData, o: Dictionary) -> float:
+	var c := _nc()
+	return clampf(float(c.get("turn_in_base", 0.55)) + (RankManager.get_rank_index(player) - RankManager.rank_index(String(o.get("rank", "F")))) * float(c.get("turn_in_per_rank", 0.08)), 0.1, 0.95)
+
+## Tavern: point the watch at a wanted adventurer in town.
+static func turn_in(player: CharacterData, o: Dictionary) -> Dictionary:
+	if warrant_for(player, o).is_empty():
+		return {"ok": false, "reason": "There's no warrant out for them."}
+	if not AdventurerManager.in_town(o):
+		return {"ok": false, "reason": "They aren't in town."}
+	var c := _nc()
+	var day := WorldClock.day(player)
+	var friend := int(o.rapport) >= 40
+	if RandomManager.randf() < turn_in_chance(player, o):
+		var half := int(int(warrant_for(player, o).reward) / 2)
+		player.currency.add(half)
+		TownStanding.st(player).help = float(TownStanding.st(player).get("help", 0.0)) + float(c.get("standing_help", 5)) / 2.0
+		AdventurerManager._set_rapport(player, o, int(c.get("betrayed_rapport", -30)) if friend else -15)
+		MemoryManager.add(o, "betrayed_me" if friend else "sided_against_me", "you", day, null, "", player)
+		_jail_npc(player, o, day, "The watch dragged %s off to the cells - %s pointed them out." % [o.name, player.name])
+		return {"ok": true, "reason": "You point %s out to the watch. They're dragged off to the cells; the Guild pays you half the warrant (%s).%s" % [o.name, Currency.format_copper(half), " They saw it was you." if friend else ""]}
+	AdventurerManager._set_rapport(player, o, int(c.get("turn_in_fail_rapport", -15)))
+	return {"ok": true, "reason": "%s spots the guards coming and is out the back door before they reach the table. They know who sent them (%d rapport)." % [o.name, int(c.get("turn_in_fail_rapport", -15))]}
+
+## Tavern detail line.
+static func describe_npc(player: CharacterData, npc: Dictionary) -> String:
+	var w := warrant_for(player, npc)
+	if not w.is_empty():
+		return "[color=#ff6b6b][b]WANTED by the Guild[/b] - %s reward[/color]\n" % Currency.format_copper(int(w.reward))
+	if String(npc.get("status", "")) == "jailed":
+		return "[color=#ff9f6b]In the town cells until day %d.[/color]\n" % int(npc.get("jailed_until", 0))
+	return ""
+
+## BBCode list of warrants for the Guild.
+static func describe_warrants(player: CharacterData) -> String:
+	if warrants(player).is_empty():
+		return ""
+	var t := "[b]Guild warrants[/b]\n"
+	for w in warrants(player):
+		var o := AdventurerManager.get_npc(player, int(w.npc))
+		t += "  [color=#ff6b6b]%s[/color] (%s-%s, Lv %d) - %s\n" % [o.get("name", "?"), o.get("rank", "?"), o.get("cls", "?"), int(o.get("level", 1)), Currency.format_copper(int(w.reward))]
+	return t + "\n"

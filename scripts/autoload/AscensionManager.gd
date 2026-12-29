@@ -127,7 +127,7 @@ func vanguard(player: CharacterData) -> Array:
 	for p in LedgerManager.standings(player):
 		if p.is_player or p.get("is_pc", false) or p.npc.is_empty():
 			continue
-		if String(p.npc.get("status", "")) in ["injured", "dead", "retired"]:
+		if String(p.npc.get("status", "")) in ["injured", "jailed", "dead", "retired"]:
 			continue
 		out.append(p.npc)
 		if out.size() >= int(_c("trial").get("vanguard", 3)):
@@ -299,12 +299,12 @@ func challenger(player: CharacterData, exclude_key := "") -> Dictionary:
 	var fallback := {}
 	for p in LedgerManager.standings(player):   # a former apprentice sworn to surpass you comes first
 		if not p.is_player and not p.get("is_pc", false) and not p.npc.is_empty() and p.npc.get("surpass", false) and String(p.key) != exclude_key \
-				and not String(p.npc.get("status", "")) in ["injured", "dead", "retired"] and RankManager.rank_index(String(p.npc.rank)) >= need:
+				and not String(p.npc.get("status", "")) in ["injured", "jailed", "dead", "retired"] and RankManager.rank_index(String(p.npc.rank)) >= need:
 			return p.npc
 	for p in LedgerManager.standings(player):
 		if p.is_player or p.get("is_pc", false) or p.npc.is_empty() or String(p.key) == exclude_key:
 			continue
-		if String(p.npc.get("status", "")) in ["injured", "dead", "retired"]:
+		if String(p.npc.get("status", "")) in ["injured", "jailed", "dead", "retired"]:
 			continue
 		if RankManager.rank_index(String(p.npc.rank)) >= need:
 			return p.npc
