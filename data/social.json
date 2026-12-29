@@ -880,5 +880,84 @@
 			],
 			"ally_chance": 0.5
 		}
+	},
+	"favours": {
+		"_doc": "Adventurers asking YOU for help (Favours.gd). They come to you in the Tavern (an approach) once they trust you a little. Accept and it's a promise: keep it in time for rapport, break it and they remember. loan: lend them coin, repaid with a little extra (or late, or never - temperament). item: they need something for their next job. word: have a word with their rival (a chance, from your rapport with the rival). search: a friend of theirs is out on a job - look in on them when your next expedition goes there.",
+		"min_rapport": 10,
+		"max_active": 3,
+		"approach_weight": 3,
+		"accept_rapport": 2,
+		"decline_rapport": -1,
+		"proud": [
+			"boastful",
+			"ambitious",
+			"cruel"
+		],
+		"proud_decline": -3,
+		"fail_rapport": -8,
+		"kinds": {
+			"loan": {
+				"weight": 3,
+				"copper_per_level": [
+					15,
+					30
+				],
+				"days": [
+					5,
+					9
+				],
+				"interest": 0.2,
+				"repay_chance": 0.75,
+				"trait_repay": {
+					"honorable": 1.3,
+					"loyal": 1.2,
+					"greedy": 0.6,
+					"lazy": 0.7,
+					"reckless": 0.8
+				},
+				"repaid_rapport": 6,
+				"late_tries": 3
+			},
+			"item": {
+				"weight": 3,
+				"days": [
+					4,
+					7
+				],
+				"pay_mult": 1.5,
+				"rapport": 6
+			},
+			"word": {
+				"weight": 2,
+				"base": 0.35,
+				"rapport_div": 200,
+				"success_aff": 15,
+				"success_rapport": 6,
+				"rival_fail_rapport": -4
+			},
+			"search": {
+				"weight": 2,
+				"days": [
+					6,
+					10
+				],
+				"rapport": 10,
+				"friend_rapport": 8
+			}
+		},
+		"lines": {
+			"loan": [
+				"{name} lowers their voice. \"I'm short this week. Could you spare {amount}? I'll pay you back by day {due}, with a little extra.\""
+			],
+			"item": [
+				"\"My next job's a nasty one and I'm out of {item}. Could you find me one by day {due}? I'll make it worth your while.\" {name} looks hopeful."
+			],
+			"word": [
+				"{name} glances across the room at {rival}. \"We can't be in the same room without it going badly. They might listen to you. Would you have a word?\""
+			],
+			"search": [
+				"{name} hasn't touched their drink. \"{friend} went to {location} and should've sent word by now. If you're heading that way, would you look for them? Day {due}, at the latest.\""
+			]
+		}
 	}
 }

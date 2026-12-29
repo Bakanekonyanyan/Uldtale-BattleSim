@@ -638,6 +638,7 @@ func _social_life_checks() -> void:
 	Clans._tidy(p, day)
 	check(not Clans.all(p).has(c), "a clan of one dissolves")
 	_clan_leadership_checks(p, mk, day)
+	_favour_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -735,3 +736,80 @@ func _clan_leadership_checks(p: CharacterData, mk: Callable, day: int) -> void:
 		if int(pc.glory) + int(nc.glory) != gl:
 			break
 	check(int(pc.glory) + int(nc.glory) != gl and WorldClock.get_news(p).any(func(n): return String(n.get("text", "")).contains("beyond the reach of town law")), "rival clans clash in the field, never in town")
+
+## Adventurers asking you favours (Favours.gd)
+func _favour_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state["favours"] = []
+	p.town_state["approaches"] = []
+	var stranger = mk.call(["kind"], 0)
+	check(not Favours.can_ask(p, stranger), "strangers don't ask you favours")
+	# a loan: repaid with interest by an honourable borrower
+	var b = mk.call(["honorable"], 30)
+	var e = SocialLife.add_approach(p, b, "favour", day, {})
+	check(not e.is_empty() and e.has("favour"), "a friend comes asking a favour (%s)" % e.get("favour", "-"))
+	p.town_state.approaches.erase(e)
+	p.currency.add(100000)
+	var le = {"npc": int(b.id), "kind": "favour", "day": day}
+	le.merge({"favour": "loan", "due": day + 3, "amount": 300})
+	p.town_state.approaches.append(le)
+	var sc = SocialLife.scene(p, le)
+	check(sc.title.contains("favour") and sc.choices.size() == 2, "the loan scene offers to lend or refuse")
+	var m0 = p.currency.copper
+	SocialLife.respond(p, le, "accept")
+	check(p.currency.copper == m0 - 300 and b.has("loan_owed") and int(b.loan_owed.amount) > 300, "lending: the coin goes, and they owe it back with a little extra")
+	b.status = "idle"
+	var paid := false
+	for i in range(10):
+		Favours.daily(p, day + 3 + i * 7)
+		if not b.has("loan_owed"):
+			paid = true
+			break
+	check(paid and p.currency.copper > m0 - 300, "an honourable borrower pays you back")
+	# an item: promised, then handed over for more than it's worth
+	var asker = mk.call(["cheerful"], 30)
+	var ie = {"npc": int(asker.id), "kind": "favour", "day": day, "favour": "item", "due": day + 5, "item": "health_potion"}
+	p.town_state.approaches.append(ie)
+	SocialLife.respond(p, ie, "accept")
+	check(not Favours.of_npc(p, asker).is_empty() and Favours.describe(p, asker).contains("You promised"), "a promise shows on their Tavern page")
+	p.inventory.add_item(ItemManager.get_item("health_potion"), 1)
+	var r0 = int(asker.rapport)
+	var m1 = p.currency.copper
+	var h = Favours.hand_over(p, asker)
+	check(h.ok and int(asker.rapport) > r0 and p.currency.copper > m1 and Favours.of_npc(p, asker).is_empty(), "handing it over: rapport, and they pay you back")
+	# a broken promise
+	var ie2 = {"npc": int(asker.id), "kind": "favour", "day": day, "favour": "item", "due": day + 1, "item": "health_potion"}
+	p.town_state.approaches.append(ie2)
+	SocialLife.respond(p, ie2, "accept")
+	var r1 = int(asker.rapport)
+	Favours.daily(p, day + 2)
+	check(int(asker.rapport) < r1 and Favours.of_npc(p, asker).is_empty(), "a broken promise costs rapport")
+	# search: an expedition to their friend's location finds them
+	var friend = mk.call(["loyal"], 0)
+	friend.status = "job"
+	friend.job = {"kind": "job", "location": LocationManager.get_ids()[0], "floor": 1, "ends": day + 20}
+	var worried = mk.call(["kind"], 30)
+	RelationsManager.change(p, worried, friend, 60, day)
+	var se = SocialLife.add_approach(p, worried, "favour", day, {})
+	for i in range(30):
+		if String(se.get("favour", "")) == "search":
+			break
+		p.town_state.approaches.erase(se)
+		se = SocialLife.add_approach(p, worried, "favour", day, {})
+	check(String(se.get("favour", "")) == "search" and String(se.location) == String(friend.job.location), "a worried friend asks you to look for someone out on a job")
+	SocialLife.respond(p, se, "accept")
+	var rf = int(friend.rapport)
+	var lines = Favours.on_expedition(p, String(friend.job.location))
+	check(lines.size() == 1 and int(friend.rapport) > rf and Favours.of_npc(p, worried).is_empty(), "an expedition there finds them: both are grateful")
+	# word with a rival
+	var x = mk.call(["kind"], 30)
+	var y = mk.call(["aloof"], 90)
+	RelationsManager.change(p, x, y, -50, day)
+	var we = {"npc": int(x.id), "kind": "favour", "day": day, "favour": "word", "due": day + 3, "rival": int(y.id)}
+	check(Favours.word_chance(p, we) > 0.7, "a word goes better if the rival likes you (%.2f)" % Favours.word_chance(p, we))
+	var a0 = RelationsManager.affinity(p, x, y)
+	var yr = int(y.rapport)
+	p.town_state.approaches.append(we)
+	SocialLife.respond(p, we, "accept")
+	check(RelationsManager.affinity(p, x, y) > a0 or int(y.rapport) < yr, "having a word: the feud softens, or the rival resents you")
+	p.town_state["favours"] = []
+	p.town_state["approaches"] = []

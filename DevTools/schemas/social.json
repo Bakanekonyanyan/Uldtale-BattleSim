@@ -1344,6 +1344,208 @@
      }
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Favours (they ask you)",
+   "path": [
+    "favours"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "min_rapport",
+     "type": "int",
+     "help": "Rapport before an adventurer will ask you a favour."
+    },
+    {
+     "name": "max_active",
+     "type": "int",
+     "help": "Most open promises at once."
+    },
+    {
+     "name": "approach_weight",
+     "type": "float",
+     "help": "How often a favour is picked among approaches."
+    },
+    {
+     "name": "accept_rapport",
+     "type": "int",
+     "help": "Rapport for saying yes."
+    },
+    {
+     "name": "decline_rapport",
+     "type": "int",
+     "help": "Rapport for saying no."
+    },
+    {
+     "name": "proud",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "Take a refusal worse."
+    },
+    {
+     "name": "proud_decline",
+     "type": "int"
+    },
+    {
+     "name": "fail_rapport",
+     "type": "int",
+     "help": "Rapport for a broken promise."
+    },
+    {
+     "name": "kinds",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "loan",
+       "item",
+       "word",
+       "search"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "weight",
+        "type": "float"
+       },
+       {
+        "name": "days",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ],
+        "help": "Days until it's due.",
+        "optional": true
+       },
+       {
+        "name": "copper_per_level",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ],
+        "help": "loan: amount x their level.",
+        "optional": true
+       },
+       {
+        "name": "interest",
+        "type": "float",
+        "help": "loan: extra they pay back.",
+        "optional": true
+       },
+       {
+        "name": "repay_chance",
+        "type": "float",
+        "help": "loan: chance they pay on the day (halved when late).",
+        "optional": true
+       },
+       {
+        "name": "trait_repay",
+        "type": "map",
+        "key": {
+         "type": "enum",
+         "source": "traits"
+        },
+        "value": {
+         "type": "float"
+        },
+        "optional": true,
+        "help": "loan: trait -> repay chance multiplier."
+       },
+       {
+        "name": "repaid_rapport",
+        "type": "int",
+        "help": "loan",
+        "optional": true
+       },
+       {
+        "name": "late_tries",
+        "type": "int",
+        "help": "loan: weekly retries before the money is gone.",
+        "optional": true
+       },
+       {
+        "name": "pay_mult",
+        "type": "float",
+        "help": "item: they pay item value x this.",
+        "optional": true
+       },
+       {
+        "name": "rapport",
+        "type": "int",
+        "help": "Rapport when the promise is kept.",
+        "optional": true
+       },
+       {
+        "name": "base",
+        "type": "float",
+        "help": "word: base chance.",
+        "optional": true
+       },
+       {
+        "name": "rapport_div",
+        "type": "int",
+        "help": "word: + your rapport with the rival / this.",
+        "optional": true
+       },
+       {
+        "name": "success_aff",
+        "type": "int",
+        "help": "word: affinity between them on success.",
+        "optional": true
+       },
+       {
+        "name": "success_rapport",
+        "type": "int",
+        "help": "word",
+        "optional": true
+       },
+       {
+        "name": "rival_fail_rapport",
+        "type": "int",
+        "help": "word: the rival's rapport with you on failure.",
+        "optional": true
+       },
+       {
+        "name": "friend_rapport",
+        "type": "int",
+        "help": "search: the friend's rapport with you.",
+        "optional": true
+       }
+      ]
+     },
+     "help": "loan, item, word (with a rival), search (for a friend out on a job)."
+    },
+    {
+     "name": "lines",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "str"
+      }
+     },
+     "help": "Scene text by kind. {name}, {amount}, {due}, {item}, {rival}, {friend}, {location}."
+    }
+   ]
   }
  ]
 }

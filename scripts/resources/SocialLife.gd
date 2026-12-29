@@ -34,6 +34,7 @@ static func daily(player: CharacterData, day: int) -> void:
 	if player == null:
 		return
 	_npc_acts(player, day)
+	Favours.daily(player, day)
 	if not WorldGen.is_prehistory(player):
 		_queue_approaches(player, day)
 
@@ -80,6 +81,8 @@ static func pick_kind(player: CharacterData, npc: Dictionary, day: int) -> Strin
 	if not lc.is_empty() and day - int(lc.get("day", -99)) <= int(tk.get("days_after_clear", 3)) and r >= int(tk.get("min_rapport", 0)) \
 			and not _queue(player).any(func(q): return String(q.kind) == "toast"):
 		opts.append(["toast", float(tk.get("weight", 4))])
+	if Favours.can_ask(player, npc) and not _queue(player).any(func(q): return String(q.kind) == "favour"):
+		opts.append(["favour", float(Favours.cfg().get("approach_weight", 3))])
 	if opts.is_empty():
 		return ""
 	var total := 0.0
@@ -127,6 +130,8 @@ static func add_approach(player: CharacterData, npc: Dictionary, kind: String, d
 		e.merge(_gift_for(player, npc))
 	if kind == "toast":
 		e["place"] = String(player.town_state.get("last_clear", {}).get("place", "the depths"))
+	if kind == "favour" and not e.has("favour") and not Favours.prepare(player, npc, e):
+		return {}
 	_queue(player).append(e)
 	return e
 
@@ -172,6 +177,8 @@ static func scene(player: CharacterData, e: Dictionary) -> Dictionary:
 		return {}
 	if String(e.kind).begins_with("clan_"):
 		return Clans.invite_scene(player, e)
+	if String(e.kind) == "favour":
+		return Favours.scene(player, e)
 	if not e.has("text"):
 		e["text"] = _line(String(e.kind), npc, player, e)
 	var said := PersonalityManager.say(npc, "greeting", player)
@@ -209,6 +216,9 @@ static func respond(player: CharacterData, e: Dictionary, choice: String) -> Dic
 		return out
 	if String(e.kind).begins_with("clan_"):
 		out.text = Clans.answer_invite(player, e, choice)
+		return out
+	if String(e.kind) == "favour":
+		out.text = Favours.respond(player, e, choice)
 		return out
 	var day := WorldClock.day(player)
 	var k := _kind(String(e.kind))

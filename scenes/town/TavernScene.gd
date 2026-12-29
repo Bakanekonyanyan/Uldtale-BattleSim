@@ -389,6 +389,7 @@ func _update_details() -> void:
 	t += RelationsManager.describe(p, n)
 	t += DramaManager.describe(p, n)
 	t += Clans.describe(p, n)
+	t += Favours.describe(p, n)
 	if String(n.get("birthplace", "")) != "":
 		t += "[color=gray]From %s%s.[/color]\n" % [Regions.describe(String(n.birthplace)), " - your homeland" if Regions.same_region(p, n) else ""]
 	if n.has("heir_of"):
@@ -513,6 +514,9 @@ func _on_involve() -> void:
 			if id == "peace":
 				tip = "About %d%% to work." % int(round(SocialActions.peace_chance(p, n, other) * 100))
 			add.call(SocialActions.label(id, other), func(): _after(SocialActions.act(p, n, id, other)), false, tip)
+	if Favours.can_hand_over(p, n):
+		var fv := Favours.of_npc(p, n)
+		add.call("Hand over the %s you promised" % Favours._item_name(String(fv.item)), func(): _after(Favours.hand_over(p, n)), false, "")
 	var cw := Clans.why_not_invite(p, n)
 	if cw != "-":
 		involve_menu.add_separator()

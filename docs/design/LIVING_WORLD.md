@@ -774,6 +774,28 @@ roster of 14-20, one 15-member clan would be nearly everyone. The design:
   Ledger and Tavern stay fast and readable - e.g. a Tavern list grouped by
   clan and team).
 
+### Favours: they ask you (built)
+`Favours.gd` (`social.json` → `favours`). Once an adventurer's rapport with
+you is 10+, they may come to you in the Tavern with a favour (an approach,
+about one a week). Saying yes is a promise (+2 rapport; no costs 1, the proud
+3); at most 3 open at once.
+- **Loan**: lend them 15-30 copper x their level. They repay by the due day
+  with 20% extra - or late (retried weekly, half the chance), or never after
+  3 misses (the honourable and loyal pay more reliably, the greedy and lazy
+  less). Repaid: +6 rapport.
+- **Item**: they need something for their next job (from the gift pools by
+  their level). Hand it over now if you have one, or later through Get
+  involved... before the due day; they pay 1.5x its value, +6 rapport.
+- **Word with a rival**: you talk to their rival in town. Chance 35% + the
+  rival's rapport with you / 200. Success: +15 affinity between them, +6
+  rapport; failure: the rival resents you (-4).
+- **Search**: a friend of theirs is out on a job. An expedition to that
+  location before the due day finds them: +10 rapport with the asker, +8
+  with the friend (days spent on the expedition itself don't count against
+  it).
+- A broken promise (past due): -8 rapport and a line in the news. Promises
+  and debts show on their Tavern page.
+
 ### Not done (ideas)
 - Clan halls and clan jobs (the whole clan on a Guild request).
-- Adventurers asking you for favours (a loan, a rescue, a word with a rival).
+- Pressing a late borrower for your money.
