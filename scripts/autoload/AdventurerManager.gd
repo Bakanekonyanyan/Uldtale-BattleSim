@@ -425,7 +425,7 @@ func _resolve_job(player: CharacterData, npc: Dictionary, day: int) -> void:
 			allies.append(AutoBattler.build_hero(m))
 		won = AutoBattler.fight_floor(hero, String(j.location), fl, true, allies).won
 	else:
-		won = RandomManager.randf() < group_success_chance(members, fl)
+		won = RandomManager.randf() < group_success_chance(members, fl) + ClanHall.job_bonus(player, j)
 	if not stats.has(kind):
 		stats[kind] = [0, 0]
 	stats[kind][0] += 1
@@ -463,6 +463,8 @@ func _resolve_job(player: CharacterData, npc: Dictionary, day: int) -> void:
 					_history(m, day, "Came back from %s with the job done%s." % [where, _with(members, m)])
 	if members.size() > 1:
 		RelationsManager.after_group_job(player, members, won, day)
+	if j.has("clan"):
+		ClanHall.on_job_done(player, int(j.clan), members, won, fl, kind, where)
 	if not won and kind == "trial":
 		npc["trial_failed_day"] = day   # trains a while before trying again
 	if not won:

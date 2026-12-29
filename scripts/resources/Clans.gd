@@ -178,7 +178,10 @@ static func _set_sub(player: CharacterData, c: Dictionary, n: Dictionary, day: i
 
 ## Called by AdventurerManager.simulate_day. Weekly.
 static func daily(player: CharacterData, day: int) -> void:
-	if player == null or day % 7 != 0:
+	if player == null:
+		return
+	ClanHall.daily(player, day)   # notice boards
+	if day % 7 != 0:
 		return
 	_tidy(player, day)
 	_found(player, day)
@@ -186,6 +189,7 @@ static func daily(player: CharacterData, day: int) -> void:
 	_bond_and_leave(player, day)
 	_rivals(player, day)
 	_battles(player, day)
+	ClanHall.weekly(player, day)   # clan jobs
 	if not WorldGen.is_prehistory(player):
 		_player_week(player, day)
 
@@ -704,7 +708,7 @@ static func disband(player: CharacterData) -> String:
 
 ## Hire-fee discount for a clan-mate (0 if not).
 static func hire_discount(player: CharacterData, npc: Dictionary) -> float:
-	return float(_pc().get("hire_discount", 0.5)) if same_clan_as_player(player, npc) else 0.0
+	return minf(0.9, float(_pc().get("hire_discount", 0.5)) + ClanHall.perk(player_clan(player), "hire_bonus")) if same_clan_as_player(player, npc) else 0.0
 
 ## Tavern line for an adventurer.
 static func describe(player: CharacterData, npc: Dictionary) -> String:
@@ -725,6 +729,7 @@ static func overview(player: CharacterData, c: Dictionary) -> String:
 	elif head == "":
 		t += "[color=gray]Leader and Sub Leader are both away; clan business waits.[/color]\n"
 	t += "[b]Founded:[/b] day %d   [b]Renown:[/b] %d   [b]Glory:[/b] %d\n" % [int(c.founded), renown(player, c), int(c.get("glory", 0))]
+	t += ClanHall.describe(player, c)
 	var rv := get_clan(player, int(c.get("rival", -1)))
 	if not rv.is_empty():
 		t += "[b]Rivals:[/b] [color=#ff9f6b]%s[/color]\n" % rv.name

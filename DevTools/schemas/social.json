@@ -1342,6 +1342,151 @@
      "item": {
       "type": "str"
      }
+    },
+    {
+     "name": "hall",
+     "type": "object",
+     "optional": true,
+     "help": "Clan jobs, rank and halls (ClanHall.gd).",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "text"
+      },
+      {
+       "name": "cost",
+       "type": "int",
+       "help": "Hall cost (treasury first, then your purse)."
+      },
+      {
+       "name": "base_stash",
+       "type": "int",
+       "help": "Stash room once built."
+      },
+      {
+       "name": "ranks",
+       "type": "list",
+       "item": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "glory",
+          "type": "int"
+         },
+         {
+          "name": "name",
+          "type": "str"
+         },
+         {
+          "name": "job_bonus",
+          "type": "float",
+          "help": "Clan job success."
+         },
+         {
+          "name": "stash",
+          "type": "int",
+          "help": "Extra stash room."
+         },
+         {
+          "name": "hire_bonus",
+          "type": "float",
+          "help": "Extra hire discount for clan-mates."
+         }
+        ]
+       }
+      },
+      {
+       "name": "jobs",
+       "type": "object",
+       "fields": [
+        {
+         "name": "weekly_chance",
+         "type": "float"
+        },
+        {
+         "name": "team",
+         "type": "list",
+         "item": {
+          "type": "int"
+         },
+         "labels": [
+          "min",
+          "max"
+         ]
+        },
+        {
+         "name": "floor_bonus",
+         "type": "int"
+        },
+        {
+         "name": "glory",
+         "type": "int"
+        },
+        {
+         "name": "boss_chance",
+         "type": "float"
+        },
+        {
+         "name": "boss_glory",
+         "type": "int"
+        },
+        {
+         "name": "coin_per_floor",
+         "type": "int",
+         "help": "x floor x members, to the treasury."
+        },
+        {
+         "name": "your_share",
+         "type": "float",
+         "help": "Your cut when you're a member, not the leader."
+        },
+        {
+         "name": "cooldown_days",
+         "type": "int"
+        }
+       ]
+      },
+      {
+       "name": "board",
+       "type": "object",
+       "fields": [
+        {
+         "name": "post_chance",
+         "type": "float",
+         "help": "Per member per day."
+        },
+        {
+         "name": "max_posts",
+         "type": "int"
+        },
+        {
+         "name": "days",
+         "type": "int"
+        },
+        {
+         "name": "glory",
+         "type": "int"
+        },
+        {
+         "name": "rapport",
+         "type": "int"
+        },
+        {
+         "name": "npc_fill_chance",
+         "type": "float"
+        },
+        {
+         "name": "npc_fill_aff",
+         "type": "int"
+        },
+        {
+         "name": "pay_mult",
+         "type": "float",
+         "help": "You're paid item value x this."
+        }
+       ]
+      }
+     ]
     }
    ]
   },

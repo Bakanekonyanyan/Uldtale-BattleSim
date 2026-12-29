@@ -819,5 +819,24 @@ Tavern talk. Scores fade 10% a week.
   more readily (+15% when pressed, x1.2 on the day); valour helps clans
   invite you.
 
+### Clan jobs, clan rank and clan halls (built)
+`ClanHall.gd` (`social.json` → `clans.hall`).
+- **Clan jobs**: each week a clan whose acting head is in town may (60%)
+  send a team of 2-3 idle members, the strongest as captain, on a job a
+  floor harder than usual. Success: +4 glory (+8 for a boss) and 120 coin
+  x floor x members for the treasury; if you're a member (not the leader)
+  you get 25%. In your own clan you send teams (Clans tab → Send a team...,
+  pick the place; one team at a time, 3 days apart); while you're away
+  your Sub Leader sends them and the clan log says so.
+- **Clan rank** from glory: Fledgling, Known (25), Respected (60), Renowned
+  (120), Legendary (250). Perks: clan job success (+3% to +12%), stash room,
+  cheaper clan-mate hires (+10% to +20%).
+- **Clan hall** (5 gold; treasury first, then your purse; NPC clans build
+  one when their treasury allows). Clans tab → Clan hall...: take the
+  treasury (Leader), a shared stash for consumables and materials (4 + rank
+  slots), and a notice board where members post what they need (10 days).
+  Fill a post: you're paid its value, +2 glory, +4 rapport; members fill
+  each other's too (+6 affinity, +1 glory).
+
 ### Not done (ideas)
-- Clan halls and clan jobs (the whole clan on a Guild request).
+- Company wars between alliances of clans (see the back-burner plan above).

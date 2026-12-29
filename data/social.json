@@ -879,6 +879,72 @@
 				5
 			],
 			"ally_chance": 0.5
+		},
+		"hall": {
+			"_doc": "Clan jobs and clan halls (ClanHall.gd). Each week a clan whose Leader or Sub Leader is in town may send a team (2-3 idle members, the strongest as captain) on a clan job, a floor harder than usual. Success: glory and coin for the clan treasury (members of your clan who aren't its leader get your_share of it). In your clan you send teams yourself (Send a team...); while you're away your Sub Leader does. A hall (cost, from the treasury then your purse; NPC clans build one when the treasury allows) opens a shared stash for consumables and materials and a notice board where members post what they need. Clan rank comes from glory and gives perks.",
+			"cost": 5000,
+			"base_stash": 4,
+			"ranks": [
+				{
+					"glory": 0,
+					"name": "Fledgling",
+					"job_bonus": 0.0,
+					"stash": 0,
+					"hire_bonus": 0.0
+				},
+				{
+					"glory": 25,
+					"name": "Known",
+					"job_bonus": 0.03,
+					"stash": 4,
+					"hire_bonus": 0.0
+				},
+				{
+					"glory": 60,
+					"name": "Respected",
+					"job_bonus": 0.05,
+					"stash": 8,
+					"hire_bonus": 0.1
+				},
+				{
+					"glory": 120,
+					"name": "Renowned",
+					"job_bonus": 0.08,
+					"stash": 14,
+					"hire_bonus": 0.15
+				},
+				{
+					"glory": 250,
+					"name": "Legendary",
+					"job_bonus": 0.12,
+					"stash": 20,
+					"hire_bonus": 0.2
+				}
+			],
+			"jobs": {
+				"weekly_chance": 0.6,
+				"team": [
+					2,
+					3
+				],
+				"floor_bonus": 1,
+				"glory": 4,
+				"boss_chance": 0.2,
+				"boss_glory": 8,
+				"coin_per_floor": 120,
+				"your_share": 0.25,
+				"cooldown_days": 3
+			},
+			"board": {
+				"post_chance": 0.12,
+				"max_posts": 4,
+				"days": 10,
+				"glory": 2,
+				"rapport": 4,
+				"npc_fill_chance": 0.12,
+				"npc_fill_aff": 6,
+				"pay_mult": 1.0
+			}
 		}
 	},
 	"favours": {

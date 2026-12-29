@@ -27,6 +27,8 @@ var involve_menu: PopupMenu
 var _involve_acts: Array = []   # Callables, by menu id
 var bard_button: Button
 var clan_button: Button
+var clan_hall_btn: Button
+var clan_team_btn: Button
 var clan_found_btn: Button
 var clan_sub_btn: Button
 var clan_challenge_btn: Button
@@ -127,7 +129,9 @@ func _build_ui() -> void:
 	clan_sub_btn = _button(ui, "Appoint Sub Leader...", Vector2(672, 526), _on_appoint_sub, Vector2(196, 40))
 	clan_challenge_btn = _button(ui, "Challenge", Vector2(874, 526), _on_challenge, Vector2(140, 40))
 	clan_disband_btn = _button(ui, "Disband", Vector2(1020, 526), _on_disband, Vector2(148, 40))
-	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn]:
+	clan_hall_btn = _button(ui, "Clan hall...", Vector2(678, 578), _on_clan_hall, Vector2(176, 40))
+	clan_team_btn = _button(ui, "Send a team...", Vector2(860, 578), _on_send_team, Vector2(176, 40))
+	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn, clan_hall_btn, clan_team_btn]:
 		b.visible = false
 	involve_menu = PopupMenu.new()
 	involve_menu.id_pressed.connect(func(id: int):
@@ -200,7 +204,7 @@ func _refresh() -> void:
 	else:
 		_refresh_clans()
 		return
-	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn]:
+	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn, clan_hall_btn, clan_team_btn]:
 		b.visible = false
 	for b in [chat_button, drink_button, gift_button, party_button, involve_button]:
 		b.visible = true
@@ -277,6 +281,12 @@ func _show_clan(c: Dictionary) -> void:
 	clan_challenge_btn.disabled = not Clans.challenge_pending(p).is_empty()
 	clan_challenge_btn.tooltip_text = "Clan battles never happen in town (Guild rules, town law): they'll meet you on your next expedition."
 	clan_button.visible = mine
+	clan_hall_btn.visible = mine
+	clan_hall_btn.tooltip_text = "The treasury, stash and notice board." if ClanHall.has_hall(pc) else "Your clan has no hall yet."
+	clan_team_btn.visible = mine and lead
+	var tw := ClanHall.why_not_send(p) if mine else ""
+	clan_team_btn.disabled = tw != ""
+	clan_team_btn.tooltip_text = tw if tw != "" else "Send 2-3 idle clan-mates on a clan job, a floor harder than usual: glory and coin for the treasury."
 	clan_button.text = "Hand over" if lead else "Leave clan"
 	clan_button.tooltip_text = "Your Sub Leader leads; you stay a member." if lead else "Your clan-mates won't take it well."
 
@@ -288,6 +298,65 @@ func _on_clan_button() -> void:
 	d.confirmed.connect(func():
 		status_label.text = Clans.leave(player_character)
 		_refresh())
+
+func _menu(items: Array) -> void:
+	involve_menu.clear()
+	_involve_acts.clear()
+	for it in items:
+		if it.is_empty():
+			involve_menu.add_separator()
+			continue
+		involve_menu.add_item(String(it[0]), _involve_acts.size())
+		var idx := involve_menu.get_item_count() - 1
+		if it.size() > 2 and bool(it[2]):
+			involve_menu.set_item_disabled(idx, true)
+		if it.size() > 3 and String(it[3]) != "":
+			involve_menu.set_item_tooltip(idx, String(it[3]))
+		_involve_acts.append(it[1])
+	if _involve_acts.is_empty():
+		return
+	involve_menu.reset_size()
+	involve_menu.position = Vector2i(680, 260)
+	involve_menu.popup()
+
+func _on_send_team() -> void:
+	var p = player_character
+	var items: Array = []
+	for loc in LocationManager.get_ids():
+		var l := String(loc)
+		items.append([LocationManager.get_display_name(l), func(): _after(ClanHall.send_team(p, l))])
+	_menu(items)
+
+func _on_clan_hall() -> void:
+	var p = player_character
+	var c = Clans.player_clan(p)
+	if c.is_empty():
+		return
+	var items: Array = []
+	var lead = Clans.you_lead(p)
+	if not ClanHall.has_hall(c):
+		var bw = ClanHall.why_not_build(p)
+		items.append(["Build a clan hall (%s)" % Currency.format_short(int(ClanHall.cfg().get("cost", 8000))), func(): _after(ClanHall.build(p)), bw != "", bw])
+	if lead:
+		items.append(["Take the treasury (%s)" % Currency.format_short(int(c.get("treasury", 0))), func(): _after(ClanHall.take_treasury(p)), int(c.get("treasury", 0)) <= 0, ""])
+	if ClanHall.has_hall(c):
+		items.append([])
+		for post in ClanHall.board(c):
+			var by = AdventurerManager.get_npc(p, int(post.by))
+			items.append(["Fill: %s needs a %s" % [by.get("name", "?"), Favours._item_name(String(post.item))], func(): _after(ClanHall.fill(p, post)), not ClanHall.can_fill(p, post), "" if ClanHall.can_fill(p, post) else "You don't have one."])
+		items.append([])
+		var full = ClanHall.stash_count(c) >= ClanHall.stash_room(c)
+		for k in ClanHall.depositable(p):
+			var key := String(k)
+			var it: Item = p.inventory.items[key].item
+			items.append(["Leave in stash: %s" % it.display_name, func(): _after(ClanHall.deposit(p, key)), full, "The stash is full." if full else ""])
+		for id in ClanHall.stash(c).keys():
+			var iid := String(id)
+			items.append(["Take from stash: %s (x%d)" % [Favours._item_name(iid), int(ClanHall.stash(c)[iid])], func(): _after(ClanHall.withdraw(p, iid))])
+	if items.is_empty():
+		status_label.text = "Your clan has no hall yet. Its Leader can build one."
+		return
+	_menu(items)
 
 func _on_disband() -> void:
 	var d = UiKit.info(self, "Disband your clan?", "The clan ends. Its members won't be pleased.")

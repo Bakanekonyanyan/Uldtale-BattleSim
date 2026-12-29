@@ -640,6 +640,7 @@ func _social_life_checks() -> void:
 	_clan_leadership_checks(p, mk, day)
 	_favour_checks(p, mk, day)
 	_reputation_checks(p, mk, day)
+	_clan_hall_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -852,3 +853,85 @@ func _reputation_checks(p: CharacterData, mk: Callable, day: int) -> void:
 		Reputation.weekly(p)
 	check(Reputation.summary(p) == "", "a name fades if you stop earning it")
 	p.town_state["reputation"] = {}
+
+## Clan jobs and clan halls (ClanHall.gd)
+func _clan_hall_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state.erase("clan")
+	var a = mk.call(["loyal"], 70)
+	var b = mk.call(["kind"], 65)
+	var x = mk.call(["cheerful"], 60)
+	for n in [a, b, x]:
+		n.level = 10
+	p.currency.add(50000)
+	var r = Clans.found(p, "The Hall Testers", "We build.")
+	var c = Clans.player_clan(p)
+	check(r.ok and Clans.you_lead(p), "a fresh clan to test halls (%s)" % r.reason)
+	var keep_ids = [int(a.id), int(b.id), int(x.id)]
+	for m in Clans.members(p, c):
+		if not int(m.id) in keep_ids:
+			Clans._leave(p, c, m, day)
+	for n in [a, b, x]:
+		if not int(n.id) in c.members:
+			Clans._join(p, c, n, day)
+		n.status = "idle"
+		n["back_day"] = day - 2
+	Clans._set_sub(p, c, a, day, false)
+	WorldClock.state(p).day = day
+	check(ClanHall.why_not_send(p) == "", "the Leader can send a clan team (%s)" % ClanHall.why_not_send(p))
+	var loc = String(LocationManager.get_ids()[0])
+	var sr = ClanHall.send_team(p, loc)
+	var out = ClanHall.on_job(p, c)
+	check(sr.ok and out.size() >= 2 and out.all(func(m): return String(m.status) == "job" and int(m.job.clan) == int(c.id)), "a team of 2-3 goes out on a clan job (%s)" % sr.reason)
+	check(ClanHall.describe(p, c).contains("Team out"), "the clan page shows the team out")
+	check(ClanHall.why_not_send(p) != "", "one team at a time, and a few days between")
+	var g0 = int(c.get("glory", 0))
+	var cap = out.filter(func(m): return not m.job.has("lead"))[0]
+	var mem = AdventurerManager.job_members(p, cap)
+	var gl = ClanHall.on_job_done(p, int(c.id), mem, true, 3, "job", "Test")
+	check(gl > 0 and int(c.glory) == g0 + gl and int(c.get("treasury", 0)) > 0, "a clan job done: glory and coin for the treasury")
+	for m in mem:
+		m.status = "idle"
+		m.job = {}
+	# the Sub Leader sends teams while you're away
+	c["last_job"] = -99
+	ClanHall._jc()["weekly_chance"] = 1.0
+	p.set_meta("away_on_expedition", true)
+	for n in [a, b, x]:
+		n.status = "idle"
+		n["back_day"] = day - 2
+	ClanHall.weekly(p, day)
+	p.remove_meta("away_on_expedition")
+	ClanHall._jc()["weekly_chance"] = 0.6
+	check(not ClanHall.on_job(p, c).is_empty() and c.log.any(func(e): return String(e.text).contains("While you were away")), "while you're away, the Sub Leader sends a team")
+	for m in ClanHall.on_job(p, c):
+		m.status = "idle"
+		m.job = {}
+	# rank
+	c.glory = 70
+	check(ClanHall.rank(c).get("name", "") == "Respected" and Clans.hire_discount(p, a) > float(Clans._pc().get("hire_discount", 0.5)), "glory raises the clan's rank; rank perks (cheaper clan-mate hires)")
+	# hall: build, stash, board
+	check(ClanHall.stash_room(c) == 0 and not ClanHall.deposit(p, "x").ok, "no hall, no stash")
+	var hb = ClanHall.build(p)
+	check(hb.ok and ClanHall.has_hall(c) and ClanHall.stash_room(c) > 0, "the Leader builds a hall (%s)" % hb.reason)
+	p.inventory.add_item(ItemManager.get_item("health_potion"), 2)
+	var key = ""
+	for k in p.inventory.items:
+		if String(p.inventory.items[k].item.id) == "health_potion":
+			key = k
+	var q0 = p.inventory.get_quantity("health_potion")
+	check(ClanHall.deposit(p, key).ok and int(ClanHall.stash(c).get("health_potion", 0)) == 1 and p.inventory.get_quantity("health_potion") == q0 - 1, "leave a potion in the clan stash")
+	check(ClanHall.withdraw(p, "health_potion").ok and p.inventory.get_quantity("health_potion") == q0, "and take it back out")
+	c.board = [{"by": int(b.id), "item": "health_potion", "due": day + 5, "day": day}]
+	var rb = int(b.rapport)
+	var gb = int(c.glory)
+	var fr = ClanHall.fill(p, c.board[0])
+	check(fr.ok and c.board.is_empty() and int(b.rapport) > rb and int(c.glory) > gb, "filling a notice-board request: glory and rapport (%s)" % fr.reason)
+	ClanHall._bd()["post_chance"] = 1.0
+	ClanHall.daily(p, day)
+	ClanHall._bd()["post_chance"] = 0.12
+	check(c.board.size() == 1, "members post what they need on the board")
+	c.treasury = 500
+	var tr = int(c.get("treasury", 0))
+	var m0 = p.currency.copper
+	check(ClanHall.take_treasury(p).ok and p.currency.copper == m0 + tr and int(c.treasury) == 0, "the Leader draws on the treasury")
+	Clans.disband(p)
