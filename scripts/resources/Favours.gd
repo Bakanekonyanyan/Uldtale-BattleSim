@@ -136,6 +136,7 @@ static func respond(player: CharacterData, e: Dictionary, choice: String) -> Str
 			player.currency.subtract(int(e.amount))
 			npc["loan_owed"] = {"amount": int(round(int(e.amount) * (1.0 + float(_k("loan").get("interest", 0.2))))), "due": int(e.due), "tries": 0}
 			AdventurerManager._history(npc, day, "Borrowed %s from %s." % [Currency.format_copper(int(e.amount)), player.name])
+			Reputation.deed(player, "lent", npc)
 			return "You count out %s. %s clasps your hand. \"Day %d. You have my word.\"" % [Currency.format_copper(int(e.amount)), npc.name, int(e.due)]
 		"item":
 			if choice == "give_now":
@@ -172,6 +173,10 @@ static func _kept(player: CharacterData, npc: Dictionary, f: Dictionary) -> Stri
 	var g := int(kd.get("rapport", 6))
 	AdventurerManager._set_rapport(player, npc, g)
 	MemoryManager.add(npc, "helped_me", "you", day)
+	if String(f.kind) == "search":
+		Reputation.deed(player, "rescued", npc, LocationManager.get_display_name(String(f.get("location", ""))))
+	else:
+		Reputation.deed(player, "kept_promise", npc)
 	var extra := ""
 	if String(f.kind) == "item":
 		var it := ItemManager.get_item(String(f.item))
@@ -186,6 +191,7 @@ static func _broken(player: CharacterData, npc: Dictionary, f: Dictionary, why: 
 	var d := int(cfg().get("fail_rapport", -8))
 	AdventurerManager._set_rapport(player, npc, d)
 	AdventurerManager._history(npc, WorldClock.day(player), "%s let them down." % player.name)
+	Reputation.deed(player, "broke_promise", npc)
 	WorldClock.add_news(player, "%s %s (%d rapport)." % [npc.name, why, d], "adventurer")
 
 # ------------------------------------------------------------------ hand-ins
@@ -237,7 +243,7 @@ static func daily(player: CharacterData, day: int) -> void:
 		if not npc.has("loan_owed") or day < int(npc.loan_owed.due) or not AdventurerManager.in_town(npc):
 			continue
 		var lo: Dictionary = npc.loan_owed
-		var ch := float(kd.get("repay_chance", 0.75)) * (0.5 if int(lo.tries) > 0 else 1.0)
+		var ch := float(kd.get("repay_chance", 0.75)) * (0.5 if int(lo.tries) > 0 else 1.0) * Reputation.repay_mult(player)
 		for t in npc.get("traits", []):
 			ch *= float(kd.get("trait_repay", {}).get(t, 1.0))
 		if RandomManager.randf() < ch:
@@ -278,6 +284,7 @@ static func press_chance(player: CharacterData, npc: Dictionary) -> float:
 		ch *= float(pr.get("trait_mult", {}).get(t, 1.0))
 	if RankManager.get_rank_index(player) > RankManager.rank_index(String(npc.get("rank", "F"))):
 		ch += float(pr.get("rank_bonus", 0.1))
+	ch += Reputation.press_bonus(player)   # known to be hard on debtors
 	return clampf(ch, 0.05, 0.95)
 
 ## Press a late borrower: they pay, pay half, or resent you.
@@ -290,6 +297,8 @@ static func press(player: CharacterData, npc: Dictionary) -> Dictionary:
 	var day := WorldClock.day(player)
 	lo.pressed = day
 	var amt := int(lo.amount)
+	Reputation.deed(player, "hounded" if int(lo.get("pressed_n", 0)) >= 1 else "pressed", npc)
+	lo["pressed_n"] = int(lo.get("pressed_n", 0)) + 1
 	if RandomManager.randf() < press_chance(player, npc):
 		player.currency.add(amt)
 		npc.erase("loan_owed")
@@ -322,6 +331,7 @@ static func forgive(player: CharacterData, npc: Dictionary) -> Dictionary:
 	AdventurerManager._set_rapport(player, npc, g)
 	MemoryManager.add(npc, "helped_me", "you", day)
 	AdventurerManager._history(npc, day, "%s forgave them a debt of %s." % [player.name, Currency.format_copper(amt)])
+	Reputation.deed(player, "forgave", npc)
 	return {"ok": true, "reason": "You tell %s to forget the %s. They're speechless, then grateful (+%d rapport)." % [npc.name, Currency.format_copper(amt), g]}
 
 ## BBCode for the Tavern details.

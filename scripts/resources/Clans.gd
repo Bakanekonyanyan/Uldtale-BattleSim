@@ -481,6 +481,7 @@ static func on_field_battle(player: CharacterData, foe_id: int, outcome: String,
 		"won":
 			_clash_result(player, pc, foe, foes, day)
 			_log(player, pc, "Beat %s in the field." % foe.name)
+			Reputation.deed(player, "clan_win")
 			_log(player, foe, "Lost to %s in the field." % pc.name)
 			WorldClock.add_news(player, "%s beat %s in the field." % [pc.name, foe.name], "rival")
 			return "%s fall back. Glory to %s (+%d)." % [foe.name, pc.name, int(bc.get("glory_win", 10))]
@@ -494,6 +495,7 @@ static func on_field_battle(player: CharacterData, foe_id: int, outcome: String,
 			pc.glory = maxi(0, int(pc.get("glory", 0)) + int(bc.get("withdraw_glory", -5)))
 			foe.glory = int(foe.get("glory", 0)) + int(bc.get("glory_win", 10)) / 2
 			_log(player, pc, "Withdrew from %s." % foe.name)
+			Reputation.deed(player, "withdrew")
 			return "You withdraw. %s jeer as you go (-%d glory)." % [foe.name, -int(bc.get("withdraw_glory", -5))]
 
 # ================================================================== YOU
@@ -516,7 +518,7 @@ static func _player_week(player: CharacterData, day: int) -> void:
 		var avg := 0.0
 		for m in ms:
 			avg += int(m.rapport)
-		if avg / maxf(1.0, ms.size()) < float(_pc().get("invite_avg_rapport", 10)) or RandomManager.randf() >= float(_pc().get("invite_chance", 0.5)):
+		if avg / maxf(1.0, ms.size()) < float(_pc().get("invite_avg_rapport", 10)) or RandomManager.randf() >= float(_pc().get("invite_chance", 0.5)) + Reputation.invite_bonus(player):
 			continue
 		SocialLife.add_approach(player, lead, "clan_invite", day, {"clan": int(c.id)})
 		WorldClock.add_news(player, "%s of %s wants a word with you. (Tavern)" % [lead.name, c.name], "party")

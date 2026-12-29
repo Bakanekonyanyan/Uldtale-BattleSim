@@ -35,6 +35,8 @@ static func daily(player: CharacterData, day: int) -> void:
 		return
 	_npc_acts(player, day)
 	Favours.daily(player, day)
+	if day % 7 == 0:
+		Reputation.weekly(player)
 	if not WorldGen.is_prehistory(player):
 		_queue_approaches(player, day)
 
@@ -82,7 +84,7 @@ static func pick_kind(player: CharacterData, npc: Dictionary, day: int) -> Strin
 			and not _queue(player).any(func(q): return String(q.kind) == "toast"):
 		opts.append(["toast", float(tk.get("weight", 4))])
 	if Favours.can_ask(player, npc) and not _queue(player).any(func(q): return String(q.kind) == "favour"):
-		opts.append(["favour", float(Favours.cfg().get("approach_weight", 3))])
+		opts.append(["favour", float(Favours.cfg().get("approach_weight", 3)) * Reputation.favour_weight(player)])
 	if opts.is_empty():
 		return ""
 	var total := 0.0

@@ -639,6 +639,7 @@ func _social_life_checks() -> void:
 	check(not Clans.all(p).has(c), "a clan of one dissolves")
 	_clan_leadership_checks(p, mk, day)
 	_favour_checks(p, mk, day)
+	_reputation_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -826,3 +827,28 @@ func _favour_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	check(RelationsManager.affinity(p, x, y) > a0 or int(y.rapport) < yr, "having a word: the feud softens, or the rival resents you")
 	p.town_state["favours"] = []
 	p.town_state["approaches"] = []
+
+## Your name in town (Reputation.gd)
+func _reputation_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state["reputation"] = {}
+	check(Reputation.summary(p) == "", "nobody talks about a newcomer")
+	var n = mk.call(["kind"], 30)
+	var others = AdventurerManager.active(p).filter(func(o): return int(o.id) != int(n.id) and int(o.rapport) < 95)
+	var tot := func(): return others.reduce(func(acc, o): return acc + int(o.rapport), 0)
+	var r0: int = tot.call()
+	for i in range(3):
+		Reputation.deed(p, "kept_promise", n)
+	check(Reputation.score(p, "word") >= 10 and Reputation.summary(p).contains("keep your word"), "keeping promises: people say you keep your word (%s)" % Reputation.summary(p))
+	check(Reputation.hearers(p, n).size() > 0 and int(tot.call()) > r0, "others hear of it and warm to you (%d -> %d)" % [r0, int(tot.call())])
+	check(Reputation.favour_weight(p) > 1.0, "someone who keeps their word is asked more favours")
+	check(Reputation.first_impression(p) > 0, "newcomers have heard good things (+%d)" % Reputation.first_impression(p))
+	var chill = mk.call(["kind"], 30)
+	var cr = int(chill.rapport)
+	for i in range(4):
+		Reputation.deed(p, "hounded", chill)
+	check(Reputation.is_hard(p) and Reputation.summary(p).contains("hound debtors"), "hounding debtors gets you a hard name")
+	check(Reputation.press_bonus(p) > 0.0 and Reputation.repay_mult(p) > 1.0, "a hard name: debtors pay up more readily")
+	for i in range(40):
+		Reputation.weekly(p)
+	check(Reputation.summary(p) == "", "a name fades if you stop earning it")
+	p.town_state["reputation"] = {}

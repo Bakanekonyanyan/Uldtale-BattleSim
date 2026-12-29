@@ -802,5 +802,22 @@ about one a week). Saying yes is a promise (+2 rapport; no costs 1, the proud
   from the cruel, boastful and greedy, who grumble about you in the Tavern
   talk). Or **forgive the debt**: +8 rapport and they remember it.
 
+### Reputation: your name in town (built)
+`Reputation.gd` (`social.json` → `reputation`). Deeds move four axes:
+**word** (promises kept +4 / broken -6, rescues +3), **mercy** (forgiving a
+debt +6, pressing -2, pressing again -5), **valour** (rescues +4, clan
+battle wins +4, withdrawing -3) and **generosity** (loans, forgiven debts,
+gifts, rounds). Up to 3 others hear of a deed done to an adventurer -
+their clan-mates first, then others in town (their friends already follow
+through the rapport ripple) - and shift their rapport by the deed's spread
+(e.g. +2 for a kept promise, -3 for a broken one). Some deeds make the
+Tavern talk. Scores fade 10% a week.
+- Guild → Rank shows "Your name in town": "People say you keep your word
+  and are generous." (score 10+; "really" at 30+).
+- Effects: newcomers start with up to ±10 rapport from your name; keeping
+  your word brings more favours; known to hound debtors, borrowers repay
+  more readily (+15% when pressed, x1.2 on the day); valour helps clans
+  invite you.
+
 ### Not done (ideas)
 - Clan halls and clan jobs (the whole clan on a Guild request).

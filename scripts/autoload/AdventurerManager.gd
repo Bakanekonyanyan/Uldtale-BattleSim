@@ -290,6 +290,7 @@ func simulate_day(player: CharacterData, day: int) -> void:
 	var n_active = active(player).size()
 	if n_active < int(st.get("roster_min", 14)) or (n_active < int(st.get("roster_max", 20)) and RandomManager.randf() < float(st.get("newcomer_chance_per_day", 0.15))):
 		var npc = _add(player, generate(player, st.get("newcomer_level", [1, 3])))
+		npc.rapport = clampi(int(npc.rapport) + Reputation.first_impression(player), -100, 100)   # your name precedes you
 		npc.joined_day = day
 		_history(npc, day, "Signed up with the Guild.")
 		_news(player, "A new adventurer joined the Guild: %s, a %s %s." % [npc.name, npc.race, npc.cls])
@@ -624,6 +625,7 @@ func drink(player: CharacterData, id: int) -> Dictionary:
 	var r = "You buy %s a drink (%s, +%d rapport)." % [npc.name, Currency.format_copper(cost), g]
 	r += SocialLife.on_player_favour(player, npc)
 	PersonalityManager.player_event(player, "drink")
+	Reputation.deed(player, "drink", npc)
 	if RandomManager.randf() < 0.3:
 		var t = _reveal(npc)
 		if t != "":
@@ -657,6 +659,7 @@ func gift(player: CharacterData, id: int, inventory_key: String) -> Dictionary:
 	_history(npc, day, "Received %s from %s." % [item.display_name, player.name])
 	var react = "They love it!" if likes > 1.2 else ("They seem pleased." if likes >= 1.0 else "They accept it politely.")
 	PersonalityManager.player_event(player, "gift")
+	Reputation.deed(player, "gift", npc)
 	MemoryManager.add(npc, "gifted_me", "you", day)
 	var said = PersonalityManager.say(npc, "gift_liked" if likes >= 1.0 else "gift_meh", player)
 	var back = SocialLife.on_player_favour(player, npc)

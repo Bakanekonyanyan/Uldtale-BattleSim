@@ -986,5 +986,98 @@
 			"angry_rapport": -10,
 			"forgive_rapport": 8
 		}
+	},
+	"reputation": {
+		"_doc": "Your name in town (Reputation.gd). Deeds move four axes: word (promises kept/broken), mercy (forgiving vs hounding debtors), valour (rescues and clan battles), generosity (loans, gifts, rounds). The adventurer's friends and clan-mates hear of it: up to spread_max of them shift their rapport by the deed's spread (friends already follow via the rapport ripple, so this reaches clan-mates and acquaintances). Scores fade each week. Effects: newcomers' first impression, how often you're asked favours, borrowers paying when you're known to be hard, clans inviting brave adventurers.",
+		"fade_per_week": 0.9,
+		"cap": 100,
+		"spread_max": 3,
+		"talk_chance": 0.35,
+		"label_at": 10,
+		"strong_at": 30,
+		"deeds": {
+			"kept_promise": {
+				"word": 4,
+				"spread": 2,
+				"talk": "Word is {you} kept their promise to {name}."
+			},
+			"broke_promise": {
+				"word": -6,
+				"spread": -3,
+				"talk": "{name} has been telling anyone who'll listen that {you} let them down."
+			},
+			"rescued": {
+				"word": 3,
+				"valour": 4,
+				"spread": 3,
+				"talk": "They say {you} went into {place} to find {name}'s friend."
+			},
+			"lent": {
+				"generosity": 3,
+				"spread": 1
+			},
+			"forgave": {
+				"mercy": 6,
+				"generosity": 3,
+				"spread": 3,
+				"talk": "{you} forgave {name} a debt, just like that. People noticed."
+			},
+			"pressed": {
+				"mercy": -2,
+				"spread": -1
+			},
+			"hounded": {
+				"mercy": -5,
+				"spread": -2,
+				"talk": "{you} has been leaning on {name} for money, they say."
+			},
+			"clan_win": {
+				"valour": 4,
+				"spread": 0
+			},
+			"withdrew": {
+				"valour": -3,
+				"spread": 0
+			},
+			"gift": {
+				"generosity": 1,
+				"spread": 0
+			},
+			"drink": {
+				"generosity": 0.5,
+				"spread": 0
+			}
+		},
+		"labels": {
+			"word": [
+				"keep your word",
+				"break your promises"
+			],
+			"mercy": [
+				"are forgiving",
+				"hound debtors"
+			],
+			"valour": [
+				"are brave",
+				"back down from a fight"
+			],
+			"generosity": [
+				"are generous",
+				"are tight-fisted"
+			]
+		},
+		"effects": {
+			"first_impression": {
+				"word": 0.15,
+				"generosity": 0.1,
+				"mercy": 0.05,
+				"valour": 0.1,
+				"max": 10
+			},
+			"favour_weight_word": 0.02,
+			"press_bonus_hard": 0.15,
+			"repay_mult_hard": 1.2,
+			"invite_valour": 0.004
+		}
 	}
 }

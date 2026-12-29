@@ -203,6 +203,8 @@ func _refresh_rank() -> void:
 	var r = RankManager.info(rid)
 	var st = RankManager.promotion_status(p)
 	var t = "[b][font_size=22]%s[/font_size][/b]\n[i]%s[/i]\n\n" % [RankManager.display(rid), r.get("description", "")]
+	if rank_index == current:
+		t += Reputation.describe(p)
 	t += "[b]Perks[/b]\n"
 	for line in RankManager.describe_perks(rid):
 		t += "  • %s\n" % line

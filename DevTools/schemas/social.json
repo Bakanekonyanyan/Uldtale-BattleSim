@@ -1613,6 +1613,175 @@
      "help": "Scene text by kind. {name}, {amount}, {due}, {item}, {rival}, {friend}, {location}."
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Reputation (your name in town)",
+   "path": [
+    "reputation"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "fade_per_week",
+     "type": "float",
+     "help": "Scores x this each week."
+    },
+    {
+     "name": "cap",
+     "type": "float"
+    },
+    {
+     "name": "spread_max",
+     "type": "int",
+     "help": "How many others hear of a deed."
+    },
+    {
+     "name": "talk_chance",
+     "type": "float",
+     "help": "Chance a deed makes the Tavern talk."
+    },
+    {
+     "name": "label_at",
+     "type": "float",
+     "help": "Score before people talk about it."
+    },
+    {
+     "name": "strong_at",
+     "type": "float",
+     "help": "Score for 'really'."
+    },
+    {
+     "name": "deeds",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "word",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "mercy",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "valour",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "generosity",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "spread",
+        "type": "int",
+        "help": "Rapport for each who hears.",
+        "optional": true
+       },
+       {
+        "name": "talk",
+        "type": "str",
+        "optional": true,
+        "help": "{you}, {name}, {place}"
+       }
+      ]
+     },
+     "help": "Deed -> axis changes. Hooked: kept_promise, broke_promise, rescued, lent, forgave, pressed, hounded, clan_win, withdrew, gift, drink."
+    },
+    {
+     "name": "labels",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "word",
+       "mercy",
+       "valour",
+       "generosity"
+      ]
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "str"
+      },
+      "labels": [
+       "good",
+       "bad"
+      ]
+     },
+     "help": "'People say you ...'"
+    },
+    {
+     "name": "effects",
+     "type": "object",
+     "fields": [
+      {
+       "name": "first_impression",
+       "type": "object",
+       "fields": [
+        {
+         "name": "word",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "mercy",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "valour",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "generosity",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "max",
+         "type": "float",
+         "optional": true
+        }
+       ],
+       "help": "Newcomers' starting rapport = sum(score x weight), capped."
+      },
+      {
+       "name": "favour_weight_word",
+       "type": "float",
+       "help": "Favour approach weight x (1 + word x this)."
+      },
+      {
+       "name": "press_bonus_hard",
+       "type": "float",
+       "help": "Press chance bonus when known to hound debtors."
+      },
+      {
+       "name": "repay_mult_hard",
+       "type": "float",
+       "help": "Loan repay chance x this when hard."
+      },
+      {
+       "name": "invite_valour",
+       "type": "float",
+       "help": "Clan invite chance + valour x this."
+      }
+     ]
+    }
+   ]
   }
  ]
 }
