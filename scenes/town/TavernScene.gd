@@ -27,6 +27,10 @@ var involve_menu: PopupMenu
 var _involve_acts: Array = []   # Callables, by menu id
 var bard_button: Button
 var clan_button: Button
+var clan_found_btn: Button
+var clan_sub_btn: Button
+var clan_challenge_btn: Button
+var clan_disband_btn: Button
 var shown_clans: Array = []
 var selected_clan := 0
 var gift_menu: PopupMenu
@@ -96,8 +100,7 @@ func _build_ui() -> void:
 		if tab == Tab.CLANS:
 			if i >= 0 and i < shown_clans.size():
 				selected_clan = i
-				details.text = Clans.overview(player_character, shown_clans[i])
-				clan_button.visible = int(player_character.town_state.get("clan", -1)) == int(shown_clans[i].id)
+				_show_clan(shown_clans[i])
 			return
 		if i >= 0 and i < shown.size():
 			selected_id = int(shown[i].id)
@@ -120,7 +123,12 @@ func _build_ui() -> void:
 	involve_button = _button(ui, "Get involved...", Vector2(496, 578), _on_involve, Vector2(176, 40))
 	involve_button.tooltip_text = "Their drive, and stepping into their business: introductions, making peace, taking sides."
 	clan_button = _button(ui, "Leave clan", Vector2(496, 578), _on_clan_button, Vector2(176, 40))
-	clan_button.visible = false
+	clan_found_btn = _button(ui, "Found a clan...", Vector2(496, 526), _on_found_clan, Vector2(170, 40))
+	clan_sub_btn = _button(ui, "Appoint Sub Leader...", Vector2(672, 526), _on_appoint_sub, Vector2(196, 40))
+	clan_challenge_btn = _button(ui, "Challenge", Vector2(874, 526), _on_challenge, Vector2(140, 40))
+	clan_disband_btn = _button(ui, "Disband", Vector2(1020, 526), _on_disband, Vector2(148, 40))
+	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn]:
+		b.visible = false
 	involve_menu = PopupMenu.new()
 	involve_menu.id_pressed.connect(func(id: int):
 		if id >= 0 and id < _involve_acts.size():
@@ -192,8 +200,10 @@ func _refresh() -> void:
 	else:
 		_refresh_clans()
 		return
-	clan_button.visible = false
-	involve_button.visible = true
+	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn]:
+		b.visible = false
+	for b in [chat_button, drink_button, gift_button, party_button, involve_button]:
+		b.visible = true
 	npc_list.clear()
 	for n in shown:
 		var mark = ""
@@ -227,7 +237,8 @@ func _refresh() -> void:
 		selected_id = -1
 	_update_details()
 
-## Clans tab: the Guild's clans in the list, one clan's details on the right.
+## Clans tab: the Guild's clans in the list, one clan's details on the right,
+## and your clan's actions along the bottom.
 func _refresh_clans() -> void:
 	var p = player_character
 	shown = []
@@ -236,29 +247,117 @@ func _refresh_clans() -> void:
 	npc_list.clear()
 	for c in shown_clans:
 		var mine = int(p.town_state.get("clan", -1)) == int(c.id)
-		var idx = npc_list.add_item("%s%s  (%d)" % ["◆ " if mine else "", c.name, c.members.size()])
+		var idx = npc_list.add_item("%s%s  (%d)" % ["◆ " if mine else "", c.name, c.members.size() + (1 if mine else 0)])
 		if mine:
 			npc_list.set_item_custom_fg_color(idx, Color(0.6, 1.0, 0.6))
-	for b in [chat_button, drink_button, gift_button, party_button, hire_button]:
-		b.disabled = true
-	involve_button.visible = false
-	var i := clampi(selected_clan, 0, maxi(0, shown_clans.size() - 1))
+	for b in [chat_button, drink_button, gift_button, party_button, hire_button, involve_button]:
+		b.visible = false
 	if shown_clans.is_empty():
 		details.text = "[i]No clans have formed yet. Friends who trust each other enough band together, given time.[/i]"
-		clan_button.visible = false
+		_show_clan({})
 		return
+	var i := clampi(selected_clan, 0, shown_clans.size() - 1)
 	npc_list.select(i)
-	var c: Dictionary = shown_clans[i]
-	details.text = Clans.overview(p, c)
-	clan_button.visible = int(p.town_state.get("clan", -1)) == int(c.id)
+	_show_clan(shown_clans[i])
+
+func _show_clan(c: Dictionary) -> void:
+	var p = player_character
+	var pc = Clans.player_clan(p)
+	var lead = Clans.you_lead(p)
+	var mine = not c.is_empty() and not pc.is_empty() and int(c.id) == int(pc.id)
+	if not c.is_empty():
+		details.text = Clans.overview(p, c)
+	clan_found_btn.visible = pc.is_empty()
+	var why = Clans.why_not_found(p)
+	clan_found_btn.disabled = why != ""
+	clan_found_btn.tooltip_text = why if why != "" else "Charter a clan with your friends (%s). You lead it." % Currency.format_copper(int(Clans._pc().get("found_cost", 5000)))
+	clan_sub_btn.visible = lead and mine
+	clan_disband_btn.visible = lead and mine
+	clan_challenge_btn.visible = lead and not mine and not c.is_empty()
+	clan_challenge_btn.disabled = not Clans.challenge_pending(p).is_empty()
+	clan_challenge_btn.tooltip_text = "Clan battles never happen in town (Guild rules, town law): they'll meet you on your next expedition."
+	clan_button.visible = mine
+	clan_button.text = "Hand over" if lead else "Leave clan"
+	clan_button.tooltip_text = "Your Sub Leader leads; you stay a member." if lead else "Your clan-mates won't take it well."
 
 func _on_clan_button() -> void:
-	var d = UiKit.info(self, "Leave your clan?", "Your clan-mates won't take it well.")
-	d.ok_button_text = "Leave"
+	var lead = Clans.you_lead(player_character)
+	var d = UiKit.info(self, "Hand over the clan?" if lead else "Leave your clan?", "Your Sub Leader will lead, and you'll stay on as a member." if lead else "Your clan-mates won't take it well.")
+	d.ok_button_text = "Hand over" if lead else "Leave"
 	d.add_cancel_button("Stay")
 	d.confirmed.connect(func():
 		status_label.text = Clans.leave(player_character)
 		_refresh())
+
+func _on_disband() -> void:
+	var d = UiKit.info(self, "Disband your clan?", "The clan ends. Its members won't be pleased.")
+	d.ok_button_text = "Disband"
+	d.add_cancel_button("Keep it")
+	d.confirmed.connect(func():
+		status_label.text = Clans.disband(player_character)
+		_refresh())
+
+func _on_challenge() -> void:
+	if selected_clan < 0 or selected_clan >= shown_clans.size():
+		return
+	var c: Dictionary = shown_clans[selected_clan]
+	var d = UiKit.info(self, "Challenge %s?" % c.name, "Guild rules and town law forbid clan battles in town. If you challenge them, they'll meet you out in the field on your next expedition, within %d days.\n\nWin and your clan gains glory; withdraw and it loses some." % int(Clans._bc().get("challenge_days", 14)))
+	d.ok_button_text = "Send the challenge"
+	d.add_cancel_button("Not yet")
+	d.confirmed.connect(func():
+		_after(Clans.challenge(player_character, c)))
+
+func _on_appoint_sub() -> void:
+	var p = player_character
+	var pc = Clans.player_clan(p)
+	involve_menu.clear()
+	_involve_acts.clear()
+	for m in Clans.members(p, pc):
+		involve_menu.add_item("%s%s  (%s-%s, rapport %d)" % ["☆ " if int(m.id) == int(pc.get("sub", -1)) else "", m.name, m.rank, m.cls, int(m.rapport)], _involve_acts.size())
+		_involve_acts.append(func(): _after({"reason": Clans.appoint_sub(p, m)}))
+	if _involve_acts.is_empty():
+		return
+	involve_menu.position = Vector2i(680, 300)
+	involve_menu.popup()
+
+## Found a clan: name it (or take a suggestion), a motto, and your friends join.
+func _on_found_clan() -> void:
+	var p = player_character
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(480, 0)
+	var info := Label.new()
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD
+	info.custom_minimum_size = Vector2(480, 0)
+	info.text = "The Guild charter costs %s. Founding with you: %s. You lead; one of them will be your Sub Leader." % [Currency.format_copper(int(Clans._pc().get("found_cost", 5000))), ", ".join(Clans.founding_friends(p).map(func(f): return f.name))]
+	box.add_child(info)
+	var nl := Label.new()
+	nl.text = "Clan name"
+	box.add_child(nl)
+	var row := HBoxContainer.new()
+	var name_edit := LineEdit.new()
+	name_edit.text = Clans.gen_name(p)
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_edit)
+	var reroll := Button.new()
+	reroll.text = "Another"
+	reroll.pressed.connect(func(): name_edit.text = Clans.gen_name(p))
+	row.add_child(reroll)
+	box.add_child(row)
+	var ml := Label.new()
+	ml.text = "Motto"
+	box.add_child(ml)
+	var motto_edit := LineEdit.new()
+	motto_edit.text = Clans.gen_motto()
+	box.add_child(motto_edit)
+	var fd = UiKit.confirm(self, "Found a clan", "", "Found it", func():
+		var r = Clans.found(p, name_edit.text, motto_edit.text)
+		_after(r)
+		if r.ok:
+			selected_clan = 0
+			UiKit.info(self, name_edit.text, r.reason), "Cancel", Callable(), 520, box)
+	await get_tree().process_frame
+	fd.reset_size()
+	fd.popup_centered()
 
 func _selected() -> Dictionary:
 	return AdventurerManager.get_npc(player_character, selected_id) if selected_id >= 0 else {}
@@ -414,6 +513,10 @@ func _on_involve() -> void:
 			if id == "peace":
 				tip = "About %d%% to work." % int(round(SocialActions.peace_chance(p, n, other) * 100))
 			add.call(SocialActions.label(id, other), func(): _after(SocialActions.act(p, n, id, other)), false, tip)
+	var cw := Clans.why_not_invite(p, n)
+	if cw != "-":
+		involve_menu.add_separator()
+		add.call("Invite to %s" % Clans.player_clan(p).name, func(): _after(Clans.invite(p, n)), cw != "", cw if cw != "" else "About %d%% they'll say yes." % int(round(Clans.invite_chance(n) * 100)))
 	var sw := SocialActions.why_not(p, n)
 	if opts.is_empty() and sw != "":
 		add.call(sw, func(): pass, true, "")

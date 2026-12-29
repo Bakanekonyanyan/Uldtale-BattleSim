@@ -83,7 +83,9 @@ func _on_expedition_ended(location_id: String, cleared: bool) -> void:
 		return
 	var floors = max(1, DungeonStateManager.floors_entered)
 	var days = expedition_days(location_id, floors, not cleared)
+	player.set_meta("away_on_expedition", true)   # the days you were gone (Clans: your Sub Leader runs things)
 	advance(player, days, "%s (%d floor%s)" % [LocationManager.get_display_name(location_id), floors, "" if floors == 1 else "s"])
+	player.remove_meta("away_on_expedition")
 
 # ------------------------------------------------------------------ inn
 

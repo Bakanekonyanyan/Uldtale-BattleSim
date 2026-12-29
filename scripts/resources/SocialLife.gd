@@ -170,7 +170,7 @@ static func scene(player: CharacterData, e: Dictionary) -> Dictionary:
 	var npc := AdventurerManager.get_npc(player, int(e.npc))
 	if npc.is_empty():
 		return {}
-	if String(e.kind) == "clan_invite":
+	if String(e.kind).begins_with("clan_"):
 		return Clans.invite_scene(player, e)
 	if not e.has("text"):
 		e["text"] = _line(String(e.kind), npc, player, e)
@@ -207,7 +207,7 @@ static func respond(player: CharacterData, e: Dictionary, choice: String) -> Dic
 	var out := {"text": "", "gift_to": -1}
 	if npc.is_empty():
 		return out
-	if String(e.kind) == "clan_invite":
+	if String(e.kind).begins_with("clan_"):
 		out.text = Clans.answer_invite(player, e, choice)
 		return out
 	var day := WorldClock.day(player)

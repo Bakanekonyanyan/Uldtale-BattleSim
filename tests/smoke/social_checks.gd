@@ -637,5 +637,101 @@ func _social_life_checks() -> void:
 	f2.status = "dead"
 	Clans._tidy(p, day)
 	check(not Clans.all(p).has(c), "a clan of one dissolves")
+	_clan_leadership_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
+
+## Leader and Sub Leader, your own clan, clan battles in the field (Clans.gd)
+func _clan_leadership_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	# an NPC clan: the Sub Leader runs things while the leader is away
+	var lead = mk.call(["ambitious"], 0)
+	var s1 = mk.call(["loyal"], 0)
+	var s2 = mk.call(["kind"], 0)
+	RelationsManager.change(p, lead, s1, 60, day)
+	RelationsManager.change(p, lead, s2, 45, day)
+	for i in range(60):
+		if not Clans.clan_of(p, lead).is_empty():
+			break
+		Clans._found(p, day)
+	var nc = Clans.clan_of(p, lead)
+	check(int(nc.get("sub", -1)) == int(s1.id), "a new clan names a Sub Leader (the leader's closest friend)")
+	check(Clans.acting(p, nc) == "leader", "the leader handles clan business when in town")
+	lead.status = "job"
+	check(Clans.acting(p, nc) == "sub" and Clans.overview(p, nc).contains("handling clan business"), "away on a Guild request: the Sub Leader takes over")
+	s1.status = "job"
+	check(Clans.acting(p, nc) == "", "both away: clan business waits")
+	lead.status = "idle"
+	s1.status = "idle"
+	# your own clan: rank D or better, a fee, friends to found it with
+	p.town_state.erase("clan")
+	var f1 = mk.call(["loyal"], 60)
+	var f2 = mk.call(["cheerful"], 50)
+	check(Clans.why_not_found(p).contains("Rank"), "founding a clan needs rank %s+ (%s)" % [Clans._pc().get("found_min_rank", "D"), Clans.why_not_found(p)])
+	RankManager.promote(p, String(Clans._pc().get("found_min_rank", "D")))
+	p.currency.add(int(Clans._pc().get("found_cost", 5000)) * 2)
+	var money = p.currency.copper
+	var r = Clans.found(p, "The Test Lantern", "We test.")
+	var pc = Clans.player_clan(p)
+	check(r.ok and Clans.you_lead(p) and int(f1.id) in pc.members and int(f2.id) in pc.members and p.currency.copper == money - int(Clans._pc().get("found_cost", 5000)), "you found a clan with your friends and lead it (%s)" % r.reason)
+	check(int(pc.sub) == int(f1.id) and Clans.overview(p, pc).contains("(you)"), "your closest friend becomes Sub Leader")
+	check(Clans.found(p, "Another", "").ok == false, "one clan at a time")
+	# invite: rapport decides
+	var guest = mk.call(["loyal"], 60)
+	var cold = mk.call(["aloof"], -10)
+	check(Clans.invite_chance(guest) > 0.8 and Clans.invite_chance(cold) == 0.0, "a friend will likely join; a stranger won't (%.2f / %.2f)" % [Clans.invite_chance(guest), Clans.invite_chance(cold)])
+	for i in range(20):
+		if Clans.same_clan_as_player(p, guest):
+			break
+		guest.erase("clan_asked")
+		Clans.invite(p, guest)
+	check(Clans.same_clan_as_player(p, guest), "an invited friend joins your clan")
+	check(Clans.appoint_sub(p, guest) != "" and int(pc.sub) == int(guest.id), "you appoint the Sub Leader")
+	# day-to-day while you're away: the Sub Leader takes in a member's friend
+	pc.members = pc.members.filter(func(id): return int(id) in [int(f1.id), int(f2.id), int(guest.id)])   # make room
+	var newbie = mk.call(["cheerful"], 10)
+	RelationsManager.change(p, f1, newbie, 50, day)
+	p.set_meta("away_on_expedition", true)
+	for i in range(30):
+		if Clans.same_clan_as_player(p, newbie):
+			break
+		Clans._recruit(p, day)
+	p.remove_meta("away_on_expedition")
+	check(Clans.same_clan_as_player(p, newbie) and pc.log.any(func(e): return String(e.text).contains("While you were away")), "while you're away, your Sub Leader welcomes new members")
+	# in town, a would-be member asks you
+	var asker = mk.call(["kind"], 10)
+	RelationsManager.change(p, f2, asker, 50, day)
+	p.town_state["approaches"] = []
+	for i in range(30):
+		if p.town_state.approaches.any(func(e): return String(e.kind) == "clan_join"):
+			break
+		Clans._recruit(p, day)
+	var ask = p.town_state.approaches.filter(func(e): return String(e.kind) == "clan_join")
+	check(not ask.is_empty() and SocialLife.scene(p, ask[0]).choices.size() == 2, "in town, someone asks you to let them join")
+	if not ask.is_empty():
+		SocialLife.respond(p, ask[0], "accept")
+	check(Clans.same_clan_as_player(p, asker), "welcoming them adds them to the clan")
+	# challenge: never in town - it waits for your next expedition
+	var cr = Clans.challenge(p, nc)
+	check(cr.ok and not Clans.challenge_pending(p).is_empty() and int(pc.rival) == int(nc.id), "you challenge a clan; they become rivals")
+	for m in Clans.members(p, nc):
+		m.status = "idle"
+	var enc = EncounterManager.roll({"player_character": p, "current_wave": 2, "is_boss_fight": false})
+	check(String(enc.get("type", "")) == "clan_battle" and int(enc.get("clan", -1)) == int(nc.id), "the set battle comes on the next expedition's first eligible wave")
+	var g0 = int(pc.get("glory", 0))
+	var foes = Clans.battle_candidates(p).slice(0, 2)
+	Clans.on_field_battle(p, int(nc.id), "won", foes)
+	check(int(pc.glory) > g0 and foes.all(func(f): return String(f.status) == "injured") and Clans.challenge_pending(p).is_empty(), "winning: glory for your clan, their fighters hurt")
+	# NPC clans fight each other in the field
+	for f in foes:
+		f.status = "idle"
+	Clans.hand_over(p)
+	check(not Clans.you_lead(p) and int(pc.leader) == int(guest.id) and Clans.same_clan_as_player(p, f1), "handing over: your Sub Leader leads, you stay a member")
+	pc.rival = int(nc.id)
+	nc.rival = int(pc.id)
+	p.town_state.erase("clan")
+	var gl = int(pc.glory) + int(nc.glory)
+	for i in range(40):
+		Clans._battles(p, day)
+		if int(pc.glory) + int(nc.glory) != gl:
+			break
+	check(int(pc.glory) + int(nc.glory) != gl and WorldClock.get_news(p).any(func(n): return String(n.get("text", "")).contains("beyond the reach of town law")), "rival clans clash in the field, never in town")

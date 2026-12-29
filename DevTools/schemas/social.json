@@ -1112,6 +1112,16 @@
      "help": "Rival clans: weekly affinity hit (x3, one random pair)."
     },
     {
+     "name": "mediate_aff",
+     "type": "int",
+     "help": "Affinity when the acting head (leader, or Sub Leader while the leader is away) settles a quarrel - one a week."
+    },
+    {
+     "name": "log_keep",
+     "type": "int",
+     "help": "Clan business lines kept."
+    },
+    {
      "name": "player",
      "type": "object",
      "help": "You and clans.",
@@ -1150,6 +1160,143 @@
        "name": "decline_cooldown_days",
        "type": "int",
        "help": "Days before a clan you turned down asks again."
+      },
+      {
+       "name": "found_min_rank",
+       "type": "ref",
+       "source": "ranks",
+       "help": "Rank needed to found a clan."
+      },
+      {
+       "name": "found_cost",
+       "type": "int",
+       "help": "Guild charter fee (copper)."
+      },
+      {
+       "name": "found_with",
+       "type": "int",
+       "help": "Friends outside clans you need to found one."
+      },
+      {
+       "name": "found_friend_rapport",
+       "type": "int",
+       "help": "Rapport that counts as a friend for founding."
+      },
+      {
+       "name": "invite_accept",
+       "type": "list",
+       "item": {
+        "type": "list",
+        "item": {
+         "type": "float"
+        },
+        "labels": [
+         "rapport",
+         "chance"
+        ]
+       },
+       "help": "[rapport, chance] rows, highest first: chance they accept your invitation (loyal +10%, aloof -20%)."
+      },
+      {
+       "name": "invite_cooldown_days",
+       "type": "int",
+       "help": "Days before you can ask the same adventurer again."
+      },
+      {
+       "name": "join_min_rapport",
+       "type": "int",
+       "help": "Rapport a would-be member needs with you."
+      },
+      {
+       "name": "welcome_rapport",
+       "type": "int",
+       "help": "Rapport when you welcome someone who asked."
+      },
+      {
+       "name": "appoint_rapport",
+       "type": "int",
+       "help": "Rapport when you make someone Sub Leader."
+      },
+      {
+       "name": "leave_rapport_player",
+       "type": "int",
+       "help": "In your clan: a member whose rapport with you falls this low walks out."
+      },
+      {
+       "name": "rival_rapport",
+       "type": "int",
+       "help": "A clan whose leader's rapport with you is this low becomes your clan's rival."
+      },
+      {
+       "name": "disband_rapport",
+       "type": "int",
+       "help": "Rapport with each member when you disband."
+      }
+     ]
+    },
+    {
+     "name": "battles",
+     "type": "object",
+     "help": "Clan battles: never in town (Guild rules, town law), always in the field.",
+     "fields": [
+      {
+       "name": "npc_chance",
+       "type": "float",
+       "help": "Weekly chance two rival NPC clans clash."
+      },
+      {
+       "name": "challenge_chance",
+       "type": "float",
+       "help": "Weekly chance a rival clan challenges yours."
+      },
+      {
+       "name": "challenge_days",
+       "type": "int",
+       "help": "Days a challenge stands (fought on your next expedition)."
+      },
+      {
+       "name": "group",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Fighters per side."
+      },
+      {
+       "name": "glory_win",
+       "type": "int",
+       "help": "Glory for the winner."
+      },
+      {
+       "name": "glory_loss",
+       "type": "int",
+       "help": "Glory change for the loser."
+      },
+      {
+       "name": "withdraw_glory",
+       "type": "int",
+       "help": "Glory change if you withdraw."
+      },
+      {
+       "name": "injury_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days the losers' fighters are hurt."
+      },
+      {
+       "name": "ally_chance",
+       "type": "float",
+       "help": "Chance a clan-mate in the field joins you."
       }
      ]
     },

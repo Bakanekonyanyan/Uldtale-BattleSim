@@ -8,6 +8,9 @@
 #   wounded      - give a potion (rapport up) or refuse (down)
 #   rival_theft  - they take part of your banked loot; confront (fight them
 #                  right after the wave) or let it go
+#   clan_battle  - your clan's rivals (or challengers) bar the way after a
+#                  wave: fight or withdraw (Clans.gd). Clan battles happen out
+#                  here only - Guild rules and town law forbid them in town.
 #   saboteur     - an enemy of yours joins the wave mid-battle, or attacks
 #                  when you think the wave is won
 # finish() applies the consequences when the battle ends.
@@ -47,6 +50,8 @@ func _pick_mode(modes: Dictionary) -> String:
 func candidates(player: CharacterData, type: String) -> Array:
 	var c = _t(type)
 	var out: Array = []
+	if type == "clan_battle":
+		return Clans.battle_candidates(player)
 	for n in AdventurerManager.active(player):
 		if String(n.status) == "party" or PartyManager.is_member(player, int(n.id)):
 			continue
@@ -82,6 +87,10 @@ func roll(battle_data: Dictionary, force_type := "") -> Dictionary:
 		return {}
 	var st: Dictionary = cfg.get("settings", {})
 	var wave = int(battle_data.get("current_wave", 1))
+	# a clan battle that's been set comes at the first chance
+	if force_type == "" and not Clans.challenge_pending(player).is_empty() and not Clans.battle_candidates(player).is_empty() \
+			and not wave in st.get("skip_waves", [1]) and not battle_data.get("is_boss_fight", false):
+		force_type = "clan_battle"
 	if force_type == "":
 		if _count >= int(st.get("max_per_expedition", 2)):
 			return {}
@@ -117,6 +126,14 @@ func roll(battle_data: Dictionary, force_type := "") -> Dictionary:
 		"helper", "saboteur", "nemesis":
 			enc.mode = _pick_mode(_t(type).get("modes", {"start": 1.0}))
 			enc.round = _rangei(_t(type).get("mid_round", [2, 3]))
+		"clan_battle":
+			var rest = pool.filter(func(n): return n != npc)
+			var others: Array = []
+			for n in rest:
+				if not int(n.id) in others and others.size() < _rangei(_t(type).get("group", [2, 3])) - 1:
+					others.append(int(n.id))
+			enc.others = others
+			enc.clan = int(Clans.clan_of(player, npc).get("id", -1))
 	return enc
 
 # ------------------------------------------------------------------ in battle
@@ -216,6 +233,32 @@ func begin(enc: Dictionary, player: CharacterData, parent: Node) -> Dictionary:
 				out.pending.append({"side": "enemy", "chars": [foe], "trigger": "victory", "text": _fmt(String(c.get("text_after", "")), npc)})
 			else:
 				out.pending.append({"side": "enemy", "chars": [foe], "trigger": "round", "round": int(enc.get("round", 2)), "text": _fmt(String(c.get("text_mid", "")), npc)})
+		"clan_battle":
+			var foe_clan = Clans.get_clan(player, int(enc.get("clan", -1)))
+			var group: Array = [npc]
+			for id in enc.get("others", []):
+				var o = AdventurerManager.get_npc(player, int(id))
+				if not o.is_empty():
+					group.append(o)
+			var names = ", ".join(group.map(func(g): return g.name))
+			var text = String(c.get("text", "")).format({"clan": foe_clan.get("name", "A rival clan"), "names": names, "name": npc.name})
+			var pick = await choice(parent, "Clan battle!", text, [["fight", "Fight"], ["withdraw", "Withdraw"]])
+			if pick != "fight":
+				enc.resolved = true
+				out.log.append(Clans.on_field_battle(player, int(enc.get("clan", -1)), "withdraw", []))
+				return out
+			var foes: Array = []
+			for g in group:
+				var f = build_combatant(player, g, true)
+				f.set_meta("encounter", "clan_battle")
+				foes.append(f)
+			out.pending.append({"side": "enemy", "chars": foes, "trigger": "victory", "text": String(c.get("text_fight", "")).format({"clan": foe_clan.get("name", "")})})
+			# a clan-mate out in the field may come to your side
+			var mates = Clans.members(player, Clans.player_clan(player)).filter(func(m): return String(m.status) in ["idle", "job"] and not PartyManager.is_member(player, int(m.id)))
+			if not mates.is_empty() and RandomManager.randf() < float(Clans._bc().get("ally_chance", 0.5)):
+				var mate: Dictionary = mates[RandomManager.randi() % mates.size()]
+				out.allies_now.append(build_combatant(player, mate, false))
+				out.log.append(_fmt(String(c.get("text_ally", "")), mate))
 		"saboteur":
 			var foe = build_combatant(player, npc, true)
 			foe.set_meta("encounter", "saboteur")
@@ -270,6 +313,17 @@ func finish(enc: Dictionary, player: CharacterData, won: bool, joined: Array) ->
 	var loc = String(enc.get("location", ""))
 	var day = WorldClock.day(player)
 	match String(enc.type):
+		"clan_battle":
+			if enc.get("resolved", false) or not joined.any(func(j): return String(j.get_meta("encounter", "")) == "clan_battle"):
+				return lines
+			var group: Array = [npc]
+			for id in enc.get("others", []):
+				var o = AdventurerManager.get_npc(player, int(id))
+				if not o.is_empty():
+					group.append(o)
+			for g in group:
+				MemoryManager.add(g if won else player, "beat_me", "you" if won else MemoryManager.key_npc(g), day)
+			lines.append(Clans.on_field_battle(player, int(enc.get("clan", -1)), "won" if won else "lost", group))
 		"helper":
 			if joined.is_empty():
 				return lines

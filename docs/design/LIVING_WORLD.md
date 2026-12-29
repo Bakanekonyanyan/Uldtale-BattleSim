@@ -712,10 +712,50 @@ Bigger and longer-lived than a company (max 6). Weekly:
   Clan-mates hire for 50% less, approach you more and gain 1 rapport a week;
   leaving costs 10 rapport with each. Turn one down and it won't ask again
   for 3 weeks.
-- **Tavern**: a Clans tab (name, motto, leader, renown, rivals, members, your
-  membership with a Leave button) and a clan line on each adventurer.
+- **Tavern**: a Clans tab (name, motto, Leader and Sub Leader, renown and
+  glory, rivals, members, a pending battle, your clan's business log, and
+  your actions) and a clan line (Leader / Sub Leader / Member) on each
+  adventurer.
+
+### Leader and Sub Leader
+Every clan has a Leader and a Sub Leader (founders pick their closest
+friend; you appoint yours). Clan business - taking in members, settling one
+quarrel a week between members - is the leader's. While the leader is away
+on a Guild request (an adventurer on a job; you on an expedition, for the
+days it takes) the Sub Leader handles it; if both are away it waits. A
+fallen or retired leader is succeeded by the Sub Leader. The Clans tab says
+who is handling business and keeps a "Clan business" log for your clan.
+
+### Your own clan
+- **Found** (Clans tab): rank D or better, a Guild charter fee (5 gold),
+  and 2+ friends outside clans (rapport 40+), who found it with you. You
+  name it (or take a suggestion) and pick a motto. You lead; your closest
+  friend is Sub Leader.
+- **Invite** (Get involved... on an adventurer): rapport decides (40+: 90%,
+  20+: 50%, 5+: 15%; loyal +10%, aloof -20%); once a week per person.
+- **Members' friends ask to join**: in town they come to you (a Tavern scene:
+  welcome them or not); while you're away your Sub Leader decides, and you
+  hear about it ("While you were away, ...").
+- **Appoint Sub Leader**, **Hand over** (your Sub Leader leads, you stay a
+  member), **Disband** (members take it badly).
+- Members whose rapport with you falls to -20 walk out.
+
+### Clan battles: never in town
+Guild rules and town law forbid clan battles in town; they happen in the
+field.
+- Rival NPC clans clash weekly (30%): 2-3 fighters a side, the stronger side
+  more likely to win (level and rank). The winner gains glory (part of
+  renown), the losers' fighters are hurt for a few days. News says where.
+- Against your clan: a rival may **challenge** you (25% a week), or you
+  challenge any clan as its leader (they become rivals). The battle comes on
+  your next expedition within 14 days, at the first eligible wave: after the
+  wave, 2-3 of their members bar the way (encounter "clan_battle"). Fight
+  or withdraw (glory lost). A clan-mate out in the field may come to your
+  side. Winning: glory for your clan, their fighters hurt. Without a set
+  challenge, rivals can still turn up as an ordinary encounter.
+- Numbers: `social.json` → `clans.battles`; text: `encounters.json` →
+  `types.clan_battle`.
 
 ### Not done (ideas)
-- Founding your own clan and recruiting into it.
-- Clan jobs and clan halls; clan-vs-clan contests.
+- Clan halls and clan jobs (the whole clan on a Guild request).
 - Adventurers asking you for favours (a loan, a rescue, a word with a rival).

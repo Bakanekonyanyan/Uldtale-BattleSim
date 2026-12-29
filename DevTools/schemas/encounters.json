@@ -314,6 +314,36 @@
      "name": "grudges",
      "help": "nemesis: trait -> opening line",
      "optional": true
+    },
+    {
+     "name": "group",
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "labels": [
+      "min",
+      "max"
+     ],
+     "optional": true,
+     "help": "clan_battle: how many rivals take the field."
+    },
+    {
+     "name": "text_fight",
+     "type": "text",
+     "optional": true,
+     "help": "clan_battle: {clan}."
+    },
+    {
+     "name": "text_ally",
+     "type": "text",
+     "optional": true,
+     "help": "clan_battle: a clan-mate joins you. {name}."
+    },
+    {
+     "name": "_note",
+     "type": "text",
+     "optional": true
     }
    ]
   }

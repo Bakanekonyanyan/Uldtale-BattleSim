@@ -755,7 +755,7 @@
 		}
 	},
 	"clans": {
-		"_doc": "Clans (Clans.gd): bigger than a company. A leader with enough friends founds one; clans recruit their members' friends, bond weekly, fall out with rival clans, and can invite you. Weekly.",
+		"_doc": "Clans (Clans.gd): a Leader and a Sub Leader (who runs clan business while the leader is away on a Guild request). Leaders with friends found them; clans recruit, bond, settle quarrels, fall out with rival clans and fight them in the field - never in town. You can join one, or found your own (rank D+).",
 		"max_clans": 5,
 		"max_members": 6,
 		"found_min_friends": 2,
@@ -780,7 +780,32 @@
 			"hire_discount": 0.5,
 			"weekly_rapport": 1,
 			"leave_rapport": -10,
-			"decline_cooldown_days": 21
+			"decline_cooldown_days": 21,
+			"found_min_rank": "D",
+			"found_cost": 5000,
+			"found_with": 2,
+			"found_friend_rapport": 40,
+			"invite_accept": [
+				[
+					40,
+					0.9
+				],
+				[
+					20,
+					0.5
+				],
+				[
+					5,
+					0.15
+				]
+			],
+			"invite_cooldown_days": 7,
+			"join_min_rapport": 0,
+			"welcome_rapport": 5,
+			"appoint_rapport": 5,
+			"leave_rapport_player": -20,
+			"rival_rapport": -20,
+			"disband_rapport": -5
 		},
 		"names": {
 			"forms": [
@@ -835,6 +860,25 @@
 			"Mend, guard, strike.",
 			"Loud cups, sharp blades.",
 			"Kin before glory."
-		]
+		],
+		"mediate_aff": 8,
+		"log_keep": 12,
+		"battles": {
+			"npc_chance": 0.3,
+			"challenge_chance": 0.25,
+			"challenge_days": 14,
+			"group": [
+				2,
+				3
+			],
+			"glory_win": 10,
+			"glory_loss": -3,
+			"withdraw_glory": -5,
+			"injury_days": [
+				2,
+				5
+			],
+			"ally_chance": 0.5
+		}
 	}
 }

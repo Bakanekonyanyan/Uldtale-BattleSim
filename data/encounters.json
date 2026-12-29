@@ -10,7 +10,14 @@
 		"on_job_weight": 3
 	},
 	"_campfire": "Meeting adventurers at campfires (CampfireMeet.gd). On entering a floor, `chance` that one on a job in this dungeon within `floors` of your floor is camped at a campfire. Talk: share a health potion (+share_rapport, they remember you helped), compare maps (they mark something if their rapport is at least maps_rapport; +maps_gain), or move on.",
-	"campfire": { "enabled": true, "chance": 0.35, "floors": 1, "share_rapport": 5, "maps_rapport": 0, "maps_gain": 1 },
+	"campfire": {
+		"enabled": true,
+		"chance": 0.35,
+		"floors": 1,
+		"share_rapport": 5,
+		"maps_rapport": 0,
+		"maps_gain": 1
+	},
 	"types": {
 		"helper": {
 			"weight": 3,
@@ -115,6 +122,17 @@
 			"text_mid": "{name} hurls themselves into the fight!",
 			"news_beaten": "You defeated your nemesis {name} in {location} and claimed their {item}.",
 			"news_lost": "Your nemesis {name} bested you again in {location}."
+		},
+		"clan_battle": {
+			"weight": 3,
+			"group": [
+				2,
+				3
+			],
+			"text": "{names} of {clan} step onto the path ahead. \"No Guild wardens out here, and no town law. Let's settle this.\"",
+			"text_fight": "{clan} draw steel. A clan battle!",
+			"text_ally": "{name}, your clan-mate, comes running up the path to stand with you!",
+			"_note": "Only when you're in a clan with a rival clan or a challenge set (Clans.gd). A set challenge comes at the first eligible wave."
 		}
 	}
 }
