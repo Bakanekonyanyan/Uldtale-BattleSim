@@ -92,7 +92,7 @@ func _on_expedition_ended(location_id: String, cleared: bool) -> void:
 
 func inn_price(player: CharacterData, nights: int = 1) -> int:
 	var per = int(cfg.get("inn", {}).get("copper_per_level", 5)) * max(1, player.level)
-	return int(ceil(per * nights * modifier(player, "inn_price")))
+	return int(ceil(per * nights * modifier(player, "inn_price") * TownStanding.price_mult(player)))
 
 ## Rest at the Inn for `nights` days. Returns {ok, reason}.
 func rest(player: CharacterData, nights: int = 1) -> Dictionary:

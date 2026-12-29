@@ -26,6 +26,7 @@ var status_label: Label
 var abandon_dialog: ConfirmationDialog
 
 func _ready():
+	call_deferred("_town_greet")
 	_build_ui()
 	if player_character == null:
 		player_character = CharacterManager.get_current_character()
@@ -203,8 +204,7 @@ func _refresh_rank() -> void:
 	var r = RankManager.info(rid)
 	var st = RankManager.promotion_status(p)
 	var t = "[b][font_size=22]%s[/font_size][/b]\n[i]%s[/i]\n\n" % [RankManager.display(rid), r.get("description", "")]
-	if rank_index == current:
-		t += Reputation.describe(p)
+	t = Reputation.describe(p) + TownStanding.describe(p) + t   # your name and standing, whichever rank you look at
 	t += "[b]Perks[/b]\n"
 	for line in RankManager.describe_perks(rid):
 		t += "  • %s\n" % line
@@ -482,3 +482,7 @@ func _on_retire() -> void:
 			SaveManager.save_game(player_character)
 			UiKit.info(self, "Your Legend", LegendManager.legend_text(leg), 700, 480, func(): SceneManager.change_to_main_menu()))
 
+## The keeper greets you by your town standing (TownStanding).
+func _town_greet() -> void:
+	if player_character and status_label and status_label.text == "":
+		status_label.text = TownStanding.greet(player_character, "guild")

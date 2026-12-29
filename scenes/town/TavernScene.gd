@@ -28,6 +28,7 @@ var _involve_acts: Array = []   # Callables, by menu id
 var bard_button: Button
 var clan_button: Button
 var clan_hall_btn: Button
+var town_btn: Button
 var clan_team_btn: Button
 var clan_found_btn: Button
 var clan_sub_btn: Button
@@ -39,6 +40,7 @@ var gift_menu: PopupMenu
 var status_label: Label
 
 func _ready():
+	call_deferred("_town_greet")
 	_build_ui()
 	if player_character == null:
 		player_character = CharacterManager.get_current_character()
@@ -131,6 +133,8 @@ func _build_ui() -> void:
 	clan_disband_btn = _button(ui, "Disband", Vector2(1020, 526), _on_disband, Vector2(148, 40))
 	clan_hall_btn = _button(ui, "Clan hall...", Vector2(678, 578), _on_clan_hall, Vector2(176, 40))
 	clan_team_btn = _button(ui, "Send a team...", Vector2(860, 578), _on_send_team, Vector2(176, 40))
+	town_btn = _button(ui, "Town...", Vector2(678, 578), _on_town, Vector2(140, 40))
+	town_btn.tooltip_text = "The townsfolk's requests, and any fine you owe."
 	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn, clan_hall_btn, clan_team_btn]:
 		b.visible = false
 	involve_menu = PopupMenu.new()
@@ -206,7 +210,7 @@ func _refresh() -> void:
 		return
 	for b in [clan_button, clan_found_btn, clan_sub_btn, clan_challenge_btn, clan_disband_btn, clan_hall_btn, clan_team_btn]:
 		b.visible = false
-	for b in [chat_button, drink_button, gift_button, party_button, involve_button]:
+	for b in [chat_button, drink_button, gift_button, party_button, involve_button, town_btn]:
 		b.visible = true
 	npc_list.clear()
 	for n in shown:
@@ -254,7 +258,7 @@ func _refresh_clans() -> void:
 		var idx = npc_list.add_item("%s%s  (%d)" % ["◆ " if mine else "", c.name, c.members.size() + (1 if mine else 0)])
 		if mine:
 			npc_list.set_item_custom_fg_color(idx, Color(0.6, 1.0, 0.6))
-	for b in [chat_button, drink_button, gift_button, party_button, hire_button, involve_button]:
+	for b in [chat_button, drink_button, gift_button, party_button, hire_button, involve_button, town_btn]:
 		b.visible = false
 	if shown_clans.is_empty():
 		details.text = "[i]No clans have formed yet. Friends who trust each other enough band together, given time.[/i]"
@@ -318,6 +322,21 @@ func _menu(items: Array) -> void:
 	involve_menu.reset_size()
 	involve_menu.position = Vector2i(680, 260)
 	involve_menu.popup()
+
+func _on_town() -> void:
+	var p = player_character
+	var items: Array = []
+	var f = TownStanding.fine(p)
+	if not f.is_empty():
+		items.append(["Pay your fine (%s)%s" % [Currency.format_short(int(f.amount)), " - overdue" if TownStanding.fine_overdue(p) else ""], func(): _after(TownStanding.pay_fine(p)), p.currency.copper < int(f.amount), ""])
+		items.append([])
+	for r in TownStanding.requests(p):
+		var ok = TownStanding.can_fill(p, r)
+		items.append([TownStanding.request_text(r), func(): _after(TownStanding.fill(p, r)), not ok, "" if ok else "You don't have enough."])
+	if items.is_empty():
+		status_label.text = "%s: nobody in town needs anything from you right now. (Standing: %s)" % [TownStanding.keeper("inn").get("name", "The innkeeper"), TownStanding.tier_name(p)]
+		return
+	_menu(items)
 
 func _on_send_team() -> void:
 	var p = player_character
@@ -694,3 +713,8 @@ func _on_gift_chosen(id: int) -> void:
 func _on_back_pressed() -> void:
 	SaveManager.save_game(player_character)
 	SceneManager.change_to_town(player_character)
+
+## The innkeeper greets you by your town standing (TownStanding).
+func _town_greet() -> void:
+	if player_character and status_label and status_label.text == "":
+		status_label.text = TownStanding.greet(player_character, "inn")

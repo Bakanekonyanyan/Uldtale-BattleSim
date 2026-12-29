@@ -22,6 +22,7 @@ var buy_button: Button
 var status_label: Label
 
 func _ready():
+	call_deferred("_town_greet")
 	_build_ui()
 	if player_character == null:
 		player_character = CharacterManager.get_current_character()
@@ -198,3 +199,8 @@ func _on_buy_pressed() -> void:
 func _on_back_pressed() -> void:
 	SaveManager.save_game(player_character)
 	SceneManager.change_to_town(player_character)
+
+## The keeper greets you by your town standing (TownStanding).
+func _town_greet() -> void:
+	if player_character and status_label and status_label.text == "":
+		status_label.text = TownStanding.greet(player_character, "alchemist")

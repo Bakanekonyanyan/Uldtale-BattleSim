@@ -1180,5 +1180,146 @@
 		],
 		"rival_chance": 0.6,
 		"release_rapport": -6
+	},
+	"town": {
+		"_doc": "Town standing and the townsfolk (TownStanding.gd). Standing = rank x per_rank + your World Firsts x per_first (+champion) + your reputation axes x weights + help (town requests, fading) - disturbance x per_disturbance - overdue fine. Tiers change shop and inn prices (not the Wandering Bazaar), and at the higher tiers the innkeeper tips you off to a rumour each week. Keepers greet you by your standing. Town requests: the townsfolk post small requests (bring an item) in the Tavern (Town...). Town law: hounding debtors in the Tavern and clan battles your clan fights or calls stir up trouble; at fine_at disturbance the Guild clerk fines you. Unpaid past the due day: a Guild demerit and a standing penalty until paid.",
+		"per_rank": 6,
+		"per_first": 4,
+		"champion": 20,
+		"rep_weights": {
+			"word": 0.3,
+			"mercy": 0.2,
+			"valour": 0.2,
+			"generosity": 0.2
+		},
+		"per_disturbance": 3,
+		"overdue_penalty": 15,
+		"help_fade": 0.95,
+		"tiers": [
+			{
+				"at": -100,
+				"name": "Unwelcome",
+				"price": 1.15
+			},
+			{
+				"at": -40,
+				"name": "Watched",
+				"price": 1.07
+			},
+			{
+				"at": -10,
+				"name": "Known",
+				"price": 1.0
+			},
+			{
+				"at": 25,
+				"name": "Respected",
+				"price": 0.95,
+				"tip": true
+			},
+			{
+				"at": 50,
+				"name": "Admired",
+				"price": 0.9,
+				"tip": true
+			},
+			{
+				"at": 80,
+				"name": "Hero of the town",
+				"price": 0.85,
+				"tip": true
+			}
+		],
+		"keepers": {
+			"shop": {
+				"name": "Marta Bell",
+				"role": "the shopkeeper"
+			},
+			"inn": {
+				"name": "Old Bram",
+				"role": "the innkeeper"
+			},
+			"blacksmith": {
+				"name": "Hilde",
+				"role": "the smith"
+			},
+			"alchemist": {
+				"name": "Wren",
+				"role": "the alchemist"
+			},
+			"enchanter": {
+				"name": "Sabine Vey",
+				"role": "the enchanter"
+			},
+			"guild": {
+				"name": "Clerk Oswin",
+				"role": "the Guild clerk"
+			}
+		},
+		"greet": {
+			"Unwelcome": [
+				"{keeper} watches your hands the whole time you're here.",
+				"{keeper} doesn't bother to hide a scowl."
+			],
+			"Watched": [
+				"{keeper} gives you a long look before saying anything.",
+				"\"No trouble today,\" {keeper} says. It isn't a question."
+			],
+			"Known": [
+				"{keeper} nods hello.",
+				"\"Back again?\" {keeper} says."
+			],
+			"Respected": [
+				"{keeper} brightens when you come in.",
+				"\"Good to see you,\" {keeper} says, and means it."
+			],
+			"Admired": [
+				"{keeper} waves you over. \"For you, a fair price - fairer than fair.\"",
+				"{keeper} tells another customer who you are."
+			],
+			"Hero of the town": [
+				"{keeper} insists on shaking your hand. Again.",
+				"\"The town owes you,\" {keeper} says. \"Let me knock a bit off.\""
+			]
+		},
+		"requests": {
+			"weekly_chance": 0.7,
+			"max": 3,
+			"days": [
+				6,
+				10
+			],
+			"qty": [
+				1,
+				2
+			],
+			"pay_mult": 1.5,
+			"help": 5,
+			"who": [
+				"Old Bram",
+				"Marta Bell",
+				"the widow Ashby",
+				"the miller's boy",
+				"Sister Imelda at the shrine",
+				"the night watch"
+			],
+			"lines": [
+				"{who} could use {qty} {item} by day {due}.",
+				"{who} is asking around for {qty} {item} (by day {due})."
+			]
+		},
+		"law": {
+			"disturbance": {
+				"hounded": 2,
+				"clan_battle": 1,
+				"challenge": 1
+			},
+			"decay": 0.7,
+			"fine_at": 4,
+			"fine_per_level": 40,
+			"fine_days": 14,
+			"fine_news": "Clerk Oswin has fined you {amount} for disturbing the peace. Pay it in the Tavern (Town...) by day {due}.",
+			"overdue_news": "Your fine is overdue: the Guild has given you a demerit, and the town remembers."
+		}
 	}
 }

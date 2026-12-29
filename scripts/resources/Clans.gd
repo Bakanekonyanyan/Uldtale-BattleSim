@@ -470,6 +470,7 @@ static func challenge(player: CharacterData, c: Dictionary) -> Dictionary:
 	player.town_state["clan_challenge"] = {"clan": int(c.id), "expires": WorldClock.day(player) + int(_bc().get("challenge_days", 14)), "by": "you"}
 	_log(player, pc, "You challenged %s." % c.name)
 	WorldClock.add_news(player, "You challenged %s. No blades in town - you'll meet them on your next expedition." % c.name, "rival")
+	TownStanding.disturb(player, "challenge")
 	return {"ok": true, "reason": "You send word to %s. Town law forbids fighting here; they'll be waiting for you out on your next expedition." % c.name}
 
 ## A field battle against your clan ended (EncounterManager).
@@ -479,6 +480,8 @@ static func on_field_battle(player: CharacterData, foe_id: int, outcome: String,
 	player.town_state.erase("clan_challenge")
 	if pc.is_empty() or foe.is_empty():
 		return ""
+	if outcome != "withdraw":
+		TownStanding.disturb(player, "clan_battle")   # outside town - but the town hears
 	var day := WorldClock.day(player)
 	var bc := _bc()
 	match outcome:

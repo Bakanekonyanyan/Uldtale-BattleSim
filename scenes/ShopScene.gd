@@ -29,6 +29,7 @@ var armor_tab: Button
 var buyback_tab: Button
 
 func _ready():
+	call_deferred("_town_greet")
 	Log.debug("shop", "ShopScene: _ready called")
 	
 	# Enable multi-select
@@ -554,3 +555,8 @@ func _on_sell_all_pressed():
 func _on_exit_pressed():
 	CharacterManager.save_character(player_character)
 	SceneManager.change_to_town(player_character)
+
+## The keeper greets you by your town standing (TownStanding).
+func _town_greet() -> void:
+	if player_character and status_label and status_label.text == "":
+		status_label.text = TownStanding.greet(player_character, "shop")

@@ -2030,6 +2030,243 @@
      "type": "int"
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Town standing and townsfolk",
+   "path": [
+    "town"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "per_rank",
+     "type": "float"
+    },
+    {
+     "name": "per_first",
+     "type": "float",
+     "help": "Per World First you hold."
+    },
+    {
+     "name": "champion",
+     "type": "float"
+    },
+    {
+     "name": "rep_weights",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "word",
+       "mercy",
+       "valour",
+       "generosity"
+      ]
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Reputation axis x weight."
+    },
+    {
+     "name": "per_disturbance",
+     "type": "float"
+    },
+    {
+     "name": "overdue_penalty",
+     "type": "float"
+    },
+    {
+     "name": "help_fade",
+     "type": "float",
+     "help": "Weekly fade of help from town requests."
+    },
+    {
+     "name": "tiers",
+     "type": "list",
+     "item": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "at",
+        "type": "int"
+       },
+       {
+        "name": "name",
+        "type": "str"
+       },
+       {
+        "name": "price",
+        "type": "float",
+        "help": "Shop and inn prices x this."
+       },
+       {
+        "name": "tip",
+        "type": "bool",
+        "optional": true,
+        "help": "The innkeeper tips you off to a rumour weekly."
+       }
+      ]
+     }
+    },
+    {
+     "name": "keepers",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "shop",
+       "inn",
+       "blacksmith",
+       "alchemist",
+       "enchanter",
+       "guild"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "name",
+        "type": "str"
+       },
+       {
+        "name": "role",
+        "type": "str"
+       }
+      ]
+     }
+    },
+    {
+     "name": "greet",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "str"
+      }
+     },
+     "help": "Tier name -> greetings. {keeper}."
+    },
+    {
+     "name": "requests",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weekly_chance",
+       "type": "float"
+      },
+      {
+       "name": "max",
+       "type": "int"
+      },
+      {
+       "name": "days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days to fill."
+      },
+      {
+       "name": "qty",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "How many."
+      },
+      {
+       "name": "pay_mult",
+       "type": "float",
+       "help": "Item value x qty x this."
+      },
+      {
+       "name": "help",
+       "type": "float",
+       "help": "Standing help per request."
+      },
+      {
+       "name": "who",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "lines",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "help": "{who}, {qty}, {item}, {due}"
+      }
+     ]
+    },
+    {
+     "name": "law",
+     "type": "object",
+     "fields": [
+      {
+       "name": "disturbance",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "options": [
+         "hounded",
+         "clan_battle",
+         "challenge"
+        ]
+       },
+       "value": {
+        "type": "float"
+       }
+      },
+      {
+       "name": "decay",
+       "type": "float",
+       "help": "Weekly."
+      },
+      {
+       "name": "fine_at",
+       "type": "float"
+      },
+      {
+       "name": "fine_per_level",
+       "type": "int",
+       "help": "Fine = this x your level."
+      },
+      {
+       "name": "fine_days",
+       "type": "int"
+      },
+      {
+       "name": "fine_news",
+       "type": "str",
+       "help": "{amount}, {due}"
+      },
+      {
+       "name": "overdue_news",
+       "type": "str"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

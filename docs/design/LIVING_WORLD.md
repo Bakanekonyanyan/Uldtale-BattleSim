@@ -856,5 +856,26 @@ at a time.
   surpass you (60%): they come first when challengers for your title rise.
 - Releasing an apprentice: -6 rapport.
 
+### Town standing and the townsfolk (built)
+`TownStanding.gd` (`social.json` → `town`). Standing (-100..100) = rank x 6
++ World Firsts you hold x 4 (+20 as Champion) + reputation (word x 0.3,
+mercy, valour and generosity x 0.2) + help from town requests (fades 5% a
+week) - disturbance x 3 - 15 while a fine is overdue.
+- **Tiers**: Unwelcome (below -40: shop and inn prices +15%), Watched
+  (-40: +7%), Known (-10),
+  Respected (-5%), Admired (-10%), Hero of the town (-15%). The Wandering
+  Bazaar keeps its own prices. From Respected up, the innkeeper tips you
+  off to a rumour each week.
+- **Keepers** greet you by your standing on entering their place: Marta
+  Bell (shop), Old Bram (inn), Hilde (smith), Wren (alchemist), Sabine Vey
+  (enchanter), Clerk Oswin (Guild). Guild → Rank shows your standing.
+- **Town requests** (Tavern → Town...): townsfolk ask for 1-2 of an item
+  (up to 3 open, 6-10 days). Filling one pays 1.5x its value and +5 help.
+- **Town law**: hounding a debtor into a scene (+2), every clan battle
+  your clan fights (+1) and every challenge you send (+1) disturb the
+  peace (decays 30% a week). At 4, Clerk Oswin fines you 40 x your level,
+  due in 14 days (pay in Tavern → Town...). Overdue: a Guild demerit and
+  -15 standing until paid.
+
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).

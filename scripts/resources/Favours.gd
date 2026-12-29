@@ -315,6 +315,7 @@ static func press(player: CharacterData, npc: Dictionary) -> Dictionary:
 	var d := int(pr.get("angry_rapport", -10)) if angry else int(pr.get("fail_rapport", -5))
 	AdventurerManager._set_rapport(player, npc, d)
 	if angry:
+		TownStanding.disturb(player, "hounded")   # a scene in the Tavern
 		AdventurerManager._history(npc, day, "Was hounded by %s over a debt." % player.name)
 		TemperamentManager.add_talk(player, "%s was overheard cursing %s's name over a debt." % [TemperamentManager._first(npc), player.name])
 		return {"ok": true, "reason": "%s's face darkens. \"You'll get it when I have it. Back off.\" (%d rapport)" % [npc.name, d]}

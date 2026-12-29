@@ -97,6 +97,10 @@ func restock(player: CharacterData = null) -> void:
 
 # ------------------------------------------------------------------ consumables
 
+## Your town standing shifts the shop's prices (not the Wandering Bazaar's).
+func _standing(player: CharacterData, price: int, which: String) -> int:
+	return maxi(1, int(round(price * TownStanding.price_mult(player)))) if which == "shop" and player else price
+
 ## Consumables for sale: [{id, item, price, left}] (left = this week's stock).
 func consumables_for_sale(player: CharacterData, which := "shop") -> Array:
 	var v := vendor(player, which)
@@ -108,6 +112,7 @@ func consumables_for_sale(player: CharacterData, which := "shop") -> Array:
 		var price := int(v.get("prices", {}).get(id, 0))
 		if price <= 0:
 			price = get_consumable_price(String(id), player)
+		price = _standing(player, price, which)
 		out.append({"id": String(id), "item": it, "price": price, "left": int(v.left[id])})
 	return out
 
@@ -125,6 +130,7 @@ func buy_consumable(player: CharacterData, item_id: String, qty: int, which := "
 	var price := int(v.get("prices", {}).get(item_id, 0))
 	if price <= 0:
 		price = get_consumable_price(item_id, player)
+	price = _standing(player, price, which)
 	var cost := price * qty
 	if player.currency.copper < cost:
 		return {"ok": false, "reason": "That costs %s." % Currency.format_copper(cost)}
@@ -142,14 +148,14 @@ func gear_for_sale(player: CharacterData, which := "shop") -> Array:
 	for i in range(gear.size()):
 		var e = SaveManager.equipment_from_save(gear[i].save)
 		if e:
-			out.append({"index": i, "equipment": e, "price": int(gear[i].price)})
+			out.append({"index": i, "equipment": e, "price": _standing(player, int(gear[i].price), which)})
 	return out
 
 func buy_gear(player: CharacterData, index: int, which := "shop") -> Dictionary:
 	var gear: Array = vendor(player, which).get("gear", [])
 	if index < 0 or index >= gear.size():
 		return {"ok": false, "reason": "That's already gone."}
-	var price := int(gear[index].price)
+	var price := _standing(player, int(gear[index].price), which)
 	if player.currency.copper < price:
 		return {"ok": false, "reason": "That costs %s." % Currency.format_copper(price)}
 	var e = SaveManager.equipment_from_save(gear[index].save)

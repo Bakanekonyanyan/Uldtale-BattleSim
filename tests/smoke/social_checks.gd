@@ -642,6 +642,7 @@ func _social_life_checks() -> void:
 	_reputation_checks(p, mk, day)
 	_clan_hall_checks(p, mk, day)
 	_mentoring_checks(p, mk, day)
+	_town_standing_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -981,3 +982,48 @@ func _mentoring_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	var r2 = int(k2.rapport)
 	check(Mentoring.release(p).ok and not Mentoring.is_apprentice(p, k2) and int(k2.rapport) < r2, "letting an apprentice go hurts")
 	GuildManager.state(p)["rank"] = rk0
+
+## Town standing, townsfolk and town law (TownStanding.gd)
+func _town_standing_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state.erase("town")
+	p.town_state["reputation"] = {}
+	var s0 = TownStanding.standing(p)
+	var price0 = ShopManager.consumables_for_sale(p)
+	Reputation.scores(p).word = 60.0
+	Reputation.scores(p).generosity = 60.0
+	TownStanding.st(p).help = 20.0
+	check(TownStanding.standing(p) > s0 and TownStanding.price_mult(p) < 1.0, "a good name and help raise your standing: cheaper prices (%s, %d)" % [TownStanding.tier_name(p), TownStanding.standing(p)])
+	var price1 = ShopManager.consumables_for_sale(p)
+	check(price0.is_empty() or int(price1[0].price) < int(price0[0].price) or int(price0[0].price) <= 2, "the shop charges you less")
+	check(ShopManager._standing(p, 100, "bazaar") == 100, "the Wandering Bazaar keeps its own prices")
+	check(TownStanding.greet(p, "shop").contains(String(TownStanding.keeper("shop").name)), "the shopkeeper greets you by name and standing")
+	var tips0 = RumorManager.list(p).size()
+	TownStanding.weekly(p, day)
+	check(not bool(TownStanding.tier(p).get("tip", false)) or RumorManager.list(p).size() > tips0, "the innkeeper tips off a respected adventurer")
+	# requests
+	TownStanding.requests(p).clear()
+	TownStanding.requests(p).append({"who": "the miller's boy", "item": "health_potion", "qty": 1, "due": day + 5, "line": 0})
+	p.inventory.add_item(ItemManager.get_item("health_potion"), 1)
+	var h0 = float(TownStanding.st(p).help)
+	var m0 = p.currency.copper
+	var fr = TownStanding.fill(p, TownStanding.requests(p)[0])
+	check(fr.ok and p.currency.copper > m0 and float(TownStanding.st(p).help) > h0 and TownStanding.requests(p).is_empty(), "a town request filled: paid, and the town remembers (%s)" % fr.reason)
+	# the law
+	Reputation.scores(p).word = 0.0
+	Reputation.scores(p).generosity = 0.0
+	TownStanding.st(p).help = 0.0
+	for i in range(3):
+		TownStanding.disturb(p, "hounded")
+	check(TownStanding.standing(p) < s0, "trouble in town lowers your standing")
+	TownStanding.weekly(p, day)
+	var f = TownStanding.fine(p)
+	check(not f.is_empty() and int(f.amount) > 0 and WorldClock.get_news(p).any(func(n): return String(n.get("text", "")).contains("fined")), "enough trouble and the Guild clerk fines you")
+	var dm = int(GuildManager.state(p).get("demerits", 0))
+	TownStanding.weekly(p, int(f.due) + 1)
+	WorldClock.state(p).day = int(f.due) + 1
+	check(int(GuildManager.state(p).demerits) == dm + 1 and TownStanding.fine_overdue(p), "an unpaid fine: a Guild demerit")
+	p.currency.add(int(f.amount))
+	check(TownStanding.pay_fine(p).ok and TownStanding.fine(p).is_empty(), "paying the fine clears it")
+	GuildManager.state(p).demerits = dm
+	WorldClock.state(p).day = day
+	p.town_state.erase("town")
