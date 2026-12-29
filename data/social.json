@@ -958,6 +958,33 @@
 			"search": [
 				"{name} hasn't touched their drink. \"{friend} went to {location} and should've sent word by now. If you're heading that way, would you look for them? Day {due}, at the latest.\""
 			]
+		},
+		"press": {
+			"_doc": "Pressing a late borrower (Get involved...). Once they've missed the day. chance = base x trait mults (+rank_bonus if you outrank them); a miss can still get half back (partial). Forgive: the debt is gone, they're grateful.",
+			"cooldown_days": 3,
+			"base": 0.5,
+			"rank_bonus": 0.1,
+			"partial": 0.4,
+			"trait_mult": {
+				"honorable": 1.4,
+				"loyal": 1.2,
+				"cowardly": 1.5,
+				"kind": 1.1,
+				"greedy": 0.6,
+				"cruel": 0.5,
+				"boastful": 0.8,
+				"lazy": 0.8
+			},
+			"paid_rapport": -2,
+			"partial_rapport": -3,
+			"fail_rapport": -5,
+			"angry": [
+				"cruel",
+				"boastful",
+				"greedy"
+			],
+			"angry_rapport": -10,
+			"forgive_rapport": 8
 		}
 	}
 }

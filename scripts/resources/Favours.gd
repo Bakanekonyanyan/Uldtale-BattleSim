@@ -256,6 +256,74 @@ static func daily(player: CharacterData, day: int) -> void:
 		elif int(lo.tries) == 1:
 			WorldClock.add_news(player, "%s missed the day they promised to pay you back." % npc.name, "adventurer")
 
+# ------------------------------------------------------------------ late debts
+
+static func _press() -> Dictionary:
+	return cfg().get("press", {})
+
+## "" if you can press `npc` for your money now, else why not ("-": no debt).
+static func why_not_press(player: CharacterData, npc: Dictionary) -> String:
+	if not npc.has("loan_owed"):
+		return "-"
+	if int(npc.loan_owed.get("tries", 0)) < 1:
+		return "They aren't late yet (due day %d)." % int(npc.loan_owed.due)
+	if WorldClock.day(player) - int(npc.loan_owed.get("pressed", -99)) < int(_press().get("cooldown_days", 3)):
+		return "You pressed them only recently."
+	return ""
+
+static func press_chance(player: CharacterData, npc: Dictionary) -> float:
+	var pr := _press()
+	var ch := float(pr.get("base", 0.5))
+	for t in npc.get("traits", []):
+		ch *= float(pr.get("trait_mult", {}).get(t, 1.0))
+	if RankManager.get_rank_index(player) > RankManager.rank_index(String(npc.get("rank", "F"))):
+		ch += float(pr.get("rank_bonus", 0.1))
+	return clampf(ch, 0.05, 0.95)
+
+## Press a late borrower: they pay, pay half, or resent you.
+static func press(player: CharacterData, npc: Dictionary) -> Dictionary:
+	var why := why_not_press(player, npc)
+	if why != "":
+		return {"ok": false, "reason": why if why != "-" else "They don't owe you anything."}
+	var pr := _press()
+	var lo: Dictionary = npc.loan_owed
+	var day := WorldClock.day(player)
+	lo.pressed = day
+	var amt := int(lo.amount)
+	if RandomManager.randf() < press_chance(player, npc):
+		player.currency.add(amt)
+		npc.erase("loan_owed")
+		AdventurerManager._set_rapport(player, npc, int(pr.get("paid_rapport", -2)))
+		AdventurerManager._history(npc, day, "Paid %s back, after being pressed." % player.name)
+		return {"ok": true, "reason": "%s winces and counts out %s. \"Fine. We're square.\" (%d rapport)" % [npc.name, Currency.format_copper(amt), int(pr.get("paid_rapport", -2))]}
+	if RandomManager.randf() < float(pr.get("partial", 0.4)):
+		var half := amt / 2
+		player.currency.add(half)
+		lo.amount = amt - half
+		AdventurerManager._set_rapport(player, npc, int(pr.get("partial_rapport", -3)))
+		return {"ok": true, "reason": "%s scrapes together %s. \"That's all I've got. The rest soon.\" (%d rapport)" % [npc.name, Currency.format_copper(half), int(pr.get("partial_rapport", -3))]}
+	var angry: bool = npc.get("traits", []).any(func(t): return t in pr.get("angry", []))
+	var d := int(pr.get("angry_rapport", -10)) if angry else int(pr.get("fail_rapport", -5))
+	AdventurerManager._set_rapport(player, npc, d)
+	if angry:
+		AdventurerManager._history(npc, day, "Was hounded by %s over a debt." % player.name)
+		TemperamentManager.add_talk(player, "%s was overheard cursing %s's name over a debt." % [TemperamentManager._first(npc), player.name])
+		return {"ok": true, "reason": "%s's face darkens. \"You'll get it when I have it. Back off.\" (%d rapport)" % [npc.name, d]}
+	return {"ok": true, "reason": "%s spreads empty hands. \"I don't have it. I'm sorry.\" (%d rapport)" % [npc.name, d]}
+
+## Let the debt go: they're grateful.
+static func forgive(player: CharacterData, npc: Dictionary) -> Dictionary:
+	if not npc.has("loan_owed"):
+		return {"ok": false, "reason": "They don't owe you anything."}
+	var amt := int(npc.loan_owed.amount)
+	npc.erase("loan_owed")
+	var day := WorldClock.day(player)
+	var g := int(_press().get("forgive_rapport", 8))
+	AdventurerManager._set_rapport(player, npc, g)
+	MemoryManager.add(npc, "helped_me", "you", day)
+	AdventurerManager._history(npc, day, "%s forgave them a debt of %s." % [player.name, Currency.format_copper(amt)])
+	return {"ok": true, "reason": "You tell %s to forget the %s. They're speechless, then grateful (+%d rapport)." % [npc.name, Currency.format_copper(amt), g]}
+
 ## BBCode for the Tavern details.
 static func describe(player: CharacterData, npc: Dictionary) -> String:
 	var t := ""
@@ -267,5 +335,5 @@ static func describe(player: CharacterData, npc: Dictionary) -> String:
 			"search": what = "look for %s in %s" % [AdventurerManager.get_npc(player, int(f.friend)).get("name", "their friend"), LocationManager.get_display_name(String(f.location))]
 		t += "[b]You promised:[/b] [color=#ffd166]%s by day %d[/color]\n" % [what, int(f.due)]
 	if npc.has("loan_owed"):
-		t += "[b]Owes you:[/b] %s (due day %d)\n" % [Currency.format_copper(int(npc.loan_owed.amount)), int(npc.loan_owed.due)]
+		t += "[b]Owes you:[/b] %s (%s day %d)\n" % [Currency.format_copper(int(npc.loan_owed.amount)), "late - next chance" if int(npc.loan_owed.get("tries", 0)) > 0 else "due", int(npc.loan_owed.due)]
 	return t

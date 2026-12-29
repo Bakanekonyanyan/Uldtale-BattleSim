@@ -1532,6 +1532,73 @@
      "help": "loan, item, word (with a rival), search (for a friend out on a job)."
     },
     {
+     "name": "press",
+     "type": "object",
+     "help": "Pressing a late borrower, or forgiving the debt (Get involved...).",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "text"
+      },
+      {
+       "name": "cooldown_days",
+       "type": "int"
+      },
+      {
+       "name": "base",
+       "type": "float",
+       "help": "Base chance they pay in full."
+      },
+      {
+       "name": "rank_bonus",
+       "type": "float",
+       "help": "Extra chance if you outrank them."
+      },
+      {
+       "name": "partial",
+       "type": "float",
+       "help": "On a miss, chance they pay half."
+      },
+      {
+       "name": "trait_mult",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "source": "traits"
+       },
+       "value": {
+        "type": "float"
+       }
+      },
+      {
+       "name": "paid_rapport",
+       "type": "int"
+      },
+      {
+       "name": "partial_rapport",
+       "type": "int"
+      },
+      {
+       "name": "fail_rapport",
+       "type": "int"
+      },
+      {
+       "name": "angry",
+       "type": "enum_list",
+       "source": "traits",
+       "help": "Take being pressed badly."
+      },
+      {
+       "name": "angry_rapport",
+       "type": "int"
+      },
+      {
+       "name": "forgive_rapport",
+       "type": "int"
+      }
+     ]
+    },
+    {
      "name": "lines",
      "type": "map",
      "key": {

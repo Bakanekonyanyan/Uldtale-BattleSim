@@ -795,7 +795,12 @@ about one a week). Saying yes is a promise (+2 rapport; no costs 1, the proud
   it).
 - A broken promise (past due): -8 rapport and a line in the news. Promises
   and debts show on their Tavern page.
+- **Late debts** (Get involved...): once a borrower has missed the day you
+  can **press them** (every 3 days): 50% they pay in full (x temperament:
+  the honourable, loyal and cowardly more, the greedy and cruel less; +10%
+  if you outrank them), else 40% they pay half; otherwise -5 rapport (-10
+  from the cruel, boastful and greedy, who grumble about you in the Tavern
+  talk). Or **forgive the debt**: +8 rapport and they remember it.
 
 ### Not done (ideas)
 - Clan halls and clan jobs (the whole clan on a Guild request).
-- Pressing a late borrower for your money.

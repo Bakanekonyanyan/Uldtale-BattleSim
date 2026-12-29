@@ -517,6 +517,11 @@ func _on_involve() -> void:
 	if Favours.can_hand_over(p, n):
 		var fv := Favours.of_npc(p, n)
 		add.call("Hand over the %s you promised" % Favours._item_name(String(fv.item)), func(): _after(Favours.hand_over(p, n)), false, "")
+	var pw := Favours.why_not_press(p, n)
+	if pw != "-":
+		involve_menu.add_separator()
+		add.call("Press them for your money", func(): _after(Favours.press(p, n)), pw != "", pw if pw != "" else "About %d%% they'll pay up." % int(round(Favours.press_chance(p, n) * 100)))
+		add.call("Forgive the debt (%s)" % Currency.format_short(int(n.loan_owed.amount)), func(): _after(Favours.forgive(p, n)), false, "They'll be grateful.")
 	var cw := Clans.why_not_invite(p, n)
 	if cw != "-":
 		involve_menu.add_separator()

@@ -765,7 +765,20 @@ func _favour_checks(p: CharacterData, mk: Callable, day: int) -> void:
 			paid = true
 			break
 	check(paid and p.currency.copper > m0 - 300, "an honourable borrower pays you back")
-	# an item: promised, then handed over for more than it's worth
+	# pressing a late borrower
+	var deb = mk.call(["cowardly"], 30)
+	deb["loan_owed"] = {"amount": 400, "due": day, "tries": 0}
+	check(Favours.why_not_press(p, deb).contains("late"), "you can't press a borrower before they're late")
+	deb.loan_owed.tries = 1
+	var gruff = mk.call(["cruel"], 30)
+	check(Favours.press_chance(p, deb) > Favours.press_chance(p, gruff) * 2, "the cowardly pay up when pressed far more than the cruel (%.2f / %.2f)" % [Favours.press_chance(p, deb), Favours.press_chance(p, gruff)])
+	var m2 = p.currency.copper
+	var pr = Favours.press(p, deb)
+	check(pr.ok and (p.currency.copper > m2 or int(deb.rapport) < 30), "pressing: they pay (or part of it), or it costs rapport (%s)" % pr.reason)
+	check(Favours.why_not_press(p, deb) != "", "and you can't press again right away")
+	deb["loan_owed"] = {"amount": 400, "due": day, "tries": 1}
+	var rd = int(deb.rapport)
+	check(Favours.forgive(p, deb).ok and not deb.has("loan_owed") and int(deb.rapport) > rd, "forgiving a debt makes them grateful")
 	var asker = mk.call(["cheerful"], 30)
 	var ie = {"npc": int(asker.id), "kind": "favour", "day": day, "favour": "item", "due": day + 5, "item": "health_potion"}
 	p.town_state.approaches.append(ie)
