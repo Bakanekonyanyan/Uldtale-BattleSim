@@ -877,5 +877,39 @@ week) - disturbance x 3 - 15 while a fine is overdue.
   due in 14 days (pay in Tavern → Town...). Overdue: a Guild demerit and
   -15 standing until paid.
 
+### Crime and the law, slice 1 (built)
+`Outlaw.gd` (`social.json` → `outlaw`; encounter `bounty_hunter`).
+**Notoriety** (0-100: Clean, Suspected 10, Wanted 30, Infamous 60) is how
+much the law knows of your crimes - separate from town standing. It fades
+15% a week. Nobody is ever murdered: crime is theft, threats and running.
+- **Crimes**: success = base + (Dexterity - 10) x 1.5% + class (Shinobi
+  +20%) - the victim's alertness (cautious +15%, cheerful -10%...).
+  - *Pick their pocket* (Get involved...): 15-40 copper x their level,
+    sometimes an item (hot). Caught: -12 rapport, +6 notoriety.
+  - *Lean on them for money* (debtors, or anyone of lower rank): cowardly
+    folk fold, the cruel and reckless don't. A debtor pays 1.3x the debt;
+    others 30-60 x level. Always -20 rapport; failed: +10 notoriety and a
+    scene (town disturbance).
+  - *Pocket it* (shop and bazaar): one item or piece of gear (harder).
+    A keeper who likes you watches you less. Caught: +8 notoriety and
+    banned from that vendor for 7 days.
+- **Witnesses**: up to 3 others in town (all of them if you're caught; 35%
+  each otherwise). The honourable, kind, devout and loyal report you (+3);
+  the cruel and greedy approve (+3 rapport); the victim's friends resent
+  you (-4).
+- **The watch**: caught red-handed, arrest chance by tier (20%..80%). Pay
+  the fine (30 x level + 6 x notoriety; clears 40%), bribe the guard (half,
+  60% - or a longer stay) or serve 2-4 days in the cells (clears 70%; the
+  world moves on without you).
+- **The fence** (Tavern → Town..., once you've stolen): buys your hot goods
+  at 70% of value, and quiets the watch (-10 notoriety) for a price.
+- **Bounty hunters**: while you're Wanted, honourable, ambitious or greedy
+  adventurers near your level come for you on expeditions (1-2 of them).
+  Fight (win: they're hurt, +4 notoriety) or surrender / lose (the fine
+  from your purse, your banked loot confiscated, notoriety eased).
+- Guild → Rank shows your notoriety.
+- Next slices: NPC outlaws and Guild bounties on them (lawful friction);
+  underworld standing, contracts, expulsion, gangs and hideouts.
+
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).

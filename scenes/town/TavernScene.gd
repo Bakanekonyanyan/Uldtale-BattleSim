@@ -323,9 +323,23 @@ func _menu(items: Array) -> void:
 	involve_menu.position = Vector2i(680, 260)
 	involve_menu.popup()
 
+## A crime's result: show it, then the watch if you were arrested.
+func _crime_after(r: Dictionary) -> void:
+	_after(r)
+	if r.get("arrested", false):
+		var line = await Outlaw.show_arrest(self, player_character)
+		status_label.text = line
+		_refresh()
+
 func _on_town() -> void:
 	var p = player_character
 	var items: Array = []
+	if Outlaw.has_criminal_past(p):
+		var hv = Outlaw.hot_value(p)
+		items.append(["The back room: fence hot goods (%s)" % Currency.format_short(hv), func(): _after(Outlaw.fence_all(p)), hv <= 0, "" if hv > 0 else "You carry nothing stolen."])
+		var qc = Outlaw.quiet_cost(p)
+		items.append(["The back room: quiet the watch (%s)" % Currency.format_short(qc), func(): _after(Outlaw.quiet(p)), Outlaw.notoriety(p) <= 0.0 or p.currency.copper < qc, "Notoriety: %s" % Outlaw.tier_name(p)])
+		items.append([])
 	var f = TownStanding.fine(p)
 	if not f.is_empty():
 		items.append(["Pay your fine (%s)%s" % [Currency.format_short(int(f.amount)), " - overdue" if TownStanding.fine_overdue(p) else ""], func(): _after(TownStanding.pay_fine(p)), p.currency.copper < int(f.amount), ""])
@@ -611,6 +625,11 @@ func _on_involve() -> void:
 	elif not Mentoring.is_student(n) and RankManager.get_rank_index(p) >= RankManager.rank_index(String(Mentoring.cfg().get("min_rank", "C"))):
 		var mw := Mentoring.why_not(p, n)
 		add.call("Take as apprentice", func(): _after(Mentoring.take(p, n)), mw != "", mw if mw != "" else "Weekly lessons: they learn fast, and may come to fight the way you do.")
+	involve_menu.add_separator()
+	var ppw := Outlaw.why_not_pickpocket(p, n)
+	add.call("Pick their pocket", func(): _crime_after(Outlaw.pickpocket(p, n)), ppw != "", ppw if ppw != "" else "About %d%%. Others in town may see." % int(round(Outlaw.pickpocket_chance(p, n) * 100)))
+	var exw := Outlaw.why_not_extort(p, n)
+	add.call("Lean on them for money", func(): _crime_after(Outlaw.extort(p, n)), exw != "", exw if exw != "" else "About %d%% they pay up. A crime - and they'll hate you." % int(round(Outlaw.extort_chance(p, n) * 100)))
 	var pw := Favours.why_not_press(p, n)
 	if pw != "-":
 		involve_menu.add_separator()

@@ -10,6 +10,7 @@ var mode := "shop"
 var qty_spin: SpinBox
 var qty_label: Label
 var status_label: Label
+var pocket_button: Button
 
 @onready var item_list = $UI/ItemList
 @onready var sell_item_list = $UI/SellItemList
@@ -94,6 +95,12 @@ func _apply_chrome():
 	ScreenChrome.place(buy_button, Rect2(496, 576, 200, 44))
 	ScreenChrome.place(sell_button, Rect2(712, 576, 200, 44))
 	ScreenChrome.place(sell_all_button, Rect2(928, 576, 240, 44))
+	pocket_button = Button.new()
+	pocket_button.text = "Pocket it"
+	pocket_button.tooltip_text = "Steal one of the selected item. A crime: get caught and you're banned, and the watch may come."
+	ScreenChrome.place(pocket_button, Rect2(496, 632, 200, 40))
+	pocket_button.pressed.connect(_on_pocket_pressed)
+	$UI.add_child(pocket_button)
 	chrome.set_info(ScreenChrome.money_text(player_character))
 
 ## Amount to buy of each selected stackable item, with quick buttons.
@@ -362,6 +369,8 @@ func _show_selected() -> void:
 		if stack:
 			qty_spin.max_value = max(1, int(metadata.get("left", 1)))
 	display_item_info(metadata["item"], metadata["price"], true)
+	if pocket_button:
+		pocket_button.tooltip_text = "Steal one (about %d%%). Caught: banned here, notoriety, and maybe the watch." % int(round(Outlaw.shoplift_chance(player_character, String(metadata["type"]) == "equipment") * 100))
 	if stack and item_info_label:
 		var q := int(qty_spin.value) if qty_spin else 1
 		item_info_label.text += "\n[color=#bfb4c6]In stock this week: %d   ·   %d for %s[/color]" % [int(metadata.get("left", 0)), q, Currency.format_copper(int(metadata["price"]) * q)]
@@ -426,10 +435,31 @@ func clear_item_info():
 		empty_message += "[/i][/color][/center]"
 		item_info_label.text = empty_message
 
+## Steal one of the selected row (Outlaw.shoplift).
+func _on_pocket_pressed() -> void:
+	var sel = item_list.get_selected_items()
+	if sel.is_empty():
+		return
+	var md = item_list.get_item_metadata(sel[sel.size() - 1])
+	if not md or not String(md["type"]) in ["consumable", "equipment"]:
+		status_label.text = "Not that."
+		return
+	var r = Outlaw.shoplift(player_character, mode, String(md.get("id", "")), int(md["key"]) if String(md["type"]) == "equipment" else -1)
+	status_label.text = String(r.reason)
+	refresh_shop_display()
+	refresh_sell_items()
+	clear_item_info()
+	if r.get("arrested", false):
+		status_label.text = await Outlaw.show_arrest(self, player_character)
+	chrome.set_info(ScreenChrome.money_text(player_character))
+
 func _on_buy_pressed():
 	"""Buy the selected rows: `Amount` of each stackable item, one of each piece of gear."""
 	var selected_items = item_list.get_selected_items()
 	if selected_items.is_empty():
+		return
+	if Outlaw.banned(player_character, mode):
+		status_label.text = "\"Out. You're not welcome here.\" (banned after being caught stealing)"
 		return
 	var q := int(qty_spin.value) if qty_spin else 1
 	var rows: Array = []

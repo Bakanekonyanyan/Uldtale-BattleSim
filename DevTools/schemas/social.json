@@ -2267,6 +2267,351 @@
      ]
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Outlaw (crime and the law)",
+   "path": [
+    "outlaw"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "tiers",
+     "type": "list",
+     "item": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "at",
+        "type": "int"
+       },
+       {
+        "name": "name",
+        "type": "str"
+       }
+      ]
+     },
+     "help": "Notoriety tiers."
+    },
+    {
+     "name": "wanted_at",
+     "type": "float",
+     "help": "Notoriety at which bounty hunters come."
+    },
+    {
+     "name": "fade_per_week",
+     "type": "float"
+    },
+    {
+     "name": "cap",
+     "type": "float"
+    },
+    {
+     "name": "dex_per_point",
+     "type": "float",
+     "help": "Crime chance per Dexterity point over 10."
+    },
+    {
+     "name": "class_bonus",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "classes"
+     },
+     "value": {
+      "type": "float"
+     }
+    },
+    {
+     "name": "witnesses",
+     "type": "int",
+     "help": "How many others in town might see."
+    },
+    {
+     "name": "see_chance",
+     "type": "float",
+     "help": "Chance each sees a crime that went right."
+    },
+    {
+     "name": "report_traits",
+     "type": "enum_list",
+     "source": "traits"
+    },
+    {
+     "name": "approve_traits",
+     "type": "enum_list",
+     "source": "traits"
+    },
+    {
+     "name": "approve_rapport",
+     "type": "int"
+    },
+    {
+     "name": "friend_rapport",
+     "type": "int",
+     "help": "The victim's friends."
+    },
+    {
+     "name": "alert_traits",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "traits"
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Harder to rob (+) or easier (-).",
+     "optional": true
+    },
+    {
+     "name": "arrest_chance",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Notoriety tier -> chance the watch comes when you're caught."
+    },
+    {
+     "name": "crimes",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "pickpocket",
+       "shoplift",
+       "extort"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "base",
+        "type": "float"
+       },
+       {
+        "name": "per_level_gap",
+        "type": "float",
+        "help": "pickpocket",
+        "optional": true
+       },
+       {
+        "name": "copper_per_level",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ],
+        "help": "x their level",
+        "optional": true
+       },
+       {
+        "name": "item_chance",
+        "type": "float",
+        "help": "pickpocket: also an item",
+        "optional": true
+       },
+       {
+        "name": "notoriety_caught",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "notoriety_reported",
+        "type": "float",
+        "help": "Per witness who reports.",
+        "optional": true
+       },
+       {
+        "name": "victim_rapport",
+        "type": "int",
+        "optional": true
+       },
+       {
+        "name": "cooldown_days",
+        "type": "int",
+        "optional": true
+       },
+       {
+        "name": "gear_penalty",
+        "type": "float",
+        "help": "shoplift",
+        "optional": true
+       },
+       {
+        "name": "ban_days",
+        "type": "int",
+        "help": "shoplift",
+        "optional": true
+       },
+       {
+        "name": "standing_bonus",
+        "type": "float",
+        "help": "shoplift: + town standing x this",
+        "optional": true
+       },
+       {
+        "name": "per_rank",
+        "type": "float",
+        "help": "extort: per rank you're above them",
+        "optional": true
+       },
+       {
+        "name": "traits",
+        "type": "map",
+        "key": {
+         "type": "enum",
+         "source": "traits"
+        },
+        "value": {
+         "type": "float"
+        },
+        "help": "extort: trait -> chance",
+        "optional": true
+       },
+       {
+        "name": "debt_mult",
+        "type": "float",
+        "help": "extort: a debtor pays the debt x this",
+        "optional": true
+       }
+      ]
+     }
+    },
+    {
+     "name": "jail",
+     "type": "object",
+     "fields": [
+      {
+       "name": "fine_per_level",
+       "type": "int"
+      },
+      {
+       "name": "fine_per_notoriety",
+       "type": "float"
+      },
+      {
+       "name": "pay_clears",
+       "type": "float",
+       "help": "Notoriety cleared by paying."
+      },
+      {
+       "name": "serve_clears",
+       "type": "float",
+       "help": "By serving time."
+      },
+      {
+       "name": "days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days in the cells.",
+       "optional": false
+      },
+      {
+       "name": "bribe_mult",
+       "type": "float",
+       "help": "Bribe = fine x this."
+      },
+      {
+       "name": "bribe_chance",
+       "type": "float"
+      },
+      {
+       "name": "failed_bribe_days",
+       "type": "int"
+      }
+     ]
+    },
+    {
+     "name": "fence",
+     "type": "object",
+     "fields": [
+      {
+       "name": "hot_rate",
+       "type": "float",
+       "help": "Fence pays item value x this."
+      },
+      {
+       "name": "quiet_cost_per_point",
+       "type": "int"
+      },
+      {
+       "name": "quiet_points",
+       "type": "int",
+       "help": "Notoriety removed by quieting the watch."
+      }
+     ]
+    },
+    {
+     "name": "hunters",
+     "type": "object",
+     "fields": [
+      {
+       "name": "min_level_gap",
+       "type": "int",
+       "help": "Hunters' level vs yours."
+      },
+      {
+       "name": "traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "max_rapport",
+       "type": "int"
+      },
+      {
+       "name": "group",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Hunters at once.",
+       "optional": false
+      },
+      {
+       "name": "fine_mult",
+       "type": "float"
+      },
+      {
+       "name": "confiscate",
+       "type": "float",
+       "help": "Banked loot taken on surrender or defeat."
+      },
+      {
+       "name": "resist_notoriety",
+       "type": "float",
+       "help": "Notoriety for beating them."
+      },
+      {
+       "name": "win_news",
+       "type": "str",
+       "help": "{you}, {place}"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

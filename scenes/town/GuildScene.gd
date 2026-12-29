@@ -204,7 +204,7 @@ func _refresh_rank() -> void:
 	var r = RankManager.info(rid)
 	var st = RankManager.promotion_status(p)
 	var t = "[b][font_size=22]%s[/font_size][/b]\n[i]%s[/i]\n\n" % [RankManager.display(rid), r.get("description", "")]
-	t = Reputation.describe(p) + TownStanding.describe(p) + t   # your name and standing, whichever rank you look at
+	t = Reputation.describe(p) + TownStanding.describe(p) + Outlaw.describe(p) + t   # your name and standing, whichever rank you look at
 	t += "[b]Perks[/b]\n"
 	for line in RankManager.describe_perks(rid):
 		t += "  • %s\n" % line

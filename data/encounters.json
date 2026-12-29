@@ -133,6 +133,16 @@
 			"text_fight": "{clan} draw steel. A clan battle!",
 			"text_ally": "{name}, your clan-mate, comes running up the path to stand with you!",
 			"_note": "Only when you're in a clan with a rival clan or a challenge set (Clans.gd). A set challenge comes at the first eligible wave."
+		},
+		"bounty_hunter": {
+			"weight": 4,
+			"group": [
+				1,
+				2
+			],
+			"text": "{names} step out ahead of you, a Guild warrant in hand. \"There's a price on your head. Come quietly and it goes easier.\"",
+			"text_fight": "{name} draws steel. \"The hard way, then.\"",
+			"_note": "Only while your notoriety is Wanted or worse (Outlaw.gd). Fight, or surrender: the fine, your banked loot taken, notoriety eased."
 		}
 	}
 }

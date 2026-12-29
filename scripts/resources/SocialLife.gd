@@ -38,6 +38,7 @@ static func daily(player: CharacterData, day: int) -> void:
 	if day % 7 == 0:
 		Reputation.weekly(player)
 		TownStanding.weekly(player, day)
+		Outlaw.weekly(player)
 		var lesson := Mentoring.weekly(player, day)
 		if lesson != "":
 			WorldClock.add_news(player, lesson, "adventurer")

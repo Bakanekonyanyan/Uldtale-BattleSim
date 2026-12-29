@@ -643,6 +643,7 @@ func _social_life_checks() -> void:
 	_clan_hall_checks(p, mk, day)
 	_mentoring_checks(p, mk, day)
 	_town_standing_checks(p, mk, day)
+	_outlaw_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1027,3 +1028,104 @@ func _town_standing_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	GuildManager.state(p).demerits = dm
 	WorldClock.state(p).day = day
 	p.town_state.erase("town")
+
+## Crime and the law (Outlaw.gd)
+func _outlaw_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state.erase("outlaw")
+	check(Outlaw.tier_name(p) == "Clean" and not Outlaw.has_criminal_past(p), "a clean record to start")
+	var mark = mk.call(["cheerful"], 10)
+	var wary = mk.call(["cautious"], 10)
+	check(Outlaw.pickpocket_chance(p, mark) > Outlaw.pickpocket_chance(p, wary), "the cautious are harder to rob (%.2f / %.2f)" % [Outlaw.pickpocket_chance(p, mark), Outlaw.pickpocket_chance(p, wary)])
+	# force a clean lift
+	var k = Outlaw._cr("pickpocket")
+	k["base"] = 5.0
+	var m0 = p.currency.copper
+	var r = Outlaw.pickpocket(p, mark)
+	check(r.ok and p.currency.copper > m0 and Outlaw.has_criminal_past(p), "a clean lift: their coin is yours (%s)" % r.reason)
+	check(Outlaw.why_not_pickpocket(p, mark) != "", "not the same mark twice in a row")
+	# force a failure
+	k["base"] = -5.0
+	Outlaw.cfg()["arrest_chance"]["Clean"] = 1.0
+	Outlaw.cfg()["arrest_chance"]["Suspected"] = 1.0
+	var mark2 = mk.call(["kind"], 10)
+	var r0 = int(mark2.rapport)
+	var r2 = Outlaw.pickpocket(p, mark2)
+	check(int(mark2.rapport) < r0 and Outlaw.notoriety(p) > 0.0 and r2.arrested, "caught red-handed: they hate you, notoriety, and the watch (%s)" % r2.reason)
+	k["base"] = 0.5
+	Outlaw.cfg()["arrest_chance"]["Clean"] = 0.2
+	Outlaw.cfg()["arrest_chance"]["Suspected"] = 0.35
+	var a = Outlaw.pending_arrest(p)
+	check(int(a.fine) > 0 and int(a.bribe) < int(a.fine) and int(a.days) >= 2, "arrest terms: a fine, a cheaper bribe, or days in the cells")
+	p.currency.add(int(a.fine))
+	var n0 = Outlaw.notoriety(p)
+	var line = Outlaw.resolve_arrest(p, "pay")
+	check(line.contains("fine") and Outlaw.notoriety(p) < n0 and Outlaw.pending_arrest(p).is_empty(), "paying the fine eases your record")
+	for n in AdventurerManager.active(p):   # earlier fixtures leave a few "on a job" with no job
+		if String(n.status) == "job" and not n.get("job", {}).has("ends"):
+			n.status = "idle"
+	Outlaw.st(p)["arrest"] = Outlaw.arrest_terms(p, "a test")
+	var d0 = WorldClock.day(p)
+	Outlaw.resolve_arrest(p, "serve")
+	check(WorldClock.day(p) > d0, "serving time: the days pass (day %d -> %d)" % [d0, WorldClock.day(p)])
+	WorldClock.state(p).day = day
+	# witnesses
+	var hon = mk.call(["honorable"], 0)
+	var cru = mk.call(["cruel"], 0)
+	for n in AdventurerManager.active(p):
+		if n != hon and n != cru and AdventurerManager.in_town(n):
+			n["_was"] = String(n.status)
+			n.status = "job"
+	var nb = Outlaw.notoriety(p)
+	var cr0 = int(cru.rapport)
+	Outlaw._witnessed(p, mark, "pickpocket", true)
+	check(Outlaw.notoriety(p) > nb and int(cru.rapport) > cr0, "witnesses: the honourable report you, the cruel approve")
+	for n in AdventurerManager.active(p):
+		if n.has("_was"):
+			n.status = n["_was"]
+			n.erase("_was")
+	# extortion
+	var weak = mk.call(["cowardly"], 0)
+	weak.rank = "F"
+	weak["loan_owed"] = {"amount": 200, "due": day, "tries": 1}
+	check(Outlaw.why_not_extort(p, weak) == "" and Outlaw.extort_chance(p, weak) > 0.6, "a cowardly debtor is easy to lean on (%.2f)" % Outlaw.extort_chance(p, weak))
+	Outlaw._cr("extort")["base"] = 5.0
+	var m1 = p.currency.copper
+	var er = Outlaw.extort(p, weak)
+	Outlaw._cr("extort")["base"] = 0.5
+	check(er.ok and p.currency.copper >= m1 + 200 and not weak.has("loan_owed") and int(weak.rapport) < 0, "extortion: the debt and more, and they hate you (%s)" % er.reason)
+	# shoplifting
+	var v = ShopManager.vendor(p, "shop")
+	var id = String(v.get("left", {}).keys()[0]) if not v.get("left", {}).is_empty() else ""
+	if id != "":
+		Outlaw._cr("shoplift")["base"] = 5.0
+		var q0 = p.inventory.get_quantity(id)
+		var sr = Outlaw.shoplift(p, "shop", id)
+		check(sr.ok and p.inventory.get_quantity(id) > q0 and int(Outlaw.st(p).hot.get(id, 0)) > 0, "shoplifting: it's yours, and it's hot (%s)" % sr.reason)
+		Outlaw._cr("shoplift")["base"] = -5.0
+		var sr2 = Outlaw.shoplift(p, "shop", id)
+		Outlaw._cr("shoplift")["base"] = 0.45
+		check(Outlaw.banned(p, "shop") and not Outlaw.shoplift(p, "shop", id).ok, "caught shoplifting: banned from the shop (%s)" % sr2.reason)
+		Outlaw.st(p).erase("arrest")
+		Outlaw.st(p).bans = {}
+		var f0 = p.currency.copper
+		check(Outlaw.hot_value(p) > 0 and Outlaw.fence_all(p).ok and p.currency.copper > f0 and Outlaw.st(p).hot.is_empty(), "the fence buys your hot goods")
+	# notoriety, the fence's favour, and hunters
+	Outlaw.st(p).notoriety = 45.0
+	check(Outlaw.is_wanted(p) and Outlaw.describe(p).contains("Wanted"), "enough crime and you're Wanted (Guild page)")
+	p.currency.add(Outlaw.quiet_cost(p))
+	check(Outlaw.quiet(p).ok and Outlaw.notoriety(p) < 45.0, "the fence quiets the watch, for a price")
+	var hunter = mk.call(["honorable"], 0)
+	hunter.level = p.level + 2
+	hunter.status = "idle"
+	check(Outlaw.hunters(p).has(hunter), "bounty hunters come for the Wanted")
+	var enc = EncounterManager.roll({"player_character": p, "current_wave": 2, "is_boss_fight": false}, "bounty_hunter")
+	check(String(enc.get("type", "")) == "bounty_hunter", "a bounty hunter encounter rolls on an expedition")
+	p.currency.add(5000)
+	var m2 = p.currency.copper
+	var nh = Outlaw.notoriety(p)
+	Outlaw.on_hunt(p, "surrender", [hunter])
+	check(p.currency.copper < m2 and Outlaw.notoriety(p) < nh, "surrendering: the fine is taken, your record eased")
+	for i in range(30):
+		Outlaw.weekly(p)
+	check(Outlaw.tier_name(p) == "Clean", "notoriety fades if you lie low")
+	p.town_state.erase("outlaw")
