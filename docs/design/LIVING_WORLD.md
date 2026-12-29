@@ -756,6 +756,24 @@ field.
 - Numbers: `social.json` → `clans.battles`; text: `encounters.json` →
   `types.clan_battle`.
 
+### Back burner: Team -> Clan -> Company (needs a bigger roster)
+Decided to wait until the Guild has many more adventurers (the long-term goal
+is hundreds of players and NPC adventurers, e.g. an MMO version). With a
+roster of 14-20, one 15-member clan would be nearly everyone. The design:
+- **Teams of 3**: the group that goes on Guild requests together (party
+  size). Each has a captain. Clans fill open teams; three spare members form
+  a new one. Your team is your party. Rename today's 3-person "companies"
+  (DramaManager) to Teams, so "Company" is free for the alliance below.
+- **Clans of up to 15** (5 teams). Leader and Sub Leader stay at clan level.
+  Clan battles become team vs team (3 against 3).
+- **Companies**: alliances of 3-4 clans whose leaders are friends or share a
+  rival, with a head clan. Allied teams come to each other's aid in clan
+  battles; an attack on one clan angers the company; rivalries can become
+  company wars. You can propose or accept an alliance as a clan leader.
+- Needed first: a roster of roughly 45-60+ (and checks that the daily sim,
+  Ledger and Tavern stay fast and readable - e.g. a Tavern list grouped by
+  clan and team).
+
 ### Not done (ideas)
 - Clan halls and clan jobs (the whole clan on a Guild request).
 - Adventurers asking you for favours (a loan, a rescue, a word with a rival).
