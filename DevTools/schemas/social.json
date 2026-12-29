@@ -1927,6 +1927,109 @@
      ]
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Mentoring (apprentices)",
+   "path": [
+    "mentoring"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "min_rank",
+     "type": "enum",
+     "source": "ranks",
+     "help": "Your rank to take an apprentice."
+    },
+    {
+     "name": "ranks_below",
+     "type": "int",
+     "help": "They must be at least this many ranks below you."
+    },
+    {
+     "name": "min_rapport",
+     "type": "int"
+    },
+    {
+     "name": "proud",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "May refuse a teacher."
+    },
+    {
+     "name": "proud_refuse",
+     "type": "float"
+    },
+    {
+     "name": "lesson_xp_per_level",
+     "type": "int",
+     "help": "Weekly lesson XP x your level."
+    },
+    {
+     "name": "lesson_rapport",
+     "type": "int"
+    },
+    {
+     "name": "job_xp_mult",
+     "type": "float",
+     "help": "Their own job XP x this."
+    },
+    {
+     "name": "party_xp_per_level",
+     "type": "int",
+     "help": "After an expedition with you, x your level."
+    },
+    {
+     "name": "party_rapport",
+     "type": "int"
+    },
+    {
+     "name": "style_weeks",
+     "type": "int",
+     "help": "Lessons before they take up your main branch (same class) or gain an edge."
+    },
+    {
+     "name": "edge",
+     "type": "float",
+     "help": "Job success edge (other classes)."
+    },
+    {
+     "name": "graduate_weeks",
+     "type": "int"
+    },
+    {
+     "name": "graduate_rapport",
+     "type": "int"
+    },
+    {
+     "name": "sub_bonus",
+     "type": "int",
+     "help": "Added to their rapport when your clan picks a Sub Leader."
+    },
+    {
+     "name": "invite_bonus",
+     "type": "float",
+     "help": "Clan invite chance."
+    },
+    {
+     "name": "rival_traits",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "May swear to surpass you (title challenger first)."
+    },
+    {
+     "name": "rival_chance",
+     "type": "float"
+    },
+    {
+     "name": "release_rapport",
+     "type": "int"
+    }
+   ]
   }
  ]
 }

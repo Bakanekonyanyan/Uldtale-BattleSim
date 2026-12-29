@@ -390,7 +390,7 @@ func _next_rank(npc: Dictionary) -> String:
 func job_success_chance(npc: Dictionary, fl: int) -> float:
 	var j: Dictionary = _s("jobs")
 	var power = int(npc.level) * 0.5 + int(npc.gear_floor) - fl * 1.5
-	var c = float(j.get("success_base", 0.75)) + float(j.get("success_per_power", 0.06)) * power + trait_sum(npc, "success")
+	var c = float(j.get("success_base", 0.75)) + float(j.get("success_per_power", 0.06)) * power + trait_sum(npc, "success") + Mentoring.edge(npc)
 	return clamp(c, float(j.get("success_min", 0.15)), float(j.get("success_max", 0.97)))
 
 ## Partners on `npc`'s job (active, still on it).
@@ -445,7 +445,7 @@ func _resolve_job(player: CharacterData, npc: Dictionary, day: int) -> void:
 			var jobs: Dictionary = _s("jobs")
 			var mult = 2.0 if kind == "boss" else 1.0
 			m.points = int(m.points) + int((int(jobs.get("points_base", 6)) + int(jobs.get("points_per_floor", 4)) * fl) * mult) * (0 if kind == "trial" else 1)
-			_gain_xp(m, int(int(jobs.get("xp_per_floor", 140)) * fl * mult))
+			_gain_xp(m, int(int(jobs.get("xp_per_floor", 140)) * fl * mult * Mentoring.xp_mult(player, m)))
 			match kind:
 				"trial":
 					if lead:

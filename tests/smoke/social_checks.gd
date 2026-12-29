@@ -641,6 +641,7 @@ func _social_life_checks() -> void:
 	_favour_checks(p, mk, day)
 	_reputation_checks(p, mk, day)
 	_clan_hall_checks(p, mk, day)
+	_mentoring_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -935,3 +936,48 @@ func _clan_hall_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	var m0 = p.currency.copper
 	check(ClanHall.take_treasury(p).ok and p.currency.copper == m0 + tr and int(c.treasury) == 0, "the Leader draws on the treasury")
 	Clans.disband(p)
+
+## Taking an apprentice (Mentoring.gd)
+func _mentoring_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state.erase("apprentice")
+	var kid = mk.call(["kind"], 30)
+	kid.rank = "F"
+	kid.cls = p.character_class
+	kid.level = 3
+	var rk0 = String(RankManager.get_rank(p))
+	RankManager.promote(p, "D")
+	check(Mentoring.why_not(p, kid).contains("rank"), "you need rank C to take an apprentice (%s)" % Mentoring.why_not(p, kid))
+	RankManager.promote(p, "C")
+	var r = Mentoring.take(p, kid)
+	check(r.ok and Mentoring.is_apprentice(p, kid), "a friend a rank or more below you becomes your apprentice (%s)" % r.reason)
+	check(Mentoring.why_not(p, mk.call(["kind"], 30)).contains("already"), "one apprentice at a time")
+	var xp0 = int(kid.level) * 100000 + int(kid.xp)
+	var lesson = Mentoring.weekly(p, day)
+	check(lesson.contains("teaching") and int(kid.level) * 100000 + int(kid.xp) > xp0, "a weekly lesson: they learn from you")
+	check(Mentoring.xp_mult(p, kid) > 1.0, "apprentices learn faster on their own jobs")
+	if p.talents:
+		var br = ""
+		for sid in NpcBuilds.styles(String(kid.cls)):
+			br = String(NpcBuilds.styles(String(kid.cls))[sid].get("branch", ""))
+		p.talents.main_branch = br
+	for i in range(3):
+		Mentoring.weekly(p, day + 7 * (i + 1))
+	check(String(kid.get("style", "")) != "" and String(NpcBuilds.style(kid).get("branch", "")) == String(p.talents.main_branch) if p.talents else true, "a same-class apprentice takes up your way of fighting (%s)" % NpcBuilds.style_name(kid))
+	kid.traits = ["ambitious"]
+	Mentoring.cfg()["rival_chance"] = 1.0
+	var rr = int(kid.rapport)
+	for i in range(10):
+		if not Mentoring.is_apprentice(p, kid):
+			break
+		Mentoring.weekly(p, day + 7 * (i + 5))
+	Mentoring.cfg()["rival_chance"] = 0.6
+	check(Mentoring.is_student(kid) and not Mentoring.is_apprentice(p, kid) and int(kid.rapport) > rr, "after enough lessons they graduate")
+	check(MemoryManager.about_of(kid, "you").any(func(m): return m.kind == "taught_me" and m.core), "they never forget who taught them")
+	check(kid.get("surpass", false) and Mentoring.describe(p, kid).contains("surpass"), "an ambitious graduate swears to surpass you")
+	check(Mentoring.invite_bonus(kid) > 0.0 and Mentoring.sub_bonus(kid) > 0, "former apprentices lean your way (clan invites, Sub Leader)")
+	var k2 = mk.call(["kind"], 30)
+	k2.rank = "F"
+	Mentoring.take(p, k2)
+	var r2 = int(k2.rapport)
+	check(Mentoring.release(p).ok and not Mentoring.is_apprentice(p, k2) and int(k2.rapport) < r2, "letting an apprentice go hurts")
+	GuildManager.state(p)["rank"] = rk0

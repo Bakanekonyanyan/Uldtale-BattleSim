@@ -459,6 +459,7 @@ func _update_details() -> void:
 	t += DramaManager.describe(p, n)
 	t += Clans.describe(p, n)
 	t += Favours.describe(p, n)
+	t += Mentoring.describe(p, n)
 	if String(n.get("birthplace", "")) != "":
 		t += "[color=gray]From %s%s.[/color]\n" % [Regions.describe(String(n.birthplace)), " - your homeland" if Regions.same_region(p, n) else ""]
 	if n.has("heir_of"):
@@ -586,6 +587,11 @@ func _on_involve() -> void:
 	if Favours.can_hand_over(p, n):
 		var fv := Favours.of_npc(p, n)
 		add.call("Hand over the %s you promised" % Favours._item_name(String(fv.item)), func(): _after(Favours.hand_over(p, n)), false, "")
+	if Mentoring.is_apprentice(p, n):
+		add.call("Release your apprentice", func(): _after(Mentoring.release(p)), false, "They'll take it hard.")
+	elif not Mentoring.is_student(n) and RankManager.get_rank_index(p) >= RankManager.rank_index(String(Mentoring.cfg().get("min_rank", "C"))):
+		var mw := Mentoring.why_not(p, n)
+		add.call("Take as apprentice", func(): _after(Mentoring.take(p, n)), mw != "", mw if mw != "" else "Weekly lessons: they learn fast, and may come to fight the way you do.")
 	var pw := Favours.why_not_press(p, n)
 	if pw != "-":
 		involve_menu.add_separator()

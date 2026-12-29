@@ -1112,6 +1112,12 @@
 			"drink": {
 				"generosity": 0.5,
 				"spread": 0
+			},
+			"graduated": {
+				"word": 2,
+				"generosity": 3,
+				"spread": 2,
+				"talk": "{name} graduated under {you}. Not everyone takes the time to teach."
 			}
 		},
 		"labels": {
@@ -1145,5 +1151,34 @@
 			"repay_mult_hard": 1.2,
 			"invite_valour": 0.004
 		}
+	},
+	"mentoring": {
+		"_doc": "Taking an apprentice (Mentoring.gd). At rank C or better you can take one adventurer at least one rank below you under your wing (rapport 20+; the proud may refuse). Each week you're both in town you give a lesson: XP from your level, a little rapport. On their own jobs and in your party they learn faster. After style_weeks lessons a same-class apprentice takes up your main talent branch as their playstyle; others gain a small job edge. After graduate_weeks lessons (or when they reach your rank) they graduate: a core memory, rapport, a better chance to become your Sub Leader or join your clan - and the ambitious may set out to surpass you (they come first as title challengers).",
+		"min_rank": "C",
+		"ranks_below": 1,
+		"min_rapport": 20,
+		"proud": [
+			"boastful",
+			"cruel",
+			"aloof"
+		],
+		"proud_refuse": 0.5,
+		"lesson_xp_per_level": 60,
+		"lesson_rapport": 2,
+		"job_xp_mult": 1.5,
+		"party_xp_per_level": 40,
+		"party_rapport": 2,
+		"style_weeks": 4,
+		"edge": 0.05,
+		"graduate_weeks": 10,
+		"graduate_rapport": 10,
+		"sub_bonus": 30,
+		"invite_bonus": 0.2,
+		"rival_traits": [
+			"ambitious",
+			"boastful"
+		],
+		"rival_chance": 0.6,
+		"release_rapport": -6
 	}
 }

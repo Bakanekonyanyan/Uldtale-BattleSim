@@ -37,6 +37,9 @@ static func daily(player: CharacterData, day: int) -> void:
 	Favours.daily(player, day)
 	if day % 7 == 0:
 		Reputation.weekly(player)
+		var lesson := Mentoring.weekly(player, day)
+		if lesson != "":
+			WorldClock.add_news(player, lesson, "adventurer")
 	if not WorldGen.is_prehistory(player):
 		_queue_approaches(player, day)
 

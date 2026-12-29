@@ -160,7 +160,7 @@ static func _pick_sub(player: CharacterData, c: Dictionary) -> Dictionary:
 	if ms.is_empty():
 		return {}
 	var score := func(m: Dictionary) -> int:
-		var bond := int(m.rapport) if is_player_led(c) else RelationsManager.affinity(player, lead, m)
+		var bond := int(m.rapport) + Mentoring.sub_bonus(m) if is_player_led(c) else RelationsManager.affinity(player, lead, m)
 		return bond * 10 + RankManager.rank_index(String(m.rank))
 	ms.sort_custom(func(a, b): return score.call(a) > score.call(b))
 	return ms[0]
@@ -656,6 +656,7 @@ static func invite_chance(npc: Dictionary) -> float:
 		ch += 0.1
 	if "aloof" in npc.get("traits", []):
 		ch -= 0.2
+	ch += Mentoring.invite_bonus(npc)   # your former apprentice
 	return clampf(ch, 0.0, 1.0)
 
 ## Ask `npc` to join your clan.

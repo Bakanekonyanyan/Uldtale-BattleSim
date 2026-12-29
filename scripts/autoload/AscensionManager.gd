@@ -297,6 +297,10 @@ func challenge(player: CharacterData) -> Dictionary:
 func challenger(player: CharacterData, exclude_key := "") -> Dictionary:
 	var need := RankManager.rank_index(String(_c("defense").get("challenger_min_rank", "A")))
 	var fallback := {}
+	for p in LedgerManager.standings(player):   # a former apprentice sworn to surpass you comes first
+		if not p.is_player and not p.get("is_pc", false) and not p.npc.is_empty() and p.npc.get("surpass", false) and String(p.key) != exclude_key \
+				and not String(p.npc.get("status", "")) in ["injured", "dead", "retired"] and RankManager.rank_index(String(p.npc.rank)) >= need:
+			return p.npc
 	for p in LedgerManager.standings(player):
 		if p.is_player or p.get("is_pc", false) or p.npc.is_empty() or String(p.key) == exclude_key:
 			continue

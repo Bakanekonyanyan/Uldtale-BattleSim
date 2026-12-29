@@ -343,6 +343,7 @@ func _on_expedition_ended(location_id: String, cleared: bool) -> void:
 		delta += kos * int(c.get("rapport_per_ko", -3))
 		n.rapport = clamp(int(n.rapport) + delta, -100, 100)
 		n.record.jobs = int(n.record.jobs) + 1
+		Mentoring.on_expedition(player, n)   # your apprentice learns at your side
 		n.record.wins = int(n.record.wins) + (1 if cleared else 0)
 		n.record.fails = int(n.record.fails) + (0 if cleared else 1)
 		# full party defeat: a small chance of death, by personality

@@ -838,5 +838,23 @@ Tavern talk. Scores fade 10% a week.
   Fill a post: you're paid its value, +2 glory, +4 rapport; members fill
   each other's too (+6 affinity, +1 glory).
 
+### Mentoring: apprentices (built)
+`Mentoring.gd` (`social.json` → `mentoring`). At rank C or better, Get
+involved... → **Take as apprentice** on an adventurer at least one rank
+below you with rapport 20+ (the boastful, cruel and aloof may refuse). One
+at a time.
+- **Lessons**: each week you're both in town, 60 XP x your level and +2
+  rapport. Their own job XP x1.5; after an expedition in your party, 40 XP
+  x your level.
+- **Your way of fighting**: after 4 lessons, a same-class apprentice takes
+  up the playstyle of your main talent branch; any other class gains a +5%
+  edge on jobs.
+- **Graduation** after 10 lessons, or once they reach your rank: +10
+  rapport, a core "learned a great deal from you" memory, a reputation
+  deed, and they lean your way (+30 toward Sub Leader of your clan, +20%
+  clan invite chance). Ambitious or boastful graduates may swear to
+  surpass you (60%): they come first when challengers for your title rise.
+- Releasing an apprentice: -6 rapport.
+
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).
