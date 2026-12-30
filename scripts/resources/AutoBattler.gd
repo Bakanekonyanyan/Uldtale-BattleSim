@@ -269,7 +269,9 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 			action = Summons.choose_action(actor, ctx)
 		elif ctx.is_hero(actor):
 			ctx.set_meta("sim_no_guard", not bool(opts.get("guard", true)))
-			action = hero_policy(actor, ctx, bool(opts.get("setup", true)), String(opts.get("policy", "smart")))
+			action = duo_policy(actor, ctx, rules, opts.get("duos", []))
+			if action == null:
+				action = hero_policy(actor, ctx, bool(opts.get("setup", true)), String(opts.get("policy", "smart")))
 		else:
 			action = planner.take_intent(actor)
 		while action:
@@ -283,7 +285,15 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 					breaks += 1
 			# a class that strikes twice keeps going after a basic attack
 			action = follow_up_attack(actor, ctx) if action.type == BattleAction.ActionType.ATTACK and ctx.is_hero(actor) else null
-		if not ctx.is_hero_side(actor):
+		# bonds: morale moves, vengeance, and a Breaking companion may run
+		var was_hero := ctx.is_hero_side(actor)
+		var bt := BattleBonds.after_turn(ctx)
+		for h in bt.fled:
+			ctx.allies.erase(h)
+			q.leave(h)
+		if st != null and not bt.fled.is_empty():
+			st["fled"] = int(st.get("fled", 0)) + bt.fled.size()
+		if not was_hero:
 			planner.plan_intent(actor)
 		for c in rules.take_spawns():
 			planner.add_enemy(c)
@@ -302,6 +312,25 @@ static func fight(p: CharacterData, enemies: Array[CharacterData], floor_num: in
 	Summons.dismiss_all(ctx)
 	Summons.bind(outer_battle)
 	return {"won": ctx.did_player_win(), "turns": turns, "breaks": breaks, "hp_frac": float(max(0, p.current_hp)) / max(1, p.max_hp)}
+
+## Duo arts (opts.duos: [{"skill", "partner"}] from BondManager.battle_duos):
+## the player spends the Link on one while its partner stands, on the
+## healthiest foe. Ultimates and duo arts share the gauge; the duo goes first.
+static func duo_policy(actor: CharacterData, ctx, rules, duos: Array) -> BattleAction:
+	if duos.is_empty() or actor != ctx.player:
+		return null
+	var living = ctx.get_living_enemies()
+	if living.is_empty():
+		return null
+	for d in duos:
+		var s: Skill = d.skill
+		var partner = d.partner
+		if s == null or partner == null or not partner.is_alive() or not partner in ctx.allies or not rules.link_ok(actor, s):
+			continue
+		living.sort_custom(func(a, b): return a.current_hp > b.current_hp)
+		var targets: Array = living if s.target == Skill.TargetType.ALL_ENEMIES else [living[0]]
+		return BattleAction.skill(actor, s, targets)
+	return null
 
 ## Balance diagnostics: total HP of the hero side (x) and the foes (y).
 static func _side_hp(ctx) -> Vector2:

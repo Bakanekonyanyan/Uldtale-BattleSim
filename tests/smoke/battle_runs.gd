@@ -338,6 +338,7 @@ func _morale_run() -> void:
 	mc["flee_hp"] = keep[1]
 	check(done[0], "morale: the battle finished (frames=%d)" % frames)
 	check(not ally in battle.context.allies and not ally in PartyManager.allies, "morale: a Breaking companion ran - gone for the rest of the expedition")
+	check(not ally in battle.turn_queue.heroes and not ally in battle.turn_queue.queue, "morale: and out of the turn order for good (never rejoined)")
 	check(MemoryManager.about_of(player, MemoryManager.key_npc(n)).any(func(m): return m.kind == "abandoned_me"), "morale: and you remember it")
 	check(stole and battle.context.enemies.any(func(e): return e.has_meta("bb_stolen_from")), "steal: a real Steal in battle uses your turn")
 	PartyManager.allies.clear()

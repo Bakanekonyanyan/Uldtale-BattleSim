@@ -304,7 +304,7 @@ func _bonds_after_turn() -> void:
 ## A companion breaks and runs: out of this fight and the rest of the expedition.
 func _flee(h: CharacterData) -> void:
 	context.allies.erase(h)
-	turn_queue.remove(h)
+	turn_queue.leave(h)   # remove() alone lets rejoin_revived bring them back
 	ui_controller.heroes.erase(h)
 	PartyManager.allies.erase(h)
 	ui_controller._create_party_strip()

@@ -159,6 +159,11 @@ func remove(character: CharacterData) -> void:
 	queue.erase(character)
 	_acted_this_round.erase(character)
 
+## Gone for good (a companion who ran): out of the order and never rejoined.
+func leave(character: CharacterData) -> void:
+	remove(character)
+	heroes.erase(character)
+
 func remove_dead() -> void:
 	var before = queue.size()
 	queue = queue.filter(func(c): return c.is_alive())
