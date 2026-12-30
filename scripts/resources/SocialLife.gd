@@ -41,6 +41,7 @@ static func daily(player: CharacterData, day: int) -> void:
 		TownStanding.weekly(player, day)
 		Outlaw.weekly(player)
 		Outlaw.npc_weekly(player, day)
+		Underworld.weekly(player, day)
 		var lesson := Mentoring.weekly(player, day)
 		if lesson != "":
 			WorldClock.add_news(player, lesson, "adventurer")

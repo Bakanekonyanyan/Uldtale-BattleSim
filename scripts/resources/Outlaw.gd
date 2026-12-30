@@ -32,6 +32,8 @@ static func notoriety(player: CharacterData) -> float:
 
 static func add_notoriety(player: CharacterData, v: float) -> void:
 	st(player).notoriety = clampf(notoriety(player) + v, 0.0, float(cfg().get("cap", 100)))
+	if v > 0.0:
+		Underworld.check_guild(player)
 
 static func tier_name(player: CharacterData) -> String:
 	var best := "Clean"
@@ -144,7 +146,8 @@ static func pickpocket(player: CharacterData, npc: Dictionary) -> Dictionary:
 				_hot(player, id)
 				got += " and a %s" % it.display_name
 		var seen := _witnessed(player, npc, "pickpocket", false)
-		return {"ok": true, "reason": "Your fingers find %s's purse: %s.%s" % [npc.name, got, (" " + " ".join(seen)) if not seen.is_empty() else ""], "arrested": false}
+		var job := Underworld.on_crime(player, "pickpocket", npc)
+		return {"ok": true, "reason": "Your fingers find %s's purse: %s.%s%s" % [npc.name, got, (" " + " ".join(seen)) if not seen.is_empty() else "", job], "arrested": false}
 	AdventurerManager._set_rapport(player, npc, int(k.get("victim_rapport", -12)))
 	MemoryManager.add(npc, "robbed_me", "you", day, null, "", player)
 	add_notoriety(player, float(k.get("notoriety_caught", 6)))
@@ -182,7 +185,8 @@ static func extort(player: CharacterData, npc: Dictionary) -> Dictionary:
 		MemoryManager.add(npc, "bullied_me", "you", day, null, "", player)
 		AdventurerManager._history(npc, day, "Was shaken down by %s." % player.name)
 		var seen := _witnessed(player, npc, "extort", false)
-		return {"ok": true, "reason": "%s goes pale and hands over %s.%s%s" % [npc.name, Currency.format_copper(amt), extra, (" " + " ".join(seen)) if not seen.is_empty() else ""], "arrested": false}
+		var job := Underworld.on_crime(player, "extort", npc)
+		return {"ok": true, "reason": "%s goes pale and hands over %s.%s%s%s" % [npc.name, Currency.format_copper(amt), extra, (" " + " ".join(seen)) if not seen.is_empty() else "", job], "arrested": false}
 	add_notoriety(player, float(k.get("notoriety_caught", 10)))
 	MemoryManager.add(npc, "bullied_me", "you", day, null, "", player)
 	TownStanding.disturb(player, "hounded")
@@ -221,7 +225,8 @@ static func shoplift(player: CharacterData, vendor: String, item_id: String, gea
 			_hot(player, item_id)
 			name = it.display_name
 		var seen := _witnessed(player, {}, "shoplift", false)
-		return {"ok": true, "reason": "A %s slips into your coat. %s doesn't notice.%s" % [name, keeper, (" " + " ".join(seen)) if not seen.is_empty() else ""], "arrested": false}
+		var job := Underworld.on_crime(player, "shoplift", {})
+		return {"ok": true, "reason": "A %s slips into your coat. %s doesn't notice.%s%s" % [name, keeper, (" " + " ".join(seen)) if not seen.is_empty() else "", job], "arrested": false}
 	add_notoriety(player, float(k.get("notoriety_caught", 8)))
 	st(player).bans[vendor] = WorldClock.day(player) + int(k.get("ban_days", 7))
 	var arrested := _maybe_arrest(player, "stealing from %s" % keeper)
@@ -294,7 +299,7 @@ static func hot_value(player: CharacterData) -> int:
 
 ## Sell everything hot you still carry.
 static func fence_all(player: CharacterData) -> Dictionary:
-	var rate := float(cfg().get("fence", {}).get("hot_rate", 0.7))
+	var rate := minf(0.95, float(cfg().get("fence", {}).get("hot_rate", 0.7)) + Underworld.fence_bonus(player))
 	var total := 0
 	var n := 0
 	for id in st(player).hot.keys():
@@ -308,11 +313,12 @@ static func fence_all(player: CharacterData) -> Dictionary:
 	if n == 0:
 		return {"ok": false, "reason": "\"You've nothing I want.\""}
 	player.currency.add(total)
+	Underworld.gain(player, "fence")
 	return {"ok": true, "reason": "The fence counts out %s for %d item%s. \"Pleasure.\"" % [Currency.format_copper(total), n, "" if n == 1 else "s"]}
 
 static func quiet_cost(player: CharacterData) -> int:
 	var f: Dictionary = cfg().get("fence", {})
-	return int(f.get("quiet_cost_per_point", 40)) * int(f.get("quiet_points", 10)) * maxi(1, player.level / 5 + 1)
+	return int(int(f.get("quiet_cost_per_point", 40)) * int(f.get("quiet_points", 10)) * maxi(1, player.level / 5 + 1) * Underworld.quiet_mult(player))
 
 ## Pay the fence to make some of your record go away.
 static func quiet(player: CharacterData) -> Dictionary:
@@ -329,7 +335,7 @@ static func quiet(player: CharacterData) -> Dictionary:
 
 ## Adventurers who'd come for the bounty on you.
 static func hunters(player: CharacterData) -> Array:
-	if not is_wanted(player):
+	if not is_wanted(player) or Underworld.lying_low(player):
 		return []
 	var h: Dictionary = cfg().get("hunters", {})
 	return AdventurerManager.active(player).filter(func(n): return String(n.status) in ["idle", "job"] and not PartyManager.is_member(player, int(n.id)) \
@@ -360,11 +366,11 @@ static func on_hunt(player: CharacterData, outcome: String, group: Array) -> Str
 		AdventurerManager._history(g, day, "Brought %s in for the Guild's bounty." % player.name)
 	var who := ", ".join(group.map(func(g): return String(g.name)))
 	WorldClock.add_news(player, "%s brought you in for the bounty on your head." % who, "rival")
-	return "%s takes you in. The fine (%s) is paid from your purse and %s of your banked loot is confiscated." % [who, Currency.format_copper(fine), Currency.format_copper(lost)]
+	return "%s takes you in. The fine (%s) is paid from your purse and %s of your banked loot is confiscated.%s" % [who, Currency.format_copper(fine), Currency.format_copper(lost), Underworld.lose_packages(player)]
 
 ## Weekly fade.
 static func weekly(player: CharacterData) -> void:
-	st(player).notoriety = notoriety(player) * float(cfg().get("fade_per_week", 0.85))
+	st(player).notoriety = notoriety(player) * Underworld.fade(player, float(cfg().get("fade_per_week", 0.85)))
 	if notoriety(player) < 0.5:
 		st(player).notoriety = 0.0
 
@@ -440,13 +446,13 @@ static func npc_daily(player: CharacterData, day: int) -> void:
 	var c := _nc()
 	var town := AdventurerManager.active(player).filter(func(n): return AdventurerManager.in_town(n) and String(n.status) != "party")
 	for crook in town:
-		if not is_crook(crook) or RandomManager.randf() >= float(c.get("crime_chance", 0.03)):
+		if not (is_crook(crook) or (Underworld.in_gang(player, crook) and not Underworld.is_lawful(crook))) or RandomManager.randf() >= float(c.get("crime_chance", 0.03)) * Underworld.crime_mult(player, crook):
 			continue
 		var kinds: Dictionary = c.get("kinds", {}).duplicate()
 		var pc := Clans.player_clan(player)
-		if player.has_meta("away_on_expedition") or WorldGen.is_prehistory(player):
+		if player.has_meta("away_on_expedition") or WorldGen.is_prehistory(player) or Clans.same_clan_as_player(player, crook):
 			kinds.erase("rob_you")
-		if pc.is_empty() or not ClanHall.has_hall(pc) or ClanHall.stash(pc).is_empty():
+		if pc.is_empty() or not ClanHall.has_hall(pc) or ClanHall.stash(pc).is_empty() or Clans.same_clan_as_player(player, crook):
 			kinds.erase("stash")
 		if kinds.is_empty():
 			continue
@@ -538,6 +544,7 @@ static func bring_in(player: CharacterData, o: Dictionary) -> String:
 	TownStanding.st(player).help = float(TownStanding.st(player).get("help", 0.0)) + float(_nc().get("standing_help", 5))
 	MemoryManager.add(o, "beat_me", "you", day)
 	Reputation.deed(player, "brought_in", o)
+	Underworld.lose(player, "brought_in")
 	_jail_npc(player, o, day, "%s brought %s in for the Guild's warrant." % [player.name, o.name])
 	return "You haul %s back to town in irons. The Guild pays %s and %d Guild Points." % [o.name, Currency.format_copper(reward), int(_nc().get("points", 15))]
 
@@ -550,10 +557,12 @@ static func let_go(player: CharacterData, o: Dictionary, bribe: bool) -> String:
 		player.currency.add(amt)
 		add_notoriety(player, float(c.get("bribe_notoriety", 5)))
 		Reputation.deed(player, "took_bribe", o)
+		Underworld.gain(player, "bribe")
 		o.rapport = clampi(int(o.rapport) + 5, -100, 100)
 		return "You pocket %s and look the other way. %s melts into the trees." % [Currency.format_copper(amt), o.name]
 	AdventurerManager._set_rapport(player, o, int(c.get("let_go_rapport", 12)))
 	MemoryManager.add(o, "helped_me", "you", day)
+	Underworld.gain(player, "let_go")
 	return "You let %s go. They won't forget it (+%d rapport)." % [o.name, int(c.get("let_go_rapport", 12))]
 
 static func bribe_amount(player: CharacterData, o: Dictionary) -> int:
@@ -587,6 +596,8 @@ static func turn_in(player: CharacterData, o: Dictionary) -> Dictionary:
 		TownStanding.st(player).help = float(TownStanding.st(player).get("help", 0.0)) + float(c.get("standing_help", 5)) / 2.0
 		AdventurerManager._set_rapport(player, o, int(c.get("betrayed_rapport", -30)) if friend else -15)
 		MemoryManager.add(o, "betrayed_me" if friend else "sided_against_me", "you", day, null, "", player)
+		Underworld.lose(player, "turned_in")
+		Reputation.deed(player, "snitched", o)
 		_jail_npc(player, o, day, "The watch dragged %s off to the cells - %s pointed them out." % [o.name, player.name])
 		return {"ok": true, "reason": "You point %s out to the watch. They're dragged off to the cells; the Guild pays you half the warrant (%s).%s" % [o.name, Currency.format_copper(half), " They saw it was you." if friend else ""]}
 	AdventurerManager._set_rapport(player, o, int(c.get("turn_in_fail_rapport", -15)))

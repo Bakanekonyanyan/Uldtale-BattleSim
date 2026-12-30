@@ -2771,6 +2771,225 @@
      ]
     }
    ]
+  },
+  {
+   "kind": "settings",
+   "label": "Underworld (back rooms, contracts, gangs)",
+   "path": [
+    "underworld"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "tiers",
+     "type": "list",
+     "item": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "at",
+        "type": "int"
+       },
+       {
+        "name": "name",
+        "type": "str"
+       }
+      ]
+     },
+     "help": "Standing tiers (0-100)."
+    },
+    {
+     "name": "gain",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "crime",
+       "fence",
+       "bribe",
+       "let_go",
+       "contract"
+      ]
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Standing gained."
+    },
+    {
+     "name": "loss",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "brought_in",
+       "turned_in",
+       "contract_failed"
+      ]
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Standing lost."
+    },
+    {
+     "name": "fade_per_week",
+     "type": "float"
+    },
+    {
+     "name": "fence_bonus_per_point",
+     "type": "float",
+     "help": "Fence rate per point of standing."
+    },
+    {
+     "name": "quiet_discount_made",
+     "type": "float",
+     "help": "Quieting the watch costs x this when Made."
+    },
+    {
+     "name": "board_at",
+     "type": "float",
+     "help": "Standing to see the contracts board."
+    },
+    {
+     "name": "board_size",
+     "type": "int"
+    },
+    {
+     "name": "max_active",
+     "type": "int"
+    },
+    {
+     "name": "contracts",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "lift",
+       "lean",
+       "pocket",
+       "run"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "weight",
+        "type": "float"
+       },
+       {
+        "name": "title",
+        "type": "str",
+        "help": "{target}, {place}"
+       },
+       {
+        "name": "pay_per_level",
+        "type": "int"
+       },
+       {
+        "name": "notoriety",
+        "type": "float",
+        "optional": true,
+        "help": "run: notoriety for carrying it."
+       }
+      ]
+     }
+    },
+    {
+     "name": "gang_pay_mult",
+     "type": "float",
+     "help": "Contract pay in a gang."
+    },
+    {
+     "name": "guild",
+     "type": "object",
+     "fields": [
+      {
+       "name": "suspend_at",
+       "type": "float",
+       "help": "Notoriety that gets you suspended."
+      },
+      {
+       "name": "suspend_days",
+       "type": "int"
+      },
+      {
+       "name": "expel_memory_days",
+       "type": "int",
+       "help": "A second suspension within this is expulsion."
+      },
+      {
+       "name": "petition_per_level",
+       "type": "int"
+      },
+      {
+       "name": "petition_max_notoriety",
+       "type": "float"
+      },
+      {
+       "name": "news_suspend",
+       "type": "str",
+       "help": "{you}"
+      },
+      {
+       "name": "news_expel",
+       "type": "str",
+       "help": "{you}"
+      }
+     ]
+    },
+    {
+     "name": "gang",
+     "type": "object",
+     "fields": [
+      {
+       "name": "need_standing",
+       "type": "float"
+      },
+      {
+       "name": "lawful_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "stay_chance",
+       "type": "float",
+       "help": "Others who stay when the clan turns."
+      },
+      {
+       "name": "npc_turn_chance",
+       "type": "float",
+       "help": "Weekly, for a crooked NPC leader."
+      },
+      {
+       "name": "crime_mult",
+       "type": "float"
+      },
+      {
+       "name": "hideout_fade",
+       "type": "float",
+       "help": "Weekly notoriety fade with a hideout."
+      },
+      {
+       "name": "lie_low_days",
+       "type": "int"
+      },
+      {
+       "name": "lie_low_keep",
+       "type": "float",
+       "help": "Notoriety kept after lying low."
+      },
+      {
+       "name": "hideout_fence_bonus",
+       "type": "float"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

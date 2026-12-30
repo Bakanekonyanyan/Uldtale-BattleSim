@@ -1128,6 +1128,11 @@
 			"took_bribe": {
 				"word": -3,
 				"spread": 0
+			},
+			"snitched": {
+				"word": -2,
+				"spread": -2,
+				"talk": "Word in the back rooms: {you} sold out {name} to the watch."
 			}
 		},
 		"labels": {
@@ -1513,6 +1518,92 @@
 			"bribe_notoriety": 5,
 			"standing_help": 5,
 			"crook_share": 0.5
+		}
+	},
+	"underworld": {
+		"_doc": "The underworld (Underworld.gd): your standing among thieves, the contracts board, Guild suspension and expulsion, gangs and hideouts. Standing (0-100) rises with crimes that work, fencing, contracts and bribes taken; falls hard when you bring outlaws in or point them out to the watch. The contracts board (Tavern -> Town...) opens at 'board_at'. Infamous notoriety gets you suspended from the Guild; a second suspension within 'expel_memory_days' is expulsion, lifted only by petition. A clan can turn gang; a gang's hall is a hideout.",
+		"tiers": [
+			{
+				"at": 0,
+				"name": "Nobody"
+			},
+			{
+				"at": 15,
+				"name": "Known"
+			},
+			{
+				"at": 40,
+				"name": "Trusted"
+			},
+			{
+				"at": 70,
+				"name": "Made"
+			}
+		],
+		"gain": {
+			"crime": 2,
+			"fence": 1,
+			"bribe": 4,
+			"let_go": 3,
+			"contract": 8
+		},
+		"loss": {
+			"brought_in": 10,
+			"turned_in": 15,
+			"contract_failed": 4
+		},
+		"fade_per_week": 0.97,
+		"fence_bonus_per_point": 0.002,
+		"quiet_discount_made": 0.5,
+		"board_at": 10,
+		"board_size": 3,
+		"max_active": 2,
+		"contracts": {
+			"lift": {
+				"weight": 3,
+				"title": "Lift {target}'s purse",
+				"pay_per_level": 40
+			},
+			"lean": {
+				"weight": 2,
+				"title": "Lean on {target} for what they owe a friend of ours",
+				"pay_per_level": 50
+			},
+			"pocket": {
+				"weight": 2,
+				"title": "Walk something out of the shop",
+				"pay_per_level": 30
+			},
+			"run": {
+				"weight": 2,
+				"title": "Run a package to {place} (clear a floor there)",
+				"pay_per_level": 60,
+				"notoriety": 3
+			}
+		},
+		"gang_pay_mult": 1.25,
+		"guild": {
+			"suspend_at": 60,
+			"suspend_days": 14,
+			"expel_memory_days": 90,
+			"petition_per_level": 400,
+			"petition_max_notoriety": 5,
+			"news_suspend": "The Guild has suspended {you} pending an inquiry.",
+			"news_expel": "The Guild has expelled {you}. Their name is struck from the rolls."
+		},
+		"gang": {
+			"need_standing": 15,
+			"lawful_traits": [
+				"honorable",
+				"devout"
+			],
+			"stay_chance": 0.5,
+			"npc_turn_chance": 0.1,
+			"crime_mult": 2.0,
+			"hideout_fade": 0.7,
+			"lie_low_days": 3,
+			"lie_low_keep": 0.6,
+			"hideout_fence_bonus": 0.1
 		}
 	}
 }

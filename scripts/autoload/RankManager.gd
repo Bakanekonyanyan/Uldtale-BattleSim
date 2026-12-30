@@ -117,6 +117,9 @@ func get_trial(player: CharacterData) -> Dictionary:
 ## Take the next rank's promotion trial. Returns {ok, reason}.
 func start_trial(player: CharacterData) -> Dictionary:
 	var st = promotion_status(player)
+	var blocked := Underworld.guild_block(player)
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	match st.trial_state:
 		"top":
 			return {"ok": false, "reason": "You are already %s." % display(st.rank)}

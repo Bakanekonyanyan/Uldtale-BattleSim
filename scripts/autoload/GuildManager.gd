@@ -178,6 +178,9 @@ func reroll_board(player: CharacterData) -> Dictionary:
 
 func accept(player: CharacterData, uid: int) -> Dictionary:
 	var s = state(player)
+	var blocked := Underworld.guild_block(player)
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	if active_count(player) >= max_active(player):
 		return {"ok": false, "reason": "You already have %d active bounties (your rank allows %d)." % [active_count(player), max_active(player)]}
 	var b = _find(s.board, uid)
@@ -278,6 +281,7 @@ func _on_enemy_killed(enemy: CharacterData, location_id: String, floor_num: int,
 func _on_floor_cleared(player: CharacterData, location_id: String, floor_num: int) -> void:
 	if player == null:
 		return
+	Underworld.on_floor_cleared(player, location_id)
 	for b in state(player).active:
 		if b.type == "CLEAR_FLOOR" and not is_complete(player, b) and _location_ok(b.target, location_id) and floor_num >= int(b.floor):
 			_advance(player, b, int(b.count))

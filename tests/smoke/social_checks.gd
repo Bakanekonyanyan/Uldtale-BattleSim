@@ -645,6 +645,7 @@ func _social_life_checks() -> void:
 	_town_standing_checks(p, mk, day)
 	_outlaw_checks(p, mk, day)
 	_npc_outlaw_checks(p, mk, day)
+	_underworld_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1201,4 +1202,102 @@ func _npc_outlaw_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	nc["npc_hunt_chance"] = 0.25
 	check(String(rogue.status) == "jailed", "honourable adventurers bring outlaws in on their own")
 	rogue.status = "idle"
+	p.town_state.erase("outlaw")
+
+## The underworld: standing, contracts, Guild suspension/expulsion, gangs (Underworld.gd)
+func _underworld_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	p.town_state.erase("outlaw")
+	WorldClock.state(p).day = day
+	var k = Outlaw._cr("pickpocket")
+	var kb = float(k.get("base", 0.3))
+	k["base"] = 5.0
+	var r1 = {}
+	for i in range(6):   # the odds cap below certain: try a few marks
+		var m1 = mk.call(["cheerful"], 10)
+		m1.status = "idle"
+		r1 = Outlaw.pickpocket(p, m1)
+		if Underworld.standing(p) > 0.0:
+			break
+	check(Underworld.standing(p) > 0.0, "a crime that works earns standing in the back rooms (%.0f: %s)" % [Underworld.standing(p), r1.reason])
+	check(not Underworld.board_open(p), "the contracts board stays shut to a nobody")
+	Underworld.st(p).standing = 20.0
+	check(Underworld.board_open(p) and Underworld.tier_name(p) == "Known", "Known: the back room has work for you")
+	var target = mk.call(["cheerful"], 10)
+	var lift = {"kind": "lift", "uid": 1, "pay": 500, "target": int(target.id), "title": "Lift %s's purse" % target.name}
+	Underworld.board(p)
+	Underworld.st(p).contracts.append(lift)
+	check(Underworld.take(p, lift).ok and Underworld.active(p).size() == 1, "take a contract")
+	var c0 = p.currency.copper
+	var r = Outlaw.pickpocket(p, target)
+	check(Underworld.active(p).is_empty() and p.currency.copper - c0 >= 500 and String(r.reason).contains("Contract done"), "lift the mark: the contract pays (%s)" % r.reason)
+	k["base"] = kb
+	var loc = String(LocationManager.get_ids()[0])
+	var run = {"kind": "run", "uid": 2, "pay": 300, "place": loc, "title": "Run a package"}
+	Underworld.st(p).contracts.append(run)
+	var n0 = Outlaw.notoriety(p)
+	Underworld.take(p, run)
+	check(Outlaw.notoriety(p) > n0, "carrying a package draws the watch's eye")
+	GuildManager._on_floor_cleared(p, loc, 1)
+	check(Underworld.active(p).is_empty(), "the package is delivered when you clear a floor there")
+	var lapse = {"kind": "pocket", "uid": 3, "pay": 100, "title": "Walk something out"}
+	Underworld.st(p).contracts.append(lapse)
+	Underworld.take(p, lapse)
+	var s0 = Underworld.standing(p)
+	WorldClock.state(p).day = day + 7
+	Underworld.board(p)
+	check(Underworld.active(p).is_empty() and Underworld.standing(p) < s0 and Underworld.board(p).size() > 0, "an unfinished contract lapses at the week's end; a fresh board goes up")
+	# snitching costs you
+	var s1 = Underworld.standing(p)
+	Underworld.lose(p, "turned_in")
+	check(Underworld.standing(p) < s1, "the back room hates a snitch")
+	# the Guild
+	WorldClock.state(p).day = day
+	Outlaw.st(p).notoriety = 0.0
+	Outlaw.add_notoriety(p, 65.0)
+	check(Underworld.suspended(p) and Underworld.guild_block(p) != "", "Infamous: the Guild suspends you")
+	GuildManager.refresh_board(p)
+	var gs = GuildManager.state(p)
+	var acc = GuildManager.accept(p, int(gs.board[0].uid)) if not gs.board.is_empty() else {"ok": false, "reason": "suspended"}
+	check(not acc.ok and RankManager.start_trial(p).ok == false, "suspended: no bounties, no promotion trial (%s)" % acc.reason)
+	Underworld.st(p).suspended_until = day   # it ran out
+	Outlaw.add_notoriety(p, 5.0)
+	check(Underworld.expelled(p), "a second strike within the season: expelled")
+	check(not Underworld.petition(p).ok, "no reinstatement while the watch knows your name")
+	Outlaw.st(p).notoriety = 0.0
+	p.currency.add(Underworld.petition_cost(p))
+	var pt = Underworld.petition(p)
+	check(pt.ok and not Underworld.expelled(p) and Underworld.guild_block(p) == "", "petition: restitution paid, reinstated on probation (%s)" % pt.reason)
+	# gangs
+	p.town_state.erase("clan")
+	var crook = mk.call(["greedy"], 70)
+	var saint = mk.call(["honorable"], 70)
+	var other = mk.call(["cheerful"], 65)
+	for n in [crook, saint, other]:
+		n.level = 10
+	p.currency.add(50000)
+	Clans.found(p, "The Night Crew", "Quietly.")
+	var c = Clans.player_clan(p)
+	for m in Clans.members(p, c):
+		Clans._leave(p, c, m, day)
+	for n in [crook, saint, other]:
+		Clans._join(p, c, n, day)
+	Underworld.st(p).standing = 0.0
+	check(Underworld.why_not_turn(p) != "", "a nobody can't turn a clan to crime")
+	Underworld.st(p).standing = 30.0
+	var tg = Underworld.turn_gang(p)
+	check(Underworld.is_gang(c) and not int(saint.id) in c.members and int(crook.id) in c.members, "a clan turns to crime: the honourable walk out (%s)" % tg)
+	check(Underworld.in_gang(p, crook) and Underworld.crime_mult(p, crook) > 1.0, "gang members strike more often")
+	check(Clans.overview(p, c).contains("crew"), "the clan page says it's a crew")
+	c.hall = true
+	check(Underworld.has_hideout(p) and Underworld.fade(p, 0.85) < 0.85, "a gang's hall is a hideout: your notoriety fades faster")
+	for n in AdventurerManager.active(p):
+		if String(n.status) == "job" and not n.get("job", {}).has("ends"):
+			n.status = "idle"
+	Outlaw.st(p).notoriety = 40.0
+	var d0 = WorldClock.day(p)
+	var ll = Underworld.lie_low(p)
+	check(WorldClock.day(p) > d0 and Outlaw.notoriety(p) < 40.0 and not Underworld.lying_low(p), "lie low at the hideout: days pass, the heat drops (%s)" % ll)
+	Underworld.turn_gang(p)
+	check(not Underworld.is_gang(c), "and a crew can go straight")
+	Clans.disband(p)
 	p.town_state.erase("outlaw")

@@ -908,8 +908,6 @@ much the law knows of your crimes - separate from town standing. It fades
   Fight (win: they're hurt, +4 notoriety) or surrender / lose (the fine
   from your purse, your banked loot confiscated, notoriety eased).
 - Guild → Rank shows your notoriety.
-- Next slice: underworld standing, contracts, expulsion, gangs and
-  hideouts.
 
 ### Crime and the law, slice 2: NPC outlaws and Guild warrants (built)
 `Outlaw.gd` (`social.json` → `outlaw.npcs`; encounter `outlaw`).
@@ -935,6 +933,38 @@ much the law knows of your crimes - separate from town standing. It fades
 - **The cells**: brought in, they're jailed 5-9 days (status `jailed`, out
   of town, notoriety cleared), then released.
 - 140-day sim: ~15 NPC crimes, 2 warrants.
+
+### Crime and the law, slice 3: the underworld (built)
+`Underworld.gd` (`social.json` → `underworld`).
+- **Standing in the back rooms** (0-100: Nobody, Known 15, Trusted 40,
+  Made 70), separate from notoriety. Up: a crime that works (+2), fencing
+  (+1), a contract (+8), taking a bribe (+4), letting an outlaw go (+3).
+  Down: bringing an outlaw in (-10), pointing one out to the watch (-15,
+  and a "snitched" reputation deed), a lapsed contract (-4). Fades 3% a
+  week. Raises the fence's rate; Made halves the cost of quieting the
+  watch.
+- **Contracts** (Tavern → Town..., from standing 10): three a week, two at
+  a time, unfinished ones lapse at the week's end.
+  - *Lift X's purse* / *Lean on X*: done by a pickpocket / shakedown that
+    works on that adventurer.
+  - *Walk something out of the shop*: any shoplift that works.
+  - *Run a package to (place)*: +3 notoriety to carry; done when you clear
+    a floor there; lost if bounty hunters take you.
+- **The Guild**: reaching Infamous (60) gets you suspended for 14 days
+  (no bounties, no promotion trial); it runs on while you stay Infamous.
+  A second strike within 90 days is **expulsion** (active bounties
+  forfeit). Petition in Guild → Rank: 400 x level in restitution, with
+  notoriety 5 or less; you're reinstated on probation with a demerit
+  (another strike within 90 days expels you again).
+- **Gangs**: a clan Leader who's Known can turn the clan to crime (Tavern
+  → Clan hall). Honourable and devout members walk out; others stay half
+  the time (crooked types always). Gang members commit crimes twice as
+  often and never rob their own. Contracts pay 1.25x. A crooked NPC
+  leader may turn their clan too (10% a week), and picks a lawful rival.
+  You can take a crew straight again.
+- **Hideouts**: a gang's hall. Your notoriety fades faster (30% a week),
+  the fence pays 10% more, and you can lie low for 3 days (notoriety x0.6;
+  bounty hunters can't find you meanwhile).
 
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).

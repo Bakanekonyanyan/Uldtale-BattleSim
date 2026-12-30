@@ -204,7 +204,7 @@ func _refresh_rank() -> void:
 	var r = RankManager.info(rid)
 	var st = RankManager.promotion_status(p)
 	var t = "[b][font_size=22]%s[/font_size][/b]\n[i]%s[/i]\n\n" % [RankManager.display(rid), r.get("description", "")]
-	t = Reputation.describe(p) + TownStanding.describe(p) + Outlaw.describe(p) + Outlaw.describe_warrants(p) + t   # your name and standing, whichever rank you look at
+	t = Reputation.describe(p) + TownStanding.describe(p) + Outlaw.describe(p) + Underworld.describe(p) + Outlaw.describe_warrants(p) + t   # your name and standing, whichever rank you look at
 	t += "[b]Perks[/b]\n"
 	for line in RankManager.describe_perks(rid):
 		t += "  • %s\n" % line
@@ -236,6 +236,10 @@ func _refresh_rank() -> void:
 				t += "\n[color=orange]Too many demerits. Each completed bounty works one off.[/color]"
 			"need_points":
 				t += "\n[color=gray]Earn Guild Points from bounties to qualify.[/color]"
+	if Underworld.expelled(p):
+		t += "\n\n[color=#ff6b6b]Petition for reinstatement: %s in restitution, and your name clean with the watch (notoriety %d or less).[/color]" % [Currency.format_copper(Underworld.petition_cost(p)), int(Underworld._gc().get("petition_max_notoriety", 5))]
+		primary_button.text = "Petition"
+		primary_button.disabled = false
 	else:
 		t += "\n[color=gray]Requires %d Guild Points and the %s.[/color]" % [int(r.get("points", 0)), r.get("trial", {}).get("title", "trial")]
 	details.text = t
@@ -243,7 +247,9 @@ func _refresh_rank() -> void:
 func _on_rank_primary() -> void:
 	var p = player_character
 	var st = RankManager.promotion_status(p)
-	if st.trial_state == "ready":
+	if Underworld.expelled(p):
+		status_label.text = Underworld.petition(p).reason
+	elif st.trial_state == "ready":
 		status_label.text = GuildManager.turn_in(p, int(RankManager.get_trial(p).uid)).reason
 		rank_index = -1
 	else:

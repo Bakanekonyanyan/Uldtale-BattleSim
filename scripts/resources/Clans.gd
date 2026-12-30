@@ -725,6 +725,7 @@ static func describe(player: CharacterData, npc: Dictionary) -> String:
 ## BBCode overview of one clan.
 static func overview(player: CharacterData, c: Dictionary) -> String:
 	var t := "[b][font_size=22]%s[/font_size][/b]\n[i]\"%s\"[/i]\n\n" % [c.name, c.motto]
+	t += Underworld.describe_clan(c)
 	var sub := sub_leader(player, c)
 	t += "[b]Leader:[/b] %s%s\n[b]Sub Leader:[/b] %s\n" % [leader_name(player, c), "  (you)" if is_player_led(c) else "", sub.get("name", "-")]
 	var head := acting(player, c)

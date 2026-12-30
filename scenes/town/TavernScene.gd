@@ -339,6 +339,14 @@ func _on_town() -> void:
 		items.append(["The back room: fence hot goods (%s)" % Currency.format_short(hv), func(): _after(Outlaw.fence_all(p)), hv <= 0, "" if hv > 0 else "You carry nothing stolen."])
 		var qc = Outlaw.quiet_cost(p)
 		items.append(["The back room: quiet the watch (%s)" % Currency.format_short(qc), func(): _after(Outlaw.quiet(p)), Outlaw.notoriety(p) <= 0.0 or p.currency.copper < qc, "Notoriety: %s" % Outlaw.tier_name(p)])
+		if Underworld.board_open(p):
+			for c in Underworld.active(p):
+				items.append(["  Your contract: %s" % c.title, func(): status_label.text = "Still to do: %s (pays %s). It lapses at the week's end." % [c.title, Currency.format_short(int(c.pay))], false, ""])
+			for c in Underworld.board(p):
+				var w = Underworld.why_not_take(p, c)
+				items.append(["Contract: %s (%s)" % [c.title, Currency.format_short(int(c.pay))], func(): _after(Underworld.take(p, c)), w != "", w])
+		if Underworld.has_hideout(p):
+			items.append(["The hideout: lie low (%d days)" % int(Underworld._gg().get("lie_low_days", 3)), func(): _after({"reason": Underworld.lie_low(p)}), Outlaw.notoriety(p) <= 0.0, "Notoriety: %s" % Outlaw.tier_name(p)])
 		items.append([])
 	var f = TownStanding.fine(p)
 	if not f.is_empty():
@@ -372,6 +380,8 @@ func _on_clan_hall() -> void:
 		items.append(["Build a clan hall (%s)" % Currency.format_short(int(ClanHall.cfg().get("cost", 8000))), func(): _after(ClanHall.build(p)), bw != "", bw])
 	if lead:
 		items.append(["Take the treasury (%s)" % Currency.format_short(int(c.get("treasury", 0))), func(): _after(ClanHall.take_treasury(p)), int(c.get("treasury", 0)) <= 0, ""])
+		var gw = Underworld.why_not_turn(p)
+		items.append(["Take the clan straight" if Underworld.is_gang(c) else "Turn the clan to crime", func(): _after({"reason": Underworld.turn_gang(p)}), gw != "", gw if gw != "" else ("" if Underworld.is_gang(c) else "Lawful members walk out; others may.")])
 	if ClanHall.has_hall(c):
 		items.append([])
 		for post in ClanHall.board(c):
