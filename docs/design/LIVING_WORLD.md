@@ -965,6 +965,9 @@ much the law knows of your crimes - separate from town standing. It fades
 - **Hideouts**: a gang's hall. Your notoriety fades faster (30% a week),
   the fence pays 10% more, and you can lie low for 3 days (notoriety x0.6;
   bounty hunters can't find you meanwhile).
+- Tuning deferred: NPC gangs are rare with today's roster of 14-20 (none
+  formed in a 140-day sim). Set the gang rate (`gang.npc_turn_chance`,
+  `npcs.crook_share`) when the roster grows (see the back burner above).
 
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).
