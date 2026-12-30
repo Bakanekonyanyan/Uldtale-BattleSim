@@ -969,5 +969,24 @@ much the law knows of your crimes - separate from town standing. It fades
   formed in a 140-day sim). Set the gang rate (`gang.npc_turn_chance`,
   `npcs.crook_share`) when the roster grows (see the back burner above).
 
+### Economy check: does crime pay? (`tests/paths_sim.tscn`)
+Three play styles live the same 140 days at level 10, rank D, two
+expedition days in three (expedition income from `tests/economy_sim`,
+floors 8-14). Averages over 5 seeds, against the lawful Paladin's ~340k net:
+- Full criminal, Shinobi (3 lifts, an extortion and a shoplift per town day,
+  3 Steals per day out, takes purses): crime grosses ~46k (13% on top of
+  expeditions), but nets **-14%** (-20k to -69k). About 29 days in the cells
+  (lost expedition days are the real cost, more than fines), and expelled
+  from the Guild in 4 of 5 runs.
+- Full criminal, Paladin: **-30%** (46 days in the cells). Dexterity classes
+  are the thieves, as intended.
+- Light crime, Shinobi (one lift per town day, pays fines, helps the town):
+  **+2%**, never jailed, still Admired. Petty crime pays a little if you're
+  careful.
+
+Not counted: stolen items' value, rapport lost, and the rank trials a
+Guild expulsion blocks (a full criminal can't rank up; the petition needs
+notoriety 5 or less, which they never reach).
+
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).
