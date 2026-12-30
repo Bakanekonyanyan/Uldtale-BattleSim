@@ -541,6 +541,13 @@ func _bond_checks() -> void:
 	check(BondManager.play_scene(p, npc).is_empty() and BondManager.pending(p).is_empty(), "each scene plays once")
 	var duo = BondManager.duo_skill(npc)
 	check(duo != null and duo.category == "ULTIMATE" and duo.mp_cost == 0 and duo.power > 0, "a duo tech is a Link skill with no MP/SP cost")
+	var bz = CharacterFactory.create_character("ZZ Duo", "Hume", "Berserker", true)
+	var fduo = BondManager.duo_skill(npc, bz)
+	var fl = BondManager.duo_flavour("Berserker")
+	check(fduo.name.begins_with(String(fl.prefix)) and fduo.power == duo.power + int(fl.get("power", 0)) and fduo.has_meta("duo_self_status"), "your class flavours the duo art (%s, power %d)" % [fduo.name, fduo.power])
+	var el = CharacterFactory.create_character("ZZ Duo2", "Hume", "Elementalist", true)
+	var eduo = BondManager.duo_skill(npc, el)
+	check(eduo.name != fduo.name and Skill.ElementType.FIRE in eduo.elements, "a different class, a different twist: an element for an art with none (%s)" % eduo.name)
 	# in battle: only with the bonded companion standing beside you
 	var partner = AutoBattler.build_hero(npc)
 	partner.set_meta("npc_id", int(npc.id))

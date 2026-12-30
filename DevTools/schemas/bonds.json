@@ -745,6 +745,58 @@
    ],
    "name_field": "name",
    "key_help": "class -> skill fields (name, description, ability_type, type, target, element/damage_type, status_effect, power, duration)"
+  },
+  {
+   "kind": "collection",
+   "label": "Duo flavour (your class)",
+   "path": [
+    "duo_flavour"
+   ],
+   "key_label": "Your class",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "prefix",
+     "type": "str",
+     "help": "Added before the art's name"
+    },
+    {
+     "name": "power",
+     "type": "int",
+     "help": "Power added",
+     "optional": true
+    },
+    {
+     "name": "duration",
+     "type": "int",
+     "help": "Status turns added",
+     "optional": true
+    },
+    {
+     "name": "element",
+     "type": "str",
+     "help": "Element if the art has none",
+     "optional": true
+    },
+    {
+     "name": "self_status",
+     "type": "str",
+     "help": "A status on you after the art (REGENERATION, ENRAGED, REFLECT, EVASIVE)",
+     "optional": true
+    },
+    {
+     "name": "self_turns",
+     "type": "int",
+     "help": "Turns of that status",
+     "optional": true
+    },
+    {
+     "name": "line",
+     "type": "str",
+     "help": "Added to the description",
+     "optional": true
+    }
+   ]
   }
  ]
 }

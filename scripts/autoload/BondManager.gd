@@ -66,17 +66,33 @@ func _scene_lines(npc: Dictionary) -> Array:
 func duo_data(npc: Dictionary) -> Dictionary:
 	return cfg().get("duo_techs", {}).get(String(npc.get("cls", "")), {})
 
-## The duo tech as a Skill the player uses (Link cost via category ULTIMATE).
-func duo_skill(npc: Dictionary) -> Skill:
+## Your class's twist on a duo art: {prefix, power, duration, element, self_status, self_turns, line}.
+func duo_flavour(your_class: String) -> Dictionary:
+	return cfg().get("duo_flavour", {}).get(your_class, {})
+
+## The duo tech as a Skill the player uses (Link cost via category ULTIMATE),
+## flavoured by the player's class when `player` is given.
+func duo_skill(npc: Dictionary, player: CharacterData = null) -> Skill:
 	var d: Dictionary = duo_data(npc).duplicate()
 	if d.is_empty():
 		return null
+	var fl := duo_flavour(player.character_class) if player else {}
+	if not fl.is_empty():
+		d["name"] = "%s %s" % [String(fl.get("prefix", "")), String(d.get("name", ""))]
+		d["power"] = int(d.get("power", 0)) + int(fl.get("power", 0))
+		d["duration"] = int(d.get("duration", 0)) + int(fl.get("duration", 0))
+		if String(d.get("element", "")) == "" and String(fl.get("element", "")) != "":
+			d["element"] = String(fl.element)
+		if String(fl.get("line", "")) != "":
+			d["description"] = "%s %s" % [String(d.get("description", "")), String(fl.line)]
 	d["category"] = "ULTIMATE"
 	d["mp_cost"] = 0
 	d["sp_cost"] = 0
 	d["cooldown"] = 0
 	var s = Skill.create_from_dict(d)
 	s.set_meta("duo_partner_id", int(npc.get("id", -1)))
+	if String(fl.get("self_status", "")) != "":
+		s.set_meta("duo_self_status", {"status": String(fl.self_status), "turns": int(fl.get("self_turns", 1))})
 	return s
 
 ## Duo techs available in this battle: [{"skill", "partner"}] for each Bonded
@@ -88,7 +104,7 @@ func battle_duos(player: CharacterData, heroes: Array) -> Array:
 			continue
 		var npc = PartyManager.npc_of(h, player)
 		if not npc.is_empty() and is_bonded(npc):
-			var s = duo_skill(npc)
+			var s = duo_skill(npc, player)
 			if s:
 				out.append({"skill": s, "partner": h})
 	return out

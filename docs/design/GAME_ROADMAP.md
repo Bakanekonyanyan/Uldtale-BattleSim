@@ -104,7 +104,7 @@ Each system is data-driven; the Content Manager tab is in brackets.
 - Both live in `RunState` and clear when the expedition ends.
 
 **NPC interaction**
-- **Bonds + duo techs** (Bonds): at rapport 25 / 50 / 75 a companion's next Tavern visit plays a scene written from their traits (Acquainted, Trusted, Bonded). Bonded companions unlock a duo tech for their class: a 50-Link skill you use while they fight beside you, after which they act next.
+- **Bonds + duo techs** (Bonds): at rapport 25 / 50 / 75 a companion's next Tavern visit plays a scene written from their traits (Acquainted, Trusted, Bonded). Bonded companions unlock a duo tech for their class: a 50-Link skill you use while they fight beside you, after which they act next. Your own class flavours the art (bonds.json `duo_flavour`): a Berserker's is Savage (+10 power, Enraged after), a Samurai's Iai (+15 power), a Necromancer's Grim (dark element if it has none, +2 status turns), a Cleric's Blessed (Regeneration on you). Hand-made signature arts for story pairs come later.
 - **Companion opinions** (Bonds): party members react by trait to Press On, Breather, Omens, boss wins, helping or leaving the wounded, confronting a thief, completed challenges.
 - **Commissions** (Commissions): the Blacksmith, Alchemist and Enchanter each post a material request. Deliveries build standing (Known 2, Valued 5, Partner 10): Blacksmith/Enchanter discounts and success bonuses; the Alchemist teaches Elixir of Dawn (Known) and Grand Panacea (Valued). Town button **Commissions**.
 - **Rumours** (Rumours): the Tavern's **Rumours** button lists up to 2 tips: a named Elite on a floor, or a cache past a floor's boss. Acting on one banks a bonus.
