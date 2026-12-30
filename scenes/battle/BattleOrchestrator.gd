@@ -423,6 +423,7 @@ func _initialize_ui() -> void:
 		ui_controller.order_chosen.connect(_on_order_chosen)
 	if not ui_controller.free_action_chosen.is_connected(_on_free_action):
 		ui_controller.free_action_chosen.connect(_on_free_action)
+		ui_controller.steal_chosen.connect(_on_steal)
 	if not ui_controller.end_turn_requested.is_connected(_on_end_turn_requested):
 		ui_controller.end_turn_requested.connect(_on_end_turn_requested)
 	ui_controller.update_xp_display()
@@ -621,6 +622,32 @@ func _on_free_action(id: String) -> void:
 		ui_controller.add_combat_log(msg, "cyan")
 	ui_controller.update_all_character_info()
 	_present_player_actions()
+
+## Steal (BattleBonds): uses your action.
+func _on_steal(target: CharacterData) -> void:
+	if not _awaiting_player_action or _action_in_progress or context.battle_over or context.main_action_taken:
+		return
+	_action_in_progress = true
+	ui_controller.disable_actions()
+	var actor: CharacterData = ui_controller.player
+	ui_controller.add_combat_log(BattleBonds.steal(actor, target), "gold")
+	await get_tree().create_timer(0.4).timeout
+	context.main_action_taken = true
+	_action_in_progress = false
+	ui_controller.update_all_character_info()
+	_player_turn_finished.emit()
+
+## After a won fight: beaten adventurers - help them up, take their purse, or walk away.
+func aftermath() -> void:
+	if context == null or context.is_pvp_mode or encounter.is_empty():
+		return
+	var npcs := BattleBonds.beaten_npcs(context, String(encounter.get("type", "")))
+	if npcs.is_empty():
+		return
+	var pick := await EncounterManager.choice(self, "After the fight", BattleBonds.aftermath_text(npcs),
+		[["spare", "Help them up"], ["humiliate", "Take their purse"], ["leave", "Walk away"]])
+	for line in BattleBonds.aftermath(context.player, npcs, pick):
+		ui_controller.add_combat_log(String(line), "gold")
 
 func _on_end_turn_requested() -> void:
 	if not _awaiting_player_action or _action_in_progress:

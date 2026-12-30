@@ -165,6 +165,7 @@ func _encounter_battle_run(type: String, mode: String) -> void:
 	battle.set_enemies(enemies)
 	battle.set_encounter({"type": type, "npc_id": int(npc.id), "location": "the_dungeon", "mode": mode, "round": 2})
 	battle.set_dungeon_info(false, 2, 1, 5, "Encounter smoke test")
+	EncounterManager.auto_choice = "humiliate"   # the after-fight choice (BattleBonds.aftermath)
 	var frames := 0
 	var joined_at_round := -1
 	var n0 = enemies.size()
@@ -188,8 +189,10 @@ func _encounter_battle_run(type: String, mode: String) -> void:
 		check(battle.context.enemies.size() == n0 + 1, "%s/%s: the saboteur fought on the enemy side" % [type, mode])
 		if done[1]:
 			check(npc.status == "injured" and int(npc.rivalry) > 0, "%s/%s: a beaten saboteur limps off injured" % [type, mode])
+			check(MemoryManager.about_of(npc, "you").any(func(m): return m.kind == "shamed_me"), "%s/%s: and you took their purse (the after-fight choice)" % [type, mode])
 	else:
 		check(battle.context.allies.size() == 1 and battle.context.allies[0].has_meta("npc_id"), "helper/mid: they fought on your side")
+	EncounterManager.auto_choice = ""
 	battle.queue_free()
 	await get_tree().process_frame
 
@@ -277,6 +280,7 @@ func _bounty_hunter_run() -> void:
 	check(battle.context.enemies.size() == 3, "bounty hunters: both hunters took the field after the wave (%d enemies)" % battle.context.enemies.size())
 	if done[1]:
 		check(Outlaw.notoriety(player) > 40.0 and String(roster[0].status) == "injured", "bounty hunters: beating them hurts them, and the bounty goes up")
+		check(MemoryManager.about_of(roster[0], "you").any(func(m): return m.kind == "made_peace"), "bounty hunters: after the fight you chose - and helped them up (auto)")
 	player.town_state.erase("outlaw")
 	battle.queue_free()
 	await get_tree().process_frame
@@ -312,6 +316,7 @@ func _morale_run() -> void:
 	battle.set_allies([ally])
 	battle.set_enemies(enemies)
 	battle.set_dungeon_info(false, 2, 1, 5, "Morale smoke test")
+	var stole := false
 	var frames := 0
 	while not done[0] and frames < 90000:
 		frames += 1
@@ -324,12 +329,17 @@ func _morale_run() -> void:
 			var living = battle.context.get_living_enemies()
 			if living.is_empty():
 				continue
+			if not stole and battle.ui_controller.player == player:
+				stole = true
+				await battle._on_steal(living[0])
+				continue
 			battle.ui_controller.action_selected.emit(BattleAction.attack(battle.ui_controller.player, living[0]))
 	mc["flee_chance"] = keep[0]
 	mc["flee_hp"] = keep[1]
 	check(done[0], "morale: the battle finished (frames=%d)" % frames)
 	check(not ally in battle.context.allies and not ally in PartyManager.allies, "morale: a Breaking companion ran - gone for the rest of the expedition")
 	check(MemoryManager.about_of(player, MemoryManager.key_npc(n)).any(func(m): return m.kind == "abandoned_me"), "morale: and you remember it")
+	check(stole and battle.context.enemies.any(func(e): return e.has_meta("bb_stolen_from")), "steal: a real Steal in battle uses your turn")
 	PartyManager.allies.clear()
 	battle.queue_free()
 	await get_tree().process_frame

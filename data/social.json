@@ -1133,6 +1133,17 @@
 				"word": -2,
 				"spread": -2,
 				"talk": "Word in the back rooms: {you} sold out {name} to the watch."
+			},
+			"spared": {
+				"mercy": 3,
+				"spread": 2,
+				"talk": "{you} beat {name} in a fight and helped them up."
+			},
+			"humiliated": {
+				"mercy": -3,
+				"valour": 1,
+				"spread": -3,
+				"talk": "{you} beat {name} and took their purse while they lay there."
 			}
 		},
 		"labels": {

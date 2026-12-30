@@ -5,7 +5,7 @@
 		{ "rapport": 50, "name": "Trusted" },
 		{ "rapport": 75, "name": "Bonded" }
 	],
-	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder. morale: each companion brings morale (0-100) into a fight: base (or hired) + rapport x per_rapport + traits + grudges about you (grudge each, at most grudge_cap) + debts to you + clan-mate + apprentice. Tiers change damage; Breaking companions may flee (below flee_hp, flee_chance a turn) and are gone for the rest of the expedition. Events shift it. Cover needs cover_min morale; each point over 50 adds cover_per_point to the chance, a Protect order adds protect_bonus. lines: what companions and foes say from what they remember ({you} = your first name). class_bonds: bonded = a companion at bonded_tier rapport with you, or two companions who are friends. When a bonded ally falls, each of their bonded allies surges (their class mechanic, as on a Break) and gains vengeance damage (more for a Berserker; at most vengeance_cap stacks). Being covered surges you too. A healer heals bonded allies more (heal_bonus by class, _any for others); a Paladin's vow guards a bonded ward better (vow_bonus: more of the blow taken, more damage for the ward). Your apprentice may echo your attacks (echo_chance, echo_power x a basic hit). Clan banner: with banner_min or more of your clan fighting (you included), each deals and guards banner_base + banner_per_rank x clan rank; a gang hits harder instead (gang_banner).",
+	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder. morale: each companion brings morale (0-100) into a fight: base (or hired) + rapport x per_rapport + traits + grudges about you (grudge each, at most grudge_cap) + debts to you + clan-mate + apprentice. Tiers change damage; Breaking companions may flee (below flee_hp, flee_chance a turn) and are gone for the rest of the expedition. Events shift it. Cover needs cover_min morale; each point over 50 adds cover_per_point to the chance, a Protect order adds protect_bonus. lines: what companions and foes say from what they remember ({you} = your first name). class_bonds: bonded = a companion at bonded_tier rapport with you, or two companions who are friends. When a bonded ally falls, each of their bonded allies surges (their class mechanic, as on a Break) and gains vengeance damage (more for a Berserker; at most vengeance_cap stacks). Being covered surges you too. A healer heals bonded allies more (heal_bonus by class, _any for others); a Paladin's vow guards a bonded ward better (vow_bonus: more of the blow taken, more damage for the ward). Your apprentice may echo your attacks (echo_chance, echo_power x a basic hit). Clan banner: with banner_min or more of your clan fighting (you included), each deals and guards banner_base + banner_per_rank x clan rank; a gang hits harder instead (gang_banner). aftermath: after you beat adventurers in a fight (types), choose: help them up (spare: rapport, a memory, a mercy deed; honourable foes like it more), take their purse (humiliate: coin x their level, rapport, a memory, notoriety; proud foes take it worse), or walk away. Companions react by trait (opinions: spare_foe, humiliate_foe). steal: a Steal action (your main action): base + Dexterity/class skill (Outlaw) + class_bonus - boss/elite penalty. From a monster: coin or one of monster_items; from an adventurer: coin x their level (they remember it; underworld standing). Once per foe.",
 	"battle": {
 		"enabled": true,
 		"cover": {
@@ -187,12 +187,68 @@
 				"damage": 1.5,
 				"guard": 0.0
 			}
+		},
+		"aftermath": {
+			"types": [
+				"bounty_hunter",
+				"clan_battle",
+				"saboteur"
+			],
+			"spare": {
+				"rapport": 10,
+				"honourable_bonus": 6,
+				"memory": "made_peace"
+			},
+			"humiliate": {
+				"copper_per_level": [
+					20,
+					50
+				],
+				"rapport": -20,
+				"memory": "shamed_me",
+				"notoriety": 3,
+				"proud_traits": [
+					"boastful",
+					"ambitious",
+					"honorable"
+				],
+				"proud_extra": -10
+			},
+			"text": "{names} {lie} beaten at your feet."
+		},
+		"steal": {
+			"base": 0.35,
+			"class_bonus": {
+				"Shinobi": 0.15
+			},
+			"boss_penalty": 0.25,
+			"elite_penalty": 0.1,
+			"monster_coin": 0.5,
+			"monster_copper_per_level": [
+				4,
+				12
+			],
+			"monster_items": [
+				"health_potion",
+				"mana_potion",
+				"stamina_potion",
+				"smoke_bomb",
+				"flame_flask",
+				"venom_vial"
+			],
+			"npc_copper_per_level": [
+				15,
+				40
+			],
+			"npc_standing": 1
 		}
 	},
 	"_tips": "Map tips (MapManager.companion_tip). The first time you enter a floor, your companion with the most rapport, if at tier `tier` or above (0 Acquainted, 1 Trusted, 2 Bonded) and not a hire, marks one unfound thing on your map, trying `kinds` in order. `chance` per floor. `lines` take the companion's name.",
 	"tips": { "enabled": true, "tier": 1, "chance": 0.6, "kinds": ["elite", "chest", "campfire"], "lines": { "elite": "%s taps your map: \"Something big walks this floor. Here.\"", "chest": "%s marks a spot on your map: \"Heard of a cache around here.\"", "campfire": "%s marks your map: \"Safe camp, about there.\"" } },
 	"_opinions": "event -> {trait: rapport change}. Events: press_on, breather, omens (per Omen taken), boss_win, help_wounded, refuse_wounded, confront_thief, let_thief_go, challenge_done.",
 	"opinions": {
+		"spare_foe": {"kind": 2, "honorable": 2, "devout": 1, "cruel": -2, "greedy": -1},
+		"humiliate_foe": {"cruel": 2, "greedy": 2, "boastful": 1, "kind": -2, "honorable": -2, "devout": -1},
 		"press_on": { "reckless": 2, "ambitious": 1, "cautious": -1, "cowardly": -2, "lazy": -1 },
 		"breather": { "cautious": 1, "lazy": 2, "cowardly": 1, "reckless": -1, "ambitious": -1 },
 		"omens": { "reckless": 2, "ambitious": 2, "boastful": 1, "cautious": -2, "cowardly": -3 },

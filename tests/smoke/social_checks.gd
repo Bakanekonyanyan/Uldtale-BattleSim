@@ -648,6 +648,7 @@ func _social_life_checks() -> void:
 	_underworld_checks(p, mk, day)
 	_morale_checks(p, mk, day)
 	_class_bond_checks(p, mk, day)
+	_aftermath_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1432,4 +1433,62 @@ func _class_bond_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	Clans.disband(p)
 	for h in ctx.get_heroes():
 		BattleBonds.clear(h)
+	Summons.bind(null)
+
+## Slice 3: spare or shame beaten adventurers; steal in battle (BattleBonds.gd)
+func _aftermath_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	var ctx := BattleContext.new()
+	ctx.player = p
+	var hunter = mk.call(["honorable"], -10)
+	var proud = mk.call(["boastful"], -10)
+	for n in [hunter, proud]:
+		var e = EnemyFactory.create_enemy(1, 1, 1)
+		e.set_meta("npc_id", int(n.id))
+		e.current_hp = 0
+		ctx.enemies.append(e)
+	Summons.bind(ctx)
+	check(BattleBonds.beaten_npcs(ctx, "bounty_hunter").size() == 2 and BattleBonds.beaten_npcs(ctx, "outlaw").is_empty(), "beaten adventurers wait on your choice (not outlaws: they're brought in)")
+	check(BattleBonds.aftermath_text([hunter, proud]).contains(" lie beaten"), "the choice names them (%s)" % BattleBonds.aftermath_text([hunter, proud]))
+	var r0 = int(hunter.rapport)
+	var lines = BattleBonds.aftermath(p, [hunter], "spare")
+	check(int(hunter.rapport) > r0 + 10 and MemoryManager.about_of(hunter, "you").any(func(m): return m.kind == "made_peace"), "help them up: an honourable foe warms to you (%s)" % " ".join(lines))
+	var c0 = p.currency.copper
+	var n0 = Outlaw.notoriety(p)
+	var r1 = int(proud.rapport)
+	lines = BattleBonds.aftermath(p, [proud], "humiliate")
+	check(p.currency.copper > c0 and Outlaw.notoriety(p) > n0 and int(proud.rapport) <= r1 - 30 and MemoryManager.about_of(proud, "you").any(func(m): return m.kind == "shamed_me"), "take their purse: coin, notoriety, and a proud foe never forgets (%s)" % " ".join(lines))
+	check(BattleBonds.aftermath(p, [proud], "leave").is_empty(), "or just walk away")
+	# steal
+	var foe = EnemyFactory.create_enemy(1, 1, 1)
+	ctx.enemies.append(foe)
+	var sh = AutoBattler.build_hero({"name": "Steal Test", "race": "Hume", "cls": "Shinobi", "level": 1, "gear_floor": 1, "branch": 0})
+	var pl = AutoBattler.build_hero({"name": "Steal Test 2", "race": "Hume", "cls": "Paladin", "level": 1, "gear_floor": 1, "branch": 0})
+	check(BattleBonds.steal_chance(sh, foe) > BattleBonds.steal_chance(pl, foe), "a Shinobi steals best (%.2f vs %.2f)" % [BattleBonds.steal_chance(sh, foe), BattleBonds.steal_chance(pl, foe)])
+	var sc = BattleBonds._sc()
+	var b0 = float(sc.base)
+	sc["base"] = 5.0
+	var c1 = p.currency.copper
+	var q0 = 0
+	for id in sc.monster_items:
+		q0 += p.inventory.get_quantity(String(id))
+	var line = BattleBonds.steal(sh, foe)
+	for i in range(8):   # the odds top out at 90%
+		if not line.contains("nothing"):
+			break
+		foe = EnemyFactory.create_enemy(1, 1, 1)
+		ctx.enemies.append(foe)
+		line = BattleBonds.steal(sh, foe)
+	var q1 = 0
+	for id in sc.monster_items:
+		q1 += p.inventory.get_quantity(String(id))
+	check(p.currency.copper > c1 or q1 > q0, "a clean steal: coin or an item (%s)" % line)
+	check(not BattleBonds.can_steal(sh, foe), "once per foe")
+	var adv = mk.call(["cheerful"], 10)
+	var af = EnemyFactory.create_enemy(1, 1, 1)
+	af.set_meta("npc_id", int(adv.id))
+	ctx.enemies.append(af)
+	var c2 = p.currency.copper
+	line = BattleBonds.steal(sh, af)
+	sc["base"] = b0
+	check(p.currency.copper > c2 and MemoryManager.about_of(adv, "you").any(func(m): return m.kind == "robbed_me"), "rob an adventurer mid-fight - and they remember (%s)" % line)
 	Summons.bind(null)

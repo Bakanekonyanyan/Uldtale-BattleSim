@@ -462,6 +462,155 @@
          ]
         }
        ]
+      },
+      {
+       "name": "aftermath",
+       "type": "object",
+       "help": "After you beat adventurers in a fight: help them up, take their purse, or walk away.",
+       "fields": [
+        {
+         "name": "types",
+         "type": "list",
+         "item": {
+          "type": "str"
+         },
+         "help": "Encounter types that offer the choice."
+        },
+        {
+         "name": "spare",
+         "type": "object",
+         "fields": [
+          {
+           "name": "rapport",
+           "type": "int"
+          },
+          {
+           "name": "honourable_bonus",
+           "type": "int"
+          },
+          {
+           "name": "memory",
+           "type": "enum",
+           "source": "memory_kinds"
+          }
+         ]
+        },
+        {
+         "name": "humiliate",
+         "type": "object",
+         "fields": [
+          {
+           "name": "copper_per_level",
+           "type": "list",
+           "item": {
+            "type": "int"
+           },
+           "labels": [
+            "min",
+            "max"
+           ],
+           "help": "x their level"
+          },
+          {
+           "name": "rapport",
+           "type": "int"
+          },
+          {
+           "name": "memory",
+           "type": "enum",
+           "source": "memory_kinds"
+          },
+          {
+           "name": "notoriety",
+           "type": "float"
+          },
+          {
+           "name": "proud_traits",
+           "type": "enum_list",
+           "source": "traits"
+          },
+          {
+           "name": "proud_extra",
+           "type": "int",
+           "help": "More rapport lost for the proud."
+          }
+         ]
+        },
+        {
+         "name": "text",
+         "type": "str",
+         "help": "{names}, {lie}"
+        }
+       ]
+      },
+      {
+       "name": "steal",
+       "type": "object",
+       "help": "The Steal action in battle (your action; once per foe).",
+       "fields": [
+        {
+         "name": "base",
+         "type": "float"
+        },
+        {
+         "name": "class_bonus",
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "source": "classes"
+         },
+         "value": {
+          "type": "float"
+         }
+        },
+        {
+         "name": "boss_penalty",
+         "type": "float"
+        },
+        {
+         "name": "elite_penalty",
+         "type": "float"
+        },
+        {
+         "name": "monster_coin",
+         "type": "float",
+         "help": "From a monster: chance of coin instead of an item."
+        },
+        {
+         "name": "monster_copper_per_level",
+         "type": "list",
+         "item": {
+          "type": "int"
+         },
+         "labels": [
+          "min",
+          "max"
+         ],
+         "help": "x their level"
+        },
+        {
+         "name": "monster_items",
+         "type": "enum_list",
+         "source": "consumables"
+        },
+        {
+         "name": "npc_copper_per_level",
+         "type": "list",
+         "item": {
+          "type": "int"
+         },
+         "labels": [
+          "min",
+          "max"
+         ],
+         "help": "From an adventurer: x their level"
+        },
+        {
+         "name": "npc_standing",
+         "type": "float",
+         "help": "Underworld standing for robbing an adventurer."
+        }
+       ]
       }
      ],
      "help": "Relationships felt in battle (BattleBonds.gd)."

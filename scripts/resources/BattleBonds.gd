@@ -420,3 +420,103 @@ static func foe_line(player: CharacterData, c: CharacterData) -> String:
 		if k in kinds:
 			return _pick(ln.get("foe", {}).get(k, []), player.name.get_slice(" ", 0))
 	return ""
+
+# ================================================================== AFTERMATH
+
+static func _ac() -> Dictionary:
+	return cfg().get("aftermath", {})
+
+## Adventurers beaten in this fight whom you can spare or shame.
+static func beaten_npcs(ctx: BattleContext, enc_type: String) -> Array:
+	var out: Array = []
+	if ctx == null or ctx.player == null or not ctx.player.is_player or not enc_type in _ac().get("types", []):
+		return out
+	for e in ctx.enemies:
+		if e.has_meta("npc_id") and not e.is_alive():
+			var n := AdventurerManager.get_npc(ctx.player, int(e.get_meta("npc_id")))
+			if not n.is_empty() and not out.has(n):
+				out.append(n)
+	return out
+
+static func aftermath_text(npcs: Array) -> String:
+	var names: Array = npcs.map(func(n): return String(n.name))
+	return String(_ac().get("text", "{names} lie beaten.")).format({"names": " and ".join(names), "lie": "lies" if names.size() == 1 else "lie"})
+
+## You beat them: "spare", "humiliate" or "leave". Returns log lines.
+static func aftermath(player: CharacterData, npcs: Array, how: String) -> Array:
+	var lines: Array = []
+	var day := WorldClock.day(player)
+	match how:
+		"spare":
+			var sc: Dictionary = _ac().get("spare", {})
+			for n in npcs:
+				var r := int(sc.get("rapport", 10)) + (int(sc.get("honourable_bonus", 6)) if "honorable" in n.get("traits", []) else 0)
+				AdventurerManager._set_rapport(player, n, r)
+				MemoryManager.add(n, String(sc.get("memory", "made_peace")), "you", day, null, "", player)
+				AdventurerManager._history(n, day, "Was beaten by %s - and helped up." % player.name)
+				Reputation.deed(player, "spared", n)
+				lines.append("You offer %s a hand up. They take it (%+d rapport)." % [n.name, r])
+			lines.append_array(BondManager.react(player, "spare_foe"))
+		"humiliate":
+			var hc: Dictionary = _ac().get("humiliate", {})
+			var total := 0
+			for n in npcs:
+				var coin := AdventurerManager._range(hc.get("copper_per_level", [20, 50])) * maxi(1, int(n.get("level", 1)))
+				total += coin
+				var r := int(hc.get("rapport", -20)) + (int(hc.get("proud_extra", -10)) if n.get("traits", []).any(func(t): return t in hc.get("proud_traits", [])) else 0)
+				AdventurerManager._set_rapport(player, n, r)
+				MemoryManager.add(n, String(hc.get("memory", "shamed_me")), "you", day, null, "", player)
+				AdventurerManager._history(n, day, "Was beaten by %s, who took their purse." % player.name)
+				Reputation.deed(player, "humiliated", n)
+				lines.append("You take %s's purse while they lie there (%+d rapport)." % [n.name, r])
+			player.currency.add(total)
+			Outlaw.add_notoriety(player, float(hc.get("notoriety", 3)))
+			lines.append("You count %s." % Currency.format_copper(total))
+			lines.append_array(BondManager.react(player, "humiliate_foe"))
+	return lines
+
+# ================================================================== STEAL
+
+static func _sc() -> Dictionary:
+	return cfg().get("steal", {})
+
+static func can_steal(c: CharacterData, target: CharacterData) -> bool:
+	return target != null and target.is_alive() and not target.has_meta("bb_stolen_from") and not BattleFormulas.is_hero_side(target)
+
+static func steal_chance(c: CharacterData, target: CharacterData) -> float:
+	var s := _sc()
+	var v := float(s.get("base", 0.35)) + Outlaw.skill(c) + float(s.get("class_bonus", {}).get(c.character_class, 0.0))
+	if target.character_class.begins_with("King") or target.get_meta("is_boss", false):
+		v -= float(s.get("boss_penalty", 0.25))
+	elif target.has_meta("elite_affix"):
+		v -= float(s.get("elite_penalty", 0.1))
+	return clampf(v, 0.05, 0.9)
+
+## Steal from a foe (your main action). Returns the log line.
+static func steal(c: CharacterData, target: CharacterData) -> String:
+	var ctx = Summons.ctx()
+	if not can_steal(c, target):
+		return "There's nothing more to take from %s." % (target.name if target else "them")
+	target.set_meta("bb_stolen_from", true)
+	if RandomManager.randf() >= steal_chance(c, target):
+		return "%s grabs for %s's belt - and comes away with nothing." % [c.name.get_slice(" ", 0), target.name]
+	var s := _sc()
+	var player: CharacterData = ctx.player if ctx else c
+	if target.has_meta("npc_id") and player.is_player:
+		var n := AdventurerManager.get_npc(player, int(target.get_meta("npc_id")))
+		var coin := AdventurerManager._range(s.get("npc_copper_per_level", [15, 40])) * maxi(1, target.level)
+		player.currency.add(coin)
+		if not n.is_empty():
+			MemoryManager.add(n, "robbed_me", "you", -1, null, "", player)
+			Underworld._add(player, float(s.get("npc_standing", 1)))
+		return "%s lifts %s's purse mid-fight: %s." % [c.name.get_slice(" ", 0), target.name, Currency.format_copper(coin)]
+	if RandomManager.randf() < float(s.get("monster_coin", 0.5)):
+		var coin := AdventurerManager._range(s.get("monster_copper_per_level", [4, 12])) * maxi(1, target.level)
+		player.currency.add(coin)
+		return "%s snatches a pouch from %s: %s." % [c.name.get_slice(" ", 0), target.name, Currency.format_copper(coin)]
+	var ids: Array = s.get("monster_items", [])
+	var it: Item = ItemManager.get_item(String(ids[RandomManager.randi() % ids.size()])) if not ids.is_empty() else null
+	if it == null:
+		return "%s finds nothing worth taking on %s." % [c.name.get_slice(" ", 0), target.name]
+	player.add_to_pack(it, 1)
+	return "%s steals a %s from %s!" % [c.name.get_slice(" ", 0), it.display_name, target.name]

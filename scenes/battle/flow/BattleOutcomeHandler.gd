@@ -102,6 +102,8 @@ func _handle_victory() -> void:
 			network_sync.on_battle_end(true)
 		return
 
+	if parent_node.has_method("aftermath"):
+		await parent_node.aftermath()   # spare or shame beaten adventurers (BattleBonds)
 	if parent_node.has_method("finish_encounter"):
 		parent_node.finish_encounter(true)
 	var total_xp = _calculate_xp_reward()

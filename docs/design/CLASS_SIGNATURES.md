@@ -87,6 +87,19 @@ earn one at tier 4.
   deals 2% more and takes 2% less, +2% per clan rank (Fledgling 0 to
   Legendary 4: up to 10%). A gang's banner hits 1.5x harder and guards
   nothing.
+- After the fight (battle.aftermath): when you beat adventurers (bounty
+  hunters, a rival clan, a saboteur), you choose. Help them up: +10 rapport
+  (+6 more if honourable), a "made_peace" memory, a mercy deed. Take their
+  purse: 20-50 x their level each, -20 rapport (-30 for the boastful,
+  ambitious or honourable), a "shamed_me" memory, +3 notoriety, a cruel
+  deed. Or walk away. Companions react by trait (opinions spare_foe,
+  humiliate_foe). Outlaws aren't offered it: you bring them in instead.
+- Steal (battle.steal): a Steal button (your action; once per foe):
+  35% + Dexterity and class skill (as in town) + 15% more for a Shinobi
+  (about 80% for a Shinobi, 35% for a Paladin), -25% against a boss, -10%
+  an elite; at most 90%. A monster gives coin or a potion, flask or smoke
+  bomb; an adventurer gives coin x their level, remembers it, and the back
+  rooms hear of it.
 - These apply only in your own battles: NPC fights (and the balance
   harness) run without them.
 - Lines from memory (battle.lines): as a fight starts, companions speak from

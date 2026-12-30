@@ -12,6 +12,7 @@ extends BattleUIDisplay
 signal action_selected(action: BattleAction)
 ## A class mechanic's free action (weapon swap, sheathe, stance) - ClassMechanic.
 signal free_action_chosen(id: String)
+signal steal_chosen(target: CharacterData)
 ## "End Turn" after an attack that allowed another (Myrmidon's second attack).
 signal end_turn_requested
 
@@ -51,6 +52,20 @@ func setup_player_actions(item_used: bool, main_action_taken: bool):
 		_add_defend_button()
 		if player.skills.size() > 0:
 			_add_skills_button()
+	if not main_action_taken and not attack_only and battle_context and not battle_context.is_pvp_mode:
+		var marks: Array[CharacterData] = []
+		for e in _get_living_enemies():
+			if BattleBonds.can_steal(player, e):
+				marks.append(e)
+		if not marks.is_empty():
+			var sb = _create_action_button("Steal")
+			sb.tooltip_text = "Try to take coin or an item from a foe (your action; once per foe). About %d%% against %s." % [int(round(BattleBonds.steal_chance(player, marks[0]) * 100)), marks[0].name]
+			sb.pressed.connect(func():
+				lock_ui()
+				show_target_selection(marks,
+					func(target): steal_chosen.emit(target),
+					func(): unlock_ui(); enable_actions()))
+			action_buttons.add_child(sb)
 	if not main_action_taken:
 		for fa in ClassMechanic.free_actions(player):
 			var fb = _create_action_button(String(fa.get("label", fa.id)))
