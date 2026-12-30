@@ -13,6 +13,13 @@
 #            as people fall; it changes their damage and whether they'll
 #            cover you, and a Breaking companion may run for town.
 #   Lines    companions and foes speak from what they remember of you.
+#   Class    bonded allies (a Trusted companion and you; two friends) feel
+#            each other: a bonded ally falling makes their mechanic surge
+#            and their blows hit harder (vengeance); healers heal them more;
+#            a Paladin's vow guards them better; being covered surges you.
+#   Echo     your apprentice may follow up your attacks.
+#   Banner   clan-mates fighting together hit harder and guard better, by
+#            clan rank (a gang just hits harder).
 # Only the player's own battles: headless NPC fights have no party.
 # State: metas "bb_*" on the heroes, set by setup() when a battle starts.
 class_name BattleBonds
@@ -45,6 +52,10 @@ static func setup(ctx: BattleContext) -> void:
 	for h in npcs:
 		if BondManager.tier_reached(npcs[h]) >= cover_tier:
 			h.set_meta("bb_covers_player", true)
+		if BondManager.tier_reached(npcs[h]) >= int(_cb().get("bonded_tier", 1)):
+			h.set_meta("bb_bonded_player", true)
+		if Mentoring.is_apprentice(player, npcs[h]):
+			h.set_meta("bb_apprentice", true)
 		h.set_meta("bb_morale", base_morale(player, npcs[h], ctx.is_boss_battle))
 		h.set_meta("bb_tier", morale_tier(h).get("name", ""))
 	var hs: Array = npcs.keys()
@@ -59,6 +70,85 @@ static func setup(ctx: BattleContext) -> void:
 				list.append(weakref(pair[1]))
 				pair[0].set_meta(key, list)
 
+	_raise_banner(ctx, npcs)
+
+static func _cb() -> Dictionary:
+	return cfg().get("class_bonds", {})
+
+## Clan banner: enough of your clan fighting together.
+static func _raise_banner(ctx: BattleContext, npcs: Dictionary) -> void:
+	var player := ctx.player
+	var pc := Clans.player_clan(player)
+	if pc.is_empty():
+		return
+	var mates: Array = npcs.keys().filter(func(h): return int(npcs[h].get("id", -1)) in pc.members)
+	if mates.size() + 1 < int(_cb().get("banner_min", 2)):
+		return
+	var v := float(_cb().get("banner_base", 0.02)) + float(_cb().get("banner_per_rank", 0.02)) * ClanHall.rank_index(pc)
+	for h in mates + [player]:
+		h.set_meta("bb_banner", v)
+		if Underworld.is_gang(pc):
+			h.set_meta("bb_banner_gang", true)
+
+## Two heroes who feel each other in battle.
+static func bonded(a: CharacterData, b: CharacterData) -> bool:
+	var ctx = Summons.ctx()
+	if a == null or b == null or a == b or ctx == null:
+		return false
+	if a == ctx.player:
+		return b.has_meta("bb_bonded_player")
+	if b == ctx.player:
+		return a.has_meta("bb_bonded_player")
+	for r in a.get_meta("bb_friends", []):
+		if r.get_ref() == b:
+			return true
+	return false
+
+static func _surge(h: CharacterData) -> String:
+	var m := ClassMechanic.of(h)
+	return m.surge(h, "bond") if m and h.is_alive() else ""
+
+## A bonded ally fell: vengeance and a surge. Returns log lines.
+static func on_bonded_fell(ctx: BattleContext, dead: CharacterData) -> Array:
+	var lines: Array = []
+	for h in ctx.get_living_heroes():
+		if Summons.is_summon(h) or not bonded(h, dead):
+			continue
+		var cb := _cb()
+		var stacks := int(h.get_meta("bb_vengeance_n", 0))
+		if stacks < int(cb.get("vengeance_cap", 2)):
+			var v := float(cb.get("vengeance_class", {}).get(h.character_class, cb.get("vengeance", 0.08)))
+			h.set_meta("bb_vengeance", float(h.get_meta("bb_vengeance", 0.0)) + v)
+			h.set_meta("bb_vengeance_n", stacks + 1)
+		var sg := _surge(h)
+		lines.append("[color=#ff9f6b]%s sees %s fall - vengeance (+%d%% damage)%s.[/color]" % [h.name.get_slice(" ", 0), dead.name.get_slice(" ", 0), int(round(float(h.get_meta("bb_vengeance", 0.0)) * 100)), ("; " + sg) if sg != "" else ""])
+	return lines
+
+## Heal multiplier for a healer and their target.
+static func heal_mult(healer: CharacterData, t: CharacterData) -> float:
+	if healer == null or t == null or healer == t or not bonded(healer, t):
+		return 1.0
+	var hb: Dictionary = _cb().get("heal_bonus", {})
+	return 1.0 + float(hb.get(healer.character_class, hb.get("_any", 0.0)))
+
+## A vow between bonded heroes: the share and the ward's damage, x this.
+static func vow_mult(guard: CharacterData, ward: CharacterData) -> float:
+	if guard == null or not bonded(guard, ward):
+		return 1.0
+	return 1.0 + float(_cb().get("vow_bonus", {}).get(guard.character_class, 0.0))
+
+## Your apprentice may follow up your attack on `target`. Returns the line.
+static func apprentice_echo(attacker: CharacterData, target: CharacterData) -> String:
+	var ctx = Summons.ctx()
+	if ctx == null or attacker != ctx.player or target == null or not target.is_alive():
+		return ""
+	for h in ctx.allies:
+		if h.has_meta("bb_apprentice") and h.is_alive() and RandomManager.randf() < float(_cb().get("echo_chance", 0.3)):
+			var dmg := BattleFormulas.finalize(BattleFormulas.hit_damage(h, target, true) * float(_cb().get("echo_power", 0.5)))
+			target.take_damage(dmg, h)
+			return "\n[color=#9ad1ff]%s follows your lead - an echo of your strike for %d.[/color]" % [h.name.get_slice(" ", 0), dmg]
+	return ""
+
 static func _standing(c: CharacterData, key: String) -> Array:
 	var out: Array = []
 	for r in c.get_meta(key, []):
@@ -72,6 +162,12 @@ static func damage_mult(attacker: CharacterData, target: CharacterData) -> float
 	var v := 1.0
 	if attacker and attacker.has_meta("bb_morale"):
 		v *= 1.0 + float(morale_tier(attacker).get("damage", 0.0))
+	if attacker and attacker.has_meta("bb_vengeance"):
+		v *= 1.0 + float(attacker.get_meta("bb_vengeance"))
+	if attacker and attacker.has_meta("bb_banner"):
+		v *= 1.0 + float(attacker.get_meta("bb_banner")) * (float(_cb().get("gang_banner", {}).get("damage", 1.5)) if attacker.has_meta("bb_banner_gang") else 1.0)
+	if target and target.has_meta("bb_banner"):
+		v *= 1.0 - float(target.get_meta("bb_banner")) * (float(_cb().get("gang_banner", {}).get("guard", 0.0)) if target.has_meta("bb_banner_gang") else 1.0)
 	if attacker and attacker.has_meta("bb_rivals") and not _standing(attacker, "bb_rivals").is_empty():
 		v *= 1.0 + float(cfg().get("rival_damage", 0.06))
 	if target and target.has_meta("bb_friends") and not _standing(target, "bb_friends").is_empty():
@@ -108,6 +204,10 @@ static func cover(attacker: CharacterData, target: CharacterData, damage: int) -
 	_remember(b.player, who, target)
 	if target.has_meta("bb_morale"):
 		shift(target, float(_mc().get("events", {}).get("covered", 10)))
+	if bonded(target, who):
+		var sg := _surge(target)
+		if sg != "":
+			out.message += " [color=#ffd166]%s.[/color]" % sg
 	ClassMechanic.peak(who, "cover")   # a sacrifice fills the Link gauge too
 	return out
 
@@ -213,6 +313,8 @@ static func after_turn(ctx: BattleContext) -> Dictionary:
 		if dead.is_alive() or dead.has_meta("bb_down_seen"):
 			continue
 		dead.set_meta("bb_down_seen", true)
+		if ctx.is_hero(dead):
+			out.log.append_array(on_bonded_fell(ctx, dead))
 		for h in _companions(ctx):
 			if h == dead:
 				continue

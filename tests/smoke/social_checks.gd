@@ -647,6 +647,7 @@ func _social_life_checks() -> void:
 	_npc_outlaw_checks(p, mk, day)
 	_underworld_checks(p, mk, day)
 	_morale_checks(p, mk, day)
+	_class_bond_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1374,4 +1375,61 @@ func _morale_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	var foe3 = EnemyFactory.create_enemy(1, 1, 1)
 	foe3.set_meta("npc_id", int(sour.id))
 	check(BattleBonds.foe_line(p, foe3) != "", "an adventurer you robbed has words for you (\"%s\")" % BattleBonds.foe_line(p, foe3))
+	Summons.bind(null)
+
+## Slice 2: class bonds, apprentice echo, clan banner (BattleBonds.gd)
+func _class_bond_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	var ctx := BattleContext.new()
+	ctx.player = p
+	var mkh = func(cls: String, n: Dictionary) -> CharacterData:
+		var h = AutoBattler.build_hero({"name": n.name, "race": "Hume", "cls": cls, "level": maxi(1, p.level), "gear_floor": 1, "branch": 0})
+		h.set_meta("npc_id", int(n.id))
+		ctx.allies.append(h)
+		return h
+	var bz_n = mk.call(["loyal"], 80)
+	var cl_n = mk.call(["kind"], 80)
+	var bz = mkh.call("Berserker", bz_n)
+	var cl = mkh.call("Cleric", cl_n)
+	ctx.enemies.append(EnemyFactory.create_enemy(1, 1, 1))
+	Summons.bind(ctx)
+	BattleBonds.setup(ctx)
+	for h in [bz, cl]:
+		ClassMechanic.start(h)
+	check(BattleBonds.bonded(p, bz) and BattleBonds.bonded(cl, p), "a Trusted companion and you are bonded in battle")
+	check(BattleBonds.heal_mult(cl, p) > BattleBonds.heal_mult(bz, p) and BattleBonds.heal_mult(cl, p) > 1.1, "a Cleric heals someone they're bonded with more (x%.2f)" % BattleBonds.heal_mult(cl, p))
+	var bm = ClassMechanic.of(bz)
+	var lust0: int = bm.lust(bz)
+	p.current_hp = 0
+	var r = BattleBonds.after_turn(ctx)
+	p.current_hp = p.max_hp
+	check(bm.lust(bz) > lust0 and float(bz.get_meta("bb_vengeance", 0.0)) >= 0.15, "you fall: a bonded Berserker's Bloodlust surges, vengeance in every blow (%s)" % " ".join(r.log))
+	var pal = AutoBattler.build_hero({"name": "Vow Test", "race": "Hume", "cls": "Paladin", "level": 1, "gear_floor": 1, "branch": 0})
+	pal.set_meta("bb_bonded_player", true)
+	ctx.allies.append(pal)
+	check(BattleBonds.vow_mult(pal, p) > 1.0 and BattleBonds.vow_mult(cl, p) == 1.0, "a Paladin's vow guards a bonded ward better")
+	# apprentice echo
+	cl.set_meta("bb_apprentice", true)
+	var cb = BattleBonds._cb()
+	var ec = float(cb.echo_chance)
+	cb["echo_chance"] = 5.0
+	var foe: CharacterData = ctx.enemies[0]
+	var hp0 = foe.current_hp
+	var line = BattleBonds.apprentice_echo(p, foe)
+	cb["echo_chance"] = ec
+	check(foe.current_hp < hp0 and line.contains("follows your lead"), "your apprentice follows up your attack (%s)" % line.strip_edges())
+	check(BattleBonds.apprentice_echo(bz, foe) == "", "only your own attacks are echoed")
+	# clan banner
+	p.town_state.erase("clan")
+	p.currency.add(50000)
+	Clans.found(p, "Banner Test", "Together.")
+	var c = Clans.player_clan(p)
+	for m in Clans.members(p, c):
+		Clans._leave(p, c, m, day)
+	Clans._join(p, c, bz_n, day)
+	BattleBonds.setup(ctx)
+	check(bz.has_meta("bb_banner") and p.has_meta("bb_banner") and not cl.has_meta("bb_banner"), "clan-mates fighting together raise the banner")
+	check(BattleBonds.damage_mult(bz, foe) > 1.0 and BattleBonds.damage_mult(foe, p) < 1.0, "the banner: they hit harder and guard better")
+	Clans.disband(p)
+	for h in ctx.get_heroes():
+		BattleBonds.clear(h)
 	Summons.bind(null)

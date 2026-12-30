@@ -213,6 +213,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 	attacker.restore_mp(mp_restore)
 	attacker.restore_sp(sp_restore)
 	
+	status_msg += BattleBonds.apprentice_echo(attacker, target)   # your apprentice follows your lead
 	var result = ActionResult.attack_result(attacker, target, int(damage), is_crit)
 	var dt = DamageTypes.attack_type(attacker)
 	result.message += DamageTypes.log_tag(DamageTypes.multiplier(target, dt), dt)

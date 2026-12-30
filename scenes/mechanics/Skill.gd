@@ -777,6 +777,7 @@ func heal(user: CharacterData, targets: Array) -> Dictionary:
 		var heal_amount = BattleFormulas.heal_amount(user, power)
 		if user.talents:   # Radiance, Alraune's Favour: more on the badly hurt
 			heal_amount = int(heal_amount * (1.0 + user.talents.heal_cond_bonus(t)))
+		heal_amount = int(heal_amount * BattleBonds.heal_mult(user, t))   # healing someone you're bonded with
 		var got: int = t.heal(heal_amount)
 		total_heal += got
 		BattleFormulas.after_heal_talents(user, t, heal_amount, got)   # Green Thumb, Burning Light

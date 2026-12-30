@@ -5,7 +5,7 @@
 		{ "rapport": 50, "name": "Trusted" },
 		{ "rapport": 75, "name": "Bonded" }
 	],
-	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder. morale: each companion brings morale (0-100) into a fight: base (or hired) + rapport x per_rapport + traits + grudges about you (grudge each, at most grudge_cap) + debts to you + clan-mate + apprentice. Tiers change damage; Breaking companions may flee (below flee_hp, flee_chance a turn) and are gone for the rest of the expedition. Events shift it. Cover needs cover_min morale; each point over 50 adds cover_per_point to the chance, a Protect order adds protect_bonus. lines: what companions and foes say from what they remember ({you} = your first name).",
+	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder. morale: each companion brings morale (0-100) into a fight: base (or hired) + rapport x per_rapport + traits + grudges about you (grudge each, at most grudge_cap) + debts to you + clan-mate + apprentice. Tiers change damage; Breaking companions may flee (below flee_hp, flee_chance a turn) and are gone for the rest of the expedition. Events shift it. Cover needs cover_min morale; each point over 50 adds cover_per_point to the chance, a Protect order adds protect_bonus. lines: what companions and foes say from what they remember ({you} = your first name). class_bonds: bonded = a companion at bonded_tier rapport with you, or two companions who are friends. When a bonded ally falls, each of their bonded allies surges (their class mechanic, as on a Break) and gains vengeance damage (more for a Berserker; at most vengeance_cap stacks). Being covered surges you too. A healer heals bonded allies more (heal_bonus by class, _any for others); a Paladin's vow guards a bonded ward better (vow_bonus: more of the blow taken, more damage for the ward). Your apprentice may echo your attacks (echo_chance, echo_power x a basic hit). Clan banner: with banner_min or more of your clan fighting (you included), each deals and guards banner_base + banner_per_rank x clan rank; a gang hits harder instead (gang_banner).",
 	"battle": {
 		"enabled": true,
 		"cover": {
@@ -159,6 +159,34 @@
 			"tier_shaken": "{name} is shaken.",
 			"tier_breaking": "{name} is close to breaking!",
 			"flee": "{name} breaks and runs!"
+		},
+		"class_bonds": {
+			"bonded_tier": 1,
+			"vengeance": 0.08,
+			"vengeance_class": {
+				"Berserker": 0.15
+			},
+			"vengeance_cap": 2,
+			"surge_on": [
+				"ally_fell",
+				"covered"
+			],
+			"heal_bonus": {
+				"Cleric": 0.15,
+				"_any": 0.05
+			},
+			"vow_bonus": {
+				"Paladin": 0.15
+			},
+			"echo_chance": 0.3,
+			"echo_power": 0.5,
+			"banner_min": 2,
+			"banner_per_rank": 0.02,
+			"banner_base": 0.02,
+			"gang_banner": {
+				"damage": 1.5,
+				"guard": 0.0
+			}
 		}
 	},
 	"_tips": "Map tips (MapManager.companion_tip). The first time you enter a floor, your companion with the most rapport, if at tier `tier` or above (0 Acquainted, 1 Trusted, 2 Bonded) and not a hire, marks one unfound thing on your map, trying `kinds` in order. `chance` per floor. `lines` take the companion's name.",

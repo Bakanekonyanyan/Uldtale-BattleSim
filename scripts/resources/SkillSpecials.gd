@@ -523,7 +523,7 @@ static func redirect(c: CharacterData, amount: float, attacker: CharacterData) -
 	if not (g is CharacterData) or g == c or not g.is_alive() or not is_guarding(g) or amount <= 0:
 		return amount
 	var vt: Dictionary = g.talents.fx("vow") if g.talents else {}
-	var share := amount * clampf(float(c.get_meta("guard_share", 0.5)) + float(vt.get("share", 0.0)), 0.0, 0.9)
+	var share := amount * clampf((float(c.get_meta("guard_share", 0.5)) + float(vt.get("share", 0.0))) * BattleBonds.vow_mult(g, c), 0.0, 0.9)
 	var mult := 1.0
 	if g.talents:
 		mult = g.talents.defense_mult({"attacker": attacker, "physical": true, "elements": []})

@@ -171,7 +171,7 @@ static func protected_mult(attacker: CharacterData) -> float:
 			continue
 		var g = attacker.get_meta(key) if attacker.has_meta(key) else null
 		if g is CharacterData and is_instance_valid(g) and g != attacker and g.talents:
-			best = max(best, float(g.talents.fx("vow").get("ally_damage", 0.0)))
+			best = max(best, float(g.talents.fx("vow").get("ally_damage", 0.0)) * BattleBonds.vow_mult(g, attacker))
 	return 1.0 + best
 
 ## Talent lifesteal after a hit landed: heals the attacker. Returns HP healed.

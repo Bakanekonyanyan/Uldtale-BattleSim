@@ -358,6 +358,110 @@
          "type": "str"
         }
        ]
+      },
+      {
+       "name": "class_bonds",
+       "type": "object",
+       "help": "Bonded allies feel each other in battle; apprentice echo; clan banner.",
+       "fields": [
+        {
+         "name": "bonded_tier",
+         "type": "int",
+         "min": 0,
+         "help": "Rapport tier (0 Acquainted, 1 Trusted, 2 Bonded) for a companion and you to be bonded."
+        },
+        {
+         "name": "vengeance",
+         "type": "float",
+         "help": "Damage gained when a bonded ally falls."
+        },
+        {
+         "name": "vengeance_class",
+         "type": "map",
+         "key": {
+          "type": "str"
+         },
+         "value": {
+          "type": "float"
+         },
+         "help": "Class -> vengeance instead."
+        },
+        {
+         "name": "vengeance_cap",
+         "type": "int",
+         "help": "Most stacks a battle."
+        },
+        {
+         "name": "surge_on",
+         "type": "list",
+         "item": {
+          "type": "str"
+         },
+         "help": "Events that make a bonded ally's mechanic surge (ally_fell, covered)."
+        },
+        {
+         "name": "heal_bonus",
+         "type": "map",
+         "key": {
+          "type": "str"
+         },
+         "value": {
+          "type": "float"
+         },
+         "help": "Healer class -> extra healing on bonded allies (_any = any other class)."
+        },
+        {
+         "name": "vow_bonus",
+         "type": "map",
+         "key": {
+          "type": "str"
+         },
+         "value": {
+          "type": "float"
+         },
+         "help": "Guard class -> vow strength on a bonded ward."
+        },
+        {
+         "name": "echo_chance",
+         "type": "float",
+         "help": "Chance your apprentice follows up your attack."
+        },
+        {
+         "name": "echo_power",
+         "type": "float",
+         "help": "x a basic hit."
+        },
+        {
+         "name": "banner_min",
+         "type": "int",
+         "help": "Clan members fighting (you included) to raise the banner."
+        },
+        {
+         "name": "banner_base",
+         "type": "float"
+        },
+        {
+         "name": "banner_per_rank",
+         "type": "float",
+         "help": "Per clan rank (Fledgling 0)."
+        },
+        {
+         "name": "gang_banner",
+         "type": "object",
+         "fields": [
+          {
+           "name": "damage",
+           "type": "float",
+           "help": "Banner damage x this for a gang."
+          },
+          {
+           "name": "guard",
+           "type": "float",
+           "help": "Banner guard x this for a gang."
+          }
+         ]
+        }
+       ]
       }
      ],
      "help": "Relationships felt in battle (BattleBonds.gd)."

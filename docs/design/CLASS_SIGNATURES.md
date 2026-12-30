@@ -72,6 +72,23 @@ earn one at tier 4.
   companion under 40% HP may run (40% a turn): gone for the rest of the
   expedition, and you remember it ("abandoned_me", Tavern talk, news). The
   log shows everyone's morale at the start and each tier change.
+- Class bonds (battle.class_bonds): you and a Trusted companion are
+  bonded, and so are two companions who are friends. When a bonded ally
+  falls, each of their bonded allies surges (their class mechanic, as on a
+  Break: Grace +1, Bloodlust +15, Chi +1...) and gains vengeance: +8% damage
+  (+15% for a Berserker), two stacks at most. Grief pulls the other way:
+  morale still drops. Being covered by a bonded ally surges you too. A
+  healer heals bonded allies more (Cleric +15%, others +5%); a Paladin's vow
+  on a bonded ward takes 15% more of the blow and gives the ward 15% more of
+  the vow's damage bonus.
+- Apprentice echo: your apprentice in the party may follow up your attack
+  (30%, half a basic hit).
+- Clan banner: with two or more of your clan fighting (you included), each
+  deals 2% more and takes 2% less, +2% per clan rank (Fledgling 0 to
+  Legendary 4: up to 10%). A gang's banner hits 1.5x harder and guards
+  nothing.
+- These apply only in your own battles: NPC fights (and the balance
+  harness) run without them.
 - Lines from memory (battle.lines): as a fight starts, companions speak from
   what they remember of you (a grudge, a debt, or their morale), and an
   adventurer facing you (bounty hunter, outlaw, clan battle, saboteur) does
