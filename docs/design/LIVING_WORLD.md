@@ -953,9 +953,7 @@ much the law knows of your crimes - separate from town standing. It fades
 - **The Guild**: reaching Infamous (60) gets you suspended for 14 days
   (no bounties, no promotion trial); it runs on while you stay Infamous.
   A second strike within 90 days is **expulsion** (active bounties
-  forfeit). Petition in Guild → Rank: 400 x level in restitution, with
-  notoriety 5 or less; you're reinstated on probation with a demerit
-  (another strike within 90 days expels you again).
+  forfeit), and it's for good, unless you clear your name (below).
 - **Gangs**: a clan Leader who's Known can turn the clan to crime (Tavern
   → Clan hall). Honourable and devout members walk out; others stay half
   the time (crooked types always). Gang members commit crimes twice as
@@ -968,6 +966,33 @@ much the law knows of your crimes - separate from town standing. It fades
 - Tuning deferred: NPC gangs are rare with today's roster of 14-20 (none
   formed in a 140-day sim). Set the gang rate (`gang.npc_turn_chance`,
   `npcs.crook_share`) when the roster grows (see the back burner above).
+
+### Crime and the law, slice 4: shadow ranks and clearing your name (built)
+`Underworld.gd` (`social.json` → `underworld.shadow`, `underworld.redemption`;
+encounter `shadow_job`).
+- **Marks**: every gain in back-room standing earns as many marks. Standing
+  fades; marks never do.
+- **Shadow ranks**: Cutpurse 15 marks, Footpad 40, Blade 80, Shade 140,
+  Nightlord 220, Kingpin 320. Each one is a **shadow job** (Tavern → Town...
+  → "move up"): a rival crew (crooks and gang members first, else anyone
+  who isn't your friend) bars the way after a wave, on floor 3 / 6 / 10 /
+  14 / 18 / 23 or deeper. Fight (win: the rank, +10 standing) or back off
+  (the job stays open). Lose: -6 standing and a week before you can try
+  again. You can spare or rob the beaten crew.
+- **Forged papers** (the forger, once you have a shadow rank; 60 x level a
+  week): only while the Guild won't deal with you (suspended or expelled).
+  Your floor cap becomes your shadow rank's: 8 / 12 / 16 / 20 / none /
+  none. Each floor you clear past the Guild's cap, the watch may check
+  (8%): papers seized, +6 notoriety.
+- **Clearing your name**: an expulsion is for good, unless you do the
+  Guild's dangerous requests, one at a time, from level 15 (Guild → Rank →
+  "Clear your name"): beat a boss on floor 14, then 18, then 22 or deeper.
+  While one is open the Guild writes you a pass to its floor. Any new crime
+  (any notoriety gained) voids the lot and you start again. Finish all
+  three: reinstated, notoriety 0, demerits cleared. This replaces the old
+  pay-to-petition.
+- Next (slice 2, not built): a Kingpin bribes their way into the
+  Ascension Trial.
 
 ### Economy check: does crime pay? (`tests/paths_sim.tscn`)
 Three play styles live the same 140 days at level 10, rank D, two
@@ -985,8 +1010,8 @@ floors 8-14). Averages over 5 seeds, against the lawful Paladin's ~340k net:
   careful.
 
 Not counted: stolen items' value, rapport lost, and the rank trials a
-Guild expulsion blocks (a full criminal can't rank up; the petition needs
-notoriety 5 or less, which they never reach).
+Guild expulsion blocks (a full criminal can't rank up; since this run,
+the way on is shadow ranks, and the way back is clearing your name, below).
 
 Decided: keep it a gamble. Crime is meant to rarely be worth the risk, as
 in life; these numbers are the target, not a problem to tune away. Re-run

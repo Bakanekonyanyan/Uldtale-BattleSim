@@ -192,7 +192,8 @@
 			"types": [
 				"bounty_hunter",
 				"clan_battle",
-				"saboteur"
+				"saboteur",
+				"shadow_job"
 			],
 			"spare": {
 				"rapport": 10,

@@ -356,6 +356,11 @@
      "type": "str",
      "optional": true,
      "help": "outlaw: their offer. {name}, {bribe}"
+    },
+    {
+     "name": "text_back_off",
+     "type": "str",
+     "help": "Shadow job: you back off."
     }
    ]
   }

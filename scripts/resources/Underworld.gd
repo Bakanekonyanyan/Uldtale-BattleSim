@@ -3,7 +3,9 @@ extends RefCounted
 ## The underworld, slice 3 of crime (social.json -> underworld):
 ##   - standing among thieves (0-100), separate from notoriety and town standing
 ##   - the contracts board (Tavern -> Town...): lift, lean, pocket, run
-##   - Guild suspension (Infamous) and expulsion (a second suspension), petition
+##   - Guild suspension (Infamous) and expulsion (a second suspension, for good)
+##   - clearing your name: high, dangerous Guild requests that wipe your record
+##   - shadow ranks (marks + a shadow job) and forged papers past the floor cap
 ##   - gangs (a clan turned to crime) and hideouts (a gang's hall)
 ## State: town_state.outlaw.underworld.
 
@@ -24,7 +26,9 @@ static func _add(player: CharacterData, v: float) -> void:
 	st(player).standing = clampf(standing(player) + v, 0.0, 100.0)
 
 static func gain(player: CharacterData, why: String) -> void:
-	_add(player, float(cfg().get("gain", {}).get(why, 0)))
+	var v := float(cfg().get("gain", {}).get(why, 0))
+	_add(player, v)
+	st(player).marks = marks(player) + v   # marks never fade
 
 static func lose(player: CharacterData, why: String) -> void:
 	_add(player, -float(cfg().get("loss", {}).get(why, 0)))
@@ -137,7 +141,9 @@ static func on_crime(player: CharacterData, kind: String, npc: Dictionary) -> St
 	return ""
 
 ## Called when you clear a floor (GuildManager._on_floor_cleared).
-static func on_floor_cleared(player: CharacterData, location_id: String) -> void:
+static func on_floor_cleared(player: CharacterData, location_id: String, floor_num := 0) -> void:
+	if floor_num > 0:
+		papers_check(player, floor_num)
 	for c in active(player).duplicate():
 		if String(c.kind) == "run" and String(c.place) == location_id:
 			_complete(player, c)
@@ -164,13 +170,15 @@ static func expelled(player: CharacterData) -> bool:
 ## "" if the Guild will deal with you, else why not.
 static func guild_block(player: CharacterData) -> String:
 	if expelled(player):
-		return "You've been expelled from the Guild. Petition for reinstatement (Rank tab)."
+		return "You've been expelled from the Guild. Only clearing your name will change that (Rank tab)."
 	if suspended(player):
 		return "The Guild has suspended you until day %d." % int(st(player).suspended_until)
 	return ""
 
 ## Called whenever your notoriety rises (Outlaw.add_notoriety).
 static func check_guild(player: CharacterData) -> void:
+	if player != null and expelled(player):
+		_void_redemption(player)   # any new crime: the Guild hears of it
 	if player == null or expelled(player) or suspended(player) or Outlaw.notoriety(player) < float(_gc().get("suspend_at", 60)):
 		return
 	var day := WorldClock.day(player)
@@ -190,22 +198,214 @@ static func _guild_week(player: CharacterData) -> void:
 	if suspended(player) and Outlaw.notoriety(player) >= float(_gc().get("suspend_at", 60)):
 		st(player).suspended_until = int(st(player).suspended_until) + 7
 
-static func petition_cost(player: CharacterData) -> int:
-	return int(_gc().get("petition_per_level", 400)) * maxi(1, player.level)
+# ------------------------------------------------------------------ clearing your name
 
-static func petition(player: CharacterData) -> Dictionary:
+static func _rc() -> Dictionary:
+	return cfg().get("redemption", {})
+
+static func redemption(player: CharacterData) -> Dictionary:
+	if not st(player).has("redemption"):
+		st(player)["redemption"] = {"done": 0}
+	return st(player).redemption
+
+## The open request (a Guild bounty with redemption = true), or {}.
+static func redemption_request(player: CharacterData) -> Dictionary:
+	for b in GuildManager.get_active(player):
+		if b.get("redemption", false):
+			return b
+	return {}
+
+## "" if the Guild will give you the next request, else why not.
+static func why_not_redeem(player: CharacterData) -> String:
 	if not expelled(player):
-		return {"ok": false, "reason": "You're in good standing with the Guild."}
-	if Outlaw.notoriety(player) > float(_gc().get("petition_max_notoriety", 5)):
-		return {"ok": false, "reason": "\"Come back when the watch has forgotten your name.\" (Notoriety must be %d or less.)" % int(_gc().get("petition_max_notoriety", 5))}
-	var cost := petition_cost(player)
-	if player.currency.copper < cost:
-		return {"ok": false, "reason": "Reinstatement costs %s in restitution." % Currency.format_copper(cost)}
-	player.currency.subtract(cost)
-	st(player).expelled = false
-	st(player).suspended_on = WorldClock.day(player)   # on probation: another slip is expulsion again
-	GuildManager.state(player).demerits = int(GuildManager.state(player).demerits) + 1
-	return {"ok": true, "reason": "The Guild Master signs your reinstatement without looking up. \"You're on probation. One more and you're gone for good.\" (A demerit.)"}
+		return "You're in good standing with the Guild."
+	if not redemption_request(player).is_empty():
+		return "You already have the Guild's request. Finish it."
+	if player.level < int(_rc().get("min_level", 15)):
+		return "\"You? Come back when you're someone the Guild needs.\" (Level %d.)" % int(_rc().get("min_level", 15))
+	return ""
+
+## Take the next request. Returns {ok, reason}.
+static func take_redemption(player: CharacterData) -> Dictionary:
+	var why := why_not_redeem(player)
+	if why != "":
+		return {"ok": false, "reason": why}
+	var reqs: Array = _rc().get("requests", [])
+	var i := clampi(int(redemption(player).done), 0, reqs.size() - 1)
+	var r: Dictionary = reqs[i]
+	var gs := GuildManager.state(player)
+	gs.next_uid = int(gs.next_uid) + 1
+	gs.active.append({"uid": int(gs.next_uid), "template": "redemption_%d" % i, "trial": true, "redemption": true, "rank": "",
+		"title": "%s (clearing your name, %d of %d)" % [r.get("title", "A request"), i + 1, reqs.size()],
+		"type": "KILL_BOSS", "target": {"min_floor": int(r.get("min_floor", 14))}, "count": 1, "progress": 0,
+		"floor": 0, "item": "", "deadline": 0, "description": String(r.get("description", "")),
+		"rewards": {"gold": 0, "points": 0, "materials": {}, "chance": {}, "recipe": ""}})
+	return {"ok": true, "reason": "The Guild Master doesn't look up. \"%s Do it, and keep your hands clean while you do.\" (A pass to floor %d is written for you.)" % [String(r.get("description", "")), int(r.get("min_floor", 14))]}
+
+## The Guild's pass: while a request is open you may go as deep as it needs.
+static func pass_floor(player: CharacterData) -> int:
+	var b := redemption_request(player)
+	return int(b.get("target", {}).get("min_floor", 0)) if not b.is_empty() else 0
+
+## Called by GuildManager.turn_in for a finished request.
+static func redeemed(player: CharacterData) -> String:
+	var r := redemption(player)
+	r.done = int(r.done) + 1
+	var total: int = _rc().get("requests", []).size()
+	if int(r.done) < total:
+		return "\"One down.\" (%d of %d. The next request is yours when you want it.)" % [int(r.done), total]
+	_wipe_record(player)
+	return "The Guild Master stamps a fresh page and slides it across. \"Your name is clean. Don't make me regret it.\" (Reinstated; record wiped.)"
+
+static func _wipe_record(player: CharacterData) -> void:
+	var u := st(player)
+	u.expelled = false
+	u.suspended_until = -1
+	u.suspended_on = -999
+	u.redemption = {"done": 0}
+	Outlaw.st(player).notoriety = 0.0
+	GuildManager.state(player).demerits = 0
+	WorldClock.add_news(player, String(_rc().get("news_cleared", "")).format({"you": player.name}), "guild")
+
+static func _void_redemption(player: CharacterData) -> void:
+	if not bool(_rc().get("crime_voids", true)):
+		return
+	var b := redemption_request(player)
+	if b.is_empty() and int(redemption(player).done) <= 0:
+		return
+	if not b.is_empty():
+		GuildManager.get_active(player).erase(b)
+	redemption(player).done = 0
+	WorldClock.add_news(player, String(_rc().get("news_void", "")).format({"you": player.name}), "guild")
+
+# ================================================================== SHADOW RANKS
+
+static func _sh() -> Dictionary:
+	return cfg().get("shadow", {})
+
+static func marks(player: CharacterData) -> float:
+	return float(st(player).get("marks", 0.0))
+
+## -1 = no shadow rank yet.
+static func shadow_index(player: CharacterData) -> int:
+	return int(st(player).get("shadow_rank", -1))
+
+static func shadow_rank(player: CharacterData) -> String:
+	var i := shadow_index(player)
+	var ranks: Array = _sh().get("ranks", [])
+	return String(ranks[i].get("name", "")) if i >= 0 and i < ranks.size() else ""
+
+static func next_shadow(player: CharacterData) -> Dictionary:
+	var ranks: Array = _sh().get("ranks", [])
+	var i := shadow_index(player) + 1
+	return ranks[i] if i < ranks.size() else {}
+
+static func shadow_job(player: CharacterData) -> Dictionary:
+	return st(player).get("job", {})
+
+## "" if the back room will give you a shadow job, else why not.
+static func why_not_job(player: CharacterData) -> String:
+	var nx := next_shadow(player)
+	if nx.is_empty():
+		return "There's no one above you. You are the Kingpin."
+	if not shadow_job(player).is_empty():
+		return "Your job is waiting: a crew, floor %d or deeper." % int(shadow_job(player).min_floor)
+	var wait := int(st(player).get("job_retry_day", 0)) - WorldClock.day(player)
+	if wait > 0:
+		return "\"You had your chance.\" (%d day%s.)" % [wait, "" if wait == 1 else "s"]
+	if marks(player) < float(nx.get("marks", 0)):
+		return "You need %d marks to be a %s (you have %d)." % [int(nx.get("marks", 0)), String(nx.get("name", "")), int(marks(player))]
+	return ""
+
+static func take_job(player: CharacterData) -> Dictionary:
+	var why := why_not_job(player)
+	if why != "":
+		return {"ok": false, "reason": why}
+	var nx := next_shadow(player)
+	st(player).job = {"rank": shadow_index(player) + 1, "min_floor": int(nx.get("min_floor", 1)), "day": WorldClock.day(player)}
+	return {"ok": true, "reason": "\"You want to be a %s? Then a crew will come looking for you, floor %d or deeper. Be better than them.\"" % [String(nx.get("name", "")), int(nx.get("min_floor", 1))]}
+
+## The crew that comes for you: crooks and gang members first, else anyone
+## out there who isn't your friend.
+static func job_crew(player: CharacterData, floor_num: int) -> Array:
+	var job := shadow_job(player)
+	if job.is_empty() or floor_num < int(job.get("min_floor", 1)):
+		return []
+	var pool: Array = []
+	var rest: Array = []
+	for n in AdventurerManager.active(player):
+		if String(n.status) in ["party", "jailed", "injured"] or PartyManager.is_member(player, int(n.id)):
+			continue
+		if Outlaw.is_crook(n) or in_gang(player, n):
+			pool.append(n)
+		elif int(n.rapport) < 40:
+			rest.append(n)
+	return pool if pool.size() >= 2 else pool + rest
+
+## The job's fight ended. Returns the line.
+static func on_job(player: CharacterData, won: bool) -> String:
+	var job := shadow_job(player)
+	if job.is_empty():
+		return ""
+	st(player).erase("job")
+	if not won:
+		lose(player, "shadow_job_lost")
+		st(player).job_retry_day = WorldClock.day(player) + int(_sh().get("retry_days", 7))
+		return "The crew leaves you in the dirt. The back room will hear of it."
+	gain(player, "shadow_job")
+	st(player).shadow_rank = int(job.rank)
+	WorldClock.add_news(player, String(_sh().get("news_rank", "")).format({"you": player.name, "rank": shadow_rank(player)}), "rival")
+	return "The crew is beaten. In the back rooms you're a [b]%s[/b] now." % shadow_rank(player)
+
+# ------------------------------------------------------------------ forged papers
+
+static func _pp() -> Dictionary:
+	return _sh().get("papers", {})
+
+static func papers_cost(player: CharacterData) -> int:
+	return int(_pp().get("copper_per_level", 60)) * maxi(1, player.level)
+
+static func has_papers(player: CharacterData) -> bool:
+	return WorldClock.day(player) < int(st(player).get("papers_until", -1))
+
+## The floor cap your papers give (0 = no cap), or -1 when they don't count:
+## no papers, no shadow rank, or the Guild still vouches for you.
+static func papers_cap(player: CharacterData) -> int:
+	var i := shadow_index(player)
+	if i < 0 or not has_papers(player) or guild_block(player) == "":
+		return -1
+	return int(_sh().get("ranks", [])[i].get("floor_cap", 0))
+
+static func why_not_papers(player: CharacterData) -> String:
+	if guild_block(player) == "":
+		return "The Guild still vouches for you; you don't need papers."
+	if shadow_index(player) < 0:
+		return "The forger doesn't know you. (A shadow rank first.)"
+	if player.currency.copper < papers_cost(player):
+		return "Papers cost %s a week." % Currency.format_copper(papers_cost(player))
+	return ""
+
+static func buy_papers(player: CharacterData) -> Dictionary:
+	var why := why_not_papers(player)
+	if why != "":
+		return {"ok": false, "reason": why}
+	player.currency.subtract(papers_cost(player))
+	st(player).papers_until = maxi(WorldClock.day(player), int(st(player).get("papers_until", -1))) + int(_pp().get("days", 7))
+	var cap := papers_cap(player)
+	return {"ok": true, "reason": "A Guild seal, nearly right. Good to day %d: %s." % [int(st(player).papers_until), "any floor" if cap == 0 else "floor %d" % cap]}
+
+## Each floor you clear past the Guild's cap on forged papers, the watch may check.
+static func papers_check(player: CharacterData, floor_num: int) -> String:
+	var gcap := int(RankManager.perk(player, "floor_cap", 0))
+	if papers_cap(player) < 0 or gcap == 0 or floor_num <= maxi(gcap, pass_floor(player)):
+		return ""
+	if RandomManager.randf() >= float(_pp().get("check_chance", 0.08)):
+		return ""
+	st(player).papers_until = -1
+	Outlaw.add_notoriety(player, float(_pp().get("caught_notoriety", 6)))
+	var line := String(_pp().get("caught_news", "")).format({"you": player.name})
+	WorldClock.add_news(player, line, "rival")
+	return line
 
 # ================================================================== GANGS
 
@@ -310,8 +510,15 @@ static func describe(player: CharacterData) -> String:
 	var gb := guild_block(player)
 	if gb != "":
 		t += "[color=#ff6b6b][b]%s[/b][/color]\n" % gb
-	if standing(player) >= 1.0:
-		t += "[b]In the back rooms:[/b] %s (%d)\n" % [tier_name(player), int(round(standing(player)))]
+	if standing(player) >= 1.0 or marks(player) >= 1.0:
+		t += "[b]In the back rooms:[/b] %s (%d)%s, %d marks\n" % [tier_name(player), int(round(standing(player))), (" - a " + shadow_rank(player)) if shadow_rank(player) != "" else "", int(marks(player))]
+	if not shadow_job(player).is_empty():
+		t += "Your shadow job: a crew, floor %d or deeper.\n" % int(shadow_job(player).min_floor)
+	if has_papers(player) and guild_block(player) != "":
+		var cap := papers_cap(player)
+		t += "Forged papers to day %d (%s).\n" % [int(st(player).papers_until), "any floor" if cap == 0 else "floor %d" % cap]
+	if expelled(player) and int(redemption(player).get("done", 0)) > 0:
+		t += "Clearing your name: %d of %d done.\n" % [int(redemption(player).done), _rc().get("requests", []).size()]
 	return t + ("\n" if t != "" else "")
 
 static func describe_clan(c: Dictionary) -> String:

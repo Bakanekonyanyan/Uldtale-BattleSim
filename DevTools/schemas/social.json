@@ -2811,13 +2811,14 @@
        "fence",
        "bribe",
        "let_go",
-       "contract"
+       "contract",
+       "shadow_job"
       ]
      },
      "value": {
       "type": "float"
      },
-     "help": "Standing gained."
+     "help": "Standing gained (and as many marks, which never fade)."
     },
     {
      "name": "loss",
@@ -2827,7 +2828,8 @@
       "options": [
        "brought_in",
        "turned_in",
-       "contract_failed"
+       "contract_failed",
+       "shadow_job_lost"
       ]
      },
      "value": {
@@ -2923,14 +2925,6 @@
        "help": "A second suspension within this is expulsion."
       },
       {
-       "name": "petition_per_level",
-       "type": "int"
-      },
-      {
-       "name": "petition_max_notoriety",
-       "type": "float"
-      },
-      {
        "name": "news_suspend",
        "type": "str",
        "help": "{you}"
@@ -2986,6 +2980,144 @@
       {
        "name": "hideout_fence_bonus",
        "type": "float"
+      }
+     ]
+    },
+    {
+     "name": "shadow",
+     "type": "object",
+     "help": "Shadow ranks: marks plus a shadow job (a rival crew in the dungeon). floor_cap = how deep forged papers take you while the Guild won't deal with you (0 = no cap).",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "str"
+      },
+      {
+       "name": "ranks",
+       "type": "list",
+       "item": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "name",
+          "type": "str"
+         },
+         {
+          "name": "marks",
+          "type": "int",
+          "min": 0
+         },
+         {
+          "name": "min_floor",
+          "type": "int",
+          "min": 1,
+          "help": "The crew comes on this floor or deeper."
+         },
+         {
+          "name": "floor_cap",
+          "type": "int",
+          "min": 0
+         }
+        ]
+       }
+      },
+      {
+       "name": "job_marks",
+       "type": "int"
+      },
+      {
+       "name": "retry_days",
+       "type": "int",
+       "min": 0,
+       "help": "Wait after losing the job's fight."
+      },
+      {
+       "name": "papers",
+       "type": "object",
+       "fields": [
+        {
+         "name": "copper_per_level",
+         "type": "int"
+        },
+        {
+         "name": "days",
+         "type": "int"
+        },
+        {
+         "name": "check_chance",
+         "type": "float",
+         "min": 0,
+         "max": 1,
+         "help": "Per floor cleared past your Guild cap."
+        },
+        {
+         "name": "caught_notoriety",
+         "type": "float"
+        },
+        {
+         "name": "caught_news",
+         "type": "str",
+         "help": "{you}"
+        }
+       ]
+      },
+      {
+       "name": "news_rank",
+       "type": "str",
+       "help": "{you}, {rank}"
+      }
+     ]
+    },
+    {
+     "name": "redemption",
+     "type": "object",
+     "help": "Clearing your name after an expulsion: dangerous Guild requests, one at a time. Any new crime voids them. All done: record wiped.",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "str"
+      },
+      {
+       "name": "min_level",
+       "type": "int",
+       "min": 1
+      },
+      {
+       "name": "requests",
+       "type": "list",
+       "item": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "title",
+          "type": "str"
+         },
+         {
+          "name": "description",
+          "type": "str"
+         },
+         {
+          "name": "min_floor",
+          "type": "int",
+          "min": 1,
+          "help": "Defeat a boss on this floor or deeper. The Guild writes a pass to it."
+         }
+        ]
+       }
+      },
+      {
+       "name": "crime_voids",
+       "type": "bool"
+      },
+      {
+       "name": "news_void",
+       "type": "str",
+       "help": "{you}"
+      },
+      {
+       "name": "news_cleared",
+       "type": "str",
+       "help": "{you}"
       }
      ]
     }

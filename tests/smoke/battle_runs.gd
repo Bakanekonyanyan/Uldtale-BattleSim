@@ -447,3 +447,46 @@ func _data_registry_checks() -> void:
 	for f in ["res://scripts/autoload/EnemyFactory.gd", "res://scripts/factories/CharacterFactory.gd", "res://scripts/autoload/ItemManager.gd", "res://scripts/resources/TalentManager.gd"]:
 		src += FileAccess.get_file_as_string(f)
 	check(not src.contains("FileAccess.open(\"res://data"), "core systems load data only through DataRegistry")
+
+## A real shadow job: a crew comes for you after the wave; beat them for a shadow rank.
+func _shadow_job_run() -> void:
+	print("=== BATTLE: shadow job")
+	var player = make_player(-2)
+	player.name = "ZZ_SmokeTest_Shadow"
+	DungeonStateManager.active_player = player
+	var roster: Array = AdventurerManager.active(player)
+	for n in roster:
+		n.status = "idle"
+	Underworld.st(player).marks = 20.0
+	Underworld.take_job(player)
+	EncounterManager.auto_choice = "fight"
+	var enemies: Array[CharacterData] = [EnemyFactory.create_enemy(1, 1, 2)]
+	var battle = load("res://scenes/battle/Battle.tscn").instantiate()
+	get_tree().root.add_child(battle)
+	var done := [false, false]
+	battle.battle_completed.connect(func(won, _xp): done[0] = true; done[1] = won)
+	battle.set_player(player)
+	battle.set_enemies(enemies)
+	battle.set_encounter({"type": "shadow_job", "npc_id": int(roster[0].id), "others": [int(roster[1].id)], "location": "the_dungeon"})
+	battle.set_dungeon_info(false, 3, 1, 5, "Shadow job smoke test")
+	var frames := 0
+	while not done[0] and frames < 90000:
+		frames += 1
+		await get_tree().process_frame
+		for child in battle.get_children():
+			if child.has_signal("take_breather_selected") and not child.has_meta("clicked"):
+				child.set_meta("clicked", true)
+				child.take_breather_selected.emit()
+		if battle.get("_awaiting_player_action") and not battle.get("_action_in_progress") and not battle.context.main_action_taken:
+			var living = battle.context.get_living_enemies()
+			if living.is_empty():
+				continue
+			battle.ui_controller.action_selected.emit(BattleAction.attack(battle.ui_controller.player, living[0]))
+	EncounterManager.auto_choice = ""
+	check(done[0], "shadow job: completed (frames=%d)" % frames)
+	check(battle.context.enemies.size() == 3, "shadow job: the crew took the field after the wave (%d enemies)" % battle.context.enemies.size())
+	if done[1]:
+		check(Underworld.shadow_rank(player) == "Cutpurse" and Underworld.shadow_job(player).is_empty(), "shadow job: beat the crew, a Cutpurse now")
+	player.town_state.erase("outlaw")
+	battle.queue_free()
+	await get_tree().process_frame

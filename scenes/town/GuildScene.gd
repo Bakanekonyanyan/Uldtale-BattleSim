@@ -237,9 +237,17 @@ func _refresh_rank() -> void:
 			"need_points":
 				t += "\n[color=gray]Earn Guild Points from bounties to qualify.[/color]"
 	if Underworld.expelled(p):
-		t += "\n\n[color=#ff6b6b]Petition for reinstatement: %s in restitution, and your name clean with the watch (notoriety %d or less).[/color]" % [Currency.format_copper(Underworld.petition_cost(p)), int(Underworld._gc().get("petition_max_notoriety", 5))]
-		primary_button.text = "Petition"
-		primary_button.disabled = false
+		var rc: Dictionary = Underworld._rc()
+		var rq := Underworld.redemption_request(p)
+		var why := Underworld.why_not_redeem(p)
+		t += "\n\n[color=#ff6b6b][b]Expelled, for good[/b] - unless you clear your name: %d dangerous Guild requests, one at a time, from level %d. Any new crime voids them all.[/color]" % [rc.get("requests", []).size(), int(rc.get("min_level", 15))]
+		t += "\nDone: %d of %d." % [int(Underworld.redemption(p).get("done", 0)), rc.get("requests", []).size()]
+		if not rq.is_empty():
+			t += "\n[color=yellow]Open: %s. It's in your Active bounties.[/color]" % rq.title
+		elif why != "":
+			t += "\n[color=gray]%s[/color]" % why
+		primary_button.text = "Clear your name"
+		primary_button.disabled = why != ""
 	else:
 		t += "\n[color=gray]Requires %d Guild Points and the %s.[/color]" % [int(r.get("points", 0)), r.get("trial", {}).get("title", "trial")]
 	details.text = t
@@ -248,7 +256,7 @@ func _on_rank_primary() -> void:
 	var p = player_character
 	var st = RankManager.promotion_status(p)
 	if Underworld.expelled(p):
-		status_label.text = Underworld.petition(p).reason
+		status_label.text = Underworld.take_redemption(p).reason
 	elif st.trial_state == "ready":
 		status_label.text = GuildManager.turn_in(p, int(RankManager.get_trial(p).uid)).reason
 		rank_index = -1

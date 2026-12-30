@@ -1532,7 +1532,7 @@
 		}
 	},
 	"underworld": {
-		"_doc": "The underworld (Underworld.gd): your standing among thieves, the contracts board, Guild suspension and expulsion, gangs and hideouts. Standing (0-100) rises with crimes that work, fencing, contracts and bribes taken; falls hard when you bring outlaws in or point them out to the watch. The contracts board (Tavern -> Town...) opens at 'board_at'. Infamous notoriety gets you suspended from the Guild; a second suspension within 'expel_memory_days' is expulsion, lifted only by petition. A clan can turn gang; a gang's hall is a hideout.",
+		"_doc": "The underworld (Underworld.gd): your standing among thieves, the contracts board, Guild suspension and expulsion, gangs and hideouts. Standing (0-100) rises with crimes that work, fencing, contracts and bribes taken; falls hard when you bring outlaws in or point them out to the watch. The contracts board (Tavern -> Town...) opens at 'board_at'. Infamous notoriety gets you suspended from the Guild; a second suspension within 'expel_memory_days' is expulsion, lifted only by petition. A clan can turn gang; a gang's hall is a hideout. Shadow ranks and forged papers (shadow); clearing your name after an expulsion (redemption).",
 		"tiers": [
 			{
 				"at": 0,
@@ -1556,12 +1556,14 @@
 			"fence": 1,
 			"bribe": 4,
 			"let_go": 3,
-			"contract": 8
+			"contract": 8,
+			"shadow_job": 10
 		},
 		"loss": {
 			"brought_in": 10,
 			"turned_in": 15,
-			"contract_failed": 4
+			"contract_failed": 4,
+			"shadow_job_lost": 6
 		},
 		"fade_per_week": 0.97,
 		"fence_bonus_per_point": 0.002,
@@ -1597,10 +1599,8 @@
 			"suspend_at": 60,
 			"suspend_days": 14,
 			"expel_memory_days": 90,
-			"petition_per_level": 400,
-			"petition_max_notoriety": 5,
 			"news_suspend": "The Guild has suspended {you} pending an inquiry.",
-			"news_expel": "The Guild has expelled {you}. Their name is struck from the rolls."
+			"news_expel": "The Guild has expelled {you}. Their name is struck from the rolls - for good, unless they earn it back."
 		},
 		"gang": {
 			"need_standing": 15,
@@ -1615,6 +1615,81 @@
 			"lie_low_days": 3,
 			"lie_low_keep": 0.6,
 			"hideout_fence_bonus": 0.1
+		},
+		"shadow": {
+			"_doc": "Shadow ranks: a thief's rank, earned and never faded (standing fades; marks don't). Marks come with every standing gain. Each rank needs its marks and a shadow job: a rival crew to beat in the dungeon, on floor min_floor or deeper (encounter shadow_job). floor_cap is what forged papers let you reach while the Guild won't deal with you (0 = no cap).",
+			"ranks": [
+				{
+					"name": "Cutpurse",
+					"marks": 15,
+					"min_floor": 3,
+					"floor_cap": 8
+				},
+				{
+					"name": "Footpad",
+					"marks": 40,
+					"min_floor": 6,
+					"floor_cap": 12
+				},
+				{
+					"name": "Blade",
+					"marks": 80,
+					"min_floor": 10,
+					"floor_cap": 16
+				},
+				{
+					"name": "Shade",
+					"marks": 140,
+					"min_floor": 14,
+					"floor_cap": 20
+				},
+				{
+					"name": "Nightlord",
+					"marks": 220,
+					"min_floor": 18,
+					"floor_cap": 0
+				},
+				{
+					"name": "Kingpin",
+					"marks": 320,
+					"min_floor": 23,
+					"floor_cap": 0
+				}
+			],
+			"job_marks": 10,
+			"retry_days": 7,
+			"papers": {
+				"copper_per_level": 60,
+				"days": 7,
+				"check_chance": 0.08,
+				"caught_notoriety": 6,
+				"caught_news": "The watch stopped {you} at the dungeon gate. The papers were forged; they were seized."
+			},
+			"news_rank": "Word in the back rooms: {you} is a {rank} now."
+		},
+		"redemption": {
+			"_doc": "An expulsion is for good - unless you clear your name: a run of high, dangerous Guild requests, one at a time (bosses deep in the dungeon). While one is open the Guild writes you a pass to its floor. Any new crime voids the lot. Finish them all and your record is wiped: reinstated, notoriety gone, demerits cleared.",
+			"min_level": 15,
+			"requests": [
+				{
+					"title": "The Warden's Debt",
+					"description": "Defeat the boss of floor 14 or deeper, anywhere.",
+					"min_floor": 14
+				},
+				{
+					"title": "Blood for the Rolls",
+					"description": "Defeat the boss of floor 18 or deeper, anywhere.",
+					"min_floor": 18
+				},
+				{
+					"title": "The Last Word",
+					"description": "Defeat the boss of floor 22 or deeper, anywhere.",
+					"min_floor": 22
+				}
+			],
+			"crime_voids": true,
+			"news_void": "The Guild heard what {you} did. Their redemption is void; they start again from nothing.",
+			"news_cleared": "The Guild has cleared {you}'s name. Their record is wiped clean."
 		}
 	}
 }

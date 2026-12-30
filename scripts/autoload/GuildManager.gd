@@ -219,6 +219,8 @@ func turn_in(player: CharacterData, uid: int) -> Dictionary:
 		AlchemyManager.learn_recipe(player, r.recipe)
 		got.append("Recipe: %s" % AlchemyManager.get_output_name(r.recipe))
 	s.active.erase(b)
+	if b.get("redemption", false):
+		return {"ok": true, "reason": "Request complete. " + Underworld.redeemed(player)}
 	if b.get("trial", false):
 		var promo = RankManager.promote(player, String(b.get("rank", "")))
 		return {"ok": true, "reason": "Trial complete! Received " + ", ".join(got) + ". " + promo}
@@ -281,7 +283,7 @@ func _on_enemy_killed(enemy: CharacterData, location_id: String, floor_num: int,
 func _on_floor_cleared(player: CharacterData, location_id: String, floor_num: int) -> void:
 	if player == null:
 		return
-	Underworld.on_floor_cleared(player, location_id)
+	Underworld.on_floor_cleared(player, location_id, floor_num)
 	for b in state(player).active:
 		if b.type == "CLEAR_FLOOR" and not is_complete(player, b) and _location_ok(b.target, location_id) and floor_num >= int(b.floor):
 			_advance(player, b, int(b.count))
@@ -506,7 +508,9 @@ func describe_rewards(b: Dictionary) -> String:
 		parts.append("Recipe: " + AlchemyManager.get_output_name(r.recipe))
 	for id in r.get("chance", {}):
 		parts.append("%d%% chance: %s" % [int(round(float(r.chance[id]) * 100)), _item_name(id)])
-	if b.get("trial", false):
+	if b.get("redemption", false):
+		parts.append("your name, a step closer to clean")
+	elif b.get("trial", false):
 		parts.append("promotion to " + RankManager.display(String(b.get("rank", ""))))
 	else:
 		parts.append("%d GP" % int(r.get("points", 0)))

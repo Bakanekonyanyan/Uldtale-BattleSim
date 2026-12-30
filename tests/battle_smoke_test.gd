@@ -29,6 +29,7 @@ func _ready():
 	await _encounter_battle_run("helper", "mid")
 	await _clan_battle_run()
 	await _bounty_hunter_run()
+	await _shadow_job_run()
 	await _outlaw_run()
 	await _morale_run()
 	await _levelup_on_breather_check()

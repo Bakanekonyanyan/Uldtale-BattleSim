@@ -345,6 +345,13 @@ func _on_town() -> void:
 			for c in Underworld.board(p):
 				var w = Underworld.why_not_take(p, c)
 				items.append(["Contract: %s (%s)" % [c.title, Currency.format_short(int(c.pay))], func(): _after(Underworld.take(p, c)), w != "", w])
+		var nx := Underworld.next_shadow(p)
+		if Underworld.marks(p) >= 1.0 or Underworld.shadow_index(p) >= 0:
+			var jw := Underworld.why_not_job(p)
+			items.append(["The back room: move up (%s)" % String(nx.get("name", "Kingpin")) if not nx.is_empty() else "The back room: you're the Kingpin", func(): _after(Underworld.take_job(p)), jw != "", jw])
+		if Underworld.shadow_index(p) >= 0:
+			var pw := Underworld.why_not_papers(p)
+			items.append(["The forger: Guild papers for a week (%s)" % Currency.format_short(Underworld.papers_cost(p)), func(): _after(Underworld.buy_papers(p)), pw != "", pw])
 		if Underworld.has_hideout(p):
 			items.append(["The hideout: lie low (%d days)" % int(Underworld._gg().get("lie_low_days", 3)), func(): _after({"reason": Underworld.lie_low(p)}), Outlaw.notoriety(p) <= 0.0, "Notoriety: %s" % Outlaw.tier_name(p)])
 		items.append([])

@@ -63,7 +63,13 @@ func perk(player: CharacterData, key: String, default_value = 0):
 
 ## Highest floor the player can unlock at any location (0 = no cap).
 func floor_cap(player: CharacterData) -> int:
-	return int(perk(player, "floor_cap", 0))
+	var cap := int(perk(player, "floor_cap", 0))
+	if cap == 0 or not player.is_player:
+		return cap
+	var papers := Underworld.papers_cap(player)   # forged papers (shadow rank)
+	if papers == 0:
+		return 0
+	return maxi(cap, maxi(papers, Underworld.pass_floor(player)))   # the Guild's pass when clearing your name
 
 ## True if the rank cap stops the player from unlocking `floor_num`.
 func is_floor_capped(player: CharacterData, floor_num: int) -> bool:
@@ -108,7 +114,7 @@ func promotion_status(player: CharacterData) -> Dictionary:
 ## The player's active promotion trial (a Guild bounty with trial = true), or {}.
 func get_trial(player: CharacterData) -> Dictionary:
 	for b in GuildManager.get_active(player):
-		if b.get("trial", false):
+		if b.get("trial", false) and not b.get("redemption", false):
 			return b
 	return {}
 

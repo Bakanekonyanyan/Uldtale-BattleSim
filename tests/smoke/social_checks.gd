@@ -649,6 +649,7 @@ func _social_life_checks() -> void:
 	_morale_checks(p, mk, day)
 	_class_bond_checks(p, mk, day)
 	_aftermath_checks(p, mk, day)
+	_shadow_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1265,11 +1266,7 @@ func _underworld_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	Underworld.st(p).suspended_until = day   # it ran out
 	Outlaw.add_notoriety(p, 5.0)
 	check(Underworld.expelled(p), "a second strike within the season: expelled")
-	check(not Underworld.petition(p).ok, "no reinstatement while the watch knows your name")
-	Outlaw.st(p).notoriety = 0.0
-	p.currency.add(Underworld.petition_cost(p))
-	var pt = Underworld.petition(p)
-	check(pt.ok and not Underworld.expelled(p) and Underworld.guild_block(p) == "", "petition: restitution paid, reinstated on probation (%s)" % pt.reason)
+	_redemption_checks(p)
 	# gangs
 	p.town_state.erase("clan")
 	var crook = mk.call(["greedy"], 70)
@@ -1492,3 +1489,71 @@ func _aftermath_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	sc["base"] = b0
 	check(p.currency.copper > c2 and MemoryManager.about_of(adv, "you").any(func(m): return m.kind == "robbed_me"), "rob an adventurer mid-fight - and they remember (%s)" % line)
 	Summons.bind(null)
+
+## Expelled for good - unless you clear your name (Underworld.gd)
+func _redemption_checks(p: CharacterData) -> void:
+	var lv := p.level
+	p.level = 1
+	check(Underworld.why_not_redeem(p).contains("Level"), "expelled: the Guild's requests are only for the high-level")
+	p.level = int(Underworld._rc().get("min_level", 15))
+	var t = Underworld.take_redemption(p)
+	var rq = Underworld.redemption_request(p)
+	check(t.ok and not rq.is_empty() and RankManager.get_trial(p).is_empty(), "clearing your name: a dangerous request, not a promotion trial (%s)" % t.reason)
+	check(RankManager.floor_cap(p) == 0 or RankManager.floor_cap(p) >= int(rq.target.min_floor), "the Guild writes a pass to the request's floor (cap %d)" % RankManager.floor_cap(p))
+	Outlaw.add_notoriety(p, 1.0)
+	check(Underworld.redemption_request(p).is_empty() and int(Underworld.redemption(p).done) == 0, "a new crime voids it")
+	var reason := ""
+	for i in range(Underworld._rc().get("requests", []).size()):
+		check(Underworld.take_redemption(p).ok, "request %d taken" % (i + 1))
+		var b = Underworld.redemption_request(p)
+		b.progress = 1
+		reason = GuildManager.turn_in(p, int(b.uid)).reason
+	check(not Underworld.expelled(p) and Outlaw.notoriety(p) == 0.0 and Underworld.guild_block(p) == "", "all of them done: reinstated, record wiped (%s)" % reason)
+	p.level = lv
+
+## Shadow ranks, the shadow job and forged papers (Underworld.gd)
+func _shadow_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	var u = Underworld.st(p)
+	u.marks = 0.0
+	u.erase("job")
+	u.erase("shadow_rank")
+	u.erase("job_retry_day")
+	Underworld.gain(p, "contract")
+	check(Underworld.marks(p) > 0.0, "every standing gain earns marks (%d)" % int(Underworld.marks(p)))
+	check(Underworld.why_not_job(p).contains("marks"), "not enough marks for a shadow rank yet")
+	u.marks = 20.0
+	var tj = Underworld.take_job(p)
+	check(tj.ok and int(Underworld.shadow_job(p).min_floor) >= 1, "a shadow job: a crew will come for you (%s)" % tj.reason)
+	for i in range(3):
+		mk.call(["greedy"], -5)
+	var deep := int(Underworld.shadow_job(p).min_floor)
+	check(Underworld.job_crew(p, deep - 1).is_empty() and Underworld.job_crew(p, deep).size() >= 2, "the crew waits until you're deep enough")
+	EncounterManager._count = 0
+	var enc = EncounterManager.roll({"player_character": p, "current_wave": 2, "current_floor": deep, "is_boss_fight": false})
+	check(String(enc.get("type", "")) == "shadow_job" or not Clans.challenge_pending(p).is_empty(), "it comes at the first chance (%s)" % enc.get("type", "none"))
+	var line = Underworld.on_job(p, true)
+	check(Underworld.shadow_rank(p) == "Cutpurse" and Underworld.shadow_job(p).is_empty(), "beat the crew: a shadow rank (%s)" % line)
+	# papers
+	check(Underworld.why_not_papers(p) != "" and Underworld.papers_cap(p) < 0, "papers are for those the Guild won't vouch for")
+	u.suspended_until = WorldClock.day(p) + 10
+	var gcap := int(RankManager.perk(p, "floor_cap", 0))
+	u.shadow_rank = 2   # a Blade
+	p.currency.add(Underworld.papers_cost(p))
+	var bp = Underworld.buy_papers(p)
+	var want := int(Underworld._sh().ranks[2].floor_cap)
+	check(bp.ok and (gcap == 0 or RankManager.floor_cap(p) == maxi(gcap, want)), "forged papers: suspended, and still going deep (cap %d -> %d)" % [gcap, RankManager.floor_cap(p)])
+	var pp = Underworld._pp()
+	var keep = pp.check_chance
+	pp.check_chance = 1.0
+	var n0 = Outlaw.notoriety(p)
+	var caught = Underworld.papers_check(p, maxi(gcap, 1) + 1) if gcap > 0 else "no cap"
+	pp.check_chance = keep
+	check(gcap == 0 or (caught != "" and not Underworld.has_papers(p) and Outlaw.notoriety(p) > n0), "the watch checks papers past your Guild cap (%s)" % caught)
+	u.shadow_rank = 0
+	u.suspended_until = -1
+	u.suspended_on = -999
+	Outlaw.st(p).notoriety = 0.0
+	u.marks = 100.0
+	Underworld.take_job(p)
+	Underworld.on_job(p, false)
+	check(Underworld.shadow_rank(p) == "Cutpurse" and Underworld.why_not_job(p).contains("chance"), "lose the job's fight: wait before you try again")

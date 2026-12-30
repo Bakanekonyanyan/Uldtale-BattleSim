@@ -151,6 +151,17 @@
 			"bribe_line": "\"Let me walk,\" {name} says, holding out a purse. \"{bribe}, and you never saw me.\"",
 			"text_fight": "{name} won't come quietly. Fight!",
 			"_note": "Only while the Guild has a warrant out for someone (Outlaw.gd). Bring them in (fight after this wave), take their bribe, or let them go."
+		},
+		"shadow_job": {
+			"weight": 0,
+			"group": [
+				2,
+				3
+			],
+			"text": "{names} block the passage, blades out. \"Heard you want to move up. The back room sent us to see if you're worth it.\"",
+			"text_fight": "{name} grins. \"Let's find out.\"",
+			"text_back_off": "You back off. The job stays open; they'll find you again.",
+			"_note": "Your shadow job (Underworld.gd): comes at the first chance once you've taken one and you're deep enough. Weight 0: it never comes by chance."
 		}
 	}
 }

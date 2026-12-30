@@ -15,6 +15,8 @@
 #                  collect the bounty on you: fight or surrender
 #   outlaw       - an adventurer the Guild has a warrant for (Outlaw.gd):
 #                  bring them in (fight), take their bribe, or let them go
+#   shadow_job   - your shadow job (Underworld.gd): a rival crew comes to
+#                  see if you're worth the next shadow rank: fight or back off
 #   saboteur     - an enemy of yours joins the wave mid-battle, or attacks
 #                  when you think the wave is won
 # finish() applies the consequences when the battle ends.
@@ -22,6 +24,7 @@ extends Node
 
 var cfg: Dictionary = {}
 var _count: int = 0          # encounters this expedition
+var _floor: int = 0          # the floor being rolled for
 
 func _ready():
 	var d = DataRegistry.get_data("encounters")
@@ -60,6 +63,8 @@ func candidates(player: CharacterData, type: String) -> Array:
 		return Outlaw.hunters(player)
 	if type == "outlaw":
 		return Outlaw.outlaw_candidates(player)
+	if type == "shadow_job":
+		return Underworld.job_crew(player, _floor if _floor > 0 else int(DungeonStateManager.current_floor))
 	for n in AdventurerManager.active(player):
 		if String(n.status) == "party" or PartyManager.is_member(player, int(n.id)):
 			continue
@@ -95,10 +100,15 @@ func roll(battle_data: Dictionary, force_type := "") -> Dictionary:
 		return {}
 	var st: Dictionary = cfg.get("settings", {})
 	var wave = int(battle_data.get("current_wave", 1))
+	_floor = int(battle_data.get("current_floor", DungeonStateManager.current_floor))
 	# a clan battle that's been set comes at the first chance
 	if force_type == "" and not Clans.challenge_pending(player).is_empty() and not Clans.battle_candidates(player).is_empty() \
 			and not wave in st.get("skip_waves", [1]) and not battle_data.get("is_boss_fight", false):
 		force_type = "clan_battle"
+	# so does your shadow job, once you're deep enough
+	if force_type == "" and not Underworld.shadow_job(player).is_empty() and not wave in st.get("skip_waves", [1]) \
+			and not battle_data.get("is_boss_fight", false) and not Underworld.job_crew(player, _floor).is_empty():
+		force_type = "shadow_job"
 	if force_type == "":
 		if _count >= int(st.get("max_per_expedition", 2)):
 			return {}
@@ -115,7 +125,7 @@ func roll(battle_data: Dictionary, force_type := "") -> Dictionary:
 		if type == "wounded" and battle_data.get("is_boss_fight", false):
 			continue
 		if not candidates(player, type).is_empty():
-			weights[type] = float(_t(type).get("weight", 1))
+			weights[type] = maxf(float(_t(type).get("weight", 1)), 1.0 if force_type != "" else 0.0)
 	if weights.is_empty():
 		return {}
 	var type = _pick_mode(weights)
@@ -134,7 +144,7 @@ func roll(battle_data: Dictionary, force_type := "") -> Dictionary:
 		"helper", "saboteur", "nemesis":
 			enc.mode = _pick_mode(_t(type).get("modes", {"start": 1.0}))
 			enc.round = _rangei(_t(type).get("mid_round", [2, 3]))
-		"clan_battle", "bounty_hunter":
+		"clan_battle", "bounty_hunter", "shadow_job":
 			var rest = pool.filter(func(n): return n != npc)
 			var others: Array = []
 			for n in rest:
@@ -286,6 +296,24 @@ func begin(enc: Dictionary, player: CharacterData, parent: Node) -> Dictionary:
 				f.set_meta("encounter", "bounty_hunter")
 				foes.append(f)
 			out.pending.append({"side": "enemy", "chars": foes, "trigger": "victory", "text": _fmt(String(c.get("text_fight", "")), npc)})
+		"shadow_job":
+			var group: Array = [npc]
+			for id in enc.get("others", []):
+				var o = AdventurerManager.get_npc(player, int(id))
+				if not o.is_empty():
+					group.append(o)
+			var text = String(c.get("text", "")).format({"names": ", ".join(group.map(func(g): return g.name)), "name": npc.name})
+			var pick = await choice(parent, "Your shadow job", text, [["fight", "Fight"], ["back_off", "Back off"]])
+			if pick != "fight":
+				enc.resolved = true
+				out.log.append(String(c.get("text_back_off", "")))
+				return out
+			var foes: Array = []
+			for g in group:
+				var f = build_combatant(player, g, true)
+				f.set_meta("encounter", "shadow_job")
+				foes.append(f)
+			out.pending.append({"side": "enemy", "chars": foes, "trigger": "victory", "text": _fmt(String(c.get("text_fight", "")), npc)})
 		"outlaw":
 			var w = Outlaw.warrant_for(player, npc)
 			var friend = int(npc.rapport) >= 40
@@ -374,6 +402,17 @@ func finish(enc: Dictionary, player: CharacterData, won: bool, joined: Array) ->
 				if not o.is_empty():
 					group.append(o)
 			lines.append(Outlaw.on_hunt(player, "won" if won else "lost", group))
+		"shadow_job":
+			if enc.get("resolved", false) or not joined.any(func(j): return String(j.get_meta("encounter", "")) == "shadow_job"):
+				return lines
+			var crew: Array = [npc]
+			for id in enc.get("others", []):
+				var o = AdventurerManager.get_npc(player, int(id))
+				if not o.is_empty():
+					crew.append(o)
+			for g in crew:
+				MemoryManager.add(g if won else player, "beat_me", "you" if won else MemoryManager.key_npc(g), day)
+			lines.append(Underworld.on_job(player, won))
 		"outlaw":
 			if enc.get("resolved", false) or not joined.any(func(j): return String(j.get_meta("encounter", "")) == "outlaw"):
 				return lines
