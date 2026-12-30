@@ -1413,6 +1413,17 @@ func _class_bond_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	pal.set_meta("bb_bonded_player", true)
 	ctx.allies.append(pal)
 	check(BattleBonds.vow_mult(pal, p) > 1.0 and BattleBonds.vow_mult(cl, p) == 1.0, "a Paladin's vow guards a bonded ward better")
+	# two guardians vowed to each other pass a blow on once (no endless ping-pong)
+	var pa = AutoBattler.build_hero({"name": "Vow A", "race": "Hume", "cls": "Paladin", "level": 5, "gear_floor": 1, "branch": 0})
+	var pb = AutoBattler.build_hero({"name": "Vow B", "race": "Hume", "cls": "Paladin", "level": 5, "gear_floor": 1, "branch": 0})
+	for pair in [[pa, pb], [pb, pa]]:
+		pair[0].set_meta("vow_turns", 3)
+		pair[0].set_meta("vow_target", pair[1])
+		pair[1].set_meta("guarded_by", pair[0])
+	var hpa = pa.current_hp
+	var hpb = pb.current_hp
+	pa.take_damage(40, EnemyFactory.create_enemy(1, 1, 1))
+	check(pa.current_hp < hpa and pb.current_hp < hpb, "mutual vows: the blow is shared once and the hit ends (A -%d, B -%d)" % [hpa - pa.current_hp, hpb - pb.current_hp])
 	# Samurai oath parry
 	var sam_n = mk.call(["honorable"], 80)
 	var sam = mkh.call("Samurai", sam_n)

@@ -134,6 +134,7 @@ static var _countering := false
 ## Combat-log lines from effects that fire inside take_damage (saves,
 ## intercepts, thorns); BattleRules.after_action hands them to the log.
 static var notes: Array[String] = []
+static var _redirecting := false   # two guardians vowed to each other: pass a blow on once, not back and forth
 static var _intercepting := false
 
 static func note(t: String) -> void:
@@ -520,7 +521,7 @@ static func end_vow(guardian: CharacterData) -> void:
 ## Part of a hit on `c` that its guardian takes instead. Returns what is left.
 static func redirect(c: CharacterData, amount: float, attacker: CharacterData) -> float:
 	var g = _ref(c, "guarded_by")
-	if not (g is CharacterData) or g == c or not g.is_alive() or not is_guarding(g) or amount <= 0:
+	if _redirecting or not (g is CharacterData) or g == c or not g.is_alive() or not is_guarding(g) or amount <= 0:
 		return amount
 	var vt: Dictionary = g.talents.fx("vow") if g.talents else {}
 	var share := amount * clampf((float(c.get_meta("guard_share", 0.5)) + float(vt.get("share", 0.0))) * BattleBonds.vow_mult(g, c), 0.0, 0.9)
@@ -528,7 +529,9 @@ static func redirect(c: CharacterData, amount: float, attacker: CharacterData) -
 	if g.talents:
 		mult = g.talents.defense_mult({"attacker": attacker, "physical": true, "elements": []})
 	mult *= max(0.1, 1.0 + float(vt.get("taken", 0.0)))   # Devoted
+	_redirecting = true
 	g.take_damage(share * mult, null)
+	_redirecting = false
 	if float(vt.get("mp_on_taken", 0.0)) > 0.0 and g.is_alive():   # Radiant Bond
 		g.restore_mp(int(round(g.max_mp * float(vt.mp_on_taken))))
 	return amount - share
