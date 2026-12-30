@@ -1005,6 +1005,8 @@ encounter `shadow_job`).
   - Trial sim (`tests/trial_sim.tscn`, all classes): 25% rest passes 50%
     of Trials against 54% at 50% rest, so the crowd barely matters; the
     real gate is the price and what a loss costs.
+  - Decided: leave it as is. The price and what a loss costs are the gate,
+    not a harder fight.
 
 ### Economy check: does crime pay? (`tests/paths_sim.tscn`)
 Three play styles live the same 140 days at level 10, rank D, two
