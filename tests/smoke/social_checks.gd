@@ -1406,6 +1406,31 @@ func _class_bond_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	pal.set_meta("bb_bonded_player", true)
 	ctx.allies.append(pal)
 	check(BattleBonds.vow_mult(pal, p) > 1.0 and BattleBonds.vow_mult(cl, p) == 1.0, "a Paladin's vow guards a bonded ward better")
+	# Samurai oath parry
+	var sam_n = mk.call(["honorable"], 80)
+	var sam = mkh.call("Samurai", sam_n)
+	var stranger = AutoBattler.build_hero({"name": "Oath Stranger", "race": "Hume", "cls": "Monk", "level": 1, "gear_floor": 1, "branch": 0})
+	ctx.allies.append(stranger)
+	BattleBonds.setup(ctx)
+	ClassMechanic.start(sam)
+	var sm = ClassMechanic.of(sam)
+	var brute: CharacterData = ctx.enemies[0]
+	var st0 := {}
+	var plain = sm.intercept(sam, stranger, brute, st0)
+	sm.start(sam)
+	var st1 := {}
+	var sworn = sm.intercept(sam, p, brute, st1)
+	check(sworn < plain and sworn < 1.0, "a Samurai's parry cuts deeper for a bonded friend (x%.2f vs x%.2f)" % [sworn, plain])
+	sm._set_drawn(sam, true)
+	var st2 := {}
+	var d_stranger = sm.intercept(sam, stranger, brute, st2)
+	var st3 := {}
+	var d_oath = sm.intercept(sam, p, brute, st3)
+	var st4 := {}
+	var d_again = sm.intercept(sam, p, brute, st4)
+	check(d_stranger == 1.0 and d_oath < 1.0 and d_again == 1.0, "Drawn: they break stance for a bonded friend, once a round (%s)" % String(st3.get("message", "")))
+	sm.on_turn_start(sam)
+	check(sm.intercept(sam, p, brute, {}) < 1.0, "the oath parry comes back next round")
 	# apprentice echo
 	cl.set_meta("bb_apprentice", true)
 	var cb = BattleBonds._cb()

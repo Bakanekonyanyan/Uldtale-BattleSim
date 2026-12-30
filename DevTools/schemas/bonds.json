@@ -460,6 +460,32 @@
            "help": "Banner guard x this for a gang."
           }
          ]
+        },
+        {
+         "name": "oath_parry",
+         "type": "map",
+         "help": "A guard's parry for a bonded ally (Samurai). cut_bonus: added to the parry's cut. drawn_cut: even Drawn, once a round, they break stance and cut a blow at a bonded ally by this (no counter).",
+         "key": {
+          "type": "enum",
+          "source": "classes"
+         },
+         "value": {
+          "type": "object",
+          "fields": [
+           {
+            "name": "cut_bonus",
+            "type": "float",
+            "min": 0,
+            "max": 0.9
+           },
+           {
+            "name": "drawn_cut",
+            "type": "float",
+            "min": 0,
+            "max": 0.9
+           }
+          ]
+         }
         }
        ]
       },

@@ -12,6 +12,9 @@
 # Bushido buffs reach the party: Way of the Blade (allies hit harder while
 # you're Drawn), Code of Honor (allies take less while you're Sheathed).
 # The Samurai never heals.
+# Oath parry (BattleBonds, bonds.json battle.class_bonds.oath_parry): for a
+# bonded ally the parry cuts deeper, and even Drawn the Samurai breaks
+# stance once a round to turn a blow from them (a lesser cut, no counter).
 extends ClassMech
 
 func drawn(c: CharacterData) -> bool:
@@ -32,11 +35,13 @@ func start(c: CharacterData) -> void:
 	set_res(c, "drawn", false)
 	set_res(c, "parries_left", parries(c))
 	set_res(c, "sheathed_rounds", 0)
+	set_res(c, "oath_used", false)
 	c.calculate_secondary_attributes()
 
 func on_turn_start(c: CharacterData) -> String:
 	set_res(c, "parries_left", parries(c))
 	set_res(c, "drew_now", false)
+	set_res(c, "oath_used", false)
 	if not drawn(c):
 		set_res(c, "sheathed_rounds", int(get_res(c, "sheathed_rounds", 0)) + 1)
 	return ""
@@ -121,13 +126,21 @@ func on_dodged(c: CharacterData, attacker: CharacterData) -> String:
 	return _counter(c, attacker, float(cfg.get("dodge_counter", 0.6)), "slips the blow")
 
 func intercept(c: CharacterData, ally: CharacterData, attacker: CharacterData, state: Dictionary) -> float:
-	if drawn(c) or not c.is_alive() or attacker == null or BattleFormulas.is_hero_side(attacker) == BattleFormulas.is_hero_side(c):
+	if not c.is_alive() or attacker == null or BattleFormulas.is_hero_side(attacker) == BattleFormulas.is_hero_side(c):
 		return 1.0
+	var oath := BattleBonds.oath_parry(c, ally)
+	if drawn(c):
+		# Drawn: only an oath parry, once a round
+		if oath.is_empty() or bool(get_res(c, "oath_used", false)):
+			return 1.0
+		set_res(c, "oath_used", true)
+		state["message"] = "%s breaks stance to turn the blow from %s." % [c.name, ally.name]
+		return 1.0 - clampf(float(oath.get("drawn_cut", 0.45)), 0.0, 0.9)
 	var left := int(get_res(c, "parries_left", 0))
 	if left <= 0:
 		return 1.0
 	set_res(c, "parries_left", left - 1)
-	var cut := minf(0.9, float(cfg.get("parry_cut", 0.6)) + fx(c, "parry_cut"))
+	var cut := minf(0.9, float(cfg.get("parry_cut", 0.6)) + fx(c, "parry_cut") + float(oath.get("cut_bonus", 0.0)))
 	var who := "parries" if ally == c else "parries the blow at %s" % ally.name
 	state["message"] = _counter(c, attacker, float(cfg.get("parry_counter", 0.8)), who)
 	if state["message"] == "":

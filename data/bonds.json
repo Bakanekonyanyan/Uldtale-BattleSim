@@ -175,6 +175,7 @@
 				"Cleric": 0.15,
 				"_any": 0.05
 			},
+			"oath_parry": {"Samurai": {"cut_bonus": 0.15, "drawn_cut": 0.45}},
 			"vow_bonus": {
 				"Paladin": 0.15
 			},

@@ -81,6 +81,10 @@ earn one at tier 4.
   healer heals bonded allies more (Cleric +15%, others +5%); a Paladin's vow
   on a bonded ward takes 15% more of the blow and gives the ward 15% more of
   the vow's damage bonus.
+- Oath parry (battle.class_bonds.oath_parry): a Samurai's parry for a
+  bonded ally cuts 15% more (75% instead of 60%), and even Drawn they break
+  stance once a round to turn a blow from a bonded ally (a 45% cut, no
+  counter). It comes back each round.
 - Apprentice echo: your apprentice in the party may follow up your attack
   (30%, half a basic hit).
 - Clan banner: with two or more of your clan fighting (you included), each

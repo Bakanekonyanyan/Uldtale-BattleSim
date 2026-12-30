@@ -137,6 +137,12 @@ static func vow_mult(guard: CharacterData, ward: CharacterData) -> float:
 		return 1.0
 	return 1.0 + float(_cb().get("vow_bonus", {}).get(guard.character_class, 0.0))
 
+## A Samurai's oath parry for a bonded ally: {cut_bonus, drawn_cut} or {}.
+static func oath_parry(guard: CharacterData, ward: CharacterData) -> Dictionary:
+	if guard == null or ward == null or guard == ward or not bonded(guard, ward):
+		return {}
+	return _cb().get("oath_parry", {}).get(guard.character_class, {})
+
 ## Your apprentice may follow up your attack on `target`. Returns the line.
 static func apprentice_echo(attacker: CharacterData, target: CharacterData) -> String:
 	var ctx = Summons.ctx()
