@@ -5,6 +5,9 @@
 #   Ascension Trial at S-rank and #1 on the Ledger: solo duels with the
 #                   Vanguard (top adventurers by renown), then the Ascension
 #                   Guardian. Win = crowned Champion. A loss is a yield.
+#   A bought seat   the underworld's Kingpin can bribe their way into the
+#                   Trial (bribe): less rest, the purse lost on a loss, a
+#                   scandal and twice the challengers on a win.
 #   Title defence   while you are Champion, challengers rise every
 #                   challenge_days (and at a crowning someone else topped):
 #                   answer at the Guild Ledger or forfeit. Adventurer
@@ -156,6 +159,46 @@ func start_trial(player: CharacterData) -> String:
 	_start_round()
 	return ""
 
+# ------------------------------------------------------------------ a bought seat
+
+func _bc() -> Dictionary:
+	return _c("bribe")
+
+func bribe_cost(player: CharacterData) -> int:
+	return int(_bc().get("copper_per_level", 4000)) * maxi(1, player.level)
+
+## "" if you can buy a seat at the Trial now, else why not.
+func why_not_bribe(player: CharacterData) -> String:
+	if is_champion(player):
+		return "You are the Champion: defend the title instead."
+	var need := int(_bc().get("shadow_rank", 5))
+	if Underworld.shadow_index(player) < need:
+		var ranks: Array = Underworld._sh().get("ranks", [])
+		return "Only a %s could buy a seat at the Trial." % String(ranks[mini(need, ranks.size() - 1)].get("name", "Kingpin")) if not ranks.is_empty() else "Not for sale."
+	var wait := int(_state(player).get("retry_day", 0)) - WorldClock.day(player)
+	if wait > 0:
+		return "Nobody will take your money for %d more day%s." % [wait, "" if wait == 1 else "s"]
+	if vanguard(player).is_empty():
+		return "There is no Vanguard to face."
+	if player.currency.copper < bribe_cost(player):
+		return "A seat costs %s." % Currency.format_copper(bribe_cost(player))
+	return ""
+
+func start_bribed_trial(player: CharacterData) -> String:
+	var why := why_not_bribe(player)
+	if why != "":
+		return why
+	player.currency.subtract(bribe_cost(player))
+	var ids: Array = vanguard(player).map(func(n): return int(n.id))
+	battle = {"kind": "trial", "ids": ids, "round": 0, "player": player, "bribed": true}
+	_state(player).trials = int(_state(player).get("trials", 0)) + 1
+	_full_restore(player)
+	_start_round()
+	return ""
+
+func is_crooked_champion(player: CharacterData) -> bool:
+	return is_champion(player) and bool(_state(player).get("crooked", false))
+
 func _start_round() -> void:
 	var player: CharacterData = battle.player
 	var r := int(battle.round)
@@ -238,20 +281,23 @@ func on_battle_completed(won: bool) -> void:
 	if String(b.kind) == "trial":
 		if won and int(b.round) < (b.ids as Array).size():
 			b.round = int(b.round) + 1
-			_rest(player, float(_c("trial").get("rest_restore", 0.5)))
+			_rest(player, float((_bc() if b.get("bribed", false) else _c("trial")).get("rest_restore", 0.5)))
 			_start_round()
 			return
 		battle = {}
 		if won:
-			crown_by_trial(player)
+			crown_by_trial(player, "bribe" if b.get("bribed", false) else "trial")
 		else:
 			var r := int(b.round)
 			var who := "the Ascension Guardian"
 			if r < (b.ids as Array).size():
 				who = String(AdventurerManager.get_npc(player, int(b.ids[r])).get("name", "your opponent"))
-			var days := int(_c("trial").get("retry_days", 14))
-			_state(player).retry_day = WorldClock.day(player) + days
-			WorldClock.add_news(player, _text("trial_lost", {"name": who, "days": days}), "rank")
+			if b.get("bribed", false):
+				bribed_loss(player, who)
+			else:
+				var days := int(_c("trial").get("retry_days", 14))
+				_state(player).retry_day = WorldClock.day(player) + days
+				WorldClock.add_news(player, _text("trial_lost", {"name": who, "days": days}), "rank")
 	else:
 		battle = {}
 		_resolve_defense(player, b, won)
@@ -259,23 +305,41 @@ func on_battle_completed(won: bool) -> void:
 	SaveManager.save_game(player)
 	SceneManager.change_to_town(player)
 
-func crown_by_trial(player: CharacterData) -> void:
-	var t := _c("trial")
+## A bought seat lost: the purse is gone, the watch may hear of it.
+func bribed_loss(player: CharacterData, who: String) -> void:
+	_state(player).retry_day = WorldClock.day(player) + int(_bc().get("retry_days", 28))
+	Outlaw.add_notoriety(player, float(_bc().get("lost_notoriety", 15)))
+	WorldClock.add_news(player, _text("trial_lost_bribed", {"you": player.name, "name": who}), "rank")
+	if Outlaw.pending_arrest(player).is_empty() and RandomManager.randf() < float(_bc().get("arrest_chance", 0.35)):
+		Outlaw.st(player)["arrest"] = Outlaw.arrest_terms(player, "bribing a Guild official")
+
+func crown_by_trial(player: CharacterData, how := "trial") -> void:
+	var t := _c("trial") if how != "bribe" else _bc()
 	var day := WorldClock.day(player)
 	var rec := {"year": LedgerManager.year_of(day), "key": "you", "name": player.name, "is_player": true,
-		"renown": int(LedgerManager.profile_player(player).renown), "rank": RankManager.get_rank(player), "how": "trial", "day": day}
+		"renown": int(LedgerManager.profile_player(player).renown), "rank": RankManager.get_rank(player), "how": how, "day": day}
 	var s = LedgerManager._state(player)
 	s.crownings.append(rec)
 	s.crowns = int(s.get("crowns", 0)) + 1
 	var gold := int(t.get("champion_gold", 5000))
 	player.currency.add(gold)
-	GuildManager.state(player).points = int(GuildManager.state(player).points) + int(t.get("champion_points", 100))
+	GuildManager.state(player).points = int(GuildManager.state(player).points) + int(t.get("champion_points", 100 if how != "bribe" else 0))
 	var st := _state(player)
-	st.next_challenge_day = day + int(_c("defense").get("challenge_days", 28))
+	st.crooked = how == "bribe"
 	st.challenge = {}
-	WorldClock.add_news(player, _text("trial_won") + " The Guild awards you %s." % Currency.format_copper(gold), "rank")
+	st.next_challenge_day = day + challenge_days(player)
+	if how == "bribe":
+		Outlaw.add_notoriety(player, float(_bc().get("won_notoriety", 20)))
+		WorldClock.add_news(player, _text("trial_won_bribed", {"you": player.name}), "rank")
+	else:
+		WorldClock.add_news(player, _text("trial_won") + " The Guild awards you %s." % Currency.format_copper(gold), "rank")
 	GameEvents.champion_crowned.emit(player, player.name, int(rec.year), true)
 	_note_record(player, "ascension", "The Ascension")
+
+## Days between challenges: a crooked Champion is challenged twice as often.
+func challenge_days(player: CharacterData) -> int:
+	var d := int(_c("defense").get("challenge_days", 28))
+	return maxi(1, int(round(d * float(_bc().get("challenge_days_mult", 0.5))))) if bool(_state(player).get("crooked", false)) else d
 
 func _rest(c: CharacterData, frac: float) -> void:
 	c.current_hp = min(c.max_hp, c.current_hp + int(round((c.max_hp - c.current_hp) * frac)))
@@ -335,7 +399,7 @@ func _on_day(player: CharacterData, day: int) -> void:
 				_pass_title(player, npc, "forfeit")
 				WorldClock.add_news(player, _text("forfeit", {"name": npc.name}), "rank")
 		elif ch.is_empty() and day >= int(st.get("next_challenge_day", 0)) and int(st.get("next_challenge_day", 0)) > 0:
-			st.next_challenge_day = day + int(d.get("challenge_days", 28))
+			st.next_challenge_day = day + challenge_days(player)
 			issue_challenge(player, challenger(player))
 		return
 	# an adventurer Champion is challenged among adventurers too
@@ -364,6 +428,8 @@ func _on_day(player: CharacterData, day: int) -> void:
 ## The title passes to an adventurer (they won it from the holder, or you forfeited).
 func _pass_title(player: CharacterData, npc: Dictionary, how: String, _from := "") -> void:
 	var day := WorldClock.day(player)
+	if is_champion(player):
+		_state(player).crooked = false   # the scandal goes with the title
 	var p := LedgerManager.profile_npc(npc)
 	LedgerManager._state(player).crownings.append({"year": LedgerManager.year_of(day), "key": p.key, "name": p.name, "is_player": false,
 		"renown": int(p.renown), "rank": p.rank, "how": how, "day": day})
@@ -401,7 +467,7 @@ func _resolve_defense(player: CharacterData, b: Dictionary, won: bool) -> void:
 	var day := WorldClock.day(player)
 	if won:
 		st.defenses = int(st.get("defenses", 0)) + 1
-		st.next_challenge_day = day + int(_c("defense").get("challenge_days", 28))
+		st.next_challenge_day = day + challenge_days(player)
 		var gold := int(_c("defense").get("defense_gold", 1500))
 		player.currency.add(gold)
 		if not npc.is_empty():

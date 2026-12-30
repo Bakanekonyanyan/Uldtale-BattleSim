@@ -650,6 +650,7 @@ func _social_life_checks() -> void:
 	_class_bond_checks(p, mk, day)
 	_aftermath_checks(p, mk, day)
 	_shadow_checks(p, mk, day)
+	_bribe_checks(p, mk)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1557,3 +1558,43 @@ func _shadow_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	Underworld.take_job(p)
 	Underworld.on_job(p, false)
 	check(Underworld.shadow_rank(p) == "Cutpurse" and Underworld.why_not_job(p).contains("chance"), "lose the job's fight: wait before you try again")
+
+## A bought seat at the Ascension Trial (AscensionManager, slice 2 of the shadow ranks)
+func _bribe_checks(p: CharacterData, mk: Callable) -> void:
+	var u = Underworld.st(p)
+	var keep_rank = u.get("shadow_rank", -1)
+	var asc = AscensionManager._state(p).duplicate(true)
+	var led = LedgerManager._state(p).duplicate(true)
+	var lp := "user://zz_bribe_legends.json"
+	LegendManager.use_path(lp)   # crowning sets Hall of Fame records
+	AscensionManager._state(p).retry_day = 0
+	u.shadow_rank = 3
+	check(AscensionManager.why_not_bribe(p).contains("Kingpin"), "only the Kingpin can buy a seat (%s)" % AscensionManager.why_not_bribe(p))
+	u.shadow_rank = 5
+	for i in range(3):
+		mk.call(["brave"], 0)
+	p.currency.copper = 0
+	check(AscensionManager.why_not_bribe(p).contains("costs"), "a seat costs %s" % Currency.format_copper(AscensionManager.bribe_cost(p)))
+	p.currency.add(AscensionManager.bribe_cost(p))
+	check(AscensionManager.why_not_bribe(p) == "" and AscensionManager.why_not_trial(p) != "", "a Kingpin buys the seat the Guild won't give them")
+	var n0 = Outlaw.notoriety(p)
+	var bc = AscensionManager._bc()
+	var keep_arrest = bc.arrest_chance
+	bc.arrest_chance = 1.0
+	Outlaw.st(p).erase("arrest")
+	AscensionManager.bribed_loss(p, "a duelist")
+	bc.arrest_chance = keep_arrest
+	check(Outlaw.notoriety(p) > n0 and not Outlaw.pending_arrest(p).is_empty() and AscensionManager.why_not_bribe(p).contains("day"), "lose a bought seat: notoriety, maybe the watch, and a long wait")
+	Outlaw.st(p).erase("arrest")
+	var g0 = p.currency.copper
+	AscensionManager.crown_by_trial(p, "bribe")
+	check(AscensionManager.is_crooked_champion(p) and String(LedgerManager.champion(p).get("how", "")) == "bribe" and p.currency.copper == g0, "win a bought seat: a crooked Champion, and the Guild pays nothing")
+	check(AscensionManager.challenge_days(p) < int(AscensionManager._c("defense").challenge_days), "challengers come twice as often (%d days)" % AscensionManager.challenge_days(p))
+	AscensionManager._pass_title(p, mk.call(["brave"], 0), "challenge")
+	check(not AscensionManager.is_champion(p) and not bool(AscensionManager._state(p).get("crooked", false)), "lose the title and the scandal goes with it")
+	p.town_state["ascension"] = asc
+	p.town_state["ledger"] = led
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(lp))
+	LegendManager.use_path("user://legends.json")
+	u.shadow_rank = keep_rank
+	Outlaw.st(p).notoriety = 0.0

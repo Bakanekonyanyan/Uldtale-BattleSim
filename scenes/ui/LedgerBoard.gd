@@ -103,6 +103,12 @@ func _ready() -> void:
 		end_btn.disabled = why != ""
 		end_btn.tooltip_text = why if why != "" else "Fight %s for the title." % AdventurerManager.get_npc(player, int(AscensionManager.challenge(player).npc_id)).get("name", "")
 		end_btn.pressed.connect(_answer)
+	elif AscensionManager.why_not_trial(player) != "" and Underworld.shadow_index(player) >= 0:   # the back way in
+		var why = AscensionManager.why_not_bribe(player)
+		end_btn.text = "Buy a seat (%s)" % Currency.format_short(AscensionManager.bribe_cost(player))
+		end_btn.disabled = why != ""
+		end_btn.tooltip_text = why if why != "" else "Bribe your way into the Ascension Trial."
+		end_btn.pressed.connect(_bribed_trial)
 	else:
 		var why = AscensionManager.why_not_trial(player)
 		end_btn.text = "Ascension Trial"
@@ -135,6 +141,22 @@ func _trial() -> void:
 		+ "\n\nYou fight alone. Between fights you recover half of what you lost. If you fall, you yield: no injury or fee, but you must wait to try again.",
 		"Begin the Trial", func():
 			var err = AscensionManager.start_trial(player)
+			if err == "":
+				queue_free())
+
+func _bribed_trial() -> void:
+	var lines: Array = []
+	var i := 1
+	for n in AscensionManager.vanguard(player):
+		lines.append("%d. %s - %s" % [i, n.name, AdventurerManager.title_line(n)])
+		i += 1
+	var site = AscensionManager.guardian_site(player)
+	lines.append("%d. The Ascension Guardian of %s, floor %d" % [i, LocationManager.get_display_name(String(site.location)), int(site.floor)])
+	var bc: Dictionary = AscensionManager._bc()
+	_confirm("A bought seat", String(AscensionManager.cfg().get("text", {}).get("bribe_open", "")) + "\n\n" + "\n".join(lines)
+		+ "\n\nIt costs %s. You fight alone, and the crowd is against you: between fights you recover only %d%% of what you lost. Lose and the money is gone, your notoriety rises, and the watch may come for you. Win and you are Champion: the Guild pays nothing, and challengers come twice as often." % [Currency.format_copper(AscensionManager.bribe_cost(player)), int(round(float(bc.get("rest_restore", 0.25)) * 100))],
+		"Pay and fight", func():
+			var err = AscensionManager.start_bribed_trial(player)
 			if err == "":
 				queue_free())
 

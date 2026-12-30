@@ -59,6 +59,21 @@
 		"lost_title": "{name} defeats you and takes the title of Champion.",
 		"forfeit": "You never answered {name}'s challenge: the title passes to them.",
 		"npc_defended": "{champ} defends the title of Champion against {name}.",
-		"npc_took": "{name} defeats {champ} and takes the title of Champion."
+		"npc_took": "{name} defeats {champ} and takes the title of Champion.",
+		"bribe_open": "A clerk who should know better takes your purse and writes your name on the Trial roll. The stands will not cheer for you.",
+		"trial_won_bribed": "Scandal! {you} bought a seat at the Ascension Trial - and won it. The Guild must name a criminal its Champion.",
+		"trial_lost_bribed": "{you} bought a seat at the Ascension Trial and lost it to {name}. The purse is gone; tongues are wagging."
+	},
+	"bribe": {
+		"_doc": "A bought seat at the Ascension Trial (AscensionManager.start_bribed_trial): for the underworld's top shadow rank, whatever the Guild thinks of you. No rank or Ledger place needed. The crowd is against you: less rest between fights. Lose and the bribe is gone, the watch may hear (arrest_chance), notoriety rises. Win and you're Champion - the Guild pays nothing, the town is scandalised (notoriety), and challengers come twice as often while you hold the title.",
+		"shadow_rank": 5,
+		"copper_per_level": 4000,
+		"rest_restore": 0.25,
+		"retry_days": 28,
+		"lost_notoriety": 15,
+		"arrest_chance": 0.35,
+		"won_notoriety": 20,
+		"champion_gold": 0,
+		"challenge_days_mult": 0.5
 	}
 }

@@ -170,6 +170,70 @@
   },
   {
    "kind": "settings",
+   "label": "A bought seat",
+   "path": [
+    "bribe"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "str"
+    },
+    {
+     "name": "shadow_rank",
+     "type": "int",
+     "help": "Shadow rank needed (0 = Cutpurse ... 5 = Kingpin).",
+     "min": 0
+    },
+    {
+     "name": "copper_per_level",
+     "type": "int",
+     "help": "The bribe, x your level.",
+     "min": 0
+    },
+    {
+     "name": "rest_restore",
+     "type": "float",
+     "help": "Recovered between fights (the normal Trial: rest_restore).",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "retry_days",
+     "type": "int",
+     "help": "Wait after a loss.",
+     "min": 0
+    },
+    {
+     "name": "lost_notoriety",
+     "type": "float"
+    },
+    {
+     "name": "arrest_chance",
+     "type": "float",
+     "help": "On a loss.",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "won_notoriety",
+     "type": "float"
+    },
+    {
+     "name": "champion_gold",
+     "type": "int",
+     "help": "What the Guild pays a crooked Champion."
+    },
+    {
+     "name": "challenge_days_mult",
+     "type": "float",
+     "help": "Days between challenges while a crooked Champion holds the title, x defense.challenge_days.",
+     "min": 0
+    }
+   ]
+  },
+  {
+   "kind": "settings",
    "label": "Text",
    "path": [],
    "fields": [

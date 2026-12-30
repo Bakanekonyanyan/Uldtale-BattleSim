@@ -991,8 +991,20 @@ encounter `shadow_job`).
   (any notoriety gained) voids the lot and you start again. Finish all
   three: reinstated, notoriety 0, demerits cleared. This replaces the old
   pay-to-petition.
-- Next (slice 2, not built): a Kingpin bribes their way into the
-  Ascension Trial.
+- **A bought seat at the Ascension Trial** (`ascension.json` → `bribe`;
+  Guild → Ledger → "Buy a seat"): the Kingpin can bribe their way in for
+  4,000 x level, whatever their Guild rank, Ledger place or record. Same
+  fights (the Vanguard, then the Guardian), but the crowd is against you:
+  25% rest between fights instead of 50%.
+  - Lose: the bribe is gone, +15 notoriety, a 35% chance the watch comes
+    for you ("bribing a Guild official"), and 28 days before anyone takes
+    your money again.
+  - Win: Champion, but a crooked one. The Guild pays nothing, +20
+    notoriety, a scandal in the news, and challengers come every 14 days
+    instead of 28. Losing the title takes the scandal with it.
+  - Trial sim (`tests/trial_sim.tscn`, all classes): 25% rest passes 50%
+    of Trials against 54% at 50% rest, so the crowd barely matters; the
+    real gate is the price and what a loss costs.
 
 ### Economy check: does crime pay? (`tests/paths_sim.tscn`)
 Three play styles live the same 140 days at level 10, rank D, two
