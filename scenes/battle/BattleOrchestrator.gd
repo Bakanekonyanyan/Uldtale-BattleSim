@@ -177,6 +177,8 @@ func start_battle() -> void:
 
 	if not encounter.is_empty() and not context.is_pvp_mode:
 		await _begin_encounter()
+	if not context.is_pvp_mode:
+		_bond_openers()
 	if enemy_planner:
 		enemy_planner.plan_all_intents()       # intents are visible from the first turn
 		ui_controller.update_all_character_info()
@@ -275,6 +277,38 @@ func _companion_barks() -> void:
 			if not others.is_empty():
 				var o = others[RandomManager.randi() % others.size()]
 				_bark(o[0], o[1], "ally_down")
+
+# --- Morale and memory (BattleBonds) ---
+
+## Opening lines: companions and foes speak from what they remember; morale.
+func _bond_openers() -> void:
+	var summary := BattleBonds.morale_summary(context)
+	if summary != "":
+		ui_controller.add_combat_log(summary, "gray")
+	for h in context.allies:
+		var l := BattleBonds.companion_line(context.player, h)
+		if l != "":
+			ui_controller.say(h, l)
+	for e in context.enemies:
+		var f := BattleBonds.foe_line(context.player, e)
+		if f != "":
+			ui_controller.add_combat_log("%s: \"%s\"" % [e.name, f], "orange")
+
+func _bonds_after_turn() -> void:
+	var r := BattleBonds.after_turn(context)
+	for l in r.log:
+		ui_controller.add_combat_log(String(l), "orange")
+	for h in r.fled:
+		_flee(h)
+
+## A companion breaks and runs: out of this fight and the rest of the expedition.
+func _flee(h: CharacterData) -> void:
+	context.allies.erase(h)
+	turn_queue.remove(h)
+	ui_controller.heroes.erase(h)
+	PartyManager.allies.erase(h)
+	ui_controller._create_party_strip()
+	ui_controller.update_all_character_info()
 
 func _start_challenge() -> void:
 	if rules == null or context.is_pvp_mode:
@@ -416,6 +450,7 @@ func _run_battle_loop() -> void:
 
 		await _run_turn(actor)
 		_after_turn(actor)
+		_bonds_after_turn()
 		# revived heroes rejoin the turn order
 		for h in turn_queue.rejoin_revived():
 			ui_controller.add_combat_log("%s is back in the fight!" % h.name, "lime")
@@ -630,6 +665,9 @@ func _check_joins(trigger: String) -> void:
 		ui_controller.add_combat_log(String(p.get("text", "")), "orange" if p.side == "enemy" else "lime")
 		for c in p.chars:
 			_join(p.side, c)
+			var f := BattleBonds.foe_line(context.player, c) if p.side == "enemy" else ""
+			if f != "":
+				ui_controller.add_combat_log("%s: \"%s\"" % [c.name, f], "orange")
 		if visual_manager:
 			visual_manager.shake_and_flash_screen(0.2)
 		await get_tree().create_timer(1.0).timeout
@@ -652,6 +690,9 @@ func _join(side: String, c: CharacterData) -> void:
 
 ## Encounter consequences (called by BattleOutcomeHandler when the fight ends).
 func finish_encounter(won: bool) -> void:
+	if not context.is_pvp_mode:
+		for line in BattleBonds.finish(context):
+			ui_controller.add_combat_log(line, "orange")
 	if encounter.is_empty():
 		return
 	for line in EncounterManager.finish(encounter, context.player, won, _encounter_joined):

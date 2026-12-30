@@ -5,8 +5,162 @@
 		{ "rapport": 50, "name": "Trusted" },
 		{ "rapport": 75, "name": "Bonded" }
 	],
-	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder.",
-	"battle": { "enabled": true, "cover": { "tier": 1, "below": 0.35, "chance": 0.5, "share": 0.7, "rapport": 3, "affinity": 6 }, "friend_guard": 0.06, "rival_damage": 0.06 },
+	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder. morale: each companion brings morale (0-100) into a fight: base (or hired) + rapport x per_rapport + traits + grudges about you (grudge each, at most grudge_cap) + debts to you + clan-mate + apprentice. Tiers change damage; Breaking companions may flee (below flee_hp, flee_chance a turn) and are gone for the rest of the expedition. Events shift it. Cover needs cover_min morale; each point over 50 adds cover_per_point to the chance, a Protect order adds protect_bonus. lines: what companions and foes say from what they remember ({you} = your first name).",
+	"battle": {
+		"enabled": true,
+		"cover": {
+			"tier": 1,
+			"below": 0.35,
+			"chance": 0.5,
+			"share": 0.7,
+			"rapport": 3,
+			"affinity": 6,
+			"cover_min": 30,
+			"cover_per_point": 0.005,
+			"protect_bonus": 0.25
+		},
+		"friend_guard": 0.06,
+		"rival_damage": 0.06,
+		"morale": {
+			"base": 50,
+			"hired": 55,
+			"per_rapport": 0.4,
+			"traits": {
+				"reckless": 10,
+				"loyal": 8,
+				"honorable": 4,
+				"cheerful": 4,
+				"cowardly": -15,
+				"cautious": -5,
+				"lazy": -5,
+				"aloof": -3
+			},
+			"boss_traits": {
+				"cowardly": -10,
+				"cautious": -5,
+				"reckless": 5,
+				"ambitious": 5
+			},
+			"grudges": [
+				"robbed_me",
+				"bullied_me",
+				"betrayed_me",
+				"sided_against_me",
+				"abandoned_me",
+				"shamed_me",
+				"slandered"
+			],
+			"grudge": -20,
+			"grudge_cap": -40,
+			"debts": [
+				"saved_me",
+				"avenged_me",
+				"stood_up_for_me",
+				"helped_me",
+				"taught_me"
+			],
+			"debt": 8,
+			"clan": 10,
+			"apprentice": 10,
+			"tiers": [
+				{
+					"at": 0,
+					"name": "Breaking",
+					"damage": -0.15
+				},
+				{
+					"at": 20,
+					"name": "Shaken",
+					"damage": -0.08
+				},
+				{
+					"at": 40,
+					"name": "Steady",
+					"damage": 0.0
+				},
+				{
+					"at": 80,
+					"name": "Inspired",
+					"damage": 0.1
+				}
+			],
+			"events": {
+				"you_down": -25,
+				"ally_down": -10,
+				"friend_down": -10,
+				"rival_down": 3,
+				"enemy_down": 4,
+				"boss_down": 15,
+				"covered": 10
+			},
+			"flee_hp": 0.4,
+			"flee_chance": 0.4,
+			"fled_news": "{name} ran from the fight and made for town."
+		},
+		"lines": {
+			"companion": {
+				"grudge": [
+					"Don't expect me to bleed for you, {you}.",
+					"I'm here for the coin. Not for you.",
+					"Watch your own back."
+				],
+				"debt": [
+					"I haven't forgotten what I owe you, {you}.",
+					"My turn to keep you breathing.",
+					"I owe you one. Let's even it."
+				],
+				"inspired": [
+					"With you, {you}? Let them come!",
+					"I've got your back.",
+					"Nothing gets past us today."
+				],
+				"shaken": [
+					"I... I don't like this, {you}.",
+					"Tell me we've got a way out.",
+					"This is a bad idea."
+				]
+			},
+			"foe_order": [
+				"betrayed_me",
+				"robbed_me",
+				"bullied_me",
+				"beat_me",
+				"helped_me",
+				"saved_me"
+			],
+			"foe": {
+				"betrayed_me": [
+					"You sold me out, {you}. Now you pay.",
+					"I trusted you!"
+				],
+				"robbed_me": [
+					"This is for my purse, {you}!",
+					"Thief. I've been waiting for this."
+				],
+				"bullied_me": [
+					"You won't push me around out here.",
+					"No crowd to hide behind now, {you}."
+				],
+				"beat_me": [
+					"Not this time, {you}.",
+					"I've been training for this."
+				],
+				"helped_me": [
+					"Nothing personal, {you}. We were square... almost.",
+					"I didn't want it to be you."
+				],
+				"saved_me": [
+					"You saved my life once. I'm sorry, {you}.",
+					"Of all the people..."
+				]
+			},
+			"tier_up": "{name} steadies.",
+			"tier_inspired": "{name} is fired up!",
+			"tier_shaken": "{name} is shaken.",
+			"tier_breaking": "{name} is close to breaking!",
+			"flee": "{name} breaks and runs!"
+		}
+	},
 	"_tips": "Map tips (MapManager.companion_tip). The first time you enter a floor, your companion with the most rapport, if at tier `tier` or above (0 Acquainted, 1 Trusted, 2 Bonded) and not a hire, marks one unfound thing on your map, trying `kinds` in order. `chance` per floor. `lines` take the companion's name.",
 	"tips": { "enabled": true, "tier": 1, "chance": 0.6, "kinds": ["elite", "chest", "campfire"], "lines": { "elite": "%s taps your map: \"Something big walks this floor. Here.\"", "chest": "%s marks a spot on your map: \"Heard of a cache around here.\"", "campfire": "%s marks your map: \"Safe camp, about there.\"" } },
 	"_opinions": "event -> {trait: rapport change}. Events: press_on, breather, omens (per Omen taken), boss_win, help_wounded, refuse_wounded, confront_thief, let_thief_go, challenge_done.",

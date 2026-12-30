@@ -646,6 +646,7 @@ func _social_life_checks() -> void:
 	_outlaw_checks(p, mk, day)
 	_npc_outlaw_checks(p, mk, day)
 	_underworld_checks(p, mk, day)
+	_morale_checks(p, mk, day)
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1301,3 +1302,76 @@ func _underworld_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	check(not Underworld.is_gang(c), "and a crew can go straight")
 	Clans.disband(p)
 	p.town_state.erase("outlaw")
+
+## Morale, cover and memory lines in battle (BattleBonds.gd)
+func _morale_checks(p: CharacterData, mk: Callable, day: int) -> void:
+	var pal = mk.call(["loyal"], 80)
+	var sour = mk.call(["cheerful"], 20)
+	MemoryManager.add(sour, "robbed_me", "you", day, null, "", p)
+	var coward = mk.call(["cowardly"], 0)
+	for n in [pal, sour, coward]:
+		n.level = maxi(1, p.level)
+	check(BattleBonds.base_morale(p, pal) > BattleBonds.base_morale(p, sour) and BattleBonds.base_morale(p, sour) < BattleBonds.base_morale(p, mk.call(["cheerful"], 20)), "morale: a friend comes in high; someone you robbed comes in sour (%d / %d)" % [int(BattleBonds.base_morale(p, pal)), int(BattleBonds.base_morale(p, sour))])
+	check(BattleBonds.base_morale(p, coward, true) < BattleBonds.base_morale(p, coward, false), "a coward's nerve is worse against a boss")
+	var ctx := BattleContext.new()
+	ctx.player = p
+	var heroes := {}
+	for n in [pal, sour, coward]:
+		var h = AutoBattler.build_hero(n)
+		h.set_meta("npc_id", int(n.id))
+		ctx.allies.append(h)
+		heroes[int(n.id)] = h
+	var foe = EnemyFactory.create_enemy(1, 1, 1)
+	ctx.enemies.append(foe)
+	Summons.bind(ctx)
+	BattleBonds.setup(ctx)
+	var hp: CharacterData = heroes[int(pal.id)]
+	var hs: CharacterData = heroes[int(sour.id)]
+	var hc: CharacterData = heroes[int(coward.id)]
+	check(String(hp.get_meta("bb_tier", "")) == "Inspired" and BattleBonds.damage_mult(hp, null) > BattleBonds.damage_mult(hs, null), "Inspired companions hit harder (%s %.2f vs %s %.2f)" % [hp.get_meta("bb_tier"), BattleBonds.damage_mult(hp, null), hs.get_meta("bb_tier"), BattleBonds.damage_mult(hs, null)])
+	check(BattleBonds.morale_summary(ctx).begins_with("Morale:"), "the log shows everyone's morale (%s)" % BattleBonds.morale_summary(ctx))
+	check(BattleBonds.companion_line(p, hs) != "" and BattleBonds.companion_line(p, hp) != "", "companions speak from memory (\"%s\" / \"%s\")" % [BattleBonds.companion_line(p, hs), BattleBonds.companion_line(p, hp)])
+	# cover: an Inspired friend steps in; a broken one won't
+	var cc = BattleBonds.cfg().cover
+	var ch0 = float(cc.chance)
+	cc["chance"] = 5.0
+	hs.set_meta("bb_covers_player", true)
+	hs.set_meta("bb_morale", 10.0)
+	hp.remove_meta("bb_covers_player")
+	hc.remove_meta("bb_covers_player")
+	p.current_hp = 10
+	var c1 = BattleBonds.cover(foe, p, 50)
+	check(int(c1.damage) == 50, "a companion at the end of their nerve won't throw themself in front of you")
+	hp.set_meta("bb_covers_player", true)
+	hp.current_hp = hp.max_hp
+	var c2 = BattleBonds.cover(foe, p, 50)
+	check(int(c2.damage) == 0 and TemperamentManager.talk(p, 10).any(func(l): return String(l.text).contains("took a blow meant for")), "an Inspired friend takes the blow - and the town hears of it")
+	cc["chance"] = ch0
+	p.current_hp = p.max_hp
+	# morale moves as people fall
+	var m0 = BattleBonds.morale(hc)
+	foe.current_hp = 0
+	BattleBonds.after_turn(ctx)
+	check(BattleBonds.morale(hc) > m0, "a foe falls: spirits rise")
+	var foe2 = EnemyFactory.create_enemy(1, 1, 1)
+	ctx.enemies.append(foe2)
+	var m1 = BattleBonds.morale(hc)
+	hp.current_hp = 0
+	BattleBonds.after_turn(ctx)
+	check(BattleBonds.morale(hc) < m1, "a companion falls: spirits sink")
+	# breaking and running
+	var mc = BattleBonds._mc()
+	var fc0 = float(mc.flee_chance)
+	mc["flee_chance"] = 5.0
+	BattleBonds.shift(hc, -100.0)
+	hc.current_hp = 1
+	var r = BattleBonds.after_turn(ctx)
+	mc["flee_chance"] = fc0
+	check(r.fled.has(hc) and r.log.any(func(l): return String(l).contains("runs")), "a Breaking companion at low HP may run")
+	BattleBonds.finish(ctx)
+	check(MemoryManager.about_of(p, MemoryManager.key_npc(coward)).any(func(m): return m.kind == "abandoned_me"), "you remember who ran")
+	# foes remember you
+	var foe3 = EnemyFactory.create_enemy(1, 1, 1)
+	foe3.set_meta("npc_id", int(sour.id))
+	check(BattleBonds.foe_line(p, foe3) != "", "an adventurer you robbed has words for you (\"%s\")" % BattleBonds.foe_line(p, foe3))
+	Summons.bind(null)

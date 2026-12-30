@@ -333,6 +333,8 @@ class Project:
                     "endurance", "arcane", "agility", "fortitude"]
         if name == "traits":
             return list(_entries(d.get("Adventurers", {}).get("traits", {})))
+        if name == "memory_kinds":
+            return list(_entries(d.get("Social", {}).get("kinds", {})))
         if name == "archetypes":
             return list(_entries(d.get("Personalities", {}).get("archetypes", {})))
         if name == "regions":

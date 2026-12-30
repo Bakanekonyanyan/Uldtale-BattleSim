@@ -123,6 +123,21 @@
          "name": "affinity",
          "type": "int",
          "help": "Affinity between two companions when one covers the other."
+        },
+        {
+         "name": "cover_min",
+         "type": "float",
+         "help": "Morale a companion needs to cover anyone."
+        },
+        {
+         "name": "cover_per_point",
+         "type": "float",
+         "help": "Cover chance per morale point over 50."
+        },
+        {
+         "name": "protect_bonus",
+         "type": "float",
+         "help": "Cover chance added by a 'Protect me' order."
         }
        ],
        "help": "Cover rules."
@@ -139,6 +154,210 @@
        "type": "float",
        "min": 0,
        "help": "Rivals in the party deal this much more damage."
+      },
+      {
+       "name": "morale",
+       "type": "object",
+       "help": "Morale (0-100) each companion brings into a fight.",
+       "fields": [
+        {
+         "name": "base",
+         "type": "float"
+        },
+        {
+         "name": "hired",
+         "type": "float",
+         "help": "Hired hands start here instead (rapport doesn't count)."
+        },
+        {
+         "name": "per_rapport",
+         "type": "float"
+        },
+        {
+         "name": "traits",
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "source": "traits"
+         },
+         "value": {
+          "type": "float"
+         },
+         "help": "Trait -> morale."
+        },
+        {
+         "name": "boss_traits",
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "source": "traits"
+         },
+         "value": {
+          "type": "float"
+         },
+         "help": "Trait -> morale, against a boss."
+        },
+        {
+         "name": "grudges",
+         "type": "enum_list",
+         "source": "memory_kinds",
+         "help": "Memories about you that sour morale."
+        },
+        {
+         "name": "grudge",
+         "type": "float",
+         "help": "Per grudge kind."
+        },
+        {
+         "name": "grudge_cap",
+         "type": "float",
+         "help": "The most grudges can take off."
+        },
+        {
+         "name": "debts",
+         "type": "enum_list",
+         "source": "memory_kinds",
+         "help": "Memories about you that lift morale."
+        },
+        {
+         "name": "debt",
+         "type": "float",
+         "help": "Per debt kind."
+        },
+        {
+         "name": "clan",
+         "type": "float",
+         "help": "Clan-mate."
+        },
+        {
+         "name": "apprentice",
+         "type": "float",
+         "help": "Your apprentice."
+        },
+        {
+         "name": "tiers",
+         "type": "list",
+         "item": {
+          "type": "object",
+          "fields": [
+           {
+            "name": "at",
+            "type": "int"
+           },
+           {
+            "name": "name",
+            "type": "str"
+           },
+           {
+            "name": "damage",
+            "type": "float",
+            "help": "Damage change, e.g. 0.1 = +10%."
+           }
+          ]
+         }
+        },
+        {
+         "name": "events",
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "options": [
+           "you_down",
+           "ally_down",
+           "friend_down",
+           "rival_down",
+           "enemy_down",
+           "boss_down",
+           "covered"
+          ]
+         },
+         "value": {
+          "type": "float"
+         },
+         "help": "Morale shifts in the fight."
+        },
+        {
+         "name": "flee_hp",
+         "type": "float",
+         "help": "A Breaking companion under this HP fraction may run."
+        },
+        {
+         "name": "flee_chance",
+         "type": "float",
+         "help": "Per turn."
+        },
+        {
+         "name": "fled_news",
+         "type": "str",
+         "help": "{name}"
+        }
+       ]
+      },
+      {
+       "name": "lines",
+       "type": "object",
+       "help": "What companions and foes say from what they remember. {you} = your first name.",
+       "fields": [
+        {
+         "name": "companion",
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "options": [
+           "grudge",
+           "debt",
+           "inspired",
+           "shaken"
+          ]
+         },
+         "value": {
+          "type": "list",
+          "item": {
+           "type": "str"
+          }
+         }
+        },
+        {
+         "name": "foe_order",
+         "type": "enum_list",
+         "source": "memory_kinds",
+         "help": "Which memory a foe speaks from first."
+        },
+        {
+         "name": "foe",
+         "type": "map",
+         "key": {
+          "type": "enum",
+          "source": "memory_kinds"
+         },
+         "value": {
+          "type": "list",
+          "item": {
+           "type": "str"
+          }
+         }
+        },
+        {
+         "name": "tier_up",
+         "type": "str"
+        },
+        {
+         "name": "tier_inspired",
+         "type": "str"
+        },
+        {
+         "name": "tier_shaken",
+         "type": "str"
+        },
+        {
+         "name": "tier_breaking",
+         "type": "str"
+        },
+        {
+         "name": "flee",
+         "type": "str"
+        }
+       ]
       }
      ],
      "help": "Relationships felt in battle (BattleBonds.gd)."

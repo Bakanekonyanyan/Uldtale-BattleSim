@@ -281,6 +281,59 @@ func _bounty_hunter_run() -> void:
 	battle.queue_free()
 	await get_tree().process_frame
 
+## A companion at the end of their nerve breaks and runs, for real (BattleBonds).
+func _morale_run() -> void:
+	print("=== BATTLE: morale breaks")
+	var player = make_player(-2)
+	DungeonStateManager.active_player = player
+	var n: Dictionary = AdventurerManager.active(player)[0]
+	n.status = "party"
+	n.rapport = -60
+	n.traits = ["cowardly"]
+	var ally = AutoBattler.build_hero(n)
+	ally.set_meta("npc_id", int(n.id))
+	ally.set_meta("auto", true)
+	ally.inventory = player.inventory
+	PartyManager.allies.clear()
+	PartyManager.allies.append(ally)
+	var mc = BattleBonds._mc()
+	var keep = [float(mc.flee_chance), float(mc.flee_hp)]
+	mc["flee_chance"] = 5.0
+	mc["flee_hp"] = 1.1
+	var g = EnemyGroup.new()
+	EnemyFactory.set_location("the_dungeon")
+	g.initialize(1, 3, false)
+	var enemies: Array[CharacterData] = g.enemies
+	var battle = load("res://scenes/battle/Battle.tscn").instantiate()
+	get_tree().root.add_child(battle)
+	var done := [false, false]
+	battle.battle_completed.connect(func(won, _xp): done[0] = true; done[1] = won)
+	battle.set_player(player)
+	battle.set_allies([ally])
+	battle.set_enemies(enemies)
+	battle.set_dungeon_info(false, 2, 1, 5, "Morale smoke test")
+	var frames := 0
+	while not done[0] and frames < 90000:
+		frames += 1
+		await get_tree().process_frame
+		for child in battle.get_children():
+			if child.has_signal("take_breather_selected") and not child.has_meta("clicked"):
+				child.set_meta("clicked", true)
+				child.take_breather_selected.emit()
+		if battle.get("_awaiting_player_action") and not battle.get("_action_in_progress") and not battle.context.main_action_taken:
+			var living = battle.context.get_living_enemies()
+			if living.is_empty():
+				continue
+			battle.ui_controller.action_selected.emit(BattleAction.attack(battle.ui_controller.player, living[0]))
+	mc["flee_chance"] = keep[0]
+	mc["flee_hp"] = keep[1]
+	check(done[0], "morale: the battle finished (frames=%d)" % frames)
+	check(not ally in battle.context.allies and not ally in PartyManager.allies, "morale: a Breaking companion ran - gone for the rest of the expedition")
+	check(MemoryManager.about_of(player, MemoryManager.key_npc(n)).any(func(m): return m.kind == "abandoned_me"), "morale: and you remember it")
+	PartyManager.allies.clear()
+	battle.queue_free()
+	await get_tree().process_frame
+
 ## A wanted adventurer, brought in for real (Outlaw.gd).
 func _outlaw_run() -> void:
 	print("=== BATTLE: wanted outlaw")

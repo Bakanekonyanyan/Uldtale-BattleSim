@@ -59,6 +59,23 @@ earn one at tier 4.
   stand; rivals deal 6% more. Covers are remembered (rapport, affinity,
   "saved_me" memories). Hooked in through ClassMechanic.resolve_hit and
   damage_mult.
+- Morale (BattleBonds, data/bonds.json battle.morale): each companion brings
+  morale (0-100) into a fight: 50 + rapport x 0.4 (hired hands a flat 55) +
+  traits (reckless/loyal up, cowardly/cautious down, worse against a boss) +
+  grudges about you (robbed, bullied, betrayed, abandoned...: -20 each, at
+  most -40) + debts (saved, helped, taught...: +8 each) + clan-mate +10 +
+  your apprentice +10. Tiers: Breaking (<20, -15% damage), Shaken (<40,
+  -8%), Steady, Inspired (80+, +10%). It moves in the fight: you fall -25, a
+  companion falls -10 (-20 if a friend; a rival falling +3), a foe +4, a
+  boss +15, being covered +10. Cover needs morale 30+, and each point over
+  50 adds 0.5% to the chance (a "Protect me" order +25%). A Breaking
+  companion under 40% HP may run (40% a turn): gone for the rest of the
+  expedition, and you remember it ("abandoned_me", Tavern talk, news). The
+  log shows everyone's morale at the start and each tier change.
+- Lines from memory (battle.lines): as a fight starts, companions speak from
+  what they remember of you (a grudge, a debt, or their morale), and an
+  adventurer facing you (bounty hunter, outlaw, clan battle, saboteur) does
+  too: someone you robbed, beat, betrayed or helped.
 - Press On: with the party's Momentum at 2 or more (ties.momentum_surge_at),
   every hero's mechanic starts the battle with a surge.
 - Nerve (PartyManager.why_stay_home, data/adventurers.json party.nerve): a
