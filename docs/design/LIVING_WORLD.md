@@ -988,5 +988,9 @@ Not counted: stolen items' value, rapport lost, and the rank trials a
 Guild expulsion blocks (a full criminal can't rank up; the petition needs
 notoriety 5 or less, which they never reach).
 
+Decided: keep it a gamble. Crime is meant to rarely be worth the risk, as
+in life; these numbers are the target, not a problem to tune away. Re-run
+the sim after changing crime, jail or Guild numbers to keep it that way.
+
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).
