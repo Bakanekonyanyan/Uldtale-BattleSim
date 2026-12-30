@@ -480,6 +480,9 @@ func _refresh_cards() -> void:
 			bits.append("BROKEN")
 		elif ui.rules:
 			bits.append("Break " + ui._break_text(h, false))
+		if not ko and h.has_meta("bb_morale"):   # BattleBonds: a companion's nerve
+			bits.insert(0, BattleBonds.morale_marker(h))
+			c.root.tooltip_text = BattleBonds.morale_tooltip(h)
 		if SpiritHost.hosted(h) != "":
 			bits.append(SpiritHost.describe(h))
 		var mech := ClassMechanic.describe(h)

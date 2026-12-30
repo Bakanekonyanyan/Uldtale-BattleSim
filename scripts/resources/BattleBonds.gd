@@ -264,6 +264,16 @@ static func finish(ctx: BattleContext) -> Array:
 	ctx.set_meta("bb_fled_ids", [])
 	return lines
 
+## Short marker for a companion's battle card: "▲ Inspired", "▼ Shaken"...
+static func morale_marker(h: CharacterData) -> String:
+	var t := String(h.get_meta("bb_tier", ""))
+	return {"Inspired": "▲ Inspired", "Steady": "Steady", "Shaken": "▼ Shaken", "Breaking": "▼▼ Breaking"}.get(t, t)
+
+static func morale_tooltip(h: CharacterData) -> String:
+	var d := float(morale_tier(h).get("damage", 0.0))
+	return "Morale %d (%s)%s. It rises as foes fall and falls as friends do.%s" % [int(round(morale(h))), String(h.get_meta("bb_tier", "")),
+		(", %+d%% damage" % int(round(d * 100))) if d != 0.0 else "", " Breaking: may run at low HP." if String(h.get_meta("bb_tier", "")) == "Breaking" else ""]
+
 ## "Mira Steady, Bram Shaken" for the log at the start.
 static func morale_summary(ctx: BattleContext) -> String:
 	var parts: Array = []
