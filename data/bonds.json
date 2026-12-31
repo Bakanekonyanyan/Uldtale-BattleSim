@@ -94,7 +94,7 @@
 				"covered": 10
 			},
 			"flee_hp": 0.4,
-			"flee_chance": 0.4,
+			"flee_chance": 0.3,
 			"fled_news": "{name} ran from the fight and made for town."
 		},
 		"lines": {

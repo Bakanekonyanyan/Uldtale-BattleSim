@@ -284,7 +284,7 @@
         {
          "name": "flee_chance",
          "type": "float",
-         "help": "Per turn."
+         "help": "Rolled once a battle, the first time a Breaking companion drops under flee_hp."
         },
         {
          "name": "fled_news",

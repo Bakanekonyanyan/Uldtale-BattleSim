@@ -1319,6 +1319,24 @@ func _morale_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	for n in [pal, sour, coward]:
 		n.level = maxi(1, p.level)
 	check(BattleBonds.base_morale(p, pal) > BattleBonds.base_morale(p, sour) and BattleBonds.base_morale(p, sour) < BattleBonds.base_morale(p, mk.call(["cheerful"], 20)), "morale: a friend comes in high; someone you robbed comes in sour (%d / %d)" % [int(BattleBonds.base_morale(p, pal)), int(BattleBonds.base_morale(p, sour))])
+	# a Breaking companion rolls to run once a battle, not every turn
+	var fctx := BattleContext.new()
+	fctx.player = p
+	var runner = AutoBattler.build_hero({"name": "Flee Test", "race": "Hume", "cls": "Monk", "level": maxi(1, p.level), "gear_floor": 1, "branch": 0})
+	fctx.allies.append(runner)
+	fctx.enemies.append(EnemyFactory.create_enemy(1, 1, 1))
+	runner.set_meta("bb_morale", 5.0)
+	runner.set_meta("bb_tier", "Breaking")
+	runner.current_hp = maxi(1, int(runner.max_hp * 0.2))
+	var fmc = BattleBonds._mc()
+	var fkeep = float(fmc.flee_chance)
+	fmc["flee_chance"] = 0.0
+	var f1 = BattleBonds.after_turn(fctx)
+	fmc["flee_chance"] = 5.0
+	var f2 = BattleBonds.after_turn(fctx)
+	fmc["flee_chance"] = fkeep
+	check(f1.fled.is_empty() and f2.fled.is_empty() and runner.has_meta("bb_flee_rolled"), "morale: a Breaking companion rolls to run once a battle, not every turn")
+	BattleBonds.clear(runner)
 	check(BattleBonds.base_morale(p, coward, true) < BattleBonds.base_morale(p, coward, false), "a coward's nerve is worse against a boss")
 	var ctx := BattleContext.new()
 	ctx.player = p

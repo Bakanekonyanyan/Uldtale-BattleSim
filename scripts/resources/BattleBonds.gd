@@ -341,8 +341,13 @@ static func after_turn(ctx: BattleContext) -> Dictionary:
 	if ctx.get_living_enemies().is_empty():
 		return out
 	for h in _companions(ctx):
-		if String(h.get_meta("bb_tier", "")) == "Breaking" and float(h.current_hp) / maxf(1.0, h.max_hp) < float(_mc().get("flee_hp", 0.4)) \
-				and RandomManager.randf() < float(_mc().get("flee_chance", 0.4)):
+		# one roll a battle, the first time a Breaking companion is badly hurt
+		# (a roll every turn made a cold companion all but certain to run)
+		if h.has_meta("bb_flee_rolled") or String(h.get_meta("bb_tier", "")) != "Breaking" \
+				or float(h.current_hp) / maxf(1.0, h.max_hp) >= float(_mc().get("flee_hp", 0.4)):
+			continue
+		h.set_meta("bb_flee_rolled", true)
+		if RandomManager.randf() < float(_mc().get("flee_chance", 0.3)):
 			h.set_meta("bb_fled", true)
 			out.fled.append(h)
 			out.log.append(String(cfg().get("lines", {}).get("flee", "{name} runs!")).format({"name": h.name}))
