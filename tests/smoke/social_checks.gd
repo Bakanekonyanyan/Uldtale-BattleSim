@@ -1473,10 +1473,11 @@ func _class_bond_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	var ec = float(cb.echo_chance)
 	cb["echo_chance"] = 5.0
 	var foe: CharacterData = ctx.enemies[0]
+	foe.current_hp = foe.max_hp   # the parry checks above may have countered it down
 	var hp0 = foe.current_hp
 	var line = BattleBonds.apprentice_echo(p, foe)
 	cb["echo_chance"] = ec
-	check(foe.current_hp < hp0 and line.contains("follows your lead"), "your apprentice follows up your attack (%s)" % line.strip_edges())
+	check(foe.current_hp < hp0 and line.contains("follows your lead"), "your apprentice follows up your attack (%s)%s" % [line.strip_edges(), "" if line != "" else " [ctx %s, player %s, cl alive %s, foe hp %d]" % [Summons.ctx() != null, Summons.ctx() != null and Summons.ctx().player == p, cl.is_alive(), hp0]])
 	check(BattleBonds.apprentice_echo(bz, foe) == "", "only your own attacks are echoed")
 	# clan banner
 	p.town_state.erase("clan")
