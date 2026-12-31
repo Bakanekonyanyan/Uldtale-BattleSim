@@ -178,6 +178,11 @@ func get_all_flat_bonuses() -> Dictionary:
 	var cm = ClassMechanic.flat(self)
 	for stat in cm:
 		total[stat] = total.get(stat, 0.0) + cm[stat]
+	# Carrying more than your pack holds (Packs, data/packs.json)
+	if is_player and inventory:
+		var ob = Packs.flat(self)
+		for stat in ob:
+			total[stat] = total.get(stat, 0.0) + ob[stat]
 	# Injuries from defeats (DefeatManager, data/defeat.json) are negative bonuses
 	if is_player and town_state.has("injuries"):
 		var inj = DefeatManager.injury_stats(self)
@@ -881,10 +886,12 @@ func pack_room_for(item: Item) -> int:
 
 ## Add items to the pack; anything over the carry limit goes to the stash.
 ## Returns {"pack": n, "stash": m}.
-func add_to_pack(item: Item, quantity: int = 1) -> Dictionary:
+## `force`: loot - carry it even over the pack's limit (Overburdened) rather
+## than sending it home.
+func add_to_pack(item: Item, quantity: int = 1, force: bool = false) -> Dictionary:
 	var to_pack = min(quantity, pack_room_for(item))
 	var to_stash = quantity - to_pack
-	if to_pack > 0 and not inventory.add_item(item, to_pack):
+	if to_pack > 0 and not inventory.add_item(item, to_pack, force):
 		to_stash += to_pack  # pack full (capacity) -> stash
 		to_pack = 0
 	if to_stash > 0:

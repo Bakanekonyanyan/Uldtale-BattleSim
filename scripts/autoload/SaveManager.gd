@@ -472,6 +472,7 @@ func load_game(character_name: String) -> CharacterData:
 	
 	# Recalculate stats to ensure everything is up to date
 	StarterKits.grant_existing(player)   # characters from before starter kits: once, empty slots only
+	Packs.sync(player)   # the pack's limit comes from data + your backpack (old saves were 30)
 	player.calculate_secondary_attributes()
 	
 	return player

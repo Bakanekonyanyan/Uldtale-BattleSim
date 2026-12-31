@@ -79,6 +79,8 @@ func _ready():
 func set_player(character: CharacterData) -> void:
 	_ensure_context()
 	context.player = character
+	if character and character.is_player:
+		character.calculate_secondary_attributes()   # an Overburdened pack (Packs) counts from the first swing
 
 ## An expedition encounter rolled for this wave (EncounterManager.roll).
 func set_encounter(enc: Dictionary) -> void:

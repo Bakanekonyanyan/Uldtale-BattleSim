@@ -199,6 +199,7 @@ func _phase0_checks() -> void:
 	_blacksmith_checks()
 	_material_checks()
 	_market_checks()
+	_backpack_checks()
 	_enchant_checks()
 	_run_state_checks()
 	call("_bond_checks")   # defined further down the chain (world/social parts)
@@ -866,3 +867,65 @@ func _run_state_checks() -> void:
 	check(wp.currency == int(round(w0.currency * 1.25)), "Plunder: +25% wave gold")
 	GameEvents.expedition_ended.emit("the_dungeon", true)
 	check(RunState.omens.is_empty() and RunState.boons.is_empty(), "Omens and boons end with the expedition")
+
+
+## Packs (data/packs.json): base slots, backpacks, loot over the limit kept
+## but Overburdened (Agility, Vitality, Fortitude).
+func _backpack_checks() -> void:
+	var p = CharacterFactory.create_character("Packer", "Hume", "Myrmidon", true)
+	p.inventory.clear()
+	Packs.sync(p)
+	var base := int(Packs.cfg().get("base_capacity", 50))
+	check(p.inventory.capacity == base, "pack: base capacity %d" % base)
+	var eq_ids := ["short_sword", "plate_armor", "buckler"]
+	var n := 0
+	while p.inventory.items.size() < base:
+		var e = ItemManager.create_equipment_for_floor(eq_ids[n % 3], 1)
+		n += 1
+		if e == null or not p.inventory.add_item(e, 1):
+			break
+	check(p.inventory.items.size() == base, "pack: fills to its limit")
+	var extra = ItemManager.create_equipment_for_floor("short_sword", 1)
+	check(not p.inventory.add_item(extra, 1), "pack: a full pack refuses a normal add")
+	check(Packs.over(p) == 0 and Packs.flat(p).is_empty(), "pack: at the limit, not Overburdened")
+	p.calculate_secondary_attributes()
+	var agi0 := int(p.get_attribute_breakdown("agility").total)
+	var vit0 := int(p.get_attribute_breakdown("vitality").total)
+	for i in range(3):
+		check(p.inventory.add_item(ItemManager.create_equipment_for_floor("buckler", 1), 1, true), "pack: loot is carried over the limit (%d)" % i)
+	check(Packs.over(p) == 3, "pack: 3 over the limit")
+	p.calculate_secondary_attributes()
+	var per: Dictionary = Packs.cfg().get("overburdened", {}).get("per_slot", {})
+	check(int(p.get_attribute_breakdown("agility").total) == agi0 + int(per.get("agility", 0)) * 3, "pack: Overburdened lowers agility")
+	check(int(p.get_attribute_breakdown("vitality").total) == vit0 + int(per.get("vitality", 0)) * 3, "pack: Overburdened lowers vitality")
+	check(Packs.describe(p).begins_with("Overburdened"), "pack: describes the burden")
+	# a backpack: costs copper, raises the limit, lifts the burden
+	p.currency.copper = 0
+	check(not Packs.buy(p).ok, "pack: can't buy a backpack with no money")
+	var t1: Dictionary = Packs.next(p)
+	p.currency.copper = int(t1.price) + 5
+	var r = Packs.buy(p)
+	check(r.ok and p.currency.copper == 5, "pack: buying the %s costs its price" % t1.name)
+	check(p.inventory.capacity == base + int(t1.slots), "pack: the backpack adds its slots")
+	check(Packs.over(p) == 0 and Packs.flat(p).is_empty(), "pack: a bigger pack lifts the burden")
+	p.calculate_secondary_attributes()
+	check(int(p.get_attribute_breakdown("agility").total) == agi0, "pack: agility back once unburdened")
+	check(Packs.next(p) != t1, "pack: the next tier is offered")
+	for i in range(Packs.tiers().size()):
+		p.currency.copper = 1000000
+		Packs.buy(p)
+	check(Packs.next(p).is_empty() and Packs.why_not_buy(p) != "", "pack: nothing past the best pack")
+	# saves keep the backpack; old 30-slot limits are lifted on load
+	var cap: int = p.inventory.capacity
+	p.inventory.capacity = 30
+	Packs.sync(p)
+	check(p.inventory.capacity == cap, "pack: sync restores the limit from the backpack owned")
+	# loot through add_to_pack(force) stays in the pack
+	var q = CharacterFactory.create_character("Packer2", "Hume", "Myrmidon", true)
+	q.inventory.clear()
+	q.inventory.capacity = 1
+	q.inventory.add_item(ItemManager.create_equipment_for_floor("buckler", 1), 1)
+	var mat = ItemManager.get_item("iron_ore") if ItemManager.get_item("iron_ore") else null
+	if mat:
+		var placed = q.add_to_pack(mat, 2, true)
+		check(int(placed.pack) == 2 and q.inventory.get_quantity(mat.id) == 2, "pack: forced loot goes in the pack, not home")

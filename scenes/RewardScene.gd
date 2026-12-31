@@ -321,17 +321,25 @@ func _on_accept_selected_pressed():
 	if metadata["type"] == "consumable":
 		var item = metadata["item"]
 		var quantity = metadata["quantity"]
-		player_character.add_to_pack(item, quantity)  # over the carry limit -> stash
+		player_character.add_to_pack(item, quantity, true)  # over the carry limit -> stash; over the pack -> Overburdened
 		collected_items[metadata["id"]] = true
 	elif metadata["type"] == "equipment":
 		var equipment = metadata["item"]
-		player_character.inventory.add_item(equipment, 1)
+		player_character.inventory.add_item(equipment, 1, true)
 		collected_items[metadata["key"]] = true
 	
 	_save_state()
 	display_rewards()
 	if item_info_label:
-		item_info_label.text = "[center][color=#888888][i]Select an item[/i][/color][/center]"
+		item_info_label.text = "[center][color=#888888][i]Select an item[/i][/color][/center]" + _burden_note()
+
+## Loot over the pack's limit is carried, not lost - but say what it costs.
+func _burden_note() -> String:
+	var ob := Packs.describe(player_character)
+	if ob == "":
+		return ""
+	player_character.calculate_secondary_attributes()
+	return "\n\n[center][color=#FF6B6B]%s[/color]\n[color=#a89cb0]Stash or sell to lighten the load, or buy a bigger pack at the shop.[/color][/center]" % ob
 
 func _on_accept_all_pressed():
 	for item_id in rewards:
@@ -340,7 +348,7 @@ func _on_accept_all_pressed():
 		if not collected_items.has(item_id):
 			var item = ItemManager.get_item(item_id)
 			if item:
-				player_character.add_to_pack(item, rewards[item_id])
+				player_character.add_to_pack(item, rewards[item_id], true)
 				collected_items[item_id] = true
 	
 	if rewards.has("equipment_instances"):
@@ -349,13 +357,13 @@ func _on_accept_all_pressed():
 			if not collected_items.has(equip_key):
 				var equipment = rewards["equipment_instances"][i]
 				if equipment is Equipment:
-					player_character.inventory.add_item(equipment, 1)
+					player_character.inventory.add_item(equipment, 1, true)
 					collected_items[equip_key] = true
 	
 	_save_state()
 	display_rewards()
 	if item_info_label:
-		item_info_label.text = "[center][color=#66FF66][b]All collected![/b][/color][/center]"
+		item_info_label.text = "[center][color=#66FF66][b]All collected![/b][/color][/center]" + _burden_note()
 
 func _on_dispose_selected_pressed():
 	var selected = reward_items_list.get_selected_items()

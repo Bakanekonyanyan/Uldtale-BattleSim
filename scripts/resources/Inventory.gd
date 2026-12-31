@@ -3,19 +3,31 @@ class_name Inventory
 extends Resource
 
 @export var items: Dictionary = {}  # Dictionary of item_name: {item: Item, quantity: int}
-@export var capacity: int = 30
+static var _key_seq: int = 0
 
-func add_item(item: Item, quantity: int = 1) -> bool:
+## A key no other entry in `taken` has. (The clock alone repeated within a
+## millisecond: two drops shared a key and the second replaced the first.)
+static func new_key(id: String, taken: Dictionary) -> String:
+	var k := ""
+	while k == "" or taken.has(k):
+		_key_seq += 1
+		k = "%s_%d_%d" % [id, Time.get_ticks_msec(), _key_seq]
+	return k
+
+@export var capacity: int = 50   # Packs.sync sets it from data/packs.json + your backpack
+
+## `force`: carry it even over the limit (loot: you're Overburdened, see Packs).
+func add_item(item: Item, quantity: int = 1, force: bool = false) -> bool:
 	# Equipment should never stack - each piece is unique with its own rarity
 	if item is Equipment:
 		# Generate a unique key for this equipment piece
-		var unique_key = "%s_%d" % [item.id, Time.get_ticks_msec()]
+		var unique_key = new_key(item.id, items)
 		
 		# Store the key in the equipment so we can remove it later
 		item.inventory_key = unique_key
 		
 		# Make sure we don't exceed capacity
-		if items.size() >= capacity:
+		if items.size() >= capacity and not force:
 			Log.debug("inventory", "✘ Inventory is full, can't add ", item.display_name)
 			return false
 		
@@ -32,7 +44,7 @@ func add_item(item: Item, quantity: int = 1) -> bool:
 		return true
 	
 	# Regular items can stack
-	if items.size() >= capacity and item.id not in items:
+	if items.size() >= capacity and item.id not in items and not force:
 		Log.debug("inventory", "✘ Inventory is full, can't add ", item.display_name)
 		return false
 	

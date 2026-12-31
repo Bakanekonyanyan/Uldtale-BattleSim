@@ -190,6 +190,8 @@ func update_capacity_labels():
 		var inv_size = player_character.inventory.items.size()
 		var inv_cap = player_character.inventory.capacity
 		inventory_capacity_label.text = "%d / %d slots" % [inv_size, inv_cap]
+		inventory_capacity_label.tooltip_text = Packs.describe(player_character)
+		inventory_capacity_label.add_theme_color_override("font_color", Color("ff6b6b") if inv_size > inv_cap else Color("e8e0d0"))
 	
 	if stash_capacity_label:
 		var stash_size = player_character.stash.items.size()

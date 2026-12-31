@@ -10,6 +10,7 @@ var mode := "shop"
 var qty_spin: SpinBox
 var qty_label: Label
 var status_label: Label
+var pack_button: Button
 var pocket_button: Button
 
 @onready var item_list = $UI/ItemList
@@ -108,6 +109,11 @@ func _apply_chrome():
 	ScreenChrome.place(pocket_button, Rect2(496, 632, 200, 40))
 	pocket_button.pressed.connect(_on_pocket_pressed)
 	$UI.add_child(pocket_button)
+	pack_button = Button.new()   # backpacks: more pack slots (Packs, data/packs.json)
+	ScreenChrome.place(pack_button, Rect2(712, 632, 280, 40))
+	pack_button.pressed.connect(_on_pack_pressed)
+	$UI.add_child(pack_button)
+	_update_pack_button()
 	chrome.set_info(ScreenChrome.money_text(player_character))
 
 ## Amount to buy of each selected stackable item, with quick buttons.
@@ -156,6 +162,7 @@ func set_mode(m: String) -> void:
 		consumables_tab.text = "Materials"
 		buyback_tab.visible = false
 		$UI/ShopLabel.text = "This week only"
+	_update_pack_button()
 	refresh_shop_display()
 	clear_item_info()
 
@@ -324,6 +331,7 @@ func _format_shop_item(item: Item, price: int, quantity: int = 1) -> String:
 	return ScreenChrome.item_row(item, quantity, price)
 
 func refresh_sell_items():
+	_update_pack_button()   # money changed
 	"""Refresh sell items with enhanced formatting"""
 	if sell_item_list:
 		sell_item_list.clear()
@@ -598,3 +606,27 @@ func _on_exit_pressed():
 func _town_greet() -> void:
 	if player_character and status_label and status_label.text == "":
 		status_label.text = TownStanding.greet(player_character, "shop")
+
+
+## The next backpack for sale (Packs): name, slots and price on the button.
+func _update_pack_button() -> void:
+	if pack_button == null or player_character == null:
+		return
+	var n := Packs.next(player_character)
+	pack_button.visible = mode != "bazaar"
+	if n.is_empty():
+		pack_button.text = "Pack: %d slots (the best)" % player_character.inventory.capacity
+		pack_button.disabled = true
+		pack_button.tooltip_text = "You carry the best pack there is."
+		return
+	pack_button.text = "%s +%d (%s)" % [String(n.get("name", "Backpack")), int(n.get("slots", 0)) - int(Packs.current(player_character).get("slots", 0)), Currency.format_short(int(n.get("price", 0)))]
+	var w := Packs.why_not_buy(player_character)
+	pack_button.disabled = w != ""
+	pack_button.tooltip_text = "%s\nYour pack: %d slots -> %d. Carry more than it holds and you're Overburdened (Agility, Vitality and Fortitude drop).%s" % [
+		String(n.get("description", "")), player_character.inventory.capacity, Packs.cfg().get("base_capacity", 50) + int(n.get("slots", 0)), "" if w == "" else "\n" + w]
+
+func _on_pack_pressed() -> void:
+	var r := Packs.buy(player_character)
+	status_label.text = String(r.reason)
+	chrome.set_info(ScreenChrome.money_text(player_character))
+	refresh_sell_items()

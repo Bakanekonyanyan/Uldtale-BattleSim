@@ -156,6 +156,9 @@ func update_capacity_display():
 			capacity_label.text = "[color=%s]%s: %d  |  Total: %s%d/%d[/color]" % [
 				color, category_name, filtered_count, status_icon, current, max_cap
 			]
+		var ob := Packs.describe(player_character)
+		if ob != "":   # over the limit: say what it costs
+			capacity_label.text += "  [color=#FF4444]%s[/color]" % ob
 
 func _get_category_name() -> String:
 	match current_category:

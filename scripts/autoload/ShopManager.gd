@@ -295,7 +295,7 @@ func add_to_buyback(item: Variant, sell_price: int, quantity: int = 1):
 	
 	if item is Equipment:
 		# Equipment: use inventory_key or generate unique key
-		buyback_key = item.inventory_key if item.inventory_key != "" else "%s_%d" % [item.id, Time.get_ticks_msec()]
+		buyback_key = item.inventory_key if item.inventory_key != "" else Inventory.new_key(item.id, {})
 	else:
 		# Consumables/materials: use item ID
 		buyback_key = item.id

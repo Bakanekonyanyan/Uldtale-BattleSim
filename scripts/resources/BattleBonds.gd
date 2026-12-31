@@ -529,5 +529,5 @@ static func steal(c: CharacterData, target: CharacterData) -> String:
 	var it: Item = ItemManager.get_item(String(ids[RandomManager.randi() % ids.size()])) if not ids.is_empty() else null
 	if it == null:
 		return "%s finds nothing worth taking on %s." % [c.name.get_slice(" ", 0), target.name]
-	player.add_to_pack(it, 1)
+	player.add_to_pack(it, 1, true)
 	return "%s steals a %s from %s!" % [c.name.get_slice(" ", 0), it.display_name, target.name]
