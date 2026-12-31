@@ -24,19 +24,19 @@ func _load_status_effects():
 	if effects.has("REGENERATION"):
 		Log.debug("status", " REGENERATION data loaded: %s" % str(effects["REGENERATION"]))
 	else:
-		push_error("❌ REGENERATION not found in effects!")
+		push_error("✘ REGENERATION not found in effects!")
 	
 	# Debug: Verify ENRAGED loaded
 	if effects.has("ENRAGED"):
 		Log.debug("status", " ENRAGED data loaded: %s" % str(effects["ENRAGED"]))
 	else:
-		push_error("❌ ENRAGED not found in effects!")
+		push_error("✘ ENRAGED not found in effects!")
 	
 	# Debug: Verify REFLECT loaded
 	if effects.has("REFLECT"):
 		Log.debug("status", " REFLECT data loaded: %s" % str(effects["REFLECT"]))
 	else:
-		push_error("❌ REFLECT not found in effects!")
+		push_error("✘ REFLECT not found in effects!")
 
 func get_effect_data(effect_name: String) -> Dictionary:
 	"""Get status effect data by name"""

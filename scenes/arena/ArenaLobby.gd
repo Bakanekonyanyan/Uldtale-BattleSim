@@ -213,7 +213,7 @@ func _on_player_disconnected(peer_id: int):
 func _on_match_started(is_host: bool):
 	#  CRITICAL FIX: Prevent duplicate match starts
 	if match_started:
-		Log.debug("pvp", "[ARENA LOBBY] ❌ Match already started - ignoring duplicate signal")
+		Log.debug("pvp", "[ARENA LOBBY] ✘ Match already started - ignoring duplicate signal")
 		return
 	match_started = true
 	

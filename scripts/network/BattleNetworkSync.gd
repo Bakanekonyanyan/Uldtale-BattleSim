@@ -97,13 +97,13 @@ func _on_network_action_received(peer_id: int, action_data: Dictionary):
 		
 		if is_status_damage and timestamp == last_status_damage_timestamp:
 			is_duplicate = true
-			Log.debug("pvp", "[BATTLE SYNC] ❌ DUPLICATE status damage detected - Ignoring (timestamp: %d)" % timestamp)
+			Log.debug("pvp", "[BATTLE SYNC] ✘ DUPLICATE status damage detected - Ignoring (timestamp: %d)" % timestamp)
 		elif is_item and timestamp == last_item_timestamp:
 			is_duplicate = true
-			Log.debug("pvp", "[BATTLE SYNC] ❌ DUPLICATE item detected - Ignoring (timestamp: %d)" % timestamp)
+			Log.debug("pvp", "[BATTLE SYNC] ✘ DUPLICATE item detected - Ignoring (timestamp: %d)" % timestamp)
 		elif not is_item and not is_status_damage and timestamp == last_action_timestamp:
 			is_duplicate = true
-			Log.debug("pvp", "[BATTLE SYNC] ❌ DUPLICATE action detected - Ignoring (timestamp: %d)" % timestamp)
+			Log.debug("pvp", "[BATTLE SYNC] ✘ DUPLICATE action detected - Ignoring (timestamp: %d)" % timestamp)
 		
 		if is_duplicate:
 			return
@@ -346,7 +346,7 @@ func _apply_opponent_action_result(data: Dictionary):
 	if not is_item:
 		var timestamp = data.get("timestamp", 0)
 		if timestamp > 0 and timestamp == last_turn_end_timestamp:
-			Log.debug("pvp", "[BATTLE SYNC] ❌ Turn already ended for timestamp %d - skipping duplicate" % timestamp)
+			Log.debug("pvp", "[BATTLE SYNC] ✘ Turn already ended for timestamp %d - skipping duplicate" % timestamp)
 			return
 		last_turn_end_timestamp = timestamp
 		

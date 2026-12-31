@@ -162,7 +162,7 @@ func _add_attack_button():
 
 func _add_defend_button():
 	var guard = rules != null and rules.is_threatened(player)
-	var btn = _create_action_button("Defend  ⛨ Perfect Guard" if guard else "Defend")
+	var btn = _create_action_button("Defend  ◈ Perfect Guard" if guard else "Defend")
 	if guard:
 		btn.add_theme_color_override("font_color", Color("90e0ef"))
 		btn.tooltip_text = "An enemy is about to hit you: Defend now to take far less damage, gain no Break pips, stagger the attacker, counter a charged strike - and hit back harder on your next move."

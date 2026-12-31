@@ -490,7 +490,7 @@ func check_battle_end() -> String:
 	
 	var player_alive = is_alive(player) or allies.any(func(a): return is_alive(a))
 	
-	# ✅ CRITICAL: Player death takes priority over victory
+	# ✔ CRITICAL: Player death takes priority over victory
 	# This handles simultaneous death (reflection, etc.)
 	if not player_alive:
 		return "defeat"

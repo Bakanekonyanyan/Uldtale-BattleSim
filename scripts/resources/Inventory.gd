@@ -16,7 +16,7 @@ func add_item(item: Item, quantity: int = 1) -> bool:
 		
 		# Make sure we don't exceed capacity
 		if items.size() >= capacity:
-			Log.debug("inventory", "❌ Inventory is full, can't add ", item.display_name)
+			Log.debug("inventory", "✘ Inventory is full, can't add ", item.display_name)
 			return false
 		
 		# Add as unique item with quantity 1
@@ -33,7 +33,7 @@ func add_item(item: Item, quantity: int = 1) -> bool:
 	
 	# Regular items can stack
 	if items.size() >= capacity and item.id not in items:
-		Log.debug("inventory", "❌ Inventory is full, can't add ", item.display_name)
+		Log.debug("inventory", "✘ Inventory is full, can't add ", item.display_name)
 		return false
 	
 	if item.id in items:
@@ -46,7 +46,7 @@ func add_item(item: Item, quantity: int = 1) -> bool:
 
 func remove_item(item_id: String, quantity: int = 1) -> bool:
 	if item_id not in items or items[item_id].quantity < quantity:
-		Log.debug("inventory", "❌ Failed to remove item from inventory: ", item_id)
+		Log.debug("inventory", "✘ Failed to remove item from inventory: ", item_id)
 		return false
 	
 	items[item_id].quantity -= quantity
