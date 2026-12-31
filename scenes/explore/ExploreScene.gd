@@ -96,7 +96,9 @@ func _show_spoils(sp: Dictionary) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	spoils_panel.add_child(v)
-	v.add_child(HudStyle.label_in(HudStyle.font("title"), "Victory - Spoils", 24, HudStyle.GOLD))
+	var sheet := CardSheet.new()   # the battle cards' taped heading
+	sheet.heading("Spoils")
+	v.add_child(sheet)
 	var t := RichTextLabel.new()
 	t.bbcode_enabled = true
 	t.fit_content = true
@@ -129,7 +131,9 @@ func _show_spoils(sp: Dictionary) -> void:
 	var ok := Button.new()
 	ok.text = "Continue (Enter)"
 	ok.focus_mode = Control.FOCUS_NONE
-	ok.custom_minimum_size = Vector2(160, 34)
+	HudStyle.command_button(ok, 20)
+	ok.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ok.custom_minimum_size = Vector2(200, 34)
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_END
 	ok.pressed.connect(_close_spoils)
 	v.add_child(ok)
@@ -873,12 +877,17 @@ func _build_map() -> void:
 	map_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(map_overlay)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.86)
+	dim.color = HudStyle.INK   # solid: the walk screen's buttons mustn't show through
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_overlay.add_child(dim)
-	map_title = HudStyle.label("", 20, Color.WHITE, 3)
-	map_title.position = Vector2(300, 8)
-	map_overlay.add_child(map_title)
+	var title_tape := PanelContainer.new()   # the map's name on mustard tape, like every screen title
+	title_tape.add_theme_stylebox_override("panel", HudStyle.tape(11))
+	title_tape.position = Vector2(14, 4)
+	title_tape.rotation = -0.01
+	title_tape.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_overlay.add_child(title_tape)
+	map_title = HudStyle.label_in(HudStyle.font("title"), "", 24, HudStyle.INK)
+	title_tape.add_child(map_title)
 
 	big_map = MapView.new()
 	big_map.editable = true
