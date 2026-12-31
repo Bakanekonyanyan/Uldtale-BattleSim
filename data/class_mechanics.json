@@ -97,7 +97,7 @@
 		"Monk": {
 			"kind": "stances",
 			"name": "Stances and Chi",
-			"description": "Tiger, Crane or Verdant stance, switched as a free action once a turn. A strike that differs from the last builds Chi (up to 5); Tiger Claw and Five Animal Fury release it all for +12-15% power per Chi. Rending Claws (Tiger) gives a second attack action.",
+			"description": "Tiger, Crane or Verdant stance, switched as a free action once a turn. A strike that differs from the last builds Chi (up to 5); Tiger Claw and Five Animal Fury release it all for +12-15% power per Chi. Empty Hand (Tiger) makes a bare-handed Attack strike twice.",
 			"rules": {
 				"max": 5,
 				"second_attack": 0.8
@@ -128,7 +128,7 @@
 		"Shinobi": {
 			"kind": "seals",
 			"name": "Hand Seals",
-			"description": "Weave Tiger, Dragon, Bird and Rat seals (free actions, two a turn) into a row of three; Release fires the jutsu their order spells for half its MP cost. You know Tiger-Tiger and Tiger-Dragon-Bird; the other orders are found by trying them and kept in the Compendium. Poisoned Tools gives a second attack action.",
+			"description": "Weave Tiger, Dragon, Bird and Rat seals (free actions, two a turn) into a row of three; Release fires the jutsu their order spells for half its MP cost. You know Tiger-Tiger and Tiger-Dragon-Bird; the other orders are found by trying them and kept in the Compendium. Twin Fangs (Kage) makes an Attack with a blade in each hand strike twice.",
 			"rules": {
 				"seals_per_turn": 2,
 				"row": 3,

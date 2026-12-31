@@ -8,7 +8,7 @@
 # damage or debuff skill other than the last used) builds 1. Finishers
 # (skills with mech {"chi": "spend"}) spend it all: more power per Chi, and a
 # stance rider (Crane: Evasive at 3+; Verdant: heal per Chi).
-# Rending Claws (Tiger T4) gives a second attack action (80%).
+# Empty Hand (Tiger T2) makes a bare-handed Attack strike twice (talent double_strike, CombatEngine).
 extends ClassMech
 
 const STANCES := ["tiger", "crane", "verdant"]
@@ -127,7 +127,7 @@ func damage_mult(c: CharacterData, _target: CharacterData, physical: bool, skill
 	var v := 1.0
 	if physical and stance(c) == "tiger":
 		v *= 1.0 + float(sconf(c).get("damage", 0.1)) + fx(c, "tiger_bonus")
-	# the second basic attack of a turn (Rending Claws)
+	# a second basic attack action in a turn (talent extra_attacks; none at present)
 	if skill == null and int(c.get_meta("cm_attacks_made", 0)) >= 1:
 		v *= float(cfg.get("second_attack", 0.8))
 	return v

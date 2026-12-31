@@ -267,6 +267,54 @@ static func get_armor(c: CharacterData) -> float:
 
 static func get_weapon_damage(c: CharacterData) -> float:
 	var weapon = c.equipment.get("main_hand")
+	# a double strike's second hit swings the off-hand blade
+	if c.has_meta("strike_offhand") and c.equipment.get("off_hand") is Equipment:
+		weapon = c.equipment.get("off_hand")
 	if weapon and weapon is Equipment:
 		return weapon.damage
-	return 0.0
+	return fist_damage(c)
+
+# --- Double strike (combat.json double_strike) ---
+
+static func _ds_cfg() -> Dictionary:
+	return BattleRules.cfg().get("double_strike", {})
+
+## Fists for the classes that fight bare-handed (Monk): scale like a weapon
+## of the character's level, and gloves add part of their Armor.
+static func fist_damage(c: CharacterData) -> float:
+	var f: Dictionary = _ds_cfg().get("fists", {})
+	if not c.character_class in f.get("classes", []):
+		return 0.0
+	var mult: float = EquipmentScaler.new()._get_total_multiplier(maxi(1, c.level), String(f.get("rarity", "common")))
+	var gloves := 0.0
+	var hands = c.equipment.get("hands")
+	if hands is Equipment:
+		gloves = float(hands.armor_value) * float(f.get("gloves", 0.0))
+	return float(f.get("base", 8)) * mult + gloves
+
+static func is_unarmed(c: CharacterData) -> bool:
+	return not (c.equipment.get("main_hand") is Equipment)
+
+## A weapon in each hand (no shield or focus in the off hand).
+static func is_dual_wielding(c: CharacterData, family := "") -> bool:
+	var a = c.equipment.get("main_hand")
+	var b = c.equipment.get("off_hand")
+	if not (a is Equipment and b is Equipment and a.is_weapon() and b.is_weapon()):
+		return false
+	if family == "":
+		return true
+	return WeaponArts.family_of(String(a.key)) == family and WeaponArts.family_of(String(b.key)) == family
+
+## The second hit's power for a basic attack (0 = no double strike right now).
+static func double_strike_mult(c: CharacterData) -> float:
+	if c == null or c.talents == null:
+		return 0.0
+	var ds: Dictionary = c.talents.fx("double_strike")
+	var m := 0.0
+	if ds.has("unarmed") and is_unarmed(c):
+		m = maxf(m, float(ds.unarmed))
+	if ds.has("dual_wield") and is_dual_wielding(c):
+		m = maxf(m, float(ds.dual_wield))
+	if ds.has("dual_katana") and is_dual_wielding(c, "katana"):
+		m = maxf(m, float(ds.dual_katana))
+	return m

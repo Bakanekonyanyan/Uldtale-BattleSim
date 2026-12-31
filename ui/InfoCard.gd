@@ -15,6 +15,8 @@ extends CanvasLayer
 const W := 540.0
 const MAX_BODY_H := 430.0
 
+signal closed
+
 var card: PanelContainer
 var body: CardSheet
 var scroll: ScrollContainer
@@ -119,7 +121,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		close()
 
 func close() -> void:
+	closed.emit()
 	queue_free()
+
+## Re-size after the body's contents change.
+func refit() -> void:
+	_fit()
 
 # ------------------------------------------------------------------ content
 # (the blocks live in CardSheet; these pass through so callers keep card.section(...))

@@ -12,8 +12,13 @@ Skills: a `"mech"` block that the class's mechanic reads.
 
 The signatures also give the basic Attack a job: several build or spend through
 attacks, so a good turn is often an Attack. The Myrmidon has a second attack
-action as a class trait; the Monk (Rending Claws) and Shinobi (Poisoned Tools)
-earn one at tier 4.
+action as a class trait. The Monk (Empty Hand, Tiger T2, bare-handed), Shinobi
+(Twin Fangs, Kage T4, a blade in each hand) and Samurai (Two Heavens, Kenjutsu
+T6, a katana in each hand) instead strike twice automatically: the talent
+effect `double_strike` lands a second hit on the same target (75% / 70% / 70%),
+with the off-hand weapon's damage when dual wielding, for half the usual Break
+points. Monks' fists scale like a weapon of their level, plus half their
+gloves' Armor (combat.json `double_strike`).
 
 | Class | Category | Signature | Status |
 | --- | --- | --- | --- |
@@ -221,7 +226,8 @@ Heavenly Crane take Crane; Nimue's Tide takes Verdant.
   the last strike builds 1. Tiger Claw (+12% per Chi) and Five Animal Fury
   (+15%) release it all. Riders: in Crane, a release at 3+ Chi leaves the Monk
   Evasive; in Verdant it heals 3% max HP per Chi.
-- Rending Claws (Tiger T4): a second attack action each turn (80%). Tiger
+- Empty Hand (Tiger T2): bare-handed, Attack strikes twice (second hit 75%).
+  Rending Claws (Tiger T4) is now Tiger Claw +10 and Bleed +5%. Tiger
   Stance (+3% Tiger damage), Still Water (+10% Crane counters), Inner Harmony
   (+0.5% Verdant mending), Balance (one more Chi at 2 ranks).
 - AI: Verdant under 40% HP, Crane under 65%, otherwise Tiger; release at 4+
@@ -239,7 +245,9 @@ order that spells nothing fizzles.
   Tiger-Dragon-Bird Raijin's Descent are known from the start. Six more are
   found by releasing them; each discovery is kept in
   town_state["seal_orders"] and listed in the Compendium ({list:seal_orders}).
-- Poisoned Tools (Tools T4): a second attack action (80%). Vanishing (Tools T3)
+- Twin Fangs (Kage T4, fork against Assassin; replaces Ghost Step): a blade in
+  each hand, Attack strikes twice (70%, off-hand damage), +3% dodge. Poisoned
+  Tools (Tools T4) is now status chance only. Vanishing (Tools T3)
   now teaches Poison Blade. Chakra Flow: released jutsu +4% per rank.
 - AI: weave toward the longest known damage order the MP allows; release it
   when the row is complete; act normally in between.

@@ -78,6 +78,9 @@ func _build_ui() -> void:
 
 	craft_button = _button(ui, "Craft", Vector2(700, 526), _on_craft_pressed)
 	buy_button = _button(ui, "Buy Recipe", Vector2(870, 526), _on_buy_pressed)
+	# sell her your herbs and parts (CrafterTrade)
+	var sell := _button(ui, "Sell Materials", Vector2(1030, 526), _on_sell_pressed)
+	sell.custom_minimum_size = Vector2(140, 40)
 
 	status_label = _label(ui, "", Vector2(496, 580), 16)
 	status_label.size = Vector2(670, 50)
@@ -195,6 +198,11 @@ func _on_buy_pressed() -> void:
 	var result = AlchemyManager.buy_recipe(player_character, selected_id)
 	status_label.text = result.reason
 	_refresh()
+
+func _on_sell_pressed() -> void:
+	CrafterSellCard.open(self, player_character, "alchemist", func(msg: String):
+		status_label.text = msg
+		_refresh())
 
 func _on_back_pressed() -> void:
 	SaveManager.save_game(player_character)

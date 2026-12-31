@@ -57,6 +57,11 @@
     "regular_charge_chance": 0.4,
     "regular_charge_min_power": 20
   },
+  "double_strike": {
+    "_doc": "Talent double_strike (Monk Empty Hand, Shinobi Twin Fangs, Samurai Two Heavens): a basic Attack lands a second hit on the same target at the talent's mult, using the off-hand weapon's damage when dual wielding. The second hit puts second_break x attack_weak_break extra points on the Break meter. fists: weapon damage for the listed classes with an empty main hand = base x the rarity multiplier at item level = character level, plus gloves x the hands armor's Armor.",
+    "second_break": 0.5,
+    "fists": {"classes": ["Monk"], "base": 8, "rarity": "uncommon", "gloves": 0.5}
+  },
   "rhythm": {
     "skill_cost_mult": 1.6,
     "cost_per_level": 0.1,

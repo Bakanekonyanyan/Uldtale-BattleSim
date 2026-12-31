@@ -382,13 +382,20 @@ func _stance_checks() -> void:
 	var before: int = mk.current_hp
 	ClassMechanic.on_turn_start(mk)
 	check(mk.current_hp > before and ClassMechanic.damage_mult(foes[0], mk, true) < 1.0, "Verdant: mends each turn, takes less")
-	# Rending Claws: a second attack action at 80%
-	check(ClassMechanic.attacks_left(mk) == 1, "no second attack untrained")
-	_sig_learn(mk, "tiger", "rending_claws", 1)
-	ClassMechanic.on_turn_start(mk)
-	check(ClassMechanic.note_attack(mk), "Rending Claws: a second attack follows")
-	var second := ClassMechanic.damage_mult(mk, foes[0], false, null)
-	check(is_equal_approx(second, 0.8), "the second attack deals 80%% (x%.2f)" % second)
+	# Empty Hand: with no weapon, Attack strikes twice (double_strike)
+	check(BattleFormulas.double_strike_mult(mk) == 0.0, "no double strike untrained")
+	_sig_learn(mk, "tiger", "empty_hand", 1)
+	mk.equip_item(ItemManager.create_equipment_for_floor("staff", 1))
+	check(mk.equipment.get("main_hand") is Equipment and BattleFormulas.double_strike_mult(mk) == 0.0, "Empty Hand: not with a staff in hand")
+	mk.unequip_item("main_hand")
+	check(is_equal_approx(BattleFormulas.double_strike_mult(mk), 0.75) and BattleFormulas.get_weapon_damage(mk) > 0.0,
+		"Empty Hand: bare-handed, a second hit at 75%%, and fists have weapon damage (%.1f)" % BattleFormulas.get_weapon_damage(mk))
+	check(ClassMechanic.attacks_left(mk) == 1, "Rending Claws no longer gives a second attack action")
+	var tgt: CharacterData = foes[0]
+	tgt.vitality += 300; tgt.calculate_secondary_attributes(); tgt.current_hp = tgt.max_hp; tgt.dodge = 0.0
+	mk.accuracy = 10.0
+	var hit := CombatEngine.new()._execute_attack(BattleAction.attack(mk, tgt))
+	check(String(hit.message).contains("second blow"), "Empty Hand: the attack lands twice (%s)" % String(hit.message).left(120))
 	# AI: Verdant when hurt; a finisher at 4+ Chi
 	mk.current_hp = int(mk.max_hp * 0.3)
 	check(ClassMechanic.ai_free(mk, ctx).is_empty(), "AI: hurt Monk stays Verdant")
@@ -456,10 +463,36 @@ func _seal_checks() -> void:
 	ClassMechanic.do_free_action(sh, "seal_tiger")
 	r = release.use(sh, [foes[0]])
 	check(String(r.get("message", "")).contains("fizzles") and m.row(sh).is_empty(), "an unknown order fizzles (%s)" % String(r.get("message", "")))
-	# Poisoned Tools: a second attack; Vanishing teaches Poison Blade
-	check(ClassMechanic.attacks_left(sh) == 1, "no second attack untrained")
+	# Twin Fangs: a blade in each hand, Attack strikes twice; Vanishing teaches Poison Blade
 	_sig_learn(sh, "tools", "poisoned_tools", 1)
-	check(ClassMechanic.note_attack(sh), "Poisoned Tools: a second attack follows")
+	check(ClassMechanic.attacks_left(sh) == 1, "Poisoned Tools no longer gives a second attack action")
+	_sig_learn(sh, "kage", "twin_fangs", 1)
+	for slot in ["main_hand", "off_hand"]:
+		if sh.equipment.get(slot) is Equipment:
+			sh.unequip_item(slot)
+	sh.equip_item(ItemManager.create_equipment_for_floor("dagger", 1))
+	check(BattleFormulas.double_strike_mult(sh) == 0.0, "Twin Fangs: not with one blade")
+	sh.equip_item(ItemManager.create_equipment_for_floor("dagger", 1))
+	check(BattleFormulas.is_dual_wielding(sh) and is_equal_approx(BattleFormulas.double_strike_mult(sh), 0.7), "Twin Fangs: two daggers, a second hit at 70%")
+	var tgt2: CharacterData = foes[0]
+	tgt2.current_hp = tgt2.max_hp; tgt2.dodge = 0.0
+	sh.accuracy = 10.0
+	var hit2 := CombatEngine.new()._execute_attack(BattleAction.attack(sh, tgt2))
+	check(String(hit2.message).contains("second blade"), "Twin Fangs: the off-hand blade follows (%s)" % String(hit2.message).left(120))
+	# Two Heavens: two katanas only
+	var sa := _sig_hero("Samurai", "Sa")
+	_sig_learn(sa, "kenjutsu", "two_heavens", 1)
+	for slot in ["main_hand", "off_hand"]:
+		if sa.equipment.get(slot) is Equipment:
+			sa.unequip_item(slot)
+	sa.equip_item(ItemManager.create_equipment_for_floor("katana", 1))
+	sa.equip_item(ItemManager.create_equipment_for_floor("dagger", 1))
+	check(BattleFormulas.double_strike_mult(sa) == 0.0, "Two Heavens: not with a katana and a dagger")
+	sa.unequip_item("off_hand")
+	sa.equip_item(ItemManager.create_equipment_for_floor("katana", 1))
+	check(is_equal_approx(BattleFormulas.double_strike_mult(sa), 0.7), "Two Heavens: two katanas, a second hit at 70%")
+	var tn: Dictionary = DataRegistry.get_data("talents").nodes.Samurai.kenjutsu
+	check(String(tn.two_heavens.get("choice", "")) == String(tn.odachi_training.get("choice", "x")), "Two Heavens is a fork against Odachi Training")
 	var nodes: Dictionary = DataRegistry.get_data("talents").nodes.Shinobi.tools
 	check(String(nodes.vanishing.get("skill", "")) == "Poison Blade", "Poison Blade at Shinobi Tools tier 3")
 	# AI: weaves toward a known order and releases

@@ -9,6 +9,7 @@ WHAT'S NEW IN 0.55
 * Exploration mode: walk the Goblin Forest, Troll Caves, Orc Plains and Fairy Circles in first person, and draw your own map as you go
 * Every class has a signature mechanic: the Samurai's draw and parry, the Monk's stances, the Shinobi's hand seals, the Necromancer's raised dead, and more
 * Talent trees rebuilt: 3 branches per class, each with a new skill and an ultimate
+* Strike twice: Monks fight bare-handed, Shinobi with a blade in each hand, and Samurai with two katanas
 * Companions with nerve: morale, bonds and class-flavoured duo arts. Push a companion who doesn't trust you too far and they may run.
 * Crime is now an option: pick pockets, work the underworld, dodge bounty hunters, or get thrown out of the Guild and buy your way back
 * Clans, apprentices, favours and debts, and a reputation that spreads through the Guild
@@ -29,6 +30,7 @@ Character System
 * A signature mechanic for every class (Grace, Arsenal, Draw and Parry, Bloodlust, Stances and Chi, Hand Seals, Talismans, Attunement, Sanctuary, Raise Dead, Grove and Bloom, Spirit Hosting)
 * Talent trees: 3 branches per class, 5 tiers each, with a new skill and an ultimate in every branch
 * Choose 6 skills to take into battle
+* Fighting styles that strike twice: bare-handed Monks, dual-wielding Shinobi, and two-katana Samurai
 * Equipment proficiency (get better with gear the more you use it), plus weapon and armor arts unlocked by mastery
 * Armor training: wear what your class knows, or pay for it
 * New heroes set out with a starter kit
@@ -85,6 +87,7 @@ Town
 * Shop with weekly stock, upgraded gear and a Market Report
 * A connected market: prices follow what's scarce, and the crafters can only make what the town has
 * Blacksmith (upgrade, reinforce, temper, and salvage gear)
+* Sell your ore and herbs straight to the Blacksmith and Alchemist: they pay more than the shop and turn them into next week's stock
 * Alchemist (39 recipes for potions and consumables, including revive tears)
 * Enchanter (raise an item's rarity and add an enchantment, if you're lucky)
 * The Wandering Bazaar: one week a season, with named gear

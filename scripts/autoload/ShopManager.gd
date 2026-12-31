@@ -209,6 +209,7 @@ func _roll_shop(player: CharacterData) -> Dictionary:
 	for id in consumable_inventory:
 		usual[id] = int(st.get("items", {}).get(id, st.get("default", 10)))
 		left[id] = Market.brew_stock(player, String(id), int(usual[id]))   # the alchemist brews from town supply
+	var notes: Array = CrafterTrade.alchemist_week(player, left)   # extra brews from what you sold her
 	var gear: Array = []
 	var bases: Array = []
 	for id in COMMON_WEAPONS + COMMON_ARMOR:
@@ -221,6 +222,10 @@ func _roll_shop(player: CharacterData) -> Dictionary:
 	var levels: Array = g.get("upgrade_levels", [1])
 	var made := 0
 	var want := Market.smith_count(player, int(g.get("upgraded_count", 0)))   # the blacksmith works from town supply
+	var extra := CrafterTrade.smith_extra(player)   # and from what you sold him
+	want += extra
+	if extra > 0:
+		notes.append(CrafterTrade.smith_note(extra))
 	for i in range(want * 3):   # a piece whose material is short isn't made: try another
 		if made >= want or bases.is_empty() or levels.is_empty():
 			break
@@ -234,7 +239,7 @@ func _roll_shop(player: CharacterData) -> Dictionary:
 		made += 1
 		var price := int(round(_common_price(e) * (1.0 + float(g.get("upgrade_price_per_level", 0.6)) * e.upgrade_level)))
 		gear.append({"save": SaveManager.equipment_to_save(e), "price": price})
-	return {"left": left, "prices": {}, "gear": gear, "notes": Market.thin_notes(player, left, usual)}
+	return {"left": left, "prices": {}, "gear": gear, "notes": Market.thin_notes(player, left, usual) + notes}
 
 func _roll_bazaar(player: CharacterData) -> Dictionary:
 	var bz: Dictionary = DataRegistry.get_data("bazaar")

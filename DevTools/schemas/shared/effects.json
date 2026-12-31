@@ -29,6 +29,7 @@
     "on_dodge": "restore / counter on a dodge",
     "counter": "chance to strike back when hit",
     "extra_hit": "chance of a second basic strike",
+    "double_strike": "a basic attack always strikes twice while the hands match",
     "next_crit": "your first strike in battle crits",
     "status_power": "your statuses hit harder / leech",
     "status_duration": "your statuses last longer",
@@ -548,7 +549,7 @@
         "name": "extra_attacks",
         "type": "float",
         "optional": true,
-        "help": "Basic attacks per turn beyond the first (Myrmidon, Rending Claws, Poisoned Tools)."
+        "help": "Basic attacks per turn beyond the first (Myrmidon)."
       },
       {
         "name": "extra_sets",
@@ -956,6 +957,21 @@
         "name": "mult",
         "type": "float",
         "optional": true
+      }
+    ],
+    "double_strike": [
+      {
+        "name": "when",
+        "type": "enum",
+        "options": ["unarmed", "dual_wield", "dual_katana"],
+        "optional": true,
+        "help": "unarmed = no weapon in the main hand; dual_wield = a weapon in each hand; dual_katana = a katana in each hand."
+      },
+      {
+        "name": "mult",
+        "type": "float",
+        "optional": true,
+        "help": "The second hit's power (0.75 = 75%)."
       }
     ],
     "next_crit": [],

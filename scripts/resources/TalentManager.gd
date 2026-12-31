@@ -62,6 +62,8 @@
 #       counters at that power
 #   {"type": "counter", "chance": 0.15, "power": 0.7}  strike back when hit
 #   {"type": "extra_hit", "chance": 0.15, "mult": 0.6} a basic attack may strike again
+#   {"type": "double_strike", "when": "unarmed"|"dual_wield"|"dual_katana", "mult": 0.75}
+#       a basic attack always lands a second hit on the same target while the hands match
 #   {"type": "next_crit", "first_action": true}        your first hit of a battle crits
 #   {"type": "status_power", "status": "BURN", "mult": 0.1, "leech": 0.25}
 #       statuses YOU inflict tick harder (and heal you a share); also "statuses": [..]
@@ -573,7 +575,7 @@ func _rebuild() -> void:
 		"save": {"count": 0, "hp": 0.0}, "vow": {"taken": 0.0, "share": 0.0, "mp_on_taken": 0.0, "regen_hp": 0.0, "ally_damage": 0.0},
 		"immune": [], "on_crit": {"hp": 0.0, "mp": 0.0, "sp": 0.0, "party_sp": 0.0},
 		"on_dodge": {"hp": 0.0, "mp": 0.0, "sp": 0.0, "counter": 0.0}, "counter": {"chance": 0.0, "power": 0.0},
-		"extra_hit": {"chance": 0.0, "mult": 0.0}, "next_crit": 0, "kill_extra": 0, "kill_cd": [],
+		"extra_hit": {"chance": 0.0, "mult": 0.0}, "double_strike": {}, "next_crit": 0, "kill_extra": 0, "kill_cd": [],
 		"status_power": {}, "status_duration": {}, "dot_spread": [], "heal_cond": [], "self_save": {"count": 0, "hp": 0.0},
 		"simple": {}, "aura": [], "kill_vanish": false, "kill_stack": {"mult": 0.0, "max": 0}, "dot_tick": {}}
 	if character == null:
@@ -667,6 +669,9 @@ func _add_effect(e: Dictionary, r: float) -> void:
 			var key2 := String(e.type)
 			_fx[key2].chance += float(e.get("chance", 0.0)) * r
 			_fx[key2][("power" if key2 == "counter" else "mult")] = max(float(_fx[key2].get("power" if key2 == "counter" else "mult")), float(e.get("power" if key2 == "counter" else "mult", 0.7)))
+		"double_strike":
+			var w := String(e.get("when", "unarmed"))
+			_fx.double_strike[w] = maxf(float(_fx.double_strike.get(w, 0.0)), float(e.get("mult", 0.75)))
 		"next_crit":
 			_fx.next_crit += 1
 		"status_power", "status_duration", "dot_spread":
@@ -1236,6 +1241,9 @@ static func describe_effects(n: Dictionary, r: int) -> Array:
 					out.append("a dodge counters at %d%%" % int(round(float(e.counter) * 100)))
 			"counter": out.append("when hit, %d%% chance to counter at %d%%" % [int(round(float(e.get("chance", 0)) * r * 100)), int(round(float(e.get("power", 0.7)) * 100))])
 			"extra_hit": out.append("%d%% chance for a basic attack to strike again (%d%%)" % [int(round(float(e.get("chance", 0)) * r * 100)), int(round(float(e.get("mult", 0.7)) * 100))])
+			"double_strike":
+				var hands := {"unarmed": "with no weapon in hand", "dual_wield": "with a weapon in each hand", "dual_katana": "with a katana in each hand"}
+				out.append("%s, Attack strikes twice (second hit %d%%)" % [String(hands.get(String(e.get("when", "unarmed")), "")).capitalize(), int(round(float(e.get("mult", 0.75)) * 100))])
 			"next_crit": out.append("your first hit of each battle is a critical hit")
 			"status_power":
 				var nm := "/".join((e.get("statuses", []) + ([e.status] if e.has("status") else [])).map(func(x): return String(x).capitalize()))

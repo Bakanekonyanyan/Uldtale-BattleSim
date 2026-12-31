@@ -42,7 +42,7 @@ func setup_player_actions(item_used: bool, main_action_taken: bool):
 	
 	var attack_only: bool = battle_context != null and bool(battle_context.get_meta("attack_only", false))
 	if attack_only and not main_action_taken:
-		# a second attack (Myrmidon, Rending Claws...): attack again or stop here
+		# a second attack (Myrmidon): attack again or stop here
 		_add_attack_button()
 		var stop = _create_action_button("End Turn")
 		stop.tooltip_text = "Finish your turn without the extra attack."

@@ -664,6 +664,7 @@ func _social_life_checks() -> void:
 	_shadow_checks(p, mk, day)
 	_bribe_checks(p, mk)
 	_town_market_checks()
+	_crafter_trade_checks()
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1863,3 +1864,29 @@ func _world_events_checks() -> void:
 	WorldClock.advance(r, 6)
 	check(GuildManager.get_active(r).filter(func(b): return b.get("stampede", false)).is_empty() and GuildManager.get_demerits(r) == 0, "stampede: left alone, it ends; the urgent bounty goes quietly")
 	DungeonStateManager.active_player = prev_active
+
+## Selling materials to the crafters (CrafterTrade.gd, market.json crafter_trade)
+func _crafter_trade_checks() -> void:
+	var p = make_player()
+	check(CrafterTrade.wants("alchemist", "glowcap_mushroom") and not CrafterTrade.wants("alchemist", "iron_ore"), "crafters: the Alchemist buys herbs, not ore")
+	check(CrafterTrade.wants("blacksmith", "iron_ore") and CrafterTrade.wants("blacksmith", "rawhide") and not CrafterTrade.wants("blacksmith", "glowcap_mushroom"), "crafters: the Blacksmith buys ore and hide, not herbs")
+	var iron = ItemManager.get_item("iron_ore")
+	check(CrafterTrade.price(p, iron) > ShopManager.sell_price(iron, p), "crafters: the Blacksmith pays more than the shop (%d vs %d)" % [CrafterTrade.price(p, iron), ShopManager.sell_price(iron, p)])
+	p.inventory.add_item(iron, 12)
+	var key = CrafterTrade.offers(p, "blacksmith")[0].key if not CrafterTrade.offers(p, "blacksmith").is_empty() else ""
+	var c0: int = p.currency.copper
+	var help0 := float(TownStanding.st(p).get("help", 0.0))
+	var s0 := Market.supply(p, "iron_ore")
+	var r := CrafterTrade.sell(p, "blacksmith", key, 12)
+	check(r.ok and p.currency.copper > c0 and p.count_owned("iron_ore") == 0 and Market.supply(p, "iron_ore") > s0, "crafters: sold 12 iron to the Blacksmith (%s)" % r.text)
+	check(float(TownStanding.st(p).get("help", 0.0)) > help0, "crafters: selling to them helps your town standing")
+	check(CrafterTrade.smith_extra(p) == 2 and CrafterTrade.waiting(p, "blacksmith") == 0, "crafters: 12 goods make 2 extra upgraded pieces, and the bin empties")
+	# the Alchemist brews extra stock from full recipes in her bin
+	var rec: Dictionary = Market._recipes().get("health_potion", {})
+	var b := CrafterTrade.bin(p, "alchemist")
+	for id in rec:
+		b[String(id)] = int(rec[id]) * 2
+	var left := {"health_potion": 5}
+	var notes := CrafterTrade.alchemist_week(p, left)
+	check(int(left.health_potion) == 7 and notes.size() == 1, "crafters: a bin with two Health Potion recipes brews 2 extra (%s)" % str(notes))
+

@@ -2334,6 +2334,22 @@
 							"mult": 0.01,
 							"with": "two_handed"
 						}
+					],
+					"choice": "t6"
+				},
+				"two_heavens": {
+					"name": "Two Heavens",
+					"tier": 6,
+					"max_rank": 1,
+					"choice": "t6",
+					"fork_alt": true,
+					"description": "Niten: a katana in each hand. Your Attack strikes twice, the second with the off-hand blade.",
+					"effects": [
+						{
+							"type": "double_strike",
+							"when": "dual_katana",
+							"mult": 0.7
+						}
 					]
 				},
 				"perfect_parry": {
@@ -3470,16 +3486,16 @@
 					"description": "A low, heavy kick that takes the legs out from under the foe.",
 					"skill": "Ox Kick"
 				},
-				"hooked_claws": {
-					"name": "Hooked Claws",
+				"empty_hand": {
+					"name": "Empty Hand",
 					"tier": 2,
-					"max_rank": 2,
-					"description": "Your Bleeds tear deeper.",
+					"max_rank": 1,
+					"description": "Put the staff down. With no weapon in hand, your Attack strikes twice.",
 					"effects": [
 						{
-							"type": "status_power",
-							"status": "BLEED",
-							"mult": 0.05
+							"type": "double_strike",
+							"when": "unarmed",
+							"mult": 0.75
 						}
 					]
 				},
@@ -3540,7 +3556,7 @@
 					"name": "Rending Claws",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "Tiger Claw tears deeper, and the claws strike twice.",
+					"description": "Tiger Claw tears deeper, and your Bleeds with it.",
 					"effects": [
 						{
 							"type": "skill",
@@ -3548,9 +3564,9 @@
 							"power": 10
 						},
 						{
-							"type": "mechanic",
-							"extra_attacks": 1,
-							"text": "A second attack action each turn (80% damage)"
+							"type": "status_power",
+							"status": "BLEED",
+							"mult": 0.05
 						}
 					],
 					"choice": "t4"
@@ -5469,14 +5485,19 @@
 					],
 					"choice": "t4"
 				},
-				"ghost_step": {
-					"name": "Ghost Step",
+				"twin_fangs": {
+					"name": "Twin Fangs",
 					"tier": 4,
-					"max_rank": 2,
+					"max_rank": 1,
 					"choice": "t4",
 					"fork_alt": true,
-					"description": "Your feet make no sound and leave no trace.",
+					"description": "A blade in each hand: your Attack strikes twice, the second with the off-hand blade.",
 					"effects": [
+						{
+							"type": "double_strike",
+							"when": "dual_wield",
+							"mult": 0.7
+						},
 						{
 							"type": "stats",
 							"stats": {
@@ -6091,16 +6112,11 @@
 					"name": "Poisoned Tools",
 					"tier": 4,
 					"max_rank": 2,
-					"description": "Everything you throw carries something nasty, and there is always another blade.",
+					"description": "Everything you throw carries something nasty.",
 					"effects": [
 						{
 							"type": "status_chance",
 							"chance": 0.1
-						},
-						{
-							"type": "mechanic",
-							"extra_attacks": 1,
-							"text": "A second attack action each turn (80% damage)"
 						}
 					],
 					"choice": "t4"

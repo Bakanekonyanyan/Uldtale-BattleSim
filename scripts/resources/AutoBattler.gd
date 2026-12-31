@@ -29,6 +29,7 @@ static func build_hero(npc: Dictionary) -> CharacterData:
 				_equip(p, String(wid), floor_num)
 				if p.equipment["main_hand"] != null:
 					break
+	_fit_hands(p, floor_num)
 	for i in range(4):
 		# armour they're trained in (ArmorTraining): reroll a few times before settling
 		var armor := ""
@@ -76,13 +77,37 @@ static func _fork_score(n: Dictionary) -> float:
 	var s := 0.0
 	for e in n.get("effects", []):
 		match String(e.get("type", "")):
-			"damage", "lifesteal": s += 1.0
+			"damage", "lifesteal", "double_strike": s += 1.0
 			"defense", "heal_bonus", "regen": s -= 1.0
 			"mutate":
 				if String(e.get("target", "")) == "ALL_ALLIES": s -= 1.5
 				if float(e.get("power_mult", 1.0)) > 1.0: s += 1.0
 				if e.get("after_use", {}).has("heal_pct") or e.get("after_use", {}).has("self_status"): s -= 0.5
 	return s
+
+## Talents that strike twice want the right hands: a Monk with Empty Hand
+## fights bare-handed; Twin Fangs and Two Heavens want a blade in each hand.
+static func _fit_hands(p: CharacterData, floor_num: int) -> void:
+	var ds: Dictionary = p.talents.fx("double_strike") if p.talents else {}
+	if ds.has("unarmed"):
+		for slot in ["main_hand", "off_hand"]:
+			var w = p.equipment.get(slot)
+			if w is Equipment and w.is_weapon():
+				p.unequip_item(slot)
+		return
+	if not (ds.has("dual_wield") or ds.has("dual_katana")):
+		return
+	var want := "katana"
+	var main = p.equipment.get("main_hand")
+	if ds.has("dual_wield") and main is Equipment and main.dual_wieldable and main.can_dual_wield(p):
+		want = String(main.key) if String(main.key) != "" else EquipmentKeyHelper.get_equipment_key(main)
+	if not (main is Equipment and WeaponArts.family_of(String(main.key)) == WeaponArts.family_of(want) and main.dual_wieldable):
+		if main is Equipment:
+			p.unequip_item("main_hand")
+		_equip(p, want, floor_num)
+	if p.equipment.get("off_hand") is Equipment:
+		p.unequip_item("off_hand")
+	_equip(p, want, floor_num)
 
 static func _equip(p: CharacterData, id: String, floor_num: int) -> void:
 	var item = ItemManager.create_equipment_for_floor(id, floor_num)

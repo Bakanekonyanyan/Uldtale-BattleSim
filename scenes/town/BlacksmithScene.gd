@@ -77,6 +77,8 @@ func _build_ui() -> void:
 	ui.add_child(reinforce_spin)
 
 	action_button = _button(ui, "Upgrade", Vector2(700, 526), _on_action_pressed)
+	# sell him your ore, hides and trophies (CrafterTrade)
+	_button(ui, "Sell Materials", Vector2(1010, 526), _on_sell_pressed, Vector2(160, 40))
 
 	status_label = _label(ui, "", Vector2(496, 580), 16)
 	status_label.size = Vector2(670, 50)
@@ -314,6 +316,11 @@ func _do_salvage() -> void:
 	status_label.text = result.reason
 	selected = null
 	_refresh()
+
+func _on_sell_pressed() -> void:
+	CrafterSellCard.open(self, player_character, "blacksmith", func(msg: String):
+		status_label.text = msg
+		_refresh())
 
 func _on_back_pressed() -> void:
 	SaveManager.save_game(player_character)

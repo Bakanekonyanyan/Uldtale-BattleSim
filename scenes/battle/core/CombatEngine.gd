@@ -208,6 +208,24 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 		target.take_damage(dmg2, attacker)
 		damage += dmg2
 		status_msg += " - and strikes again for %d" % dmg2
+	# Empty Hand, Twin Fangs, Two Heavens: a sure second hit (talent double_strike)
+	var ds := BattleFormulas.double_strike_mult(attacker)
+	if ds > 0.0 and target.is_alive():
+		var crit2 := BattleFormulas.roll_crit(attacker)
+		var offhand := BattleFormulas.is_dual_wielding(attacker)
+		if offhand:
+			attacker.set_meta("strike_offhand", true)
+		var d2 := BattleFormulas.finalize(BattleFormulas.hit_damage(attacker, target, true) * ds * crit2)
+		attacker.remove_meta("strike_offhand")
+		d2 = int(ClassMechanic.resolve_hit(attacker, target, d2).damage)
+		target.take_damage(d2, attacker)
+		BattleFormulas.apply_lifesteal(attacker, target, d2, true)
+		damage += d2
+		action.set_meta("double_struck", true)
+		status_msg += " - %s for %d%s" % ["the second blade follows" if offhand else "a second blow lands", d2, " (CRIT)" if crit2 > 1.0 else ""]
+		var off = attacker.equipment.get("off_hand")
+		if offhand and off is Equipment and off.status_effect_type != Skill.StatusEffect.NONE and off.try_apply_status_effect(target):
+			status_msg += " and applied %s" % Skill.StatusEffect.keys()[off.status_effect_type]
 	var mp_restore = int(attacker.max_mp * BattleFormulas.attack_restore(attacker))
 	var sp_restore = int(attacker.max_sp * BattleFormulas.attack_restore(attacker))
 	attacker.restore_mp(mp_restore)

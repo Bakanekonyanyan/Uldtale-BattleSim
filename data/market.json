@@ -31,5 +31,17 @@
 		"commission_pay": true,
 		"thin_at": 0.5,
 		"news_thin": "The Alchemist could only brew {n} {brew} this week: {good} is short."
+	},
+	"crafter_trade": {
+		"_doc": "Sell materials straight to the crafters (CrafterTrade.gd). The Alchemist buys her recipe ingredients except smith_only (ore, cloth, hide), the Blacksmith anything named in blacksmith.json. They pay the shop's price x (1 + pay_bonus). Goods go into town supply and the crafter's bin; at the week's restock the Alchemist brews extra shop stock from full recipes in her bin (up to brew_max_extra per brew), the Blacksmith makes one more upgraded piece per smith_per_piece goods (up to smith_max_extra). Each unit sold adds help_per_unit town standing.",
+		"enabled": true,
+		"pay_bonus": 0.25,
+		"help_per_unit": 0.05,
+		"brew_max_extra": 6,
+		"smith_per_piece": 6,
+		"smith_max_extra": 3,
+		"smith_only": ["iron_ore", "mithril_ore", "adamant_ore", "linen_cloth", "silk_cloth", "spellweave_cloth", "rawhide", "thick_hide", "drake_hide"],
+		"news_brew": "From what you sold her, the Alchemist brewed {list} for the shop.",
+		"news_smith": "From what you sold him, the Blacksmith made {n} more upgraded piece(s) for the shop."
 	}
 }

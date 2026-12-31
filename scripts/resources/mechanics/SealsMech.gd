@@ -8,7 +8,7 @@
 # cost, and clears the row. An order nobody taught fizzles.
 # A new Shinobi knows the orders marked "known"; the rest are found by
 # releasing them and kept in town_state["seal_orders"] (Compendium list).
-# Poisoned Tools (Shinobi Tools T4) gives a second attack action (80%).
+# Twin Fangs (Kage T4) makes a dual-wielding Attack strike twice (talent double_strike, CombatEngine).
 extends ClassMech
 
 const SEALS := ["tiger", "dragon", "bird", "rat"]
