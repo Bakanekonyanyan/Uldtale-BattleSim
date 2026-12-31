@@ -1060,8 +1060,10 @@ Decided from it:
   30%: 0.7-0.9 run a floor, and the clear rate is about half of strangers'.
 - **Duo arts are flavour, not power.** Bonded clears 0-5 points over Trusted
   with 7-12 duo arts used a floor: they share the Link gauge with your own
-  ultimate and hit about as hard. A power bump is the lever if they should
-  matter more.
+  ultimate and hit about as hard. **Bumped:** duo arts now hit twice as hard
+  (130-150 single, 90-100 all foes; class ultimates' median is 120 / 85).
+  Bonded now clears 3-5 points over Trusted with +9% damage per action
+  (floors 4 and 10), and everything stacked clears 74-86%.
 - Found by the sim and fixed: a companion who ran came back into the turn
   order (TurnQueue.leave), and two Paladins vowed to each other passed a
   blow back and forth until the stack overflowed (SkillSpecials.redirect).
