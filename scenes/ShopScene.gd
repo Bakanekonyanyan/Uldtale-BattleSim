@@ -139,8 +139,8 @@ func _build_qty_row() -> void:
 	mx.pressed.connect(func(): qty_spin.value = qty_spin.max_value)
 	ui.add_child(mx)
 	status_label = Label.new()
-	ScreenChrome.place(status_label, Rect2(x + 84, 520, 1168 - (x + 84), 40))
-	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ScreenChrome.place(status_label, Rect2(32, 632, 440, 76))   # bottom left, under the lists: clear of the buttons
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	status_label.add_theme_color_override("font_color", ScreenChrome.MUTED)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ui.add_child(status_label)

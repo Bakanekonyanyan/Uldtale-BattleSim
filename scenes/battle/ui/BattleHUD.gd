@@ -130,13 +130,22 @@ func _build_top() -> void:
 
 ## "Goblin Forest", 2, 3 -> the location tape, the floor box and the wave tag.
 func set_place(place: String, floor_n: int, wave: int) -> void:
+	place = place.get_slice(":", 0).strip_edges()   # callers may pass "Tower: <flavour line>"
 	location_label.text = place.to_upper()
 	location_chip.reset_size()
 	floor_label.text = "FLOOR %d" % floor_n
 	floor_chip.reset_size()
 	floor_chip.position = Vector2(location_chip.position.x + location_chip.get_combined_minimum_size().x + 12, 14)
-	wave_label.text = "Wave %d" % wave
+	wave_label.text = wave_tag(wave)
+	wave_label.visible = wave_label.text != ""
 	wave_label.position = Vector2(floor_chip.position.x + floor_chip.get_combined_minimum_size().x + 18, 16)
+
+## Waves are a Tower thing (Press On, momentum). On an explored floor the
+## wave is only a hidden difficulty tier, so name the fight instead.
+static func wave_tag(wave: int) -> String:
+	if not DungeonStateManager.exploring or DungeonStateManager.explore_kind == "":
+		return "Wave %d" % wave
+	return {"elite": "Elite", "boss": "Boss", "stalker": "Stalker"}.get(DungeonStateManager.explore_kind, "")
 
 ## Older callers: "Goblin Forest  ·  Floor 2  ·  Wave 3".
 func set_location(text: String) -> void:

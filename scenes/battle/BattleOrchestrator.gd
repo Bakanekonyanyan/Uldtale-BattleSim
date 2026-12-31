@@ -709,6 +709,8 @@ func _join(side: String, c: CharacterData) -> void:
 	else:
 		context.enemies.append(c)
 		turn_queue.join(c, false)
+		if visual_manager:
+			visual_manager.add_enemy_sprite(c)   # without one their plate sat in the top-left corner
 		if enemy_planner:
 			enemy_planner.add_enemy(c)
 			enemy_planner.plan_intent(c)

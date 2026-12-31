@@ -75,6 +75,26 @@ func setup_enemy_sprites(enemies: Array[CharacterData]):
 			_start_idle(sprite, i)
 			Log.debug("battle", "BattleVisualManager: Created sprite for %s at %v" % [enemy.name, positions[i]])
 
+## Someone who joins mid-fight (an ambush, a rival): give them a sprite and
+## spread the living foes along the row again.
+func add_enemy_sprite(enemy: CharacterData) -> void:
+	if enemy_sprites.has(enemy) or enemy_sprite_container == null:
+		return
+	var sprite = _create_enemy_sprite(enemy)
+	if sprite == null:
+		return
+	enemy_sprite_container.add_child(sprite)
+	sprite.scale = Vector2.ONE if sprite.has_meta("class_art") else Vector2(2.0, 2.0)
+	enemy_sprites[enemy] = sprite
+	tracked_enemies.append(enemy)
+	_start_idle(sprite, tracked_enemies.size() - 1)
+	var row: Array = tracked_enemies.filter(func(e): return e.is_alive() and is_instance_valid(enemy_sprites.get(e)))
+	var positions = _calculate_enemy_positions(row.size())
+	for i in range(row.size()):
+		var spr: Node2D = enemy_sprites[row[i]]
+		spr.position = positions[i]
+		spr.set_meta("home", positions[i])
+
 ## Hand-drawn art per race and class (res://assets/Images/enemies/<race>/<file>.png,
 ## drawn at display size). Classes not listed use the race's sprite below.
 ## Full-size sources: art_source/enemies/.

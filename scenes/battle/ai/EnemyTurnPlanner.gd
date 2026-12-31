@@ -82,6 +82,14 @@ func _charged_action(enemy: CharacterData) -> BattleAction:
 			return BattleAction.skill(enemy, s, [])
 	return BattleAction.skill(enemy, s, [tgt] if tgt else [])
 
+## A skill meant for the caster's own side (heals, buffs, revives, or
+## anything aimed at self / an ally): it must never be aimed at a hero.
+static func is_friendly(s: Skill) -> bool:
+	if s == null or s.target in [Skill.TargetType.ENEMY, Skill.TargetType.ALL_ENEMIES]:
+		return false   # aimed at a foe (Bind Soul and the like) is not a heal
+	return s.target in [Skill.TargetType.SELF, Skill.TargetType.ALLY, Skill.TargetType.ALL_ALLIES] \
+		or s.type in [Skill.SkillType.HEAL, Skill.SkillType.BUFF, Skill.SkillType.REVIVE, Skill.SkillType.RESTORE]
+
 ## Keep a planned action usable: drop dead targets, re-target, check costs.
 func _refresh(a: BattleAction) -> bool:
 	if a.actor == null or not a.actor.is_alive():
@@ -93,7 +101,12 @@ func _refresh(a: BattleAction) -> bool:
 			return true
 	if a.type in [BattleAction.ActionType.ATTACK, BattleAction.ActionType.SKILL]:
 		var alive = a.targets.filter(func(t): return t != null and t.is_alive())
-		if alive.is_empty():
+		var friendly := a.type == BattleAction.ActionType.SKILL and is_friendly(a.skill_data)
+		if friendly:   # a heal or buff never lands on the heroes: keep it on the caster's own side
+			alive = alive.filter(func(t): return t == a.actor or t in context.enemies)
+		if alive.is_empty() and friendly:
+			alive = [a.actor]
+		elif alive.is_empty():
 			var ai: EnemyAI = _brains.get(a.actor)
 			var t = ai.choose_target() if ai else null
 			if t == null:
@@ -125,9 +138,15 @@ func plan_action(enemy: CharacterData) -> BattleAction:
 			and not enemy.character_class.begins_with("King") and not enemy.has_meta("boss_signature") \
 			and RandomManager.randf() < float(ic.get("regular_charge_chance", 0.0)):
 		return BattleAction.charge(enemy, action.skill_data.name)
-	# Offensive actions with no target fall back to the hero the AI chose
+	# Offensive actions with no target fall back to the hero the AI chose;
+	# a heal or buff with no target goes on the caster
 	if action.type in [BattleAction.ActionType.ATTACK, BattleAction.ActionType.SKILL] and action.targets.is_empty():
-		if not (action.skill_data and action.skill_data.target == Skill.TargetType.ALL_ALLIES):
+		if action.skill_data and is_friendly(action.skill_data):
+			if action.skill_data.target != Skill.TargetType.ALL_ALLIES:
+				action.primary_target = enemy
+		else:
 			action.primary_target = ai.target if ai.target else context.player
+	elif action.type == BattleAction.ActionType.SKILL and is_friendly(action.skill_data):
+		_refresh(action)   # drops any hero the AI aimed a heal at
 
 	return action
