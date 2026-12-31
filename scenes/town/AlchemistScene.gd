@@ -78,7 +78,7 @@ func _build_ui() -> void:
 
 	craft_button = _button(ui, "Craft", Vector2(700, 526), _on_craft_pressed)
 	buy_button = _button(ui, "Buy Recipe", Vector2(870, 526), _on_buy_pressed)
-	# sell her your herbs and parts (CrafterTrade)
+	# sell your herbs and parts (CrafterTrade)
 	var sell := _button(ui, "Sell Materials", Vector2(1030, 526), _on_sell_pressed)
 	sell.custom_minimum_size = Vector2(140, 40)
 

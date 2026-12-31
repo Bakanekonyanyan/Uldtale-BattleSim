@@ -1,9 +1,9 @@
 # res://scripts/resources/CrafterTrade.gd
 # Selling materials straight to the crafters (data/market.json "crafter_trade").
 #
-#   - the Alchemist buys what goes into her recipes (herbs, monster parts...)
+#   - the Alchemist buys what goes into potions (herbs, monster parts...)
 #     except the smith's goods (smith_only: ore, cloth, hide),
-#     the Blacksmith what goes into his work (ore, hide, cloth, forge trophies)
+#     the Blacksmith what goes into smithing (ore, hide, cloth, forge trophies)
 #   - they pay the shop's price x (1 + pay_bonus): it's their trade
 #   - the goods go into town supply (so prices fall as you sell, as at the
 #     shop) and are noted in the crafter's bin. At the week's restock they work
@@ -128,7 +128,7 @@ static func waiting(player: CharacterData, crafter: String) -> int:
 
 # ------------------------------------------------------------------ the week
 
-## The Alchemist works her bin into extra brews for the shop: adds to `left`
+## The Alchemist works the bin into extra brews for the shop: adds to `left`
 ## ({brew id: stock}). Leftovers go into town supply. Returns news lines.
 static func alchemist_week(player: CharacterData, left: Dictionary) -> Array:
 	var notes: Array = []
@@ -165,10 +165,10 @@ static func alchemist_week(player: CharacterData, left: Dictionary) -> Array:
 		var bits: Array = []
 		for brew in made:
 			bits.append("%d %s" % [made[brew], _name(String(brew))])
-		notes.append(String(cfg().get("news_brew", "From what you sold her, the Alchemist brewed {list} for the shop.")).replace("{list}", ", ".join(bits)))
+		notes.append(String(cfg().get("news_brew", "From the goods you sold, the Alchemist brewed {list} for the shop.")).replace("{list}", ", ".join(bits)))
 	return notes
 
-## The Blacksmith's extra upgraded pieces this week, from his bin.
+## The Blacksmith's extra upgraded pieces this week, from the bin.
 static func smith_extra(player: CharacterData) -> int:
 	if player == null or not enabled():
 		return 0
@@ -194,7 +194,7 @@ static func smith_extra(player: CharacterData) -> int:
 static func smith_note(extra: int) -> String:
 	if extra <= 0:
 		return ""
-	return String(cfg().get("news_smith", "From what you sold him, the Blacksmith made {n} more upgraded piece(s) for the shop.")).replace("{n}", str(extra))
+	return String(cfg().get("news_smith", "From the goods you sold, the Blacksmith made {n} more upgraded piece(s) for the shop.")).replace("{n}", str(extra))
 
 ## What a crafter didn't use is already in town supply: clear the bin.
 static func _spill(_player: CharacterData, b: Dictionary) -> void:
