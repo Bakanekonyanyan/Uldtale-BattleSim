@@ -86,7 +86,7 @@ func daily(player: CharacterData, day: int) -> Array:
 			if play(player, String(id), actor, day):
 				played.append(id)
 				break
-	if day % 7 == 0:
+	if day % WorldClock.days_per_week() == 0:
 		_weekly(player, day)
 	return played
 

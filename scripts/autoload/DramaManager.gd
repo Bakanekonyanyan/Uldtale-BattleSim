@@ -38,7 +38,7 @@ func daily(player: CharacterData, day: int) -> void:
 	_tidy_companies(player, day)
 	_grief_day(player, day)
 	_invitation_day(player, day)
-	if day % 7 == 0:
+	if day % WorldClock.days_per_week() == 0:
 		_form_companies(player, day)
 		_romance_week(player, day)
 		_feud_week(player, day)

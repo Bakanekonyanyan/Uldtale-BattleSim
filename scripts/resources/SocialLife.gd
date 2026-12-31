@@ -36,7 +36,7 @@ static func daily(player: CharacterData, day: int) -> void:
 	_npc_acts(player, day)
 	Favours.daily(player, day)
 	Outlaw.npc_daily(player, day)
-	if day % 7 == 0:
+	if day % WorldClock.days_per_week() == 0:
 		Reputation.weekly(player)
 		TownStanding.weekly(player, day)
 		Outlaw.weekly(player)

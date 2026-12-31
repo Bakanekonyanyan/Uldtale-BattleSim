@@ -74,7 +74,7 @@ func _run(path: Dictionary) -> Dictionary:
 			SocialLife.respond(p, e, String(sc.choices[0][0]) if not sc.is_empty() and not sc.choices.is_empty() else "")
 		if Underworld.guild_block(p) != "":
 			blocked += 1
-		if day % 7 == 0:
+		if day % WorldClock.days_per_week() == 0:
 			if Underworld.guild_block(p) == "":
 				add.call(inc, "bounties", BOUNTY_GOLD_PER_WEEK)
 			add.call(cost, "running", int(round(RUNNING_PER_WEEK * TownStanding.price_mult(p))))

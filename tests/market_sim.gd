@@ -7,12 +7,16 @@
 #
 #   godot --headless res://tests/market_sim.tscn -- [--days=224] [--warmup=56] [--seed=1]
 #   [--dump=60] sell 60 of the most common good on day 112 and watch it recover
+#   [--force=plague@60,stampede@150] start events on those days; prints a
+#   TIMELINE every 4 days (event, festival, mean price, potion price and stock,
+#   adventurers idle/hurt/dead)
 extends Node
 
 func _ready() -> void:
 	var days := 224
 	var warm := 56
 	var dump := 0
+	var force := {}
 	for a in OS.get_cmdline_user_args():
 		var kv = String(a).trim_prefix("--").split("=", true, 1)
 		if kv.size() != 2:
@@ -22,6 +26,11 @@ func _ready() -> void:
 			"warmup": warm = int(kv[1])
 			"seed": RandomManager._init_rng(int(kv[1]))
 			"dump": dump = int(kv[1])
+			"force":
+				for f in kv[1].split(","):
+					var pr = f.split("@")
+					if pr.size() == 2:
+						force[int(pr[1])] = pr[0]
 	var p = CharacterFactory.create_character("Hero", "Hume", "Paladin", true)
 	CharacterManager.current_character_resource.set_meta("current_character", p)
 	AdventurerManager.state(p)
@@ -34,9 +43,22 @@ func _ready() -> void:
 	var asks := {}
 	var pay := {}
 	for d in range(1, days + 1):
+		if force.has(d):
+			WorldClock.state(p).event = {}
+			WorldClock.start_event(p, String(force[d]))
 		WorldClock.advance(p, 1)
+		if not force.is_empty() and d % 4 == 0:
+			var mm := 0.0
+			for id in Market.goods():
+				mm += Market.mult(p, id)
+			var ad: Array = AdventurerManager.all_adventurers(p)
+			print("TIMELINE|day %d|%s|%s|goods x%.2f|potion %dc, %d in stock|idle %d hurt %d dead %d" % [WorldClock.day(p), WorldClock.current_event(p).get("name", "-"), WorldEvents.festival(p).get("name", "-"),
+				mm / Market.goods().size(), ShopManager.get_consumable_price("health_potion", p), ShopManager.stock_left(p, "health_potion"),
+				ad.filter(func(n): return n.status == "idle").size(), ad.filter(func(n): return n.status == "injured").size(), ad.filter(func(n): return n.status == "dead").size()])
 		for e in WorldClock.state(p).news:
-			if String(e.get("kind", "")) == "shop" and (String(e.text).contains("scarce") or String(e.text).contains("flooded") or String(e.text).contains("ingredients") or String(e.text).contains("could only brew")):
+			if String(e.get("kind", "")) == "event" or String(e.get("kind", "")) == "death" and String(e.text).contains("stampede") or String(e.text).contains("died of"):
+				news.append("day %d: %s" % [d, e.text])
+			elif String(e.get("kind", "")) == "shop" and (String(e.text).contains("scarce") or String(e.text).contains("flooded") or String(e.text).contains("ingredients") or String(e.text).contains("could only brew")):
 				news.append("day %d: %s" % [d, e.text])
 		WorldClock.state(p).news.clear()
 		if d == 112 and dump > 0:
@@ -51,7 +73,7 @@ func _ready() -> void:
 			dump_trace.append("%d:x%.2f" % [d, Market.mult(p, dump_id)])
 		if d < warm:
 			continue
-		if d % 7 == 0:   # what the crafters put in the shop this week, and what the commissions ask for
+		if (d - 1) % WorldClock.days_per_week() == 0:   # what the crafters put in the shop this week, and what the commissions ask for
 			var v: Dictionary = ShopManager.vendor(p, "shop")
 			for id in v.left:
 				if Market.has_recipe(String(id)):
@@ -86,7 +108,7 @@ func _ready() -> void:
 		sugg[id] = maxi(1, int(round(mean)))
 		print("MARKET|%s|%.1f|%.1f|%.1f|x%.2f..x%.2f|%d" % [id, mean, r[2], r[3], r[4], r[5], sugg[id]])
 	print("MARKET TARGETS|", JSON.stringify(sugg))
-	for l in news.slice(0, 12):
+	for l in (news if not force.is_empty() else news.slice(0, 12)):
 		print("MARKET NEWS|", l)
 	print("MARKET NEWS COUNT|", news.size())
 	if not dump_trace.is_empty():

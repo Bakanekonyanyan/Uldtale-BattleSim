@@ -181,7 +181,7 @@ static func daily(player: CharacterData, day: int) -> void:
 	if player == null:
 		return
 	ClanHall.daily(player, day)   # notice boards
-	if day % 7 != 0:
+	if day % WorldClock.days_per_week() != 0:
 		return
 	_tidy(player, day)
 	_found(player, day)

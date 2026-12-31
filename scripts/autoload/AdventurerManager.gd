@@ -283,7 +283,7 @@ func simulate_day(player: CharacterData, day: int) -> void:
 			"idle":
 				if int(npc.get("back_day", -1)) != day:
 					_maybe_start(player, npc, day)
-	if day % 7 == 0:
+	if day % WorldClock.days_per_week() == 0:
 		_career_week(player, day)
 	_prune_departed(player)
 	RelationsManager.prune(player)

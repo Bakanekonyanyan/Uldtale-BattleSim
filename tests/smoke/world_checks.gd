@@ -40,10 +40,8 @@ func _world_checks() -> void:
 	WorldClock.start_event(p, "monster_surge", "troll_caves")
 	check(WorldClock.modifier(p, "enemy_power", "troll_caves") > 1.0 and WorldClock.modifier(p, "enemy_power", "orc_plains") == 1.0
 		and WorldClock.modifier(p, "reward_mult", "troll_caves") > 1.0, "a Monster Surge strengthens one location and its rewards")
-	var before = ShopManager.get_consumable_price("health_potion", p)
-	WorldClock.start_event(p, "harvest_festival")
-	check(ShopManager.get_consumable_price("health_potion", p) < before, "the Harvest Festival lowers potion prices (%d -> %d)" % [before, ShopManager.get_consumable_price("health_potion", p)])
-	WorldClock.advance(p, 5, "test")
+	WorldClock.start_event(p, "caravan")
+	WorldClock.advance(p, 2, "test")
 	check(WorldClock.current_event(p).is_empty(), "events end after their duration")
 	# weekly restock
 	ShopManager.vendor(p).gear.clear()
@@ -350,16 +348,16 @@ func _ledger_checks() -> void:
 	npc.points = int(npc.points) + 100000
 	var moved = LedgerManager.standings(p).filter(func(x): return x.key == "npc_%d" % int(npc.id))[0]
 	check(moved.pos == 1 and moved.move > 0, "climbers show their weekly movement (#%d, +%d)" % [moved.pos, moved.move])
-	LedgerManager._on_day(p, 8)
+	LedgerManager._on_day(p, 1 + WorldClock.days_per_week())   # the next week
 	check(WorldClock.get_news(p, 20).any(func(n): return String(n.text).contains("tops the Guild Ledger")), "a new #1 makes the news")
 	check(LedgerManager.summary(p).begins_with("#"), "summary line: %s" % LedgerManager.summary(p))
 	# the yearly crowning
 	var dpy = LedgerManager.days_per_year()
-	check(dpy == 112 and LedgerManager.year_of(1) == 1 and LedgerManager.year_of(113) == 2, "a year is %d days" % dpy)
+	check(dpy == WorldClock.days_per_week() * 16 and LedgerManager.year_of(1) == 1 and LedgerManager.year_of(dpy + 1) == 2, "a year is %d days (16 weeks)" % dpy)
 	LedgerManager._crowning_tick(p, 50)
 	check(LedgerManager.champion(p).is_empty() and LedgerManager.days_to_crowning(p) > 0, "no Champion before the first crowning")
 	var lead = LedgerManager.standings(p)[0]
-	LedgerManager._crowning_tick(p, 113)
+	LedgerManager._crowning_tick(p, dpy + 1)
 	var ch = LedgerManager.champion(p)
 	check(ch.get("key", "") == lead.key and int(ch.year) == 1 and WorldClock.get_news(p, 20).any(func(n): return String(n.text).contains("crowned Champion of Year 1")),
 		"at the turn of the year the Ledger's #1 is crowned (%s)" % ch.get("name", "?"))
@@ -367,7 +365,7 @@ func _ledger_checks() -> void:
 	# the player at #1 takes the crown and its purse
 	GuildManager.state(p).points = 1000000
 	var gold0 = p.currency.copper
-	LedgerManager._crowning_tick(p, 113 + dpy)
+	LedgerManager._crowning_tick(p, dpy + 1 + dpy)
 	check(LedgerManager.champion(p).get("is_player", false) and p.currency.copper > gold0 and int(LedgerManager.profile_player(p).crowns) == 1,
 		"you can take the crown (gold, Guild points, renown)")
 	check(WorldClock.get_news(p, 20).any(func(n): return String(n.text).contains("You are crowned Champion of Year 2")), "your crowning makes the news")

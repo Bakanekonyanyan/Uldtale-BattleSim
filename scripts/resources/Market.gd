@@ -59,7 +59,7 @@ static func mult(player: CharacterData, id: String) -> float:
 		return 1.0
 	var c := cfg()
 	var ratio := target(id) / maxf(0.5, supply(player, id))
-	return clampf(pow(ratio, float(c.get("elasticity", 0.6))), float(c.get("min_mult", 0.6)), float(c.get("max_mult", 2.0)))
+	return WorldClock.modifier(player, "market_price") * clampf(pow(ratio, float(c.get("elasticity", 0.6))), float(c.get("min_mult", 0.6)), float(c.get("max_mult", 2.0)))
 
 static func add(player: CharacterData, id: String, qty: float) -> void:
 	if player == null or not tracks(id):
@@ -122,10 +122,10 @@ static func recipe_mult(player: CharacterData, item_id: String) -> float:
 static func daily(player: CharacterData) -> void:
 	if not enabled():
 		return
-	var keep := 1.0 - clampf(float(cfg().get("use_rate", 0.1)), 0.0, 1.0)
+	var rate := clampf(float(cfg().get("use_rate", 0.1)), 0.0, 1.0)
 	var sup: Dictionary = st(player).supply
-	for id in sup:
-		sup[id] = float(sup[id]) * keep
+	for id in sup:   # festivals and events change what the town wants (WorldEvents)
+		sup[id] = float(sup[id]) * (1.0 - clampf(rate * WorldEvents.demand(player, String(id)), 0.0, 0.9))
 
 ## Adventurers back from a won job sell their haul in town. Returns {id: qty}.
 static func haul(player: CharacterData, members: int, location: String, fl: int, boss: bool) -> Dictionary:
@@ -141,7 +141,7 @@ static func haul(player: CharacterData, members: int, location: String, fl: int,
 		races = lr.filter(func(r): return t.races.has(r))
 	if races.is_empty():
 		return out
-	var waves := int(round(float(cfg().get("haul_waves", 3)) * maxi(1, members) * (float(cfg().get("boss_mult", 2.0)) if boss else 1.0)))
+	var waves := int(round(float(cfg().get("haul_waves", 3)) * maxi(1, members) * (float(cfg().get("boss_mult", 2.0)) if boss else 1.0) * WorldClock.modifier(player, "haul")))   # a plague: few go out, less comes back
 	var trophies: Dictionary = t.get("trophies", {})
 	for w in waves:
 		var race: String = races[RandomManager.randi() % races.size()]

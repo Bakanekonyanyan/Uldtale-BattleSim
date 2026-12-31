@@ -59,6 +59,10 @@ func refresh(player: CharacterData) -> void:
 	for shop in shops():
 		var st: Dictionary = _state(player)[shop]
 		var a: Dictionary = st.active
+		if WorldEvents.requests_on_hold(player):   # the plague: requests wait, and none are new
+			if not a.is_empty():
+				a.due = maxi(int(a.get("due", 0)), today + 1)
+			continue
 		if not a.is_empty() and today > int(a.get("due", 0)):
 			WorldClock.add_news(player, "The %s gave up waiting for %d %s." % [shops()[shop].get("name", shop), int(a.qty), _item_name(a.item)], "info")
 			st.active = {}

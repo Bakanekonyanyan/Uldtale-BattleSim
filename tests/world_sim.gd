@@ -62,7 +62,7 @@ func _ready() -> void:
 					year_tally[k] = int(year_tally.get(k, 0)) + 1
 		news.clear()
 		p.town_state.erase("invitation")   # you never answer
-		if social > 0.0 and d % 7 == 0 and RandomManager.randf() < social:
+		if social > 0.0 and d % WorldClock.days_per_week() == 0 and RandomManager.randf() < social:
 			var act = AdventurerManager.active(p)
 			if not act.is_empty():
 				act[RandomManager.randi() % act.size()].rapport = 50

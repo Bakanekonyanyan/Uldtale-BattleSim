@@ -56,8 +56,10 @@ func date_text(player: CharacterData) -> String:
 	var week = d / dpw
 	var season = (week / wps) % seasons.size()
 	var year = week / (wps * seasons.size()) + 1
-	var wd = (String(weekdays[d % weekdays.size()]) + ", ") if not weekdays.is_empty() else ""
-	return "%sDay %d - Week %d of %s, Year %d" % [wd, d + 1, week % wps + 1, seasons[season], year]
+	var wd = (String(weekdays[(d % dpw) % weekdays.size()]) + ", ") if not weekdays.is_empty() else ""
+	var fest := WorldEvents.festival(player)
+	var holy := (" - %s (day %d of %d)" % [fest.name, int(fest.day_of), int(fest.get("days", 1))]) if not fest.is_empty() else ""
+	return "%sDay %d - Week %d of %s, Year %d%s" % [wd, d + 1, week % wps + 1, seasons[season], year, holy]
 
 ## Short form for headers: "Day 12 (Bloomtide)"
 func short_date(player: CharacterData) -> String:
@@ -138,12 +140,17 @@ func _daily(player: CharacterData) -> void:
 		var e = _event_data(String(ev.id))
 		if String(e.get("end_news", "")) != "":
 			add_news(player, _fmt(String(e.end_news), ev), "event")
+		var next := WorldEvents.on_end(player, ev)   # a plague leaves a slump behind
 		s.event = {}
+		if next != "":
+			start_event(player, next)
+	WorldEvents.daily(player)   # festivals, the plague, a stampede
 	Market.daily(player)   # the town uses up its goods
 	# weekly: restock, maybe a new event
 	if (d - 1) % days_per_week() == 0:
 		Market.weekly_news(player)   # before the restock: this week's shop prices follow it
 		_restock(player, "The shop has restocked for the new week.")
+		WorldEvents.weekly(player)   # festivals this week
 		if s.event.is_empty():
 			_roll_event(player)
 
@@ -186,6 +193,7 @@ func start_event(player: CharacterData, id: String, location := "") -> void:
 	var ev = {"id": id, "location": loc, "ends_day": day(player) + int(e.get("duration_days", 7))}
 	state(player).event = ev
 	add_news(player, _fmt(String(e.get("news", e.get("name", id))), ev), "event")
+	WorldEvents.on_start(player, ev)
 	if e.get("restock", false):
 		_restock(player, "Fresh stock from the caravan is on the shelves.")
 
@@ -201,13 +209,15 @@ func current_event(player: CharacterData) -> Dictionary:
 
 ## Multiplier from the current event, 1.0 if none applies. Location-bound
 ## effects (enemy_power, reward_mult) only apply in the event's location.
+## A god's festival stacks on top (WorldEvents).
 func modifier(player: CharacterData, key: String, location_id := "") -> float:
+	var fest := WorldEvents.festival_modifier(player, key)
 	var ev = current_event(player)
 	if ev.is_empty():
-		return 1.0
+		return fest
 	if key in ["enemy_power", "reward_mult"] and String(ev.get("location", "")) != "" and ev.location != location_id:
-		return 1.0
-	return float(ev.get("effects", {}).get(key, 1.0))
+		return fest
+	return fest * float(ev.get("effects", {}).get(key, 1.0))
 
 ## Weekly consumable price drift in `p`'s world (deterministic per item and week).
 func price_drift(item_id: String, p: CharacterData) -> float:

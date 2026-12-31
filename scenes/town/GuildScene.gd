@@ -159,8 +159,10 @@ func _refresh() -> void:
 		var text = b.title
 		if b.get("trial", false):
 			text = "★ " + text
+		if b.get("urgent", false):
+			text = "! " + text
 		if tab == Tab.ACTIVE:
-			text += "  [%s]" % ("ready!" if GuildManager.is_complete(p, b) else ("trial" if b.get("trial", false) else "%d day%s left" % [int(b.deadline), "" if int(b.deadline) == 1 else "s"]))
+			text += "  [%s]" % ("ready!" if GuildManager.is_complete(p, b) else ("trial" if b.get("trial", false) else ("urgent: %d/%d" % [int(b.progress), int(b.count)] if b.get("urgent", false) else "%d day%s left" % [int(b.deadline), "" if int(b.deadline) == 1 else "s"])))
 		var idx = bounty_list.add_item(text)
 		if tab != Tab.BOARD and GuildManager.is_complete(p, b):
 			bounty_list.set_item_custom_fg_color(idx, Color(0.6, 1.0, 0.6))

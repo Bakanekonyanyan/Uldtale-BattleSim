@@ -63,7 +63,7 @@ static func active(player: CharacterData) -> Array:
 	return st(player).active
 
 static func _refresh(player: CharacterData) -> void:
-	var wk := int(WorldClock.day(player) / 7)
+	var wk := int(WorldClock.day(player) / WorldClock.days_per_week())
 	if int(st(player).get("board_week", -1)) == wk:
 		return
 	st(player).board_week = wk

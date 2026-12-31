@@ -1123,9 +1123,79 @@ of their usual stock and swing from about a third to one and a half;
 upgraded gear runs 4-7 a week (usual 6); about one thin-brew news line
 every 4 weeks.
 
-Next: slice 3, world events plug in: a plague (sick and dead adventurers,
-hauls collapse, unfilled requests, a slump), a stampede out of the Tower
-(fight it off, then parts flood the market), festivals (demand spikes).
+### The town market, slice 3: the gods' week, festivals and world events (built)
+
+Code: `scripts/resources/WorldEvents.gd`. Data: `data/world.json`
+(`calendar`, `festivals`, `events`; Content Manager: World -> Calendar,
+Festivals, Events).
+
+**The gods' week.** A week now has 8 days, one for each god of the regions.
+The Ancient Ones are older than counting, and in the Nexus every day is
+Nyxara's, so neither has a day:
+
+| Day | God |
+| --- | --- |
+| Solsday | Solara, the Radiant Dawn |
+| Elandsday | Elandria |
+| Fenrisday | Fenrisulfr |
+| Arasday | Arathorn, the God of War |
+| Nimsday | Nimue |
+| Aethersday | Aetherion, the Omnielemental Spirit |
+| Tsukiday | Tsukuyomi, the Veiled Shadow |
+| Helsday | Hel, the Shadow Keeper |
+
+The week runs from dawn to the Shadow Keeper. With 4 seasons of 4 weeks, a
+year is 128 days. Every weekly rhythm (shop restock, Ledger movers,
+adventurers' careers, clans and the rest) follows the 8-day week.
+
+**Festivals.** Each god's festival begins on their own day, in a set week of a
+set season, and lasts 3 days. The date line shows it ("... - Elandria's First
+Breath (day 1 of 3)"), and the week's news announces it ahead of time.
+
+| Festival | When | What it does |
+| --- | --- | --- |
+| Elandria's First Breath | Bloomtide wk 2 | herbs flood in, potions -15%, the town wants wood |
+| Nimue's Wellspring | Bloomtide wk 4 | the inn is half price, the town wants Mindglass and Frostroot |
+| Solara's Highsun | Suncrest wk 2 | brews -20%, bonfires burn through Embershard and wood |
+| Arathorn's Muster | Suncrest wk 4 | upgrade fees -20%, the town buys up iron, mithril and hide |
+| Fenrisulfr's Great Hunt | Emberfall wk 2 | hides flood in, monsters x1.1 and rewards x1.25 everywhere |
+| Aetherion's Convergence | Emberfall wk 4 | the rites burn through elemental shards |
+| Tsukuyomi's Long Night | Frostmere wk 2 | monsters x1.1 and rewards x1.2, the inn -20%, masks and veils (silk, linen) |
+| Hel's Lantern Night | Frostmere wk 4 (the last day of the year) | a lantern for each adventurer who fell this year, named in the news |
+
+"The town wants X" raises the town's daily use of X, so it gets scarcer and
+dearer, and the crafters make less from it.
+
+**World events** (random, like the Monster Surge; the Harvest Festival is
+gone, replaced by the gods' festivals):
+
+- **The Grey Cough (plague)**, about once every 3 years, 16 days.
+  - Adventurers in town fall sick (10% a day each), and 8% of cases die.
+  - Hauls drop to 35%, and the town wants healing herbs, so potions cost
+    about +75% and stock thins.
+  - The shops hold their requests past the due day and post no new ones.
+- **Market Slump**, after the plague, 16 days. Every good fetches x0.75 and
+  the town buys half as much, so goods pile up. In the sim, goods fell from
+  about x1.6 in the plague to x0.8.
+- **Tower Stampede**, about once a year, 4 days. Monsters from one location
+  pour into the streets.
+  - Adventurers in town fight each day: monster parts flood the market
+    (x2 haul), some are hurt, and a few die.
+  - The Guild posts an urgent bounty: kill 10 to 14 monsters in that
+    location. It takes no slot and carries no penalty. Turn it in and you
+    drive the stampede back: it ends at once, the town cheers, and your town
+    standing rises.
+  - The location's monsters are x1.15 while it lasts.
+
+The market sim takes `--force=plague@70,stampede@170` and prints a TIMELINE
+(event, festival, average price, potion price and stock, adventurers idle,
+hurt and dead). Targets were rechecked with festivals and events running
+(potions still average their usual stock).
+
+Not yet: other plague effects (the Guild board, townsfolk), a stampede you
+fight in the streets (it's fought in the location for now), festival
+activities (contests, offerings to the god), and named uniques or World First
+gear tied to festivals.
 
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).

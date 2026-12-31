@@ -136,7 +136,7 @@ func _on_day(player: CharacterData, day: int) -> void:
 	if player == null:
 		return
 	_crowning_tick(player, day)
-	var week = int((day - 1) / 7)
+	var week = int((day - 1) / WorldClock.days_per_week())
 	var s = _state(player)
 	if int(s.last_week) == week:
 		return

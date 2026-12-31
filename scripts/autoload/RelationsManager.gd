@@ -190,7 +190,7 @@ func town_day(player: CharacterData, day: int) -> void:
 			change(player, x, y, d, day)
 	# weekly: bonds that aren't tended drift back toward indifference; the
 	# ambitious resent whoever is close to them on the Ledger
-	if day % 7 == 0:
+	if day % WorldClock.days_per_week() == 0:
 		var drift = int(cfg().get("weekly_drift", 0))
 		var store = _store(player)
 		for k in store.keys():

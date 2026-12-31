@@ -1762,3 +1762,104 @@ func _town_market_checks() -> void:
 	cs.active = {"item": "iron_ore", "qty": 4, "due": WorldClock.day(q) + 5, "reward": 100}
 	q.add_to_pack(ItemManager.get_item("iron_ore"), 4)
 	check(CommissionManager.deliver(q, "blacksmith").ok and Market.supply(q, "iron_ore") >= 4.0, "commissions: delivered ore goes into town supply")
+	_world_events_checks()
+
+## Market slice 3: the gods' week and festivals, the plague, the stampede (WorldEvents.gd)
+func _world_events_checks() -> void:
+	var p = make_player()
+	var prev_active = DungeonStateManager.active_player
+	DungeonStateManager.active_player = p
+	var cal: Dictionary = WorldClock.cfg.calendar
+	var gods: Array = cal.get("weekday_gods", [])
+	check(WorldClock.days_per_week() == 8 and gods.size() == 8 and not gods.has("Nyxara") and not gods.has("The Ancient Ones"), "calendar: an 8-day week, a day for each god of the regions (not Nyxara or the Ancient Ones)")
+	WorldClock.state(p).day = 5
+	check(WorldClock.date_text(p).begins_with("Nimsday") and WorldEvents.day_god(5) == "Nimue", "calendar: day 5 is Nimsday, Nimue's day (%s)" % WorldClock.date_text(p))
+	var cl: Array = WorldEvents.calendar()
+	var fgods := {}
+	for f in cl:
+		fgods[f.god] = true
+	check(cl.size() == 8 and fgods.size() == 8 and cl.all(func(f): return WorldEvents.day_god(int(f.start)) == String(f.god)), "festivals: one for each god, each beginning on that god's day")
+	# Elandria's First Breath: herbs arrive, potions are cheaper
+	var fb: Dictionary = WorldEvents.festivals().first_breath
+	var start := WorldEvents.start_in_year(fb)
+	WorldClock.state(p).day = start - 1
+	var herbs0 := Market.supply(p, "bogblossom_petal")
+	var price0 := ShopManager.get_consumable_price("health_potion", p)
+	WorldClock.state(p).news.clear()
+	WorldClock.advance(p, 1)
+	check(WorldEvents.festival(p).get("id", "") == "first_breath" and WorldClock.date_text(p).contains("First Breath"), "festivals: First Breath shows on the date (%s)" % WorldClock.date_text(p))
+	check(Market.supply(p, "bogblossom_petal") > herbs0 + 5 and WorldClock.state(p).news.any(func(e): return String(e.text).contains("garlands")), "festivals: First Breath fills the town with herbs and makes the news")
+	check(ShopManager.get_consumable_price("health_potion", p) < price0, "festivals: potions are cheaper during First Breath (%d, not %d)" % [ShopManager.get_consumable_price("health_potion", p), price0])
+	# Arathorn's Muster: the town buys up ore
+	var mu: Dictionary = WorldEvents.festivals().muster
+	WorldClock.state(p).day = WorldEvents.start_in_year(mu)
+	check(WorldEvents.demand(p, "iron_ore") > 2.0 and WorldEvents.demand(p, "wood") == 1.0 and WorldClock.modifier(p, "upgrade_fee") < 1.0, "festivals: the Muster wants ore (x%.1f use) and cuts the Blacksmith's fees" % WorldEvents.demand(p, "iron_ore"))
+	# Hel's Lantern Night: the fallen are named; it runs past the year's end
+	var fallen = AdventurerManager._add(p, AdventurerManager.generate(p, [5, 5]))
+	var hl: Dictionary = WorldEvents.festivals().lantern_night
+	WorldClock.state(p).day = WorldEvents.start_in_year(hl) - 1
+	fallen.status = "dead"
+	fallen.died_day = WorldClock.day(p) - 10
+	WorldClock.state(p).news.clear()
+	WorldClock.advance(p, 1)
+	check(WorldClock.state(p).news.any(func(e): return String(e.text).contains(fallen.name) and String(e.text).contains("Lanterns")), "festivals: on Hel's Lantern Night the town lights a lantern for %s" % fallen.name)
+	WorldClock.advance(p, 1)
+	check(WorldEvents.festival(p).get("id", "") == "lantern_night" and int(WorldEvents.festival(p).day_of) == 2, "festivals: Lantern Night carries on into the new year")
+	# the plague
+	var q = make_player()
+	DungeonStateManager.active_player = q
+	WorldClock.state(q).day = 20
+	for n in AdventurerManager.active(q):
+		n.status = "idle"
+		n["back_day"] = -1
+	var h0 := 0
+	for i in range(10):
+		h0 += Market.haul(q, 2, "goblin_forest", 3, false).values().reduce(func(a, b): return a + b, 0)
+	CommissionManager.refresh(q)
+	var req: Dictionary = CommissionManager.active(q, "blacksmith")
+	WorldClock.start_event(q, "plague")
+	check(WorldEvents.event_kind(q) == "plague" and ShopManager.get_consumable_price("health_potion", q) > int(ShopManager.consumable_inventory.health_potion.price), "plague: the Grey Cough drives potion prices up")
+	var h1 := 0
+	for i in range(10):
+		h1 += Market.haul(q, 2, "goblin_forest", 3, false).values().reduce(func(a, b): return a + b, 0)
+	check(h1 < h0 * 0.6, "plague: adventurers bring back far less (%d vs %d)" % [h1, h0])
+	var sp: Dictionary = WorldClock._event_data("plague")
+	var sc0 = sp.sick_chance
+	sp.sick_chance = 1.0
+	sp.death_chance = 0.0
+	WorldClock.advance(q, 1)
+	var sick := AdventurerManager.all_adventurers(q).filter(func(n): return n.get("sick", false))
+	check(not sick.is_empty() and sick.all(func(n): return n.status == "injured"), "plague: adventurers in town fall sick (%d laid up)" % sick.size())
+	sp.sick_chance = sc0
+	sp.death_chance = 0.08
+	if not req.is_empty():
+		WorldClock.advance(q, int(req.due) - WorldClock.day(q) + 2)
+		check(CommissionManager.active(q, "blacksmith") == req and int(req.due) > WorldClock.day(q) - 1, "plague: the shops hold their requests past the due day")
+	WorldClock.advance(q, int(WorldClock.state(q).event.get("ends_day", WorldClock.day(q))) - WorldClock.day(q))
+	check(WorldEvents.event_kind(q) == "slump", "plague: when it ends, the market crashes")
+	check(WorldClock.modifier(q, "market_price") < 1.0 and Market.mult(q, "iron_ore") < 1.0 / 0.75 * 0.75 + 0.5 and WorldEvents.demand(q, "wood") < 1.0, "slump: every good fetches less and the town buys less")
+	# the stampede
+	var r = make_player()
+	DungeonStateManager.active_player = r
+	WorldClock.state(r).day = 20
+	for n in AdventurerManager.active(r):
+		n.status = "idle"
+		n["back_day"] = -1
+	var ear0 := Market.supply(r, "goblin_ear") + Market.supply(r, "orc_snout") + Market.supply(r, "troll_fang") + Market.supply(r, "fairy_wing")
+	WorldClock.start_event(r, "stampede", "goblin_forest")
+	var sb: Array = GuildManager.get_active(r).filter(func(b): return b.get("stampede", false))
+	check(sb.size() == 1 and GuildManager.active_count(r) == 0 and String(sb[0].title).contains("Goblin Forest"), "stampede: the Guild posts an urgent bounty that takes no slot (%s)" % (sb[0].title if not sb.is_empty() else "none"))
+	check(WorldClock.modifier(r, "enemy_power", "goblin_forest") > 1.0, "stampede: the monsters are fiercer where they came from")
+	WorldClock.advance(r, 1)
+	var parts := Market.supply(r, "goblin_ear") + Market.supply(r, "orc_snout") + Market.supply(r, "troll_fang") + Market.supply(r, "fairy_wing")
+	check(parts > ear0, "stampede: the defenders haul monster parts into the market (%.0f -> %.0f)" % [ear0, parts])
+	if not sb.is_empty():
+		var b: Dictionary = sb[0]
+		b.progress = int(b.count)
+		var h_before := float(TownStanding.st(r).get("help", 0.0))
+		var res := GuildManager.turn_in(r, int(b.uid))
+		check(res.ok and WorldClock.current_event(r).is_empty() and float(TownStanding.st(r).get("help", 0.0)) > h_before and String(res.reason).contains("drove the stampede back"), "stampede: drive it back and it ends, and the town remembers (%s)" % res.reason)
+	WorldClock.start_event(r, "stampede", "goblin_forest")
+	WorldClock.advance(r, 6)
+	check(GuildManager.get_active(r).filter(func(b): return b.get("stampede", false)).is_empty() and GuildManager.get_demerits(r) == 0, "stampede: left alone, it ends; the urgent bounty goes quietly")
+	DungeonStateManager.active_player = prev_active

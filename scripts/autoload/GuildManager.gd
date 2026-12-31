@@ -127,7 +127,7 @@ func max_active(player: CharacterData) -> int:
 
 ## Active bounties that use a slot (promotion trials don't).
 func active_count(player: CharacterData) -> int:
-	return state(player).active.filter(func(b): return not b.get("trial", false)).size()
+	return state(player).active.filter(func(b): return not b.get("trial", false) and not b.get("urgent", false)).size()
 
 func get_points(player: CharacterData) -> int:
 	return int(state(player).points)
@@ -219,6 +219,9 @@ func turn_in(player: CharacterData, uid: int) -> Dictionary:
 		AlchemyManager.learn_recipe(player, r.recipe)
 		got.append("Recipe: %s" % AlchemyManager.get_output_name(r.recipe))
 	s.active.erase(b)
+	var extra := ""
+	if b.get("stampede", false):
+		extra = " " + WorldEvents.stampede_repelled(player)
 	if b.get("redemption", false):
 		return {"ok": true, "reason": "Request complete. " + Underworld.redeemed(player)}
 	if b.get("trial", false):
@@ -233,7 +236,7 @@ func turn_in(player: CharacterData, uid: int) -> Dictionary:
 
 	s.completed_ids.append(b.template)
 	s.completed_count = int(s.completed_count) + 1
-	return {"ok": true, "reason": "Bounty complete! Received " + ", ".join(got) + "."}
+	return {"ok": true, "reason": "Bounty complete! Received " + ", ".join(got) + "." + extra}
 
 func get_abandon_fee(bounty: Dictionary) -> int:
 	return int(ceil(int(bounty.rewards.get("gold", 0)) * float(settings.get("abandon_fee_fraction", 0.25))))
@@ -310,7 +313,7 @@ func _on_day_passed(player: CharacterData, _day: int) -> void:
 		return
 	var s = state(player)
 	for b in s.active.duplicate():
-		if is_complete(player, b) or b.get("trial", false):
+		if is_complete(player, b) or b.get("trial", false) or b.get("urgent", false):   # urgent: ends with its event, no penalty
 			continue  # finished bounties wait for turn-in; trials have no deadline
 		b.deadline = int(b.deadline) - 1
 		if int(b.deadline) <= 0:
