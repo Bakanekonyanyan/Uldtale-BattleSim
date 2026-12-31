@@ -496,12 +496,7 @@ func _cleanup_and_continue():
 			SceneManager.change_to_town(player_character)
 			return
 		
-		SceneManager.navigate(SceneManager.ScenePath.DUNGEON, SceneManager.TransitionType.REPLACE, player_character)
-		await get_tree().process_frame
-		
-		if SceneManager.current_scene.has_method("start_dungeon"):
-			var battle_data = DungeonStateManager.advance_wave()
-			SceneManager.current_scene.start_dungeon(battle_data)
+		SceneManager.enter_dungeon_scene(player_character)
 	else:
 		var battle_data = DungeonStateManager.advance_wave()
 		SceneManager.start_battle(battle_data)

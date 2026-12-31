@@ -183,8 +183,20 @@ func _apply_data_to_scene(data: Dictionary) -> void:
 	# Example: Battle data, dungeon info, etc.
 	if data.has("battle_data") and current_scene.has_method("setup_battle"):
 		current_scene.setup_battle(data["battle_data"])
+	if data.get("dungeon_start", false) and current_scene.has_method("start_dungeon"):
+		current_scene.start_dungeon(DungeonStateManager.advance_wave())
 	if data.has("shop_mode") and current_scene.has_method("set_mode"):
 		current_scene.set_mode(String(data["shop_mode"]))
+
+## Wait until `path` is the loaded scene and has had its first frame (a
+## fixed frame count could resolve before the deferred load on the web).
+func _scene_ready(path: String) -> void:
+	for i in range(120):
+		await get_tree().process_frame
+		if current_scene and is_instance_valid(current_scene) and current_scene.scene_file_path == path and current_scene.is_node_ready():
+			await get_tree().process_frame   # _deferred_load sets the player after one frame
+			return
+	push_warning("SceneManager: %s took too long to load" % path)
 
 # ===== HIGH-LEVEL NAVIGATION (Backwards Compatibility) =====
 
@@ -279,15 +291,13 @@ func start_dungeon_from_floor(player: CharacterData, floor: int, location_id: St
 		navigate(ScenePath.EXPLORE, TransitionType.REPLACE, player)
 		return
 	
-	# Navigate
-	navigate(ScenePath.DUNGEON, TransitionType.REPLACE, player)
-	
-	await get_tree().process_frame
-	
-	# Start first wave
-	if current_scene.has_method("start_dungeon"):
-		var battle_data = DungeonStateManager.advance_wave()
-		current_scene.start_dungeon(battle_data)
+	enter_dungeon_scene(player)
+
+## The "You descend..." screen, then the next wave. The wave starts once the
+## scene has really loaded (_apply_data_to_scene): waiting a frame and calling
+## current_scene could reach the old scene on the web, leaving you stuck here.
+func enter_dungeon_scene(player: CharacterData) -> void:
+	navigate(ScenePath.DUNGEON, TransitionType.REPLACE, player, {"dungeon_start": true})
 
 func start_battle(battle_data: Dictionary) -> void:
 	"""Transition to battle with data"""
@@ -300,9 +310,7 @@ func start_battle(battle_data: Dictionary) -> void:
 		"battle_data": battle_data
 	})
 	
-	await get_tree().process_frame
-	await get_tree().process_frame
-	
+	await _scene_ready(SCENE_PATHS[ScenePath.BATTLE])
 	_setup_battle_scene(battle_data)
 
 func _setup_battle_scene(battle_data: Dictionary) -> void:
@@ -429,12 +437,7 @@ func _continue_with_momentum() -> void:
 			change_to_town(player)
 			return
 		
-		navigate(ScenePath.DUNGEON, TransitionType.REPLACE, player)
-		await get_tree().process_frame
-		
-		var battle_data = DungeonStateManager.advance_wave()
-		if current_scene.has_method("start_dungeon"):
-			current_scene.start_dungeon(battle_data)
+		enter_dungeon_scene(player)
 	else:
 		# Regular wave - next wave
 		var battle_data = DungeonStateManager.advance_wave()
@@ -494,8 +497,7 @@ func _show_rewards(xp_gained: int, camp := false) -> void:
 	})
 	
 	# Wait for scene to load, then setup
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await _scene_ready(SCENE_PATHS[ScenePath.REWARDS])
 	
 	if not current_scene:
 		push_error("SceneManager: Reward scene failed to load")

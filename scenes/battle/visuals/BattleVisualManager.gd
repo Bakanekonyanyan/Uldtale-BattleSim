@@ -102,12 +102,20 @@ const CLASS_ART := {
 	"goblin": {"minion": "minion", "brute": "brute", "guard": "brute", "mage": "mage",
 		"hexer": "hexer", "shaman": "hexer"},
 }
+## Races with battle sprites; anyone else (adventurers) shows only a plate.
+const MONSTER_RACES := ["goblin", "orc", "troll", "fairy"]
 ## Where the art's feet sit, below the sprite's position (so different heights share a ground line).
 const ART_GROUND := 80.0
 
 func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
 	"""Instantiate sprite based on enemy race (and class, where there is art)"""
 	var race = enemy.race.to_lower()
+	if not race in MONSTER_RACES:
+		# an adventurer (ambush, rival, Trial): no art yet, so just a marker
+		# where they stand - their name plate is enough
+		var marker := Node2D.new()
+		marker.set_meta("class_art", "none")
+		return marker
 	var art := class_art_path(race, String(enemy.character_class))
 	if art != "":
 		var root := Node2D.new()

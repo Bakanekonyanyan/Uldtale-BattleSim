@@ -11,8 +11,30 @@ var player_character: CharacterData
 @onready var floor_label = $FloorLabel
 @onready var dungeon_description_label = $DungeonDescriptionLabel
 
+var _started := false
+
 func _ready():
 	Log.debug("dungeon", "DungeonScene: _ready called, waiting for start_dungeon")
+	_watchdog()
+
+## A safety net: if the wave never arrives, don't leave the player staring at
+## this screen - offer the way back to town.
+func _watchdog() -> void:
+	await get_tree().create_timer(6.0).timeout
+	if _started or not is_inside_tree():
+		return
+	push_warning("DungeonScene: no wave arrived")
+	var b := Button.new()
+	b.text = "The way is blocked - return to town"
+	b.custom_minimum_size = Vector2(320, 44)
+	b.position = Vector2(480, 600)
+	b.pressed.connect(func():
+		var p: CharacterData = player_character if player_character else DungeonStateManager.active_player
+		if p:
+			SceneManager.change_to_town(p)
+		else:
+			SceneManager.change_to_character_selection())
+	add_child(b)
 
 func set_player(character: CharacterData):
 	Log.debug("dungeon", "DungeonScene: set_player - ", character.name if character else "NULL")
@@ -28,6 +50,7 @@ func start_dungeon(battle_data: Dictionary):
 	This scene just displays the floor info briefly, then transitions to battle
 	 FIXED: Now handles both single enemy (legacy) and multi-enemy arrays
 	"""
+	_started = true
 	Log.debug("dungeon", "DungeonScene: start_dungeon called")
 	Log.debug("dungeon", "  - Floor: %d, Wave: %d" % [battle_data["current_floor"], battle_data["current_wave"]])
 	Log.debug("dungeon", "  - Player: ", battle_data["player_character"].name if battle_data["player_character"] else "NULL")
