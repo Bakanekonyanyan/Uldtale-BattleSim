@@ -9,8 +9,8 @@ extends CanvasLayer
 var heroes: Array = []
 var enemies: Array = []
 var ids: Array = []
-var list: ItemList
-var details: RichTextLabel
+var list: ZineList
+var details: CardSheet
 var show_all := false
 
 static func open(parent: Node, p_heroes: Array, p_enemies: Array = []) -> ComboGuide:
@@ -38,26 +38,33 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 24)
 	panel.add_child(title)
 	var hint = Label.new()
-	hint.text = "Combos your party can use now.  ⚡ = an enemy is primed, ★ = you can set it up and pay it off."
+	hint.text = "Combos your party can use now. PRIMED: an enemy has the set-up. READY: you can set it up and pay it off."
 	hint.position = Vector2(150, 20)
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.modulate = Color(0.75, 0.72, 0.65)
 	panel.add_child(hint)
-	list = ItemList.new()
-	list.position = Vector2(20, 60)
-	list.size = Vector2(330, 490)
-	list.item_selected.connect(_show)
+	list = ZineList.new()
+	list.position = Vector2(20, 66)
+	list.size = Vector2(340, 484)
+	list.selected.connect(_show)
 	panel.add_child(list)
-	details = RichTextLabel.new()
-	details.bbcode_enabled = true
-	details.position = Vector2(370, 60)
-	details.size = Vector2(650, 490)
-	panel.add_child(details)
-	var all_box = CheckBox.new()
-	all_box.text = "Show all combos"
-	all_box.position = Vector2(20, 566)
+	var pane := ScrollContainer.new()   # the combo, as card blocks (CardSheet)
+	pane.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pane.position = Vector2(384, 66)
+	pane.size = Vector2(636, 484)
+	panel.add_child(pane)
+	details = CardSheet.new()
+	details.text_width = 600
+	pane.add_child(details)
+	var all_box = Button.new()   # a toggle in the command-button style (a CheckBox loses its box there)
+	all_box.toggle_mode = true
+	all_box.text = "Show all combos: OFF"
+	HudStyle.command_button(all_box, 18)
+	all_box.custom_minimum_size = Vector2(240, 40)
+	all_box.position = Vector2(20, 564)
 	all_box.toggled.connect(func(on):
 		show_all = on
+		all_box.text = "Show all combos: " + ("ON" if on else "OFF")
 		_fill())
 	panel.add_child(all_box)
 	var close = Button.new()
@@ -89,21 +96,19 @@ func _fill() -> void:
 		return ka < kb if ka != kb else String(all[a].name) < String(all[b].name))
 	for id in ids:
 		var c: Dictionary = all[id]
-		var mark = ""
+		var name := String(c.get("name", id))
 		if not _primed(c).is_empty():
-			mark = "⚡ "
+			list.add_row(name, "primed", HudStyle.GOLD, HudStyle.GOLD, HudStyle.INK)
 		elif not _setters(c).is_empty() and not _payers(c).is_empty():
-			mark = "★ "
-		var idx = list.add_item("%s%s  (%s → x%.1f)" % [mark, c.get("name", id), _status_name(String(c.setup)), float(c.get("multiplier", 1.0))])
-		if mark == "⚡ ":
-			list.set_item_custom_fg_color(idx, Color(1.0, 0.85, 0.4))
-		elif mark == "★ ":
-			list.set_item_custom_fg_color(idx, Color(0.6, 1.0, 0.6))
+			list.add_row(name, "ready", HudStyle.MOSS, HudStyle.ACID)
+		else:
+			list.add_row(name, "x%.1f" % float(c.get("multiplier", 1.0)), HudStyle.BRUISE)
 	if not ids.is_empty():
 		list.select(0)
-		_show(0)
 	else:
-		details.text = "[i]Your party has no combo it can use right now.[/i]\n\nCombos need a skill that sets up a status (Freeze, Bleed, Shock...) and one that pays it off. Tick [b]Show all combos[/b] to see what to look for in talents and companions."
+		details.clear()
+		details.heading("No combos yet", "Your party has no combo it can use right now.")
+		details.text("Combos need a skill that sets up a status (Freeze, Bleed, Shock...) and one that pays it off. Turn on [b]Show all combos[/b] to see what to look for in talents and companions.", 15)
 
 func _sort_key(id) -> int:
 	var c: Dictionary = Combos.all()[id]
@@ -156,31 +161,47 @@ func _primed(c: Dictionary) -> Array:
 			out.append(e.name)
 	return out
 
-func _payoff_text(p: Dictionary) -> String:
-	var parts: Array = []
-	if not p.get("elements", []).is_empty():
-		parts.append("%s element" % " / ".join(p.elements.map(func(x): return String(x).capitalize())))
-	if not p.get("damage_types", []).is_empty():
-		parts.append("%s damage" % " / ".join(p.damage_types.map(func(x): return String(x).capitalize())))
-	if not p.get("ability_types", []).is_empty():
-		parts.append("any %s hit" % " / ".join(p.ability_types.map(func(x): return String(x).to_lower())))
-	if not p.get("skills", []).is_empty():
-		parts.append("the skill%s %s" % ["" if p.skills.size() == 1 else "s", ", ".join(p.skills)])
-	return " or ".join(parts) if not parts.is_empty() else "?"
+## The payoff as chips: elements, damage types, hit kinds, named skills.
+func _payoff_chips(p: Dictionary) -> Array:
+	var out: Array = []
+	for x in p.get("elements", []):
+		out.append([String(x).to_upper() + " ELEMENT", HudStyle.ACCENT_DARK])
+	for x in p.get("damage_types", []):
+		out.append([String(x).to_upper() + " DAMAGE", HudStyle.ACCENT_DARK])
+	for x in p.get("ability_types", []):
+		out.append(["ANY " + String(x).to_upper() + " HIT", HudStyle.ACCENT_DARK])
+	for x in p.get("skills", []):
+		out.append([String(x), HudStyle.PURPLE])
+	if out.is_empty():
+		out.append(["?", HudStyle.BRUISE])
+	return out
 
 func _show(i: int) -> void:
 	if i < 0 or i >= ids.size():
 		return
 	var c: Dictionary = Combos.all()[ids[i]]
-	var t = "[b][font_size=22]%s[/font_size][/b]\n[i]%s[/i]\n\n" % [c.get("name", ids[i]), c.get("description", "")]
-	t += "[b]1. Set up:[/b] the target has [color=#e9c46a]%s[/color]\n" % _status_name(String(c.setup))
-	t += "[b]2. Pay off:[/b] hit it with %s\n" % _payoff_text(c.get("payoff", {}))
-	t += "[b]Bonus:[/b] [color=#7bd389]x%.1f damage[/color]%s\n\n" % [float(c.get("multiplier", 1.0)), "  (uses up the status)" if c.get("consume", false) else "  (the status stays)"]
+	details.clear()
+	details.heading(String(c.get("name", ids[i])), String(c.get("description", "")))
 	var primed = _primed(c)
 	if not primed.is_empty():
-		t += "[color=#ffd166][b]Ready now:[/b] %s[/color]\n\n" % ", ".join(primed)
+		var ready: Array = [["READY NOW", HudStyle.GOLD, HudStyle.INK]]
+		for n in primed:
+			ready.append([String(n), HudStyle.ACCENT])
+		details.chips(ready)
+	details.section("How it works")
+	details.step("1  SET UP", HudStyle.GOLD, [[_status_name(String(c.setup)).to_upper(), HudStyle.GOLD, HudStyle.INK]])
+	details.step("2  PAY OFF", HudStyle.ACCENT, _payoff_chips(c.get("payoff", {})))
+	details.step("BONUS", HudStyle.ACID, [["x%.1f DAMAGE" % float(c.get("multiplier", 1.0)), HudStyle.MOSS],
+		["USES UP THE STATUS" if c.get("consume", false) else "THE STATUS STAYS", HudStyle.BRUISE]])
 	var setters = _setters(c)
 	var payers = _payers(c)
-	t += "[b]Your set-ups:[/b] %s\n" % (", ".join(setters) if not setters.is_empty() else "[color=gray]none in your loadout - items, allies or the enemy may still apply it[/color]")
-	t += "[b]Your payoffs:[/b] %s\n" % (", ".join(payers) if not payers.is_empty() else "[color=gray]none in your loadout[/color]")
-	details.text = t
+	details.section("Your set-ups", HudStyle.MOSS)
+	if setters.is_empty():
+		details.text("[color=#a89cb0]None in your loadout - items, allies or the enemy may still apply it.[/color]", 15)
+	else:
+		details.chips(setters.map(func(x): return [String(x), HudStyle.MOSS]))
+	details.section("Your payoffs", HudStyle.MOSS)
+	if payers.is_empty():
+		details.text("[color=#a89cb0]None in your loadout.[/color]", 15)
+	else:
+		details.chips(payers.map(func(x): return [String(x), HudStyle.MOSS]))

@@ -7,8 +7,8 @@ extends CanvasLayer
 var player: CharacterData
 
 var races: Array = []
-var list: ItemList
-var details: RichTextLabel
+var list: ZineList
+var details: CardSheet
 
 static func open(parent: Node, player: CharacterData) -> BestiaryGuide:
 	var g = BestiaryGuide.new()
@@ -39,16 +39,19 @@ func _ready() -> void:
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.modulate = Color(0.75, 0.72, 0.65)
 	panel.add_child(hint)
-	list = ItemList.new()
-	list.position = Vector2(20, 60)
-	list.size = Vector2(330, 490)
-	list.item_selected.connect(_show)
+	list = ZineList.new()
+	list.position = Vector2(20, 66)
+	list.size = Vector2(340, 484)
+	list.selected.connect(_show)
 	panel.add_child(list)
-	details = RichTextLabel.new()
-	details.bbcode_enabled = true
-	details.position = Vector2(370, 60)
-	details.size = Vector2(650, 490)
-	panel.add_child(details)
+	var pane := ScrollContainer.new()   # the entry, as card blocks (CardSheet)
+	pane.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pane.position = Vector2(384, 66)
+	pane.size = Vector2(636, 484)
+	panel.add_child(pane)
+	details = CardSheet.new()
+	details.text_width = 600
+	pane.add_child(details)
 	var close = Button.new()
 	close.text = "Close"
 	close.custom_minimum_size = Vector2(150, 40)
@@ -69,26 +72,35 @@ func _fill() -> void:
 	races.sort()
 	for r in races:
 		var e: Dictionary = book[r]
-		var idx = list.add_item("%s%s  (%d defeated)" % ["★ " if e.get("studied", false) else "", r, int(e.get("kills", 0))])
-		if e.get("studied", false):
-			list.set_item_custom_fg_color(idx, Color(0.8, 0.6, 1.0))
+		var studied: bool = e.get("studied", false)
+		list.add_row(r, "%d defeated" % int(e.get("kills", 0)), HudStyle.PURPLE if studied else HudStyle.BRUISE,
+			HudStyle.PURPLE if studied else Color(0, 0, 0, 0))
 	if races.is_empty():
-		details.text = "[i]No entries yet. Defeat enemies to start your bestiary.[/i]"
+		details.clear()
+		details.heading("Empty pages", "No entries yet.")
+		details.text("[color=#a89cb0]Defeat enemies to start your bestiary. Hit a weakness or Break an enemy to learn what hurts it.[/color]", 15)
 	else:
 		list.select(0)
-		_show(0)
 
 func _show(i: int) -> void:
 	if i < 0 or i >= races.size():
 		return
 	var e: Dictionary = Bestiary.book(player)[races[i]]
-	var t = "[b][font_size=22]%s[/font_size][/b]\n\n" % races[i]
-	t += "[b]Defeated:[/b] %d    [b]Broken:[/b] %d\n\n" % [int(e.get("kills", 0)), int(e.get("breaks", 0))]
+	var studied: bool = e.get("studied", false)
+	details.clear()
+	details.heading(races[i], "Studied: everything it shows is everything it has." if studied else "Not studied yet: Break one, or bring a scholar and Inspect it.")
+	details.chips([["STUDIED", HudStyle.PURPLE] if studied else ["NOT STUDIED", HudStyle.BRUISE]])
+	details.section("Record")
+	details.grid([["Defeated", int(e.get("kills", 0))], ["Broken", int(e.get("breaks", 0))]], 2)
+	details.section("Weak to", HudStyle.MOSS)
 	var weak: Array = e.get("weak", [])
-	t += "[b]Known weaknesses:[/b] %s\n" % ("[color=#7bd389]%s[/color]" % ", ".join(weak) if not weak.is_empty() else "[color=gray]none found yet[/color]")
-	if e.get("studied", false):
-		t += "[color=#c77dff]Studied: you've Broken one, so what it shows is everything it has.[/color]\n"
-	else:
-		t += "[color=gray]Not studied yet: Break one (or bring a scholar and Inspect it) to learn all of its weaknesses.[/color]\n"
-	t += "\n[color=gray]Armor changes weaknesses too: an individual in plate or cloth can differ from its race.[/color]"
-	details.text = t
+	var w: Array = []
+	for x in weak:
+		w.append([String(x).to_upper(), HudStyle.MOSS])
+	if w.is_empty():
+		w.append(["NONE FOUND YET", HudStyle.BRUISE])
+	elif not studied:
+		w.append(["MAYBE MORE", HudStyle.BRUISE])
+	details.chips(w)
+	details.section("Notes", HudStyle.PURPLE)
+	details.text("[color=#a89cb0]Armor changes weaknesses too: an individual in plate or cloth can differ from its race. Hitting a weakness is what fills its Break gauge.[/color]", 15)
