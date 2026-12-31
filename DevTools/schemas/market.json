@@ -2,7 +2,7 @@
  "tab": "Market",
  "file": "data/market.json",
  "order": 58,
- "description": "The town market (Market.gd): supply and scarcity for every material and monster part. Adventurers' hauls and your sales fill the town; it uses them up daily; prices follow scarcity.",
+ "description": "The town market (Market.gd): supply and scarcity for every material and monster part. Adventurers' hauls and your sales fill the town; it uses them up daily; prices follow scarcity. The blacksmith and alchemist stock the shop from it, and commissions ask for what's short.",
  "sections": [
   {
    "kind": "settings",
@@ -99,6 +99,102 @@
      "name": "news_brew",
      "type": "str",
      "help": "{good}, {pct}"
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Crafters (blacksmith, alchemist)",
+   "path": [
+    "crafters"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool",
+     "help": "Off: the shop's stock is fixed again and commissions ask at random."
+    },
+    {
+     "name": "stock_curve",
+     "type": "float",
+     "help": "How hard stock follows supply: x (supply ratio) ^ this.",
+     "min": 0
+    },
+    {
+     "name": "stock_min",
+     "type": "float",
+     "help": "The thinnest week: this share of the usual stock.",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "stock_max",
+     "type": "float",
+     "help": "The fullest week (a glut): this share of the usual stock.",
+     "min": 1
+    },
+    {
+     "name": "brew_use",
+     "type": "float",
+     "help": "Each brew uses this much of each of its ingredients from town supply.",
+     "min": 0
+    },
+    {
+     "name": "smith_staples",
+     "type": "list",
+     "item": {
+      "type": "ref",
+      "source": "materials"
+     },
+     "help": "The goods that set how many upgraded (+N) pieces the blacksmith makes."
+    },
+    {
+     "name": "smith_min",
+     "type": "float",
+     "help": "The fewest upgraded pieces: this share of upgraded_count (shop.json).",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "smith_max",
+     "type": "float",
+     "help": "The most upgraded pieces (a glut).",
+     "min": 1
+    },
+    {
+     "name": "short_at",
+     "type": "float",
+     "help": "A piece whose upgrade material is below this supply ratio can't be made.",
+     "min": 0
+    },
+    {
+     "name": "smith_use",
+     "type": "float",
+     "help": "Each piece uses this x its upgrade materials x its level from town supply.",
+     "min": 0
+    },
+    {
+     "name": "commission_bias",
+     "type": "float",
+     "help": "Commissions pick scarce goods more: weight = price multiplier ^ this (0 = at random).",
+     "min": 0
+    },
+    {
+     "name": "commission_pay",
+     "type": "bool",
+     "help": "Commission pay x the good's price multiplier."
+    },
+    {
+     "name": "thin_at",
+     "type": "float",
+     "help": "A brew at or under this share of its usual stock makes the news.",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "news_thin",
+     "type": "str",
+     "help": "{n}, {brew}, {good}"
     }
    ]
   }

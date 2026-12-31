@@ -98,7 +98,8 @@ func restock(player: CharacterData = null) -> void:
 	var all: Dictionary = player.town_state.get("vendors", {})
 	all.erase("shop")
 	all.erase("bazaar")
-	vendor(player, "shop")
+	for note in vendor(player, "shop").get("notes", []):   # a thin week at the alchemist
+		WorldClock.add_news(player, String(note), "shop")
 	var bz: Dictionary = DataRegistry.get_data("bazaar")
 	var open_now := bazaar_open(player)
 	if open_now:
@@ -204,8 +205,10 @@ func _roll_shop(player: CharacterData) -> Dictionary:
 	var cfg: Dictionary = DataRegistry.get_data("shop")
 	var st: Dictionary = cfg.get("stock", {})
 	var left := {}
+	var usual := {}
 	for id in consumable_inventory:
-		left[id] = int(st.get("items", {}).get(id, st.get("default", 10)))
+		usual[id] = int(st.get("items", {}).get(id, st.get("default", 10)))
+		left[id] = Market.brew_stock(player, String(id), int(usual[id]))   # the alchemist brews from town supply
 	var gear: Array = []
 	var bases: Array = []
 	for id in COMMON_WEAPONS + COMMON_ARMOR:
@@ -216,17 +219,22 @@ func _roll_shop(player: CharacterData) -> Dictionary:
 	# a few upgraded pieces (+N), priced up per level
 	var g: Dictionary = cfg.get("gear", {})
 	var levels: Array = g.get("upgrade_levels", [1])
-	for i in range(int(g.get("upgraded_count", 0))):
-		if bases.is_empty() or levels.is_empty():
+	var made := 0
+	var want := Market.smith_count(player, int(g.get("upgraded_count", 0)))   # the blacksmith works from town supply
+	for i in range(want * 3):   # a piece whose material is short isn't made: try another
+		if made >= want or bases.is_empty() or levels.is_empty():
 			break
 		var e := _common(String(bases[RandomManager.randi() % bases.size()]))
 		if e == null:
 			continue
 		var lv := int(levels[RandomManager.randi() % levels.size()])
 		e.set_upgrade_level(min(lv, BlacksmithManager.get_max_level(e)))
+		if not Market.smith_make(player, e):
+			continue
+		made += 1
 		var price := int(round(_common_price(e) * (1.0 + float(g.get("upgrade_price_per_level", 0.6)) * e.upgrade_level)))
 		gear.append({"save": SaveManager.equipment_to_save(e), "price": price})
-	return {"left": left, "prices": {}, "gear": gear}
+	return {"left": left, "prices": {}, "gear": gear, "notes": Market.thin_notes(player, left, usual)}
 
 func _roll_bazaar(player: CharacterData) -> Dictionary:
 	var bz: Dictionary = DataRegistry.get_data("bazaar")

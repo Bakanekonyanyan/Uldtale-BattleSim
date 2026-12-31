@@ -8,6 +8,13 @@ extends RefCounted
 ##   - prices follow scarcity: what the shop and Guild pay for materials and
 ##     parts, and the price of brews (the average of their ingredients)
 ##   - weekly news names the scarcest and most plentiful goods
+## Slice 2 (market.json "crafters"): the alchemist and blacksmith stock the
+## shop from town supply, and commissions ask for what's short.
+##   - a brew's weekly stock follows its scarcest ingredient; brewing uses some
+##   - upgraded (+N) gear follows ore, hide and cloth; a piece whose material
+##     is short can't be made, and making one uses some
+##   - commissions lean toward scarce goods and pay by scarcity; delivered
+##     goods go into town supply
 ## State: town_state.market = {supply: {id: float}}.
 
 static var _recipe_index := {}   # output id -> ingredients
@@ -207,3 +214,101 @@ static func report_text(player: CharacterData) -> String:
 		var col := "#ff9f6b" if pct >= 15 else ("#8fd18f" if pct <= -15 else "#cccccc")
 		parts.append("[color=%s]%s: %s%d%%[/color]  [color=#888888](supply %d / %d)[/color]" % [col, r.name, "+" if pct >= 0 else "", pct, int(round(float(r.supply))), int(round(float(r.target)))])
 	return "\n".join(parts)
+
+# ------------------------------------------------------------------ crafters (slice 2)
+
+static func _cc() -> Dictionary:
+	return cfg().get("crafters", {})
+
+static func crafters_on() -> bool:
+	return enabled() and bool(_cc().get("enabled", true))
+
+## Supply against normal (1.0 = normal), for one good.
+static func ratio(player: CharacterData, id: String) -> float:
+	return supply(player, id) / target(id) if tracks(id) else 1.0
+
+## How many of brew `item_id` the alchemist makes this week out of a usual
+## `base`: base x (its ingredients' average ratio) ^ stock_curve
+## (stock_min..stock_max).
+## Brewing uses brew_use of each ingredient per brew. Not a brew: base.
+static func brew_stock(player: CharacterData, item_id: String, base: int) -> int:
+	var ing: Dictionary = _recipes().get(item_id, {})
+	if player == null or ing.is_empty() or not crafters_on():
+		return base
+	var c := _cc()
+	var r := 0.0
+	var q := 0.0
+	for id in ing:   # the ingredients' average supply against normal, by quantity
+		r += ratio(player, String(id)) * float(ing[id])
+		q += float(ing[id])
+	r /= maxf(1.0, q)
+	var n := int(round(base * clampf(pow(r, float(c.get("stock_curve", 0.75))), float(c.get("stock_min", 0.25)), float(c.get("stock_max", 1.5)))))
+	for id in ing:
+		add(player, String(id), -float(ing[id]) * n * float(c.get("brew_use", 0.2)))
+	return n
+
+## Upgraded pieces the blacksmith makes this week out of a usual `base`:
+## x the average ratio of the smith's staples (smith_min..smith_max).
+static func smith_count(player: CharacterData, base: int) -> int:
+	if player == null or not crafters_on():
+		return base
+	var c := _cc()
+	var staples: Array = c.get("smith_staples", ["iron_ore", "rawhide", "linen_cloth"])
+	var sum := 0.0
+	for id in staples:
+		sum += ratio(player, String(id))
+	var r := pow(sum / maxf(1.0, staples.size()), float(c.get("stock_curve", 0.75)))
+	return int(round(base * clampf(r, float(c.get("smith_min", 0.34)), float(c.get("smith_max", 1.5)))))
+
+## Can the smith make this upgraded piece? Its upgrade materials must not be
+## short (short_at). If so, the materials are used (smith_use per unit).
+static func smith_make(player: CharacterData, e: Equipment) -> bool:
+	if player == null or not crafters_on():
+		return true
+	var mats: Dictionary = BlacksmithManager.get_upgrade_cost(e).get("materials", {})
+	for id in mats:
+		if ratio(player, String(id)) < float(_cc().get("short_at", 0.5)):
+			return false
+	for id in mats:
+		add(player, String(id), -float(mats[id]) * maxi(1, e.upgrade_level) * float(_cc().get("smith_use", 0.5)))
+	return true
+
+## Pick a commission good from `pool`: scarce goods weigh more (mult ^ bias).
+static func pick_commission(player: CharacterData, pool: Array) -> String:
+	if pool.is_empty():
+		return ""
+	if player == null or not crafters_on():
+		return String(pool[RandomManager.randi() % pool.size()])
+	var bias := float(_cc().get("commission_bias", 3.0))
+	var total := 0.0
+	var w: Array = []
+	for id in pool:
+		var x := pow(mult(player, String(id)), bias)
+		w.append(x)
+		total += x
+	var roll := RandomManager.randf() * total
+	for i in pool.size():
+		roll -= float(w[i])
+		if roll <= 0.0:
+			return String(pool[i])
+	return String(pool[-1])
+
+## A commission's pay x the good's scarcity (commission_pay).
+static func commission_mult(player: CharacterData, id: String) -> float:
+	return mult(player, id) if crafters_on() and bool(_cc().get("commission_pay", true)) else 1.0
+
+## News lines for a thin week at the shop (brews well under their usual stock).
+static func thin_notes(player: CharacterData, stock: Dictionary, usual: Dictionary) -> Array:
+	var out: Array = []
+	if not crafters_on():
+		return out
+	for id in stock:
+		if not has_recipe(String(id)) or int(usual.get(id, 0)) <= 0:
+			continue
+		if float(stock[id]) <= float(usual[id]) * float(_cc().get("thin_at", 0.5)):
+			var short := ""
+			for ing in _recipes()[id]:
+				if short == "" or ratio(player, String(ing)) < ratio(player, short):
+					short = String(ing)
+			out.append(String(_cc().get("news_thin", "The Alchemist could only brew {n} {brew} this week: {good} is short.")).format({"n": int(stock[id]), "brew": _name(String(id)), "good": _name(short)}))
+	return out

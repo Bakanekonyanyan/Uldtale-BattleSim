@@ -71,12 +71,12 @@ func _new_request(player: CharacterData, shop: String, today: int) -> Dictionary
 	var pool = mats.keys().filter(func(id): return reached >= int(mats[id].get("min_floor", 1)))
 	if pool.is_empty():
 		return {}
-	var id = String(pool[RandomManager.randi() % pool.size()])
+	var id = Market.pick_commission(player, pool)   # they ask for what the town is short of
 	var q: Array = mats[id].get("qty", [3, 5])
 	var qty = RandomManager.randi_range(int(q[0]), int(q[1]))
 	var item = ItemManager.get_item(id)
 	var value = int(item.value) if item else 10
-	var reward = int(round(max(float(cfg().get("min_reward", 60)), value * qty * float(cfg().get("reward_per_value", 2.5))) * RewardsManager.floor_scale(reached)))
+	var reward = int(round(max(float(cfg().get("min_reward", 60)), value * qty * float(cfg().get("reward_per_value", 2.5))) * RewardsManager.floor_scale(reached) * Market.commission_mult(player, id)))
 	return {"item": id, "qty": qty, "due": today + int(cfg().get("deadline_days", 7)), "reward": reward}
 
 func active(player: CharacterData, shop: String) -> Dictionary:
@@ -102,6 +102,7 @@ func deliver(player: CharacterData, shop: String) -> Dictionary:
 		return {"ok": false, "reason": "You need %d %s (you have %d)." % [int(a.qty), _item_name(a.item), player.count_owned(String(a.item))]}
 	var before = tier(player, shop)
 	player.take_owned(String(a.item), int(a.qty))
+	Market.add(player, String(a.item), float(a.qty))   # the goods go into town supply
 	player.currency.add(int(a.reward))
 	var st: Dictionary = _state(player)[shop]
 	st.done = int(st.done) + 1

@@ -400,7 +400,8 @@ func _market_checks() -> void:
 	check(not ShopManager.buy_consumable(poor, "health_potion", 1).ok and not ShopManager.buy_gear(poor, 0).ok, "no money, no sale")
 	# a new week refills everything
 	WorldClock.advance(p, WorldClock.days_per_week() - ((WorldClock.day(p) - 1) % WorldClock.days_per_week()), "")
-	check(ShopManager.stock_left(p, "health_potion") == 20 and ShopManager.gear_for_sale(p).size() >= n_gear, "the stock refills at the start of the week")
+	var commons: int = ShopManager.gear_for_sale(p).filter(func(g): return g.equipment.upgrade_level == 0).size()
+	check(ShopManager.stock_left(p, "health_potion") > 0 and commons >= n_gear - upgraded.size(), "the stock refills at the start of the week (%d potions: the Alchemist brews what town supply allows)" % ShopManager.stock_left(p, "health_potion"))
 
 	# --- the Wandering Bazaar
 	var bz: Dictionary = DataRegistry.get_data("bazaar")

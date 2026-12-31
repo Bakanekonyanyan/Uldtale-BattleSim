@@ -88,7 +88,7 @@ GUIDES = {
                    "Edit to make gear upgrades cheaper or riskier."),
     "enchanting": ("The Enchanter: raise an item one rarity tier and add an enchantment. The material picks the effect; it can fail.",
                    "Edit to add enchantments or change costs and failure chances."),
-    "market": ("The town market: a supply level for every material and monster part. Adventurers' hauls and your sales fill it, the town uses it up, and prices follow scarcity (what the shop and Guild pay, and potion prices).",
+    "market": ("The town market: a supply level for every material and monster part. Adventurers' hauls and your sales fill it, the town uses it up, and prices follow scarcity (what the shop and Guild pay, and potion prices). The blacksmith and alchemist stock the shop from it, and commissions ask for what's short.",
                "Edit to make prices swing more or less, or to retarget a good after adding a location (run tests/market_sim.tscn for suggested targets)."),
     "commissions": ("Shop commissions (bring X materials for a reward) and standing with each shop.",
                     "Edit to add commissions or change their rewards."),

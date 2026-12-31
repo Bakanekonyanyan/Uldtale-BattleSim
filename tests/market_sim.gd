@@ -29,10 +29,14 @@ func _ready() -> void:
 	var news: Array = []
 	var dump_id := ""
 	var dump_trace: Array = []
+	var stock := {}   # brew id -> weekly stock
+	var gear_up: Array = []
+	var asks := {}
+	var pay := {}
 	for d in range(1, days + 1):
 		WorldClock.advance(p, 1)
 		for e in WorldClock.state(p).news:
-			if String(e.get("kind", "")) == "shop" and (String(e.text).contains("scarce") or String(e.text).contains("flooded") or String(e.text).contains("ingredients")):
+			if String(e.get("kind", "")) == "shop" and (String(e.text).contains("scarce") or String(e.text).contains("flooded") or String(e.text).contains("ingredients") or String(e.text).contains("could only brew")):
 				news.append("day %d: %s" % [d, e.text])
 		WorldClock.state(p).news.clear()
 		if d == 112 and dump > 0:
@@ -47,6 +51,19 @@ func _ready() -> void:
 			dump_trace.append("%d:x%.2f" % [d, Market.mult(p, dump_id)])
 		if d < warm:
 			continue
+		if d % 7 == 0:   # what the crafters put in the shop this week, and what the commissions ask for
+			var v: Dictionary = ShopManager.vendor(p, "shop")
+			for id in v.left:
+				if Market.has_recipe(String(id)):
+					if not stock.has(id):
+						stock[id] = []
+					stock[id].append(int(v.left[id]))
+			gear_up.append(v.gear.filter(func(g): return int(g.save.get("upgrade_level", 0)) > 0).size())
+			for shop in ["blacksmith", "alchemist"]:
+				var c: Dictionary = CommissionManager._new_request(p, shop, d)
+				if not c.is_empty():
+					asks[c.item] = int(asks.get(c.item, 0)) + 1
+					pay[c.item] = float(pay.get(c.item, 0.0)) + float(c.reward)
 		for id in Market.goods():
 			var s := Market.supply(p, id)
 			var m := Market.mult(p, id)
@@ -74,5 +91,13 @@ func _ready() -> void:
 	print("MARKET NEWS COUNT|", news.size())
 	if not dump_trace.is_empty():
 		print("MARKET RECOVERY|", dump_id, " ", " ".join(dump_trace))
+	for id in stock:
+		var a: Array = stock[id]
+		var usual := int(DataRegistry.get_data("shop").get("stock", {}).get("items", {}).get(id, DataRegistry.get_data("shop").get("stock", {}).get("default", 10)))
+		print("SHOP|%s|usual %d|weekly %s|mean %.1f" % [id, usual, " ".join(a.slice(0, 20).map(func(x): return str(x))), a.reduce(func(t, x): return t + x, 0) / float(maxi(1, a.size()))])
+	print("SHOP|upgraded gear per week|%s" % " ".join(gear_up.slice(0, 30).map(func(x): return str(x))))
+	var ak: Array = asks.keys()
+	ak.sort_custom(func(x, y): return asks[x] > asks[y])
+	print("COMMISSIONS|%s" % " ".join(ak.map(func(k): return "%s:%d(avg %dc)" % [k, asks[k], int(pay[k] / asks[k])])))
 	print("MARKET DONE")
 	get_tree().quit()

@@ -1099,9 +1099,31 @@ about +35%. A 60-unit dump crashes that good to x0.6 and it recovers to about
 x0.8 in 3 to 4 weeks. The economy sim keeps materials for upgrades, so the
 market changes what spare materials fetch, not the income balance.
 
-Next: slice 2, the blacksmith and alchemist stock the shop from town supply
-(no ore, thin gear; no herbs, few potions; commissions ask for what's
-short). Slice 3, world events plug in: a plague (sick and dead adventurers,
+### The town market, slice 2: the crafters stock the shop (built)
+
+Same code and data (`data/market.json` -> `crafters`; Content Manager:
+Market -> Crafters).
+
+- **Alchemist.** Each brew's weekly stock is its usual stock (shop.json) x
+  its ingredients' average supply against normal, ^ 0.75, kept between 30%
+  and 150%. Brewing uses a little of each ingredient. A brew at half its
+  usual stock or less makes the news ("The Alchemist could only brew 6
+  Mana Potion this week: Glowcap Mushroom is short.").
+- **Blacksmith.** The number of upgraded (+N) pieces follows ore, hide and
+  cloth the same way (50% to 150%). A piece whose upgrade material is under
+  half its normal supply can't be made. Each piece made uses some of its
+  materials.
+- **Commissions** ask for scarce goods far more often (weight = price
+  multiplier ^ 3) and pay x the price multiplier. What you deliver goes
+  into town supply, so answering a shortage eases it.
+
+Calibration (market sim, 3 seeds): the crafters' draw lowered typical
+supply, so targets were re-set to the new means. Brews now average 85-100%
+of their usual stock and swing from about a third to one and a half;
+upgraded gear runs 4-7 a week (usual 6); about one thin-brew news line
+every 4 weeks.
+
+Next: slice 3, world events plug in: a plague (sick and dead adventurers,
 hauls collapse, unfilled requests, a slump), a stampede out of the Tower
 (fight it off, then parts flood the market), festivals (demand spikes).
 

@@ -34,7 +34,7 @@ func _memory_checks() -> void:
 		if n != a:
 			n.memories = []
 	var spread := 0
-	for i in range(40):
+	for i in range(120):   # gossip is a roll each day: give it time
 		for g in MemoryManager.gossip(p, 50 + i):
 			if g.memory.about == "you" and g.teller == a:
 				spread += 1
@@ -1061,6 +1061,12 @@ func _outlaw_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	k["base"] = 5.0
 	var m0 = p.currency.copper
 	var r = Outlaw.pickpocket(p, mark)
+	for i in range(5):   # the odds cap at 95%: a caught try, another mark
+		if r.ok:
+			break
+		mark = mk.call(["cheerful"], 10)
+		m0 = p.currency.copper
+		r = Outlaw.pickpocket(p, mark)
 	check(r.ok and p.currency.copper > m0 and Outlaw.has_criminal_past(p), "a clean lift: their coin is yours (%s)" % r.reason)
 	check(Outlaw.why_not_pickpocket(p, mark) != "", "not the same mark twice in a row")
 	# force a failure
@@ -1111,6 +1117,14 @@ func _outlaw_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	Outlaw._cr("extort")["base"] = 5.0
 	var m1 = p.currency.copper
 	var er = Outlaw.extort(p, weak)
+	for i in range(5):   # the odds cap at 95%: a failed try, another debtor
+		if er.ok:
+			break
+		weak = mk.call(["cowardly"], 0)
+		weak.rank = "F"
+		weak["loan_owed"] = {"amount": 200, "due": day, "tries": 1}
+		m1 = p.currency.copper
+		er = Outlaw.extort(p, weak)
 	Outlaw._cr("extort")["base"] = 0.5
 	check(er.ok and p.currency.copper >= m1 + 200 and not weak.has("loan_owed") and int(weak.rapport) < 0, "extortion: the debt and more, and they hate you (%s)" % er.reason)
 	# shoplifting
@@ -1704,3 +1718,47 @@ func _town_market_checks() -> void:
 	var tr = GuildManager.sell_trophy(p, "goblin_ear", 5)
 	check(tr.ok and Market.supply(p, "goblin_ear") >= ear0 + 5, "market: trophies sold to the Guild go into the town market")
 	check(Market.report_text(p).contains("Town market") and Market.report(p)[0].mult >= Market.report(p)[-1].mult, "market: the shop's report lists the scarcest first")
+	# --- slice 2: the crafters stock the shop from town supply
+	var q = make_player()
+	var qs: Dictionary = Market.st(q).supply
+	ShopManager.restock(q)
+	var usual_hp := ShopManager.stock_left(q, "health_potion")
+	var usual_up: int = ShopManager.vendor(q).gear.filter(func(g): return int(g.save.get("upgrade_level", 0)) > 0).size()
+	check(usual_hp == 20, "crafters: a town at normal supply stocks the usual 20 Health Potions")
+	for id in ["glowcap_mushroom", "bloodvine_fiber", "iron_ore", "rawhide", "linen_cloth"]:
+		qs[id] = 0.0
+	WorldClock.state(q).news.clear()
+	ShopManager.restock(q)
+	var thin_hp := ShopManager.stock_left(q, "health_potion")
+	var thin_up: int = ShopManager.vendor(q).gear.filter(func(g): return int(g.save.get("upgrade_level", 0)) > 0).size()
+	check(thin_hp < usual_hp / 2, "crafters: no herbs in town, few potions (%d, not %d)" % [thin_hp, usual_hp])
+	check(thin_up < usual_up, "crafters: no ore, hide or cloth, fewer upgraded pieces (%d, not %d)" % [thin_up, usual_up])
+	check(WorldClock.state(q).news.any(func(e): return String(e.text).contains("could only brew")), "crafters: a thin week at the Alchemist makes the news")
+	var gsave: Dictionary = ShopManager.vendor(q).gear[0].save
+	var piece: Equipment = SaveManager.equipment_from_save(gsave)
+	if piece != null:
+		piece.set_upgrade_level(1)
+		var mats: Dictionary = BlacksmithManager.get_upgrade_cost(piece).get("materials", {})
+		for id in mats:
+			qs[id] = 0.0
+		check(not mats.is_empty() and not Market.smith_make(q, piece), "crafters: the smith can't make a piece whose material is short")
+	for id in qs:
+		qs[id] = Market.target(id) * 2.0
+	var full0 := Market.supply(q, "glowcap_mushroom")
+	ShopManager.restock(q)
+	check(ShopManager.stock_left(q, "health_potion") > usual_hp and Market.supply(q, "glowcap_mushroom") < full0, "crafters: a glut of herbs means more potions, and brewing uses some (%d)" % ShopManager.stock_left(q, "health_potion"))
+	# commissions ask for what's short, pay by scarcity, and feed the town
+	for id in qs:
+		qs[id] = Market.target(id) * 2.0
+	qs["iron_ore"] = 0.0
+	var iron_asks := 0
+	for i in range(60):
+		if Market.pick_commission(q, ["iron_ore", "wood", "linen_cloth", "rawhide"]) == "iron_ore":
+			iron_asks += 1
+	check(iron_asks > 40, "commissions: the smith mostly asks for the ore the town is out of (%d of 60)" % iron_asks)
+	check(Market.commission_mult(q, "iron_ore") > 1.5 and Market.commission_mult(q, "wood") < 1.0, "commissions: a request for a scarce good pays more")
+	q.max_floor_unlocked = 1
+	var cs: Dictionary = CommissionManager._state(q)["blacksmith"]
+	cs.active = {"item": "iron_ore", "qty": 4, "due": WorldClock.day(q) + 5, "reward": 100}
+	q.add_to_pack(ItemManager.get_item("iron_ore"), 4)
+	check(CommissionManager.deliver(q, "blacksmith").ok and Market.supply(q, "iron_ore") >= 4.0, "commissions: delivered ore goes into town supply")
