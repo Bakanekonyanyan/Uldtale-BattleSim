@@ -33,10 +33,24 @@ func _ready():
 	use_button.pressed.connect(_on_use_pressed)
 	back_button.pressed.connect(_on_back_pressed)
 	item_list.item_selected.connect(_on_item_selected)
+	item_list.item_activated.connect(_inspect)   # double-click: the item's card
 	
 	clear_item_info()
 
 var chrome: ScreenChrome
+var inspect_button: Button
+
+## The selected item's full card (ItemCard), compared with what you're wearing.
+func _inspect(index: int) -> void:
+	var list := _get_filtered_items()
+	if index < 0 or index >= list.size():
+		return
+	var it: Item = list[index]
+	var qty := 1
+	for k in player_character.inventory.items:
+		if player_character.inventory.items[k].item == it:
+			qty = int(player_character.inventory.items[k].quantity)
+	ItemCard.open(self, it, player_character, qty)
 
 func _apply_chrome():
 	chrome = ScreenChrome.attach(self, "Inventory", _on_back_pressed, "Back")
@@ -47,6 +61,12 @@ func _apply_chrome():
 	ScreenChrome.place(item_info_label, ScreenChrome.DETAIL_RECT)
 	ScreenChrome.place(capacity_label, Rect2(32, 650, 440, 32))
 	ScreenChrome.place(use_button, Rect2(496, 640, 160, 48))
+	inspect_button = Button.new()
+	inspect_button.text = "Inspect"
+	inspect_button.disabled = true
+	$UI.add_child(inspect_button)
+	ScreenChrome.place(inspect_button, Rect2(672, 640, 160, 48))
+	inspect_button.pressed.connect(func(): _inspect(item_list.get_selected_items()[0] if item_list.is_anything_selected() else -1))
 	item_info_label.bbcode_enabled = true
 	chrome.set_info(ScreenChrome.money_text(player_character))
 
@@ -170,6 +190,8 @@ func _get_category_name() -> String:
 
 func _on_item_selected(index):
 	use_button.disabled = false
+	if inspect_button:
+		inspect_button.disabled = false
 	
 	# Get the selected item from filtered list
 	var filtered_items = _get_filtered_items()
@@ -250,8 +272,10 @@ func clear_item_info():
 			ItemCategory.MATERIALS:
 				empty_message += "Select a material to view its properties"
 		
-		empty_message += "[/i][/color][/center]"
+		empty_message += "\n\nDouble-click or Inspect for the full card.[/i][/color][/center]"
 		item_info_label.text = empty_message
+	if inspect_button:
+		inspect_button.disabled = true
 
 func _on_use_pressed():
 	var selected_items = item_list.get_selected_items()

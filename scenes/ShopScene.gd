@@ -368,6 +368,8 @@ func _on_shop_item_clicked(index: int, _at_position: Vector2, _mouse_button_inde
 		return
 	
 	_show_selected()
+	if _mouse_button_index == MOUSE_BUTTON_RIGHT:
+		ItemCard.open(self, metadata["item"], player_character)
 
 ## The details panel for the clicked shop row; the amount box follows the
 ## stock of a single selected stackable item.
@@ -395,6 +397,8 @@ func _on_sell_item_clicked(index: int, _at_position: Vector2, _mouse_button_inde
 	var item = player_character.inventory.items[item_id].item
 	
 	display_item_info(item, ShopManager.sell_price(item, player_character), false)
+	if _mouse_button_index == MOUSE_BUTTON_RIGHT:
+		ItemCard.open(self, item, player_character, int(player_character.inventory.items[item_id].quantity))
 
 func display_item_info(item: Item, price: int, is_buying: bool):
 	"""Enhanced item info display"""

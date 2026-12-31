@@ -70,6 +70,7 @@ static func apply_theme_fonts() -> void:
 	var t := ThemeDB.get_project_theme()
 	if t:
 		t.set_font("font", "ScreenTitle", font("title"))
+		t.set_font("title_font", "Window", font("title"))   # dialog titles on the mustard bar
 
 const SKEW := 0.28                     # the slant used everywhere
 
@@ -257,3 +258,64 @@ static func info_button(tip: String) -> Button:
 	b.add_theme_color_override("font_hover_color", INK)
 	b.add_theme_font_size_override("font_size", 13)
 	return b
+
+## Give an older full-screen popup (a CanvasLayer holding a dim ColorRect and
+## a Panel with a title Label, as LedgerBoard, JournalScreen, ... build them)
+## the zine look: a darker purple dim, a torn panel with a purple drop shadow,
+## the title on mustard tape in the graffiti font, and header text moved clear
+## of the wider title. Call at the end of the popup's _ready().
+static func dress_modal(layer: Node) -> void:
+	var main: Panel = null
+	for c in layer.get_children():
+		if c is ColorRect:
+			c.color = Color(0.04, 0.02, 0.06, 0.72)
+		elif c is Panel and main == null:
+			main = c
+	if main == null:
+		return
+	var sb := panel(PANEL, Color(0, 0, 0, 0), 23)
+	sb.cap_color = ACCENT
+	sb.cap_width = 6.0
+	sb.shadow_color = PURPLE
+	sb.shadow_offset = Vector2(10, 10)
+	main.add_theme_stylebox_override("panel", sb)
+	# the title: the first Label near the top-left
+	var title: Label = null
+	for c in main.get_children():
+		if c is Label and c.position.y < 30 and c.position.x < 60:
+			title = c
+			break
+	if title:
+		title.add_theme_stylebox_override("normal", tape(7))
+		title.add_theme_font_override("font", font("title"))
+		title.add_theme_font_size_override("font_size", 30)
+		title.add_theme_color_override("font_color", INK)
+		title.add_theme_constant_override("outline_size", 0)
+		title.position = Vector2(maxf(14.0, title.position.x - 12.0), 10)
+		title.rotation = -0.02
+		title.size = title.get_minimum_size()
+		var right := title.position.x + title.size.x + 18.0
+		for c in main.get_children():   # header text beside the title moves clear of the tape
+			if c != title and c is Control and c.position.y < 50 and c.position.x > title.position.x and c.position.x < right:
+				c.position.x = right
+				if c.size.x > 0:
+					c.size.x = maxf(80.0, c.size.x - 40.0)
+	# Close / Done buttons as slanted command buttons
+	for b: Button in main.find_children("*", "Button", true, false):
+		if b.text in ["Close", "Done", "Back", "Cancel"]:
+			var sz: Vector2 = b.size
+			command_button(b, 20)
+			b.custom_minimum_size = Vector2(0, 0)
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.size = sz
+
+## Window dialogs (UiKit.info / confirm, AcceptDialog): slanted command buttons.
+## (The mustard title bar and graffiti title come from the project theme.)
+static func dress_dialog(d: AcceptDialog) -> void:
+	var buttons: Array = [d.get_ok_button()]
+	if d is ConfirmationDialog:
+		buttons.append(d.get_cancel_button())
+	for b in buttons:
+		command_button(b, 18)
+		b.custom_minimum_size = Vector2(110, 34)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER

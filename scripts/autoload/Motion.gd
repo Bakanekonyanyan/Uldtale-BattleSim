@@ -49,24 +49,31 @@ func _on_node_added(node: Node) -> void:
 	b.button_down.connect(func(): _scale(b, PRESS_SCALE, 0.05))
 	b.button_up.connect(func(): _scale(b, HOVER_SCALE if b.is_hovered() else 1.0, 0.08))
 
-## Dialogs: gold-edged frame with a red title band (embedded windows don't
-## always pick these up from the project theme, so set them on each dialog).
+## Dialogs: a mustard tape title band with the graffiti title, a bruise-purple
+## drop shadow and slanted command buttons (embedded windows don't always pick
+## these up from the project theme, so set them on each dialog).
 func _style_dialog(d: AcceptDialog) -> void:
 	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color(0.07, 0.065, 0.085, 1)
-	frame.border_color = HudStyle.ACCENT
+	frame.bg_color = HudStyle.PANEL
+	frame.border_color = HudStyle.GOLD
 	frame.set_border_width_all(2)
-	frame.border_width_top = 30
+	frame.border_width_top = 34
+	frame.border_width_bottom = 5
 	frame.expand_margin_left = 2
 	frame.expand_margin_right = 2
-	frame.expand_margin_bottom = 2
-	frame.expand_margin_top = 30
-	frame.shadow_color = Color(0, 0, 0, 0.6)
-	frame.shadow_size = 12
+	frame.expand_margin_bottom = 5
+	frame.expand_margin_top = 34
+	frame.shadow_color = HudStyle.PURPLE
+	frame.shadow_size = 1
+	frame.shadow_offset = Vector2(9, 9)
 	d.add_theme_stylebox_override("embedded_border", frame)
 	d.add_theme_stylebox_override("embedded_unfocused_border", frame)
-	d.add_theme_color_override("title_color", Color.WHITE)
-	d.add_theme_color_override("title_outline_modulate", Color(0, 0, 0, 0.6))
+	d.add_theme_color_override("title_color", HudStyle.INK)
+	d.add_theme_color_override("title_outline_modulate", Color(0, 0, 0, 0))
+	d.add_theme_constant_override("title_outline_size", 0)
+	d.add_theme_font_override("title_font", HudStyle.font("title"))
+	d.add_theme_font_size_override("title_font_size", 24)
+	HudStyle.dress_dialog(d)
 
 func _scale(b: Button, to: float, time: float) -> void:
 	if not is_instance_valid(b) or b.disabled:

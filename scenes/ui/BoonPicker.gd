@@ -22,6 +22,7 @@ static func open(parent: Node, p_ids: Array) -> BoonPicker:
 	return p
 
 func _ready() -> void:
+	(func(): HudStyle.dress_modal(self)).call_deferred()   # zine look (HudStyle)
 	layer = 70
 	var dim = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.7)

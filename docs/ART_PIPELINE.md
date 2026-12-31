@@ -110,6 +110,14 @@ The view draws each with mipmaps (`mipmaps/generate=true` in the `.import`
 file; keep it on for hand-drawn replacements). A location with no PNG falls
 back to the flat blockout colours.
 
+Battles in an explored area reuse the same art as their background
+(`scenes/battle/visuals/AreaBackdrop.gd`): `backdrop.png` fills the sky above
+the horizon (60% down the screen, cropped to cover, never squashed) and
+`ground.png` is tiled in perspective below it, with fog at the horizon. So
+`ground.png` must tile left to right too, and `backdrop.png` should keep its
+interest in the middle (the sides can be cropped). The Tower keeps
+`backgrounds/WaveBackground.png` until it gets its own.
+
 ## Characters: the layered ("paper doll") system
 
 Goal: player characters, shopkeepers and **every generated NPC adventurer**

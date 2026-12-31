@@ -990,16 +990,18 @@ corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7peuy"]
 content_margin_left = 4.0
-content_margin_top = 30.0
+content_margin_top = 34.0
 content_margin_right = 4.0
 content_margin_bottom = 30.0
 bg_color = Color(0.07, 0.065, 0.085, 1)
 border_width_left = 2
-border_width_top = 30
+border_width_top = 34
 border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.701961, 0.14902, 0.176471, 1)
-shadow_size = 10
+border_width_bottom = 5
+border_color = Color(0.87451, 0.635294, 0.14902, 1)
+shadow_color = Color(0.419608, 0.227451, 0.490196, 1)
+shadow_size = 1
+shadow_offset = Vector2(9, 9)
 
 [resource]
 default_font = ExtResource("3_xv3vb")
@@ -1124,10 +1126,10 @@ VScrollBar/styles/grabber = SubResource("StyleBoxFlat_bffj4")
 VScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_d8nb5")
 VScrollBar/styles/grabber_pressed = SubResource("StyleBoxFlat_3ufg3")
 VScrollBar/styles/scroll = SubResource("StyleBoxFlat_i1rj5")
-Window/colors/title_color = Color(0.87451, 0.635294, 0.14902, 1)
+Window/colors/title_color = Color(0.0470588, 0.0392157, 0.0509804, 1)
 Window/colors/title_outline_modulate = Color(0.0470588, 0.0392157, 0.0509804, 1)
-Window/constants/title_outline_size = 4
-Window/font_sizes/title_font_size = 20
+Window/constants/title_outline_size = 0
+Window/font_sizes/title_font_size = 24
 Window/fonts/title_font = ExtResource("4_bold")
 Window/styles/embedded_border = SubResource("StyleBoxFlat_7peuy")
 Window/styles/embedded_unfocused_border = SubResource("StyleBoxFlat_7peuy")

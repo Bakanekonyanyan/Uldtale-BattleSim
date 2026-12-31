@@ -89,6 +89,13 @@ func _build_ui() -> void:
 	ScreenChrome.place(pack_list, Rect2(388, 98, 320, 526))
 	pack_list.item_selected.connect(_on_pack_selected)
 	pack_list.item_activated.connect(_on_pack_activated)
+	# right-click: the item's full card (ItemCard)
+	slot_list.item_clicked.connect(func(i, _p, b):
+		if b == MOUSE_BUTTON_RIGHT and i >= 0 and i < SLOTS.size() and current_character.equipment.get(SLOTS[i]) is Equipment:
+			ItemCard.open(self, current_character.equipment.get(SLOTS[i]), current_character))
+	pack_list.item_clicked.connect(func(i, _p, b):
+		if b == MOUSE_BUTTON_RIGHT and i >= 0 and i < pack_items.size():
+			ItemCard.open(self, pack_items[i], current_character))
 	ui.add_child(pack_list)
 
 	# Right: details + actions

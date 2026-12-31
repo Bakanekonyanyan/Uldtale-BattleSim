@@ -304,6 +304,8 @@ func _on_inventory_item_clicked(index: int, _at_position: Vector2, _mouse_button
 		var item_id = filtered_items[index].get("key")
 		var item = player_character.inventory.items[item_id].item
 		display_item_info(item)
+		if _mouse_button_index == MOUSE_BUTTON_RIGHT:
+			ItemCard.open(self, item, player_character, int(player_character.inventory.items[item_id].quantity))
 
 func _on_stash_item_clicked(index: int, _at_position: Vector2, _mouse_button_index: int):
 	Log.debug("stash", "Stash item clicked at index: ", index)
@@ -319,6 +321,8 @@ func _on_stash_item_clicked(index: int, _at_position: Vector2, _mouse_button_ind
 			var item = player_character.stash.items[item_id].item
 			Log.debug("stash", "Found item in stash: ", item.display_name)
 			display_item_info(item)
+			if _mouse_button_index == MOUSE_BUTTON_RIGHT:
+				ItemCard.open(self, item, player_character, int(player_character.stash.items[item_id].quantity))
 		else:
 			Log.debug("stash", "ERROR: Item not found in stash!")
 	else:

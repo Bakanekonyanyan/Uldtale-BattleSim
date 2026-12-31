@@ -30,6 +30,7 @@ static func all_topics() -> Array:
 	return d.get("topics", []) if d is Dictionary else []
 
 func _ready() -> void:
+	(func(): HudStyle.dress_modal(self)).call_deferred()   # zine look (HudStyle)
 	layer = 65
 	var dim = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.65)
