@@ -71,6 +71,20 @@ func _ready():
 		visual_manager.initialize(camera, player_container, enemy_container)
 
 	ui_controller.action_selected.connect(_on_player_action_selected)
+	_area_backdrop()
+
+## Explored areas fight in front of their own art; the Tower keeps the painted wave background.
+func _area_backdrop() -> void:
+	if not DungeonStateManager.exploring:
+		return
+	var b := AreaBackdrop.for_location(DungeonStateManager.current_location)
+	var old := get_node_or_null("Sprite2D")
+	if b == null:
+		return
+	add_child(b)
+	move_child(b, 0)
+	if old:
+		old.visible = false
 
 # =============================================================
 # PUBLIC SETUP API (called by SceneManager / ArenaLobby)
