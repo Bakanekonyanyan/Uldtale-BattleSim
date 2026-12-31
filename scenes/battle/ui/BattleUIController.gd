@@ -37,7 +37,8 @@ func setup_player_actions(item_used: bool, main_action_taken: bool):
 		return
 	
 	for child in action_buttons.get_children():
-		child.queue_free()
+		action_buttons.remove_child(child)   # out now: a queued button still counts toward the menu's height,
+		child.queue_free()                   # which parked the menu halfway up the screen
 	
 	var attack_only: bool = battle_context != null and bool(battle_context.get_meta("attack_only", false))
 	if attack_only and not main_action_taken:

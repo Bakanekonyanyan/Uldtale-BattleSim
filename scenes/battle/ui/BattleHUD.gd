@@ -573,7 +573,14 @@ func _place_commands(box: Control) -> void:
 	if not is_instance_valid(box):
 		return
 	box.reset_size()
-	box.position = Vector2(RIGHT_X + 4, 714.0 - box.get_combined_minimum_size().y)
+	var h := 0.0   # only the buttons that stay (not any still waiting to be freed)
+	var n := 0
+	for b in box.get_children():
+		if b is Control and b.visible and not b.is_queued_for_deletion():
+			h += b.get_combined_minimum_size().y
+			n += 1
+	h += maxf(0.0, n - 1) * float(box.get_theme_constant("separation"))
+	box.position = Vector2(RIGHT_X + 4, 714.0 - h)
 	turn_slab.reset_size()
 	turn_slab.position = Vector2(RIGHT_X - 80, box.position.y - turn_slab.get_combined_minimum_size().y - 4)
 

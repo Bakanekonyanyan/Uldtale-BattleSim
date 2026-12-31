@@ -152,8 +152,8 @@ func _build_ui() -> void:
 	gift_menu.id_pressed.connect(_on_gift_chosen)
 	ui.add_child(gift_menu)
 	status_label = Label.new()
-	status_label.position = Vector2(680, 578)
-	status_label.size = Vector2(486, 60)
+	status_label.position = Vector2(32, 632)   # bottom left, under the list: clear of the buttons
+	status_label.size = Vector2(440, 76)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	status_label.add_theme_font_size_override("font_size", 16)
 	ui.add_child(status_label)
@@ -334,6 +334,8 @@ func _crime_after(r: Dictionary) -> void:
 func _on_town() -> void:
 	var p = player_character
 	var items: Array = []
+	if not Outlaw.has_criminal_past(p):   # so it can be found: the back room opens to those who've crossed the line
+		items.append(["The back room (nobody there knows you)", func(): pass, true, "The fence, the underworld's contracts and the shadow ranks deal only with those who've broken the law: pick a pocket or lean on someone (Get involved...), or pocket something at the shop."])
 	if Outlaw.has_criminal_past(p):
 		var hv = Outlaw.hot_value(p)
 		items.append(["The back room: fence hot goods (%s)" % Currency.format_short(hv), func(): _after(Outlaw.fence_all(p)), hv <= 0, "" if hv > 0 else "You carry nothing stolen."])
