@@ -541,6 +541,11 @@ func _bond_checks() -> void:
 	check(BondManager.play_scene(p, npc).is_empty() and BondManager.pending(p).is_empty(), "each scene plays once")
 	var duo = BondManager.duo_skill(npc)
 	check(duo != null and duo.category == "ULTIMATE" and duo.mp_cost == 0 and duo.power > 0, "a duo tech is a Link skill with no MP/SP cost")
+	var weakest := 999
+	for dk in BondManager.cfg().get("duo_techs", {}):
+		var dt: Dictionary = BondManager.cfg().duo_techs[dk]
+		weakest = mini(weakest, int(dt.power) if String(dt.get("target", "ENEMY")) == "ENEMY" else int(round(float(dt.power) * 120.0 / 85.0)))
+	check(weakest >= 120, "duo arts hit at least as hard as a class ultimate for the same Link (weakest %d, single-target scale)" % weakest)
 	var bz = CharacterFactory.create_character("ZZ Duo", "Hume", "Berserker", true)
 	var fduo = BondManager.duo_skill(npc, bz)
 	var fl = BondManager.duo_flavour("Berserker")
