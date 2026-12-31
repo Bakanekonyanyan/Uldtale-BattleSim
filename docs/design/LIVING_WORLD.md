@@ -1031,5 +1031,40 @@ Decided: keep it a gamble. Crime is meant to rarely be worth the risk, as
 in life; these numbers are the target, not a problem to tune away. Re-run
 the sim after changing crime, jail or Guild numbers to keep it that way.
 
+### Party balance check: do bonds stack too high? (`tests/party_sim.tscn`)
+
+The same parties (you and 2 roster companions, all 12 classes as the hero,
+25 runs each) clear the same floors on paired seeds through the real headless
+battle, with every bond hook live: morale, cover, vengeance, friends and
+rivals, class bonds, apprentice echo, clan banner and duo arts. Heroes are at
+the balance tooling's reference career level (floor 4 level 12, floor 10
+level 33, floor 16 level 57). Floor clear %:
+
+| Set-up | Floor 4 | Floor 10 | Floor 16 | Damage per action |
+| --- | --- | --- | --- | --- |
+| Strangers (hired, no bonds) | 67% | 75% | 59% | x1.00 |
+| Cold (rapport -50, a grudge) | 35% | 44% | 38% | x0.92-0.94 |
+| Trusted (rapport 60) | 68% | 71% | 62% | x0.99-1.03 |
+| Bonded (rapport 100, duo arts) | 72% | 71% | 62% | x1.02-1.08 |
+| Everything (bonded + sworn + clan banner at top rank + apprentice) | 79% | 80% | 75% | x1.13-1.18 |
+
+Decided from it:
+
+- **Stacking is fine.** Everything at once adds 13-18% damage and 5-16
+  points of clear rate, mostly through survival (2-4 covers a floor). The
+  35-45% from adding every bonus up never shows: vengeance needs a fall,
+  and morale and banner are +10% each at best.
+- **Cold companions ran too often.** A Breaking companion under 40% HP
+  rolled 40% every turn, so both ran almost every floor (1.7 a floor, clear
+  rate 16-21%). Now one roll a battle, the first time they drop that low, at
+  30%: 0.7-0.9 run a floor, and the clear rate is about half of strangers'.
+- **Duo arts are flavour, not power.** Bonded clears 0-5 points over Trusted
+  with 7-12 duo arts used a floor: they share the Link gauge with your own
+  ultimate and hit about as hard. A power bump is the lever if they should
+  matter more.
+- Found by the sim and fixed: a companion who ran came back into the turn
+  order (TurnQueue.leave), and two Paladins vowed to each other passed a
+  blow back and forth until the stack overflowed (SkillSpecials.redirect).
+
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).
