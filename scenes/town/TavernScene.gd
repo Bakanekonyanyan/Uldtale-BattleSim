@@ -303,7 +303,7 @@ func _on_clan_button() -> void:
 		status_label.text = Clans.leave(player_character)
 		_refresh())
 
-func _menu(items: Array) -> void:
+func _menu(items: Array, anchor: Control = null) -> void:
 	involve_menu.clear()
 	_involve_acts.clear()
 	for it in items:
@@ -319,9 +319,26 @@ func _menu(items: Array) -> void:
 		_involve_acts.append(it[1])
 	if _involve_acts.is_empty():
 		return
-	involve_menu.reset_size()
-	involve_menu.position = Vector2i(680, 260)
-	involve_menu.popup()
+	_popup_by(anchor)
+
+## Open the shared popup menu just above the button that opened it (below,
+## if there's no room), kept on screen.
+func _popup_by(anchor: Control, menu: PopupMenu = null) -> void:
+	if menu == null:
+		menu = involve_menu
+	menu.reset_size()
+	menu.popup()   # shown first: its real size is only known once it's up
+	var sz := Vector2i(menu.size)
+	var screen := get_viewport().get_visible_rect().size
+	var at := Vector2i(680, 260)
+	if anchor and is_instance_valid(anchor):
+		var r := anchor.get_global_rect()
+		at = Vector2i(int(r.position.x), int(r.position.y) - sz.y - 4)
+		if at.y < 8:
+			at.y = int(r.end.y) + 4
+	at.x = clampi(at.x, 8, maxi(8, int(screen.x) - sz.x - 8))
+	at.y = clampi(at.y, 8, maxi(8, int(screen.y) - sz.y - 8))
+	menu.position = at
 
 ## A crime's result: show it, then the watch if you were arrested.
 func _crime_after(r: Dictionary) -> void:
@@ -367,7 +384,7 @@ func _on_town() -> void:
 	if items.is_empty():
 		status_label.text = "%s: nobody in town needs anything from you right now. (Standing: %s)" % [TownStanding.keeper("inn").get("name", "The innkeeper"), TownStanding.tier_name(p)]
 		return
-	_menu(items)
+	_menu(items, town_btn)
 
 func _on_send_team() -> void:
 	var p = player_character
@@ -375,7 +392,7 @@ func _on_send_team() -> void:
 	for loc in LocationManager.get_ids():
 		var l := String(loc)
 		items.append([LocationManager.get_display_name(l), func(): _after(ClanHall.send_team(p, l))])
-	_menu(items)
+	_menu(items, clan_team_btn)
 
 func _on_clan_hall() -> void:
 	var p = player_character
@@ -408,7 +425,7 @@ func _on_clan_hall() -> void:
 	if items.is_empty():
 		status_label.text = "Your clan has no hall yet. Its Leader can build one."
 		return
-	_menu(items)
+	_menu(items, clan_hall_btn)
 
 func _on_disband() -> void:
 	var d = UiKit.info(self, "Disband your clan?", "The clan ends. Its members won't be pleased.")
@@ -438,8 +455,7 @@ func _on_appoint_sub() -> void:
 		_involve_acts.append(func(): _after({"reason": Clans.appoint_sub(p, m)}))
 	if _involve_acts.is_empty():
 		return
-	involve_menu.position = Vector2i(680, 300)
-	involve_menu.popup()
+	_popup_by(clan_sub_btn)
 
 ## Found a clan: name it (or take a suggestion), a motto, and your friends join.
 func _on_found_clan() -> void:
@@ -667,8 +683,7 @@ func _on_involve() -> void:
 		add.call(sw, func(): pass, true, "")
 	if _involve_acts.is_empty():
 		add.call("Nothing to get involved in right now.", func(): pass, true, "")
-	involve_menu.position = Vector2i(500, 330)
-	involve_menu.popup()
+	_popup_by(involve_button)
 
 func _ask_drive(n: Dictionary) -> void:
 	var p = player_character
@@ -745,8 +760,7 @@ func _on_gift_pressed() -> void:
 	if _gift_keys.is_empty():
 		status_label.text = "Your pack is empty."
 		return
-	gift_menu.position = Vector2i(856, 300)
-	gift_menu.popup()
+	_popup_by(gift_button, gift_menu)
 
 func _on_gift_chosen(id: int) -> void:
 	if id >= 0 and id < _gift_keys.size():
