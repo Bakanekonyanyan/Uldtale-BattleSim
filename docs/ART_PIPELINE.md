@@ -128,8 +128,8 @@ of unique-looking people, feeding the living-world feel.
 
 1. Back hair
 2. Behind-body race parts (tails, wings)
-3. **Body** - base pose per class / shopkeeper, per gender (skin)
-4. Outfit or armor
+3. **Body** - one shared pose, per body type and shape (skin)
+4. Outfit or armor (per class)
 5. Face (eyes)
 6. Front race parts (ears, horns, scales, fangs)
 7. Front hair
@@ -142,25 +142,31 @@ shopkeeper; only bodies and outfits are drawn per pose.
 
 ### Appearance records (character creation and the NPC generator)
 
-A character's look is a small record: race, sex, build, height, face shape,
-eye shape, mouth, hairstyle, and skin / hair / eye colours. Players pick these
-in character creation; an NPC generator rolls them. The race sketch tool
-(`tools/art/make_race_art.py`) already works this way and is the reference
-for the parts lists:
+A character's look is a small record that the player picks in character
+creation and the NPC generator rolls for every adventurer:
 
-| Field | Options (drafts) |
-|---|---|
-| Race frame | per race and sex: width, height, limb thickness (Durgar short and wide, Ursari huge, Elvarian and Dhampyr tall and thin, Felis and Kitsune small) |
-| Build | slim, average, athletic, heavy |
-| Height | short, average, tall (on top of the race frame) |
-| Face shape | oval, narrow, square, round, long, heart (not for muzzled races) |
-| Eye shape | almond, round, narrow, upturned, droopy |
-| Hairstyle | shaved, crop, undercut, spiky, slick, mohawk, topknot, bob, ponytail, long, bangs + long, braid, side braids (front + back layers) |
-| Colours | per-race lists of skin (or fur), hair and eye colours |
+| Field | Options | Drawn or recoloured |
+|---|---|---|
+| Body type | 2 (A and B) | drawn |
+| Body shape | 3 (slim, average, heavy) per body type | drawn |
+| Skin tone | 5 (per race: fur for Ursari and Lycan, scale tints for Drakoan, smoke tints for Djinn) | recoloured (palette) |
+| Hairstyle | 5, each a front and a back layer | drawn |
+| Hair colour | 8 | recoloured (palette) |
+| Eye shape | 5 | drawn |
+| Eye colour | 8 | recoloured (palette) |
 
-Beast races (Ursari, Lycan) use fur colour instead of skin and hair. Each race
-keeps fixed race parts (ears, tails, horns, muzzle, scales, smoke) that every
-member has. Race and class art is drawn by hand.
+That's 2 x 3 x 5 x 5 x 8 x 5 x 8 = **48,000 looks per race**, x 10 playable
+races (Hume, Ursari, Lycan, Felis, Kitsune, Elvarian, Durgar, Drakoan, Djinn,
+Dhampyr) = 480,000, before class outfits. Skin, hair and eye colours cost no
+drawing: they're colour ramps on greyscale art, so a palette can grow later
+without touching the files.
+
+Race parts (ears, tails, horns, muzzles, scales, smoke) sit on top and take
+the skin or hair colour; every member of a race has them.
+
+**Why the head never moves:** both body types and all three shapes keep the
+head at the same position, size and angle. Then the 5 hairstyles and 5 eye
+shapes are drawn once and fit every body. Only bodies and outfits multiply.
 
 ### Colour
 
@@ -174,18 +180,35 @@ member has. Race and class art is drawn by hand.
 - Palettes (skin tones, hair, eyes, cloth) live in a data file; more can be
   added without redrawing.
 
-### What to draw
+### What to draw (customizer)
 
-| Asset | Count |
-|---|---|
-| Class bodies + outfits | 12 classes x 2 genders = 24 (shade + mask + line art each) |
-| Shopkeepers | 5 fixed designs (below) |
-| Race parts | ~10 races x 1-3 parts (Hume needs none) |
-| Hairstyles | 3-4 per gender, front + back |
-| Eyes | 1-2 shapes |
+| Asset | Files | Notes |
+|---|---|---|
+| Bodies | 2 types x 3 shapes = **6** | greyscale skin shading + line art; one shared standing pose |
+| Hairstyles | 5 styles x front + back = **10** | greyscale; shared by both body types (the head doesn't move) |
+| Eyes | **5** shapes | greyscale shading + an iris mask + line art each |
+| Race parts | ~10 races x 1-3 parts | Hume needs none; drawn once, fit every body via the fixed head |
+| Class outfits | 12 classes x 2 body types = **24** (see shapes below) | greyscale shade + colour mask + line art |
+| Shopkeepers | 5 fixed designs (below) | not built from parts |
 
-**Body frames:** start with the standard frame; add a short frame (Durgar)
-and a large frame (Ursari) later rather than drawing per race.
+**Outfits and the three shapes.** Outfits must follow the body's silhouette,
+so they multiply with shapes: 12 classes x 6 bodies = 72 outfit sets if every
+shape gets its own. Two ways to keep it sane:
+
+1. **Start with the average shape only** (24 outfits), and make slim and
+   heavy a horizontal scale of the torso and outfit layers together (about
+   -8% / +10%). Cheap, and fine at portrait size.
+2. **Draw slim and heavy outfits later**, class by class, replacing the scaled
+   version when one is ready (the compositor will prefer a drawn file over the scaled
+   one).
+
+Recommended order: the 6 bodies, then 5 hairstyles and 5 eyes (that alone
+makes the customizer usable with a plain tunic outfit), then race parts, then
+class outfits.
+
+**Body frames by race:** start with the standard frame; Durgar (short and
+wide) and Ursari (large) can be a scale of it at first, and get their own
+frames later if the scale looks wrong.
 
 ### Shopkeepers
 
@@ -200,17 +223,23 @@ and a large frame (Ursari) later rather than drawing per race.
 ### File naming
 
 ```
-assets/characters/poses/<class or shopkeeper>/<gender>/body.png | outfit_shade.png | outfit_mask.png | lines.png
+assets/characters/bodies/<a|b>/<slim|average|heavy>/shade.png | lines.png
+assets/characters/outfits/<class>/<a|b>/<average|slim|heavy>/shade.png | mask.png | lines.png
+assets/characters/hair/<style>/front.png | back.png        (front_lines.png / back_lines.png)
+assets/characters/eyes/<shape>/shade.png | iris_mask.png | lines.png
 assets/characters/races/<race>/ears_front.png | tail_back.png | ...
-assets/characters/hair/<style>/<gender>/front.png | back.png
-assets/characters/eyes/<shape>.png
+assets/characters/shopkeepers/<role>/...
 ```
+
+Canvas: every character file is the same size with the same origin, so the
+layers stack with no offsets (suggested 1024 x 1536, feet at the bottom
+centre, the head's centre at a fixed point for every body).
 
 ## Later: the character compositor (not built yet)
 
 A portrait component that stacks the layers, applies colour ramps and masks,
-and reads an appearance record (gender, body frame, hairstyle, skin / hair /
-eye / cloth colours). NPC adventurers would get a random appearance when
+and reads an appearance record (body type, shape, skin tone, hairstyle, hair
+colour, eye shape, eye colour, cloth colours). NPC adventurers would get a random appearance when
 they're generated (race and class they already have), so every world's Guild
 looks different. Placeholder shapes until the real PNGs land in the folders
 above.

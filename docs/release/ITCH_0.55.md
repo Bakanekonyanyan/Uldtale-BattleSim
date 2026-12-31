@@ -16,6 +16,8 @@ WHAT'S NEW IN 0.55
 * A living market: what adventurers bring back sets prices, and the Alchemist and Blacksmith stock the shop from it
 * An 8-day week named for the gods, a festival for each god, and world events: plague, market crashes and monster stampedes out of the Tower
 * Combat feedback: floating numbers, hit-stop, placeholder sound effects and a new UI style
+* One look across every screen: info cards for enemies, skills, your party and items, and battles that take place in front of each area's own scenery
+* Backpacks: 50 slots to start, bigger packs at the Shop, and loot past the cap still comes home (at a cost to your stats)
 
 CURRENT FEATURES
 
@@ -38,6 +40,7 @@ Combat
 * Break meter: hit weaknesses to stagger enemies
 * Turn order timeline, plus skills that delay or hasten
 * Elemental weaknesses, 17 status effects and 21 skill combos
+* Info cards: click the "i" on any enemy or party member to see their status, buffs, attributes and gear
 * Party Link gauge for ultimates and duo arts with your companions
 * Summons: raised dead, grove spirits and bound beasts fight at your side
 * Companion morale: they cover you, quote what you've been through together, and break if pushed too far
@@ -53,6 +56,7 @@ Exploration
 * Doors, shortcuts, secret passages, one-way ledges and warp items
 * Elites who roam the floor, and the Stalker, who hunts you from anywhere
 * Completion percentage, and the Guild buys finished maps
+* Each area's battles take place in front of its own scenery
 
 Progression
 
@@ -64,7 +68,8 @@ Progression
 * Guild bounties and shop commissions
 * Rarity-based loot with random affixes (stats, on-hit effects, crit and dodge)
 * Monster parts: ears, snouts, fangs and wings to sell to the Guild or craft with
-* Full inventory and stash system
+* Full inventory and stash system, with item cards that compare loot to what you're wearing
+* Backpacks: 50 slots to start, up to 90 with the Shop's packs. Go over and you carry it home Overburdened.
 * Defeat has a cost: rescue fees, injuries, and gear lost to the Guild's Lost & Found
 * Optional permadeath mode
 
@@ -105,7 +110,8 @@ WHAT'S NOT IN YET
 This is a pre-alpha. The following are planned but not implemented:
 
 * Music (placeholder sound effects are in)
-* Production art (currently placeholder, with art in progress)
+* Production art (currently placeholder; art is underway, starting with the Goblin Forest)
+* A character customizer: 2 body types, 3 body shapes, 5 skin tones, 5 hairstyles, 8 hair colours, 5 eye shapes and 8 eye colours, so every adventurer in the Guild looks different
 * A main story arc (the world tells its own stories for now)
 * More enemy types and locations
 * Tutorial
