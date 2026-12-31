@@ -663,6 +663,7 @@ func _social_life_checks() -> void:
 	_aftermath_checks(p, mk, day)
 	_shadow_checks(p, mk, day)
 	_bribe_checks(p, mk)
+	_town_market_checks()
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1239,14 +1240,23 @@ func _underworld_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	check(not Underworld.board_open(p), "the contracts board stays shut to a nobody")
 	Underworld.st(p).standing = 20.0
 	check(Underworld.board_open(p) and Underworld.tier_name(p) == "Known", "Known: the back room has work for you")
-	var target = mk.call(["cheerful"], 10)
-	var lift = {"kind": "lift", "uid": 1, "pay": 500, "target": int(target.id), "title": "Lift %s's purse" % target.name}
 	Underworld.board(p)
-	Underworld.st(p).contracts.append(lift)
-	check(Underworld.take(p, lift).ok and Underworld.active(p).size() == 1, "take a contract")
-	var c0 = p.currency.copper
-	var r = Outlaw.pickpocket(p, target)
-	check(Underworld.active(p).is_empty() and p.currency.copper - c0 >= 500 and String(r.reason).contains("Contract done"), "lift the mark: the contract pays (%s)" % r.reason)
+	var took := false
+	var r := {}
+	var paid := 0
+	for i in range(6):   # the odds cap below certain: a caught lift fails the contract, so take another
+		var target = mk.call(["cheerful"], 10)
+		var lift = {"kind": "lift", "uid": 1 + i * 10, "pay": 500, "target": int(target.id), "title": "Lift %s's purse" % target.name}
+		Underworld.st(p).contracts.append(lift)
+		Underworld.st(p).active.clear()
+		took = Underworld.take(p, lift).ok and Underworld.active(p).size() == 1
+		var c0 = p.currency.copper
+		r = Outlaw.pickpocket(p, target)
+		paid = p.currency.copper - c0
+		if String(r.get("reason", "")).contains("Contract done"):
+			break
+	check(took, "take a contract")
+	check(Underworld.active(p).is_empty() and paid >= 500 and String(r.reason).contains("Contract done"), "lift the mark: the contract pays (%s)" % r.reason)
 	k["base"] = kb
 	var loc = String(LocationManager.get_ids()[0])
 	var run = {"kind": "run", "uid": 2, "pay": 300, "place": loc, "title": "Run a package"}
@@ -1665,3 +1675,32 @@ func _bribe_checks(p: CharacterData, mk: Callable) -> void:
 	LegendManager.use_path("user://legends.json")
 	u.shadow_rank = keep_rank
 	Outlaw.st(p).notoriety = 0.0
+
+## The town market, slice 1 (Market.gd, data/market.json)
+func _town_market_checks() -> void:
+	var p = make_player()
+	check(is_equal_approx(Market.supply(p, "iron_ore"), Market.target("iron_ore")) and is_equal_approx(Market.mult(p, "iron_ore"), 1.0), "market: a new town starts at normal supply and price")
+	var iron = ItemManager.get_item("iron_ore")
+	var unit0 = ShopManager.sell_price(iron, p)
+	var got = ShopManager.sell_total(iron, 30, p)
+	check(got < unit0 * 30 and Market.mult(p, "iron_ore") < 1.0 and ShopManager.sell_price(iron, p) < unit0, "market: selling 30 iron floods it (%d copper, not %d; now x%.2f)" % [got, unit0 * 30, Market.mult(p, "iron_ore")])
+	var s0 = Market.supply(p, "iron_ore")
+	Market.daily(p)
+	check(Market.supply(p, "iron_ore") < s0, "market: the town uses its goods day by day")
+	var sup: Dictionary = Market.st(p).supply
+	sup["glowcap_mushroom"] = 0.0
+	sup["bloodvine_fiber"] = 0.0
+	check(is_equal_approx(Market.mult(p, "glowcap_mushroom"), float(Market.cfg().max_mult)) and ShopManager.sell_price(ItemManager.get_item("glowcap_mushroom"), p) > int(ItemManager.get_item("glowcap_mushroom").value * 0.5), "market: a good nobody brings in fetches the most")
+	var base = int(ShopManager.consumable_inventory.health_potion.price)
+	check(Market.recipe_mult(p, "health_potion") > 1.2 and ShopManager.get_consumable_price("health_potion", p) > base, "market: a potion whose ingredients are scarce costs more (%d vs %d)" % [ShopManager.get_consumable_price("health_potion", p), base])
+	var news = Market.weekly_news(p)
+	check(news.any(func(l): return String(l).contains("scarce")), "market: the shortage makes the weekly news (%s)" % " / ".join(news))
+	var before = Market.supply(p, "goblin_ear") + Market.supply(p, "bogblossom_petal") + Market.supply(p, "rousepepper_seeds")
+	var h = Market.haul(p, 2, "goblin_forest", 3, false)
+	var goblin_goods := ["bogblossom_petal", "rousepepper_seeds", "iron_ore", "rawhide", "linen_cloth", "embershard_fragment", "goblin_ear"]
+	check(not h.is_empty() and h.keys().all(func(k): return k in goblin_goods or k in ["mithril_ore", "thick_hide", "silk_cloth"]) and Market.supply(p, "goblin_ear") + Market.supply(p, "bogblossom_petal") + Market.supply(p, "rousepepper_seeds") > before, "market: adventurers back from Goblin Forest sell goblin goods in town (%s)" % str(h))
+	var ear0 = Market.supply(p, "goblin_ear")
+	p.add_to_pack(ItemManager.get_item("goblin_ear"), 5)
+	var tr = GuildManager.sell_trophy(p, "goblin_ear", 5)
+	check(tr.ok and Market.supply(p, "goblin_ear") >= ear0 + 5, "market: trophies sold to the Guild go into the town market")
+	check(Market.report_text(p).contains("Town market") and Market.report(p)[0].mult >= Market.report(p)[-1].mult, "market: the shop's report lists the scarcest first")

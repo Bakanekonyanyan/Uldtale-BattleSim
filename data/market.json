@@ -1,0 +1,18 @@
+{
+	"_doc": "The town market (Market.gd): a supply level for every crafting material and monster part. Supply comes in when you sell to the shop or the Guild and when adventurers come back from a won job (haul_waves waves of loot from their location's drop tables, x boss_mult for a boss hunt). The town uses up use_rate of its supply every day. Prices follow scarcity: x (target / supply) ^ elasticity, kept between min_mult and max_mult. It sets what the shop and the Guild pay for materials and parts, and the price of potions and other brews (the average of their ingredients). Selling a stack lowers the price as you go. News at the start of each week names the scarcest and most plentiful goods.",
+	"enabled": true,
+	"use_rate": 0.1,
+	"haul_waves": 3,
+	"boss_mult": 2.0,
+	"elasticity": 0.5,
+	"min_mult": 0.6,
+	"max_mult": 1.75,
+	"recipe_weight": 0.5,
+	"default_target": 10,
+	"targets": {"adamant_ore": 6, "bloodvine_fiber": 14, "bogblossom_petal": 20, "drake_hide": 6, "embershard_fragment": 25, "fairy_wing": 6, "frostroot_chunk": 12, "glowcap_mushroom": 9, "goblin_ear": 11, "iron_ore": 15, "linen_cloth": 13, "mindglass_shard": 8, "mithril_ore": 19, "monster_core": 6, "orc_snout": 9, "rawhide": 26, "rousepepper_seeds": 18, "silk_cloth": 10, "spellweave_cloth": 6, "thick_hide": 14, "troll_fang": 7, "voltslate_pebble": 11, "wood": 22},
+	"news_short_at": 1.3,
+	"news_glut_at": 0.8,
+	"news_short": "{good} is scarce in town: it fetches {pct}% more.",
+	"news_glut": "The market is flooded with {good}: it fetches {pct}% less.",
+	"news_brew": "{good} costs {pct}% more this week: its ingredients are scarce."
+}

@@ -40,18 +40,31 @@ const COMMON_ARMOR := ["cloth_cap", "cloth_robe", "cloth_gloves", "cloth_pants",
 func sell_price(item: Item, player: CharacterData = null) -> int:
 	var f: Dictionary = DataRegistry.get_data("shop").get("sell_fraction", {})
 	var frac = float(f.get("equipment", 0.2)) if item is Equipment else float(f.get("other", 0.5))
-	return int(item.value * frac * Backgrounds.sell_mult(player))
+	var base: float = item.value * frac * Backgrounds.sell_mult(player)
+	if not (item is Equipment) and Market.tracks(item.id):
+		return Market.quote(player, item.id, base, 1)   # the town market (scarcity)
+	return int(base)
+
+## Sell `qty` of `item` to the shop: the copper you get. Materials and parts go
+## into the town market, each unit at the supply it meets (Market.sell).
+func sell_total(item: Item, qty: int, player: CharacterData = null) -> int:
+	if player != null and not (item is Equipment) and Market.tracks(item.id):
+		var f: Dictionary = DataRegistry.get_data("shop").get("sell_fraction", {})
+		return Market.sell(player, item.id, item.value * float(f.get("other", 0.5)) * Backgrounds.sell_mult(player), qty)
+	return sell_price(item, player) * qty
 
 func get_consumable_item(item_id: String) -> Item:
 	return ItemManager.get_item(item_id)
 
-## Price of a consumable for `player`: base x their world's weekly drift x
-## its current event (WorldClock). No player = the base price.
+## Price of a consumable for `player`: base x the scarcity of its ingredients
+## in the town market (brews; others drift week to week) x its current event
+## (WorldClock). No player = the base price.
 func get_consumable_price(item_id: String, player: CharacterData = null) -> int:
 	var base = int(consumable_inventory.get(item_id, {}).get("price", 0))
 	if base <= 0:
 		return 0
-	return max(1, int(round(base * WorldClock.price_drift(item_id, player) * WorldClock.modifier(player, "consumable_price"))))
+	var m := Market.recipe_mult(player, item_id) if Market.enabled() and Market.has_recipe(item_id) else WorldClock.price_drift(item_id, player)
+	return max(1, int(round(base * m * WorldClock.modifier(player, "consumable_price"))))
 
 # ------------------------------------------------------------------ weeks
 

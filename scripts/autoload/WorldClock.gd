@@ -139,8 +139,10 @@ func _daily(player: CharacterData) -> void:
 		if String(e.get("end_news", "")) != "":
 			add_news(player, _fmt(String(e.end_news), ev), "event")
 		s.event = {}
+	Market.daily(player)   # the town uses up its goods
 	# weekly: restock, maybe a new event
 	if (d - 1) % days_per_week() == 0:
+		Market.weekly_news(player)   # before the restock: this week's shop prices follow it
 		_restock(player, "The shop has restocked for the new week.")
 		if s.event.is_empty():
 			_roll_event(player)

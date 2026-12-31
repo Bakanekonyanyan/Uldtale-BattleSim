@@ -439,6 +439,8 @@ func _resolve_job(player: CharacterData, npc: Dictionary, day: int) -> void:
 	stats[kind][1] += 1 if won else 0
 	if won and kind == "boss":
 		AscensionManager.npc_cleared(player, members, String(j.location), fl)   # World Firsts
+	if won and kind != "trial":
+		Market.haul(player, members.size(), String(j.location), fl, kind == "boss")   # they sell their haul in town
 	for m in members:
 		var lead = m == npc
 		m.record.jobs = int(m.record.jobs) + 1

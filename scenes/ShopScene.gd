@@ -95,6 +95,13 @@ func _apply_chrome():
 	ScreenChrome.place(buy_button, Rect2(496, 576, 200, 44))
 	ScreenChrome.place(sell_button, Rect2(712, 576, 200, 44))
 	ScreenChrome.place(sell_all_button, Rect2(928, 576, 240, 44))
+	var market := Button.new()   # the town market (Market.gd): what's scarce this week
+	market.name = "MarketButton"
+	market.text = "Market Report"
+	market.tooltip_text = "What materials and monster parts fetch this week: adventurers' hauls and your sales fill the town, and it uses them up day by day."
+	$UI.add_child(market)
+	ScreenChrome.place(market, Rect2(496, 520, 200, 44))
+	market.pressed.connect(func(): UiKit.info(self, "Town Market", Market.report_text(player_character), 520, 560))
 	pocket_button = Button.new()
 	pocket_button.text = "Pocket it"
 	pocket_button.tooltip_text = "Steal one of the selected item. A crime: get caught and you're banned, and the watch may come."
@@ -527,7 +534,7 @@ func _on_sell_pressed():
 		var item_id = current_keys[item_index]
 		var item_data = player_character.inventory.items[item_id]
 		var item = item_data.item
-		var sell_value = ShopManager.sell_price(item, player_character)
+		var sell_value = ShopManager.sell_total(item, 1, player_character)   # town market: records the sale
 		
 		# Add to buyback BEFORE removing
 		ShopManager.add_to_buyback(item, sell_value, 1)
@@ -567,14 +574,15 @@ func _on_sell_all_pressed():
 		var item_data = player_character.inventory.items[item_id]
 		var item = item_data.item
 		var quantity = item_data.quantity
-		var sell_value = ShopManager.sell_price(item, player_character)
+		var stack_value = ShopManager.sell_total(item, quantity, player_character)   # a big stack lowers its own price
+		var sell_value = int(ceil(float(stack_value) / max(1, quantity)))
 		
 		# Add to buyback BEFORE removing
 		ShopManager.add_to_buyback(item, sell_value, quantity)
 		
 		player_character.inventory.remove_item(item_id, quantity)
-		player_character.currency.add(sell_value * quantity)
-		total_earned += (sell_value * quantity)
+		player_character.currency.add(stack_value)
+		total_earned += stack_value
 	
 	refresh_sell_items()
 	refresh_shop_display()

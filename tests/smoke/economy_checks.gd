@@ -444,9 +444,10 @@ func _market_checks() -> void:
 	gp.inventory.add_item(ItemManager.get_item("goblin_ear"), 10)
 	var pts0 := GuildManager.get_points(gp)
 	var c0: int = gp.currency.copper
+	var quote := Market.quote(gp, "goblin_ear", 8.0, 10)   # the town market sets the pay (8c each at normal supply)
 	var sale = GuildManager.sell_trophy(gp, "goblin_ear")
-	check(sale.ok and gp.count_owned("goblin_ear") == 0 and gp.currency.copper == c0 + 80 and GuildManager.get_points(gp) == pts0 + 2,
-		"the Guild buys 10 Goblin Ears for 80c and 2 Guild Points")
+	check(sale.ok and gp.count_owned("goblin_ear") == 0 and gp.currency.copper == c0 + quote and quote > 40 and quote <= 80 and GuildManager.get_points(gp) == pts0 + 2,
+		"the Guild buys 10 Goblin Ears at the market price (%dc; 80c before the glut) and 2 Guild Points" % quote)
 	gp.inventory.add_item(ItemManager.get_item("troll_fang"), 100)
 	GuildManager.sell_trophy(gp, "troll_fang")
 	check(GuildManager.trophy_points_left(gp) == 0 and GuildManager.get_points(gp) == pts0 + 15, "trophy points are capped each week (%d)" % GuildManager.get_points(gp))

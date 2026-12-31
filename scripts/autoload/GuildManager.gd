@@ -77,7 +77,7 @@ func trophy_offer(player: CharacterData) -> Array:
 			continue
 		var it = ItemManager.get_item(String(id))
 		out.append({"id": String(id), "name": it.display_name if it else String(id), "count": n,
-			"copper": int(pay[id].get("copper", 0)), "points": float(pay[id].get("points", 0.0))})
+			"copper": Market.quote(player, String(id), float(pay[id].get("copper", 0)), 1), "points": float(pay[id].get("points", 0.0))})
 	return out
 
 ## Guild Points trophies can still earn this week.
@@ -103,7 +103,7 @@ func sell_trophy(player: CharacterData, id: String, count := -1) -> Dictionary:
 	s["trophy_frac"] = raw - floor(raw) if pts < left else 0.0
 	s.trophy_points_week = int(s.trophy_points_week) + pts
 	s.points = int(s.points) + pts
-	var copper := int(pay.get("copper", 0)) * n
+	var copper: int = Market.sell(player, id, float(pay.get("copper", 0)), n)   # the Guild sells them on: town market
 	player.take_owned(id, n)
 	player.currency.add(copper)
 	var it = ItemManager.get_item(id)

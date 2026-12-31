@@ -1068,5 +1068,42 @@ Decided from it:
   order (TurnQueue.leave), and two Paladins vowed to each other passed a
   blow back and forth until the stack overflowed (SkillSpecials.redirect).
 
+### The town market, slice 1: supply and scarcity (built)
+
+Code: `scripts/resources/Market.gd`. Data: `data/market.json` (Content
+Manager: Town Services -> Market). Sim: `tests/market_sim.tscn`.
+
+- **Supply.** Every crafting material and monster part has a town supply
+  level. It starts at the good's target (normal).
+- **In.** You sell to the shop (materials) or the Guild (trophies). Adventurers
+  back from a won job sell their haul: `haul_waves` waves of loot each from
+  their location's drop tables (Goblin Forest brings goblin goods; boss hunts
+  x2 and a Monster Core).
+- **Out.** The town uses `use_rate` (10%) of its supply every day.
+- **Prices.** x (target / supply) ^ 0.5, between x0.6 and x1.75. This sets
+  what the shop and the Guild pay for materials and parts (each unit of a
+  stack at the supply it meets, so dumping 60 of something drives it down),
+  and the weekly price of brews: half their ingredients' average scarcity
+  (Health Potion follows Glowcap and Bloodvine). Other consumables keep the
+  old weekly drift.
+- **News.** At the start of each week: the scarcest good, the most plentiful,
+  and a brew whose ingredients are short.
+- **Shop.** A Market Report button lists every good, scarcest first, with
+  supply against normal.
+
+Calibrated with the market sim (2 years, adventurers only): targets are each
+good's mean supply, at least 6 (adamant, spellweave and drake hide come only
+from floors adventurers don't reach, so a delver sells the first few at a
+premium). In normal weeks goods swing about x0.65 to x1.75; potions at most
+about +35%. A 60-unit dump crashes that good to x0.6 and it recovers to about
+x0.8 in 3 to 4 weeks. The economy sim keeps materials for upgrades, so the
+market changes what spare materials fetch, not the income balance.
+
+Next: slice 2, the blacksmith and alchemist stock the shop from town supply
+(no ore, thin gear; no herbs, few potions; commissions ask for what's
+short). Slice 3, world events plug in: a plague (sick and dead adventurers,
+hauls collapse, unfilled requests, a slump), a stampede out of the Tower
+(fight it off, then parts flood the market), festivals (demand spikes).
+
 ### Not done (ideas)
 - Company wars between alliances of clans (see the back-burner plan above).

@@ -16,7 +16,7 @@ CATEGORIES = [
     ("Items & Gear", "Everything that goes in a bag or on a body.",
      ["weapons", "armors", "affixes", "consumables", "materials", "rarities"]),
     ("Town Services", "The shops and crafters in town.",
-     ["shop", "recipes", "blacksmith", "enchanting", "commissions"]),
+     ["shop", "market", "recipes", "blacksmith", "enchanting", "commissions"]),
     ("Expeditions", "Places to explore and what happens on the way down.",
      ["locations", "exploration", "explore_floors", "material_drops", "gear_drops", "encounters", "challenges", "omens", "boons", "rumours", "defeat"]),
     ("Progression & Economy", "Difficulty curves, ranks, gold and the race to the top.",
@@ -88,6 +88,8 @@ GUIDES = {
                    "Edit to make gear upgrades cheaper or riskier."),
     "enchanting": ("The Enchanter: raise an item one rarity tier and add an enchantment. The material picks the effect; it can fail.",
                    "Edit to add enchantments or change costs and failure chances."),
+    "market": ("The town market: a supply level for every material and monster part. Adventurers' hauls and your sales fill it, the town uses it up, and prices follow scarcity (what the shop and Guild pay, and potion prices).",
+               "Edit to make prices swing more or less, or to retarget a good after adding a location (run tests/market_sim.tscn for suggested targets)."),
     "commissions": ("Shop commissions (bring X materials for a reward) and standing with each shop.",
                     "Edit to add commissions or change their rewards."),
     # Expeditions
