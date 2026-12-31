@@ -4,7 +4,7 @@ extends Node
 ## seeds) under five set-ups, through the real headless battle (AutoBattler)
 ## with BattleBonds live: morale, cover, vengeance, friends, class bonds,
 ## apprentice echo, clan banner and duo arts.
-##   godot --headless res://tests/party_sim.tscn -- runs=40 floors=4,10,16 seed=7
+##   godot --headless res://tests/party_sim.tscn -- runs=40 floors=4,10,16 seed=7 [lvl=N]
 ##   setups=none,cold,trusted,bonded,max  classes=Paladin,Shinobi,...
 ## Set-ups:
 ##   none    - hired strangers: no roster record, no bonds (the old party sim)
@@ -30,7 +30,7 @@ func _ready():
 	var runs := int(o.runs)
 	print("PARTY SIM | runs %d per class and floor | floors %s | %d classes" % [runs, str(floors), classes.size()])
 	for fl in floors:
-		var lvl: int = max(1, fl * 2)
+		var lvl: int = int(o.lvl) if o.has("lvl") else _career_level(fl)
 		var res := {}
 		for su in setups:
 			res[su] = {"clear": 0, "n": 0, "turns": 0.0, "waves": 0, "hp": 0.0, "fled": 0, "duos": 0, "dmg": 0.0, "acts": 0, "covers": 0, "won": 0}
@@ -78,6 +78,18 @@ func _ready():
 			print(line)
 	print("PARTY SIM DONE")
 	get_tree().quit()
+
+## The level a player has on floor `fl`: the balance tooling's reference career
+## (balance_sim trees_report checkpoints: floor 3 -> 8, 5 -> 15, 10 -> 33,
+## 15 -> 53, 20 -> 75, 24 -> 91), interpolated.
+const CAREER := [[1, 1], [3, 8], [5, 15], [10, 33], [15, 53], [20, 75], [24, 91]]
+func _career_level(fl: int) -> int:
+	for k in range(1, CAREER.size()):
+		if fl <= CAREER[k][0]:
+			var a: Array = CAREER[k - 1]
+			var b: Array = CAREER[k]
+			return int(round(lerpf(a[1], b[1], float(fl - a[0]) / float(b[0] - a[0]))))
+	return int(CAREER[-1][1])
 
 func _reseed(s: int) -> void:
 	RandomManager.seed = s
