@@ -468,20 +468,14 @@ func _toggle_debug():
 		debug_window.visible = !debug_window.visible
 
 func _show_enemy_info(enemy_index: int):
-	"""Display detailed enemy information including equipment with RichTextLabel"""
+	"""The enemy's card: weaknesses, vitals, attributes, combat stats, gear, skills."""
 	if enemy_index < 0 or enemy_index >= enemies.size():
 		return
-	
-	if not enemy_info_dialog or not enemy_info_rich_label:
-		push_error("BattleUIController: Enemy info dialog not found")
-		return
-	
 	var enemy = enemies[enemy_index]
-	
-	var info_text = "[center][b][color=cyan]%s[/color][/b][/center]\n" % enemy.name
-	info_text += "[center]Level %d %s[/center]\n\n" % [enemy.level, enemy.character_class]
+	var card := InfoCard.open(self, enemy.name, "Level %d %s%s" % [enemy.level, enemy.character_class, "" if enemy.is_alive() else "  -  defeated"])
 	if enemy.has_meta("elite_affix"):
-		info_text += "[color=#ffd166][b]Elite[/b] - %s[/color]\n\n" % EliteAffixes.describe(enemy)
+		card.chips([["ELITE", HudStyle.GOLD, HudStyle.INK]])
+		card.text("[color=#ffd166]%s[/color]" % EliteAffixes.describe(enemy))
 	if rules:
 		if Bestiary.tracks(battle_context) and Bestiary.party_can_study(battle_context.player, heroes) and enemy.is_alive():
 			var learned = Bestiary.study(battle_context.player, enemy)
@@ -489,96 +483,101 @@ func _show_enemy_info(enemy_index: int):
 				add_combat_log("Your scholar studies %s: weak to %s." % [enemy.name, ", ".join(learned)], "purple")
 				update_enemies_info()
 		var shown = Bestiary.shown_weaknesses(battle_context.player if battle_context else null, enemy)
-		info_text += "[b]Weak to:[/b] %s   [b]Break:[/b] %d weakness hits\n" % [", ".join(shown) if not shown.is_empty() else "none", BattleRules.break_max(enemy)]
+		card.section("Weak to")
+		var w: Array = []
+		for x in shown:
+			w.append([String(x).to_upper(), HudStyle.BRUISE if String(x) == "???" else HudStyle.MOSS])
+		if w.is_empty():
+			w.append(["NONE", HudStyle.BRUISE])
+		w.append(["BREAK x%d" % BattleRules.break_max(enemy), HudStyle.ACCENT_DARK])
+		card.chips(w)
 		if shown.has("???"):
-			info_text += "[color=gray]Find weaknesses by hitting them, Breaking the enemy, or bringing a scholar (%s, or a Scholarly companion).[/color]\n" % ", ".join(Bestiary.cfg().get("scholar_classes", []))
-		info_text += "\n"
-	
-	# Status
-	var status = "[color=lime]ALIVE[/color]" if enemy.is_alive() else "[color=red]DEFEATED[/color]"
-	info_text += "[b]Status:[/b] %s\n\n" % status
-	
-	# === PRIMARY ATTRIBUTES ===
-	info_text += "[b][color=cyan]PRIMARY ATTRIBUTES[/color][/b]\n"
-	info_text += "Vit: %s | Str: %s | Dex: %s\n" % [
-		enemy.get_attribute_display_compact("vitality"),
-		enemy.get_attribute_display_compact("strength"),
-		enemy.get_attribute_display_compact("dexterity")
-	]
-	info_text += "Int: %s | Fth: %s | Mnd: %s\n" % [
-		enemy.get_attribute_display_compact("intelligence"),
-		enemy.get_attribute_display_compact("faith"),
-		enemy.get_attribute_display_compact("mind")
-	]
-	info_text += "End: %s | Arc: %s\n" % [
-		enemy.get_attribute_display_compact("endurance"),
-		enemy.get_attribute_display_compact("arcane")
-	]
-	info_text += "Agi: %s | Fort: %s\n\n" % [
-		enemy.get_attribute_display_compact("agility"),
-		enemy.get_attribute_display_compact("fortitude")
-	]
-	
-	# === COMBAT STATS ===
-	info_text += "[b][color=cyan]COMBAT STATS[/color][/b]\n"
-	info_text += "HP: %d/%d | MP: %d/%d | SP: %d/%d\n" % [
-		enemy.current_hp, enemy.max_hp,
-		enemy.current_mp, enemy.max_mp,
-		enemy.current_sp, enemy.max_sp
-	]
-	info_text += "ATK: %d | Spell Power: %d\n" % [
-		enemy.get_attack_power(), enemy.spell_power
-	]
-	info_text += "DEF: %d | Toughness: %.1f\n" % [
-		enemy.get_defense(), enemy.toughness
-	]
-	info_text += "Dodge: %.1f%% | Accuracy: %.1f%%\n" % [
-		enemy.dodge * 100, enemy.accuracy * 100
-	]
-	info_text += "Crit: %.1f%% | Spell Ward: %.1f\n\n" % [
-		enemy.critical_hit_rate * 100, enemy.spell_ward
-	]
-	
-	# === EQUIPMENT ===
-	info_text += "[b][color=cyan]EQUIPMENT[/color][/b]\n"
-	var has_equipment = false
-	
-	for slot in ["main_hand", "off_hand", "head", "chest", "hands", "legs", "feet"]:
-		var item = enemy.equipment.get(slot)
-		if item and item is Equipment:
-			has_equipment = true
-			var color = item.get_rarity_color() if item.has_method("get_rarity_color") else "white"
-			info_text += "[color=%s]%s:[/color] %s" % [
-				color,
-				slot.capitalize().replace("_", " "),
-				item.display_name
-			]
-			
-			# Show key stats
-			if item.damage > 0:
-				info_text += " [%d dmg]" % item.damage
-			if item.armor_value > 0:
-				info_text += " [%d armor]" % item.armor_value
-			
-			info_text += "\n"
-	
-	if not has_equipment:
-		info_text += "[color=gray]No equipment[/color]\n"
-	
-	info_text += "\n"
-	
-	# === SKILLS ===
-	if enemy.skills.size() > 0:
-		info_text += "[b][color=cyan]SKILLS[/color][/b]\n"
-		for skill_name in enemy.skills:
-			var skill = enemy.get_skill_instance(skill_name)
-			if skill:
-				var level_str = skill.get_level_string() if skill.has_method("get_level_string") else "I"
-				info_text += "• %s [Lv %s]\n" % [skill.name, level_str]
+			card.text("[color=#a89cb0]Find weaknesses by hitting them, Breaking the enemy, or bringing a scholar (%s, or a Scholarly companion).[/color]" % ", ".join(Bestiary.cfg().get("scholar_classes", [])), 14)
+	_fill_sheet(card, enemy)
+	card.section("Skills")
+	var sk: Array = []
+	for skill_name in enemy.skills:
+		var skill = enemy.get_skill_instance(skill_name)
+		if skill:
+			sk.append(["%s  %s" % [skill.name, skill.get_level_string() if skill.has_method("get_level_string") else ""], HudStyle.PURPLE])
+	if sk.is_empty():
+		card.text("[color=#a89cb0]No special skills.[/color]", 14)
 	else:
-		info_text += "[b][color=cyan]SKILLS[/color][/b]\n[color=gray]No special skills[/color]\n"
-	
-	# Use the direct reference instead of get_node_or_null
-	enemy_info_rich_label.clear()
-	enemy_info_rich_label.append_text(info_text)
-	enemy_info_dialog.popup_centered()
+		card.chips(sk)
+
+## A hero's card (party card "i"): vitals, what's on them, attributes, gear.
+func _show_hero_info(h: CharacterData) -> void:
+	var sub := "Level %d %s %s" % [h.level, h.race, h.character_class]
+	var card := InfoCard.open(self, h.name, sub, HudStyle.ACID)
+	card.section("Vitals", HudStyle.MOSS)
+	card.bar_row("HP", h.current_hp, h.max_hp, HudStyle.HP)
+	card.bar_row("MP", h.current_mp, h.max_mp, HudStyle.MP)
+	card.bar_row("SP", h.current_sp, h.max_sp, HudStyle.SP)
+	card.section("Right now", HudStyle.MOSS)
+	var now: Array = []
+	if not h.is_alive():
+		now.append(["KNOCKED OUT", HudStyle.ACCENT])
+	elif h.get_meta("broken", false):
+		now.append(["BROKEN", HudStyle.ACCENT])
+	elif rules:
+		now.append(["BREAK " + _break_text(h, false), HudStyle.BRUISE])
+	if h.is_defending:
+		now.append(["DEFENDING", HudStyle.MOSS])
+	if h.status_manager:
+		var fx: Dictionary = h.status_manager.get_active_effects()
+		for k in fx:
+			now.append(["%s (%d)" % [String(Skill.StatusEffect.keys()[k]).capitalize(), int(fx[k])], HudStyle.ACCENT_DARK])
+	if h.buff_manager:
+		for a in h.buff_manager.buffs:
+			now.append(["%s +%d (%d)" % [String(Skill.AttributeTarget.keys()[a]).capitalize(), int(h.buff_manager.buffs[a].value), int(h.buff_manager.buffs[a].duration)], HudStyle.MOSS])
+		for a in h.buff_manager.debuffs:
+			now.append(["%s -%d (%d)" % [String(Skill.AttributeTarget.keys()[a]).capitalize(), int(h.buff_manager.debuffs[a].value), int(h.buff_manager.debuffs[a].duration)], HudStyle.ACCENT_DARK])
+	if now.size() <= 1 and h.is_alive():
+		now.append(["NO EFFECTS", HudStyle.BRUISE])
+	card.chips(now)
+	var notes: Array = []
+	var mech := ClassMechanic.describe(h)
+	if mech != "":
+		notes.append("[color=#c7a6ff]%s[/color]" % mech)
+	if SpiritHost.hosted(h) != "":
+		notes.append("[color=#c7a6ff]%s[/color]" % SpiritHost.describe(h))
+	if h.has_meta("bb_morale"):
+		notes.append("[color=#ffd166]%s[/color]" % BattleBonds.morale_tooltip(h))
+	if h.is_player:
+		var ob := Packs.describe(h)
+		if ob != "":
+			notes.append("[color=#ff6b6b]%s[/color]" % ob)
+	if not notes.is_empty():
+		card.text("\n".join(notes), 15)
+	_fill_sheet(card, h, false)
+
+## Attributes, combat stats and gear, shared by the enemy and hero cards.
+func _fill_sheet(card: InfoCard, c: CharacterData, vitals: bool = true) -> void:
+	if vitals:
+		card.section("Vitals")
+		card.bar_row("HP", c.current_hp, c.max_hp, HudStyle.ENEMY_HP)
+		card.bar_row("MP", c.current_mp, c.max_mp, HudStyle.MP)
+		card.bar_row("SP", c.current_sp, c.max_sp, HudStyle.SP)
+	card.section("Attributes", HudStyle.PURPLE)
+	var attrs: Array = []
+	for a in [["Vit", "vitality"], ["Str", "strength"], ["Dex", "dexterity"], ["Int", "intelligence"], ["Fth", "faith"], ["Mnd", "mind"], ["End", "endurance"], ["Arc", "arcane"], ["Agi", "agility"], ["Fort", "fortitude"]]:
+		attrs.append([a[0], int(c.get_attribute_breakdown(a[1]).get("total", c.get(a[1])))])
+	card.grid(attrs, 3)
+	card.section("Combat", HudStyle.PURPLE)
+	card.grid([["ATK", int(round(c.get_attack_power()))], ["Spell", int(round(c.spell_power))], ["DEF", int(round(c.get_defense()))],
+		["Tough", "%.1f" % c.toughness], ["Ward", "%.1f" % c.spell_ward], ["Crit", "%.1f%%" % (c.critical_hit_rate * 100)],
+		["Dodge", "%.1f%%" % (c.dodge * 100)], ["Acc", "%.0f%%" % (c.accuracy * 100)]], 3)
+	var gear: Array = []
+	for slot in ["main_hand", "off_hand", "head", "chest", "hands", "legs", "feet"]:
+		var item = c.equipment.get(slot)
+		if item and item is Equipment:
+			var color = item.get_rarity_color() if item.has_method("get_rarity_color") else "white"
+			var extra := ""
+			if item.damage > 0:
+				extra = "  [color=#a89cb0]%d dmg[/color]" % item.damage
+			elif item.armor_value > 0:
+				extra = "  [color=#a89cb0]%d armor[/color]" % item.armor_value
+			gear.append("[color=#a89cb0]%s[/color]  [color=%s]%s[/color]%s" % [slot.capitalize(), color, item.display_name, extra])
+	if not gear.is_empty():
+		card.section("Gear", HudStyle.PURPLE)
+		card.text("\n".join(gear), 15)

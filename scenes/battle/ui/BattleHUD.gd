@@ -17,6 +17,7 @@ const CARD_W := 284.0
 const CARD_H := 124.0
 const CARDS_Y := 574.0
 const RIGHT_X := 900.0
+const SUMMON_BOX_H := 120.0   # room for the header and five summons
 const PLATE_W := 190.0
 const PLATE_TILT := [-0.03, 0.022, -0.016, 0.028, -0.024]
 const CARD_TILT := [-0.018, 0.012, -0.01, 0.014]
@@ -354,7 +355,7 @@ func _spread_plates(placed: Array) -> void:
 # ------------------------------------------------------------------ party
 
 func _build_party() -> void:
-	link_bar = HudStyle.bar(300, 10, HudStyle.LINK)
+	link_bar = HudStyle.bar(190, 10, HudStyle.LINK)
 	link_bar.position = Vector2(88, CARDS_Y - 30)
 	add_child(link_bar)
 	link_label = HudStyle.label_in(HudStyle.font("tag"), "LINK", 24, HudStyle.ACID, 4)
@@ -362,12 +363,15 @@ func _build_party() -> void:
 	link_label.rotation = -0.05
 	add_child(link_label)
 	link_pct = HudStyle.label_in(HudStyle.font("caps"), "", 22, HudStyle.GOLD, 3)
-	link_pct.position = Vector2(398, CARDS_Y - 42)
+	link_pct.position = Vector2(288, CARDS_Y - 42)
 	add_child(link_pct)
-	summons_label = HudStyle.label_in(HudStyle.font("caps"), "", 16, HudStyle.HERO, 3)
-	summons_label.position = Vector2(470, CARDS_Y - 38)
-	summons_label.size = Vector2(760, 24)
-	summons_label.clip_text = true
+	# one summon per line, stacked upward from just above the cards; stops
+	# short of the command menu (RIGHT_X - 80)
+	summons_label = HudStyle.label_in(HudStyle.font("caps"), "", 15, HudStyle.HERO, 3)
+	summons_label.position = Vector2(356, CARDS_Y - 14 - SUMMON_BOX_H)
+	summons_label.size = Vector2(RIGHT_X - 96 - 356, SUMMON_BOX_H)
+	summons_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	summons_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	summons_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(summons_label)
 	cards_box = Control.new()
@@ -404,6 +408,11 @@ func rebuild_cards() -> void:
 		cls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cls.size_flags_vertical = Control.SIZE_SHRINK_END
 		header.add_child(cls)
+		var info := HudStyle.info_button("%s: status, attributes and gear" % h.name)   # the hero's card (InfoCard)
+		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		info.focus_mode = Control.FOCUS_NONE
+		info.pressed.connect(func(): ui._show_hero_info(h))
+		header.add_child(info)
 		var auto: Button = null
 		if h != ui.heroes[0]:
 			auto = _auto_button(h)
@@ -529,7 +538,7 @@ func _refresh_cards() -> void:
 		for s in ui.battle_context.summons:
 			if s.is_alive():
 				called.append(Summons.describe(s, ui.battle_context))
-	summons_label.text = ("Summons: " + "   ".join(called)) if not called.is_empty() else ""
+	summons_label.text = ("SUMMONS\n" + "\n".join(called)) if not called.is_empty() else ""
 	summons_label.visible = not called.is_empty()
 
 ## The hero card's on-screen rect (for floating numbers and bubbles).

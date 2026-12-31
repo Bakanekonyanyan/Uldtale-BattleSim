@@ -176,6 +176,7 @@ func start_battle() -> void:
 	ui_controller.add_combat_log("Initiative order: " + turn_queue.describe_order(), "cyan")
 	ui_controller.setup_player_actions(false, false)
 	ui_controller.disable_actions()
+	ui_controller.set_commands_visible(false)
 
 	if not encounter.is_empty() and not context.is_pvp_mode:
 		await _begin_encounter()
@@ -505,6 +506,7 @@ func _run_turn(actor: CharacterData) -> void:
 		await _run_enemy_turn(actor)
 
 	ui_controller.disable_actions()
+	ui_controller.set_commands_visible(false)   # back when a hero you control chooses
 
 # --- Player ---
 
@@ -521,6 +523,7 @@ func _run_player_turn(actor: CharacterData = null) -> void:
 
 func _present_player_actions() -> void:
 	ui_controller.setup_player_actions(context.item_action_used, context.main_action_taken)
+	ui_controller.set_commands_visible(true)
 	ui_controller.unlock_ui()
 	ui_controller.enable_actions()
 

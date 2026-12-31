@@ -343,66 +343,49 @@ func _on_skill_menu_cancelled():
 	enable_actions()
 
 func _show_skill_info(skill: Skill):
-	"""Display detailed skill information in popup with RichTextLabel"""
-	if not skill_info_dialog or not skill_info_rich_label:
-		push_error("BattleUIController: Skill info dialog not found")
-		return
-	
-	var info_text = "[center][b][color=cyan]%s[/color][/b][/center]\n" % skill.name
-	info_text += "[center][i]%s[/i][/center]\n\n" % skill.description
-	
-	# Level & Power
-	var level_str = skill.get_level_string() if skill.has_method("get_level_string") else "I"
-	info_text += "[b][color=cyan]Level:[/color][/b] %s" % level_str
-	
-	if skill.level < 6 and skill.has_method("get_level_string"):
-		var uses = skill.uses if "uses" in skill else 0
-		var next_threshold = skill.LEVEL_THRESHOLDS[skill.level - 1] if "LEVEL_THRESHOLDS" in skill else 100
-		info_text += " (%d/%d uses)\n" % [uses, next_threshold]
-	else:
-		info_text += " [color=gold](MAX)[/color]\n"
-	
-	# Type & Target
-	info_text += "[b][color=cyan]Type:[/color][/b] %s\n" % Skill.SkillType.keys()[skill.type]
-	info_text += "[b][color=cyan]Target:[/color][/b] %s\n" % Skill.TargetType.keys()[skill.target]
-	
-	# Costs
-	if skill.mp_cost > 0 or skill.sp_cost > 0:
-		info_text += "\n[b][color=yellow]Costs:[/color][/b]\n"
-		if skill.mp_cost > 0:
-			info_text += "  • MP: %d\n" % skill.mp_cost_for(player)
-		if skill.sp_cost > 0:
-			info_text += "  • SP: %d\n" % skill.sp_cost_for(player)
-	
-	# Power & Effects
+	"""The skill's card: what it does, what it costs, how it grows."""
+	var card := InfoCard.open(self, skill.name, skill.description, HudStyle.PURPLE)
+	var kind: Array = [[String(Skill.SkillType.keys()[skill.type]).replace("_", " "), HudStyle.ACCENT_DARK],
+		[String(Skill.TargetType.keys()[skill.target]).replace("_", " "), HudStyle.BRUISE]]
+	if skill.mp_cost > 0:
+		kind.append(["%d MP" % skill.mp_cost_for(player), HudStyle.MP])
+	if skill.sp_cost > 0:
+		kind.append(["%d SP" % skill.sp_cost_for(player), HudStyle.SP, HudStyle.INK])
+	card.chips(kind)
+	card.section("Numbers", HudStyle.PURPLE)
+	var nums: Array = []
 	if skill.power > 0:
-		info_text += "\n[b][color=cyan]Power:[/color][/b] %d\n" % skill.power
-	
+		nums.append(["Power", skill.power])
 	if skill.duration > 0:
-		info_text += "[b][color=cyan]Duration:[/color][/b] %d turns\n" % skill.duration
-	
+		nums.append(["Lasts", "%d turns" % skill.duration])
 	if skill.cooldown > 0:
-		info_text += "[b][color=cyan]Cooldown:[/color][/b] %d turns\n" % skill.cooldown
-	
-	# Attributes affected
-	var attr_names: PackedStringArray = []
+		nums.append(["Cooldown", "%d turns" % skill.cooldown])
+	var left := player.get_skill_cooldown(skill.name) if player else 0
+	if left > 0:
+		nums.append(["Ready in", "%d turns" % left])
+	if nums.is_empty():
+		nums.append(["Power", "-"])
+	card.grid(nums, 2)
+	var fx: Array = []
 	for attr in skill.attribute_targets:
 		if attr != Skill.AttributeTarget.NONE:
-			attr_names.append(Skill.AttributeTarget.keys()[attr].capitalize())
-	if not attr_names.is_empty():
-		info_text += "\n[b][color=cyan]Affects:[/color][/b] %s\n" % ", ".join(attr_names)
-	
-	# Status effects (previously collected but never displayed)
-	var status_names: PackedStringArray = []
+			fx.append([String(Skill.AttributeTarget.keys()[attr]).capitalize(), HudStyle.MOSS])
 	for effect in skill.status_effects:
 		if effect != Skill.StatusEffect.NONE:
-			status_names.append(Skill.StatusEffect.keys()[effect].capitalize())
-	if not status_names.is_empty():
-		info_text += "[b][color=purple]Inflicts:[/color][/b] %s\n" % ", ".join(status_names)
-	
-	skill_info_rich_label.clear()
-	skill_info_rich_label.append_text(info_text)
-	skill_info_dialog.popup_centered()
+			fx.append([String(Skill.StatusEffect.keys()[effect]).capitalize(), HudStyle.ACCENT])
+	if not fx.is_empty():
+		card.section("Effects", HudStyle.PURPLE)
+		card.chips(fx)
+	# how it grows with use
+	card.section("Mastery", HudStyle.PURPLE)
+	var level_str = skill.get_level_string() if skill.has_method("get_level_string") else "I"
+	if skill.level < 6 and "LEVEL_THRESHOLDS" in skill:
+		var uses := int(skill.uses) if "uses" in skill else 0
+		var need := int(skill.LEVEL_THRESHOLDS[skill.level - 1])
+		card.bar_row("Lv " + str(level_str), uses, need, HudStyle.GOLD)
+		card.text("[color=#a89cb0]%d more uses to level up.[/color]" % maxi(0, need - uses), 14)
+	else:
+		card.chips([["LEVEL %s  -  MAX" % str(level_str), HudStyle.GOLD, HudStyle.INK]])
 
 func _on_skill_selected(skill: Skill):
 	if skill_menu_panel:
@@ -545,6 +528,14 @@ func disable_actions():
 		for btn in action_buttons.get_children():
 			if btn is Button:
 				btn.disabled = true
+
+## The command menu and its "X's Turn" header: only while a hero you control
+## is choosing (hidden on enemy and Auto turns).
+func set_commands_visible(on: bool) -> void:
+	if action_buttons:
+		action_buttons.visible = on
+	if hud and hud.turn_slab:
+		hud.turn_slab.visible = on
 
 func lock_ui():
 	ui_locked = true
