@@ -74,12 +74,34 @@ func _ready() -> void:
 	var ov := Overlay.new()
 	ov.fog = fog
 	add_child(ov)
+	if wall:
+		# in front of the floor and the horizon fog, so the grass at the foot
+		# of the trees lies over the ground (behind the floor, only the tips of
+		# its outlines showed: the black scribbles)
+		var wl := Treeline.new()
+		wl.tex = wall
+		wl.fog = fog
+		add_child(wl)
 	if canopy:
 		var c := Canopy.new()
 		c.tex = canopy
 		c.fog = fog
 		c.texture_filter = texture_filter
 		add_child(c)
+
+## The area's scenery, repeated along the horizon, a little hazy.
+class Treeline extends Node2D:
+	var tex: Texture2D
+	var fog: Color
+	func _draw() -> void:
+		var vp := get_viewport_rect().size
+		var hy := vp.y * AreaBackdrop.HORIZON
+		var wh := vp.y * AreaBackdrop.WALL_H
+		var ww := wh * tex.get_width() / float(tex.get_height())
+		var x := -AreaBackdrop.MARGIN - ww * 0.3
+		while x < vp.x + AreaBackdrop.MARGIN:
+			draw_texture_rect(tex, Rect2(x, hy + 30.0 - wh, ww, wh), false, Color.WHITE.lerp(fog, 0.25))
+			x += ww
 
 ## Leaves over the top of the screen: a dim far row, then a near row with
 ## its vines hanging over the fight. Drawn over the floor and the fog.
@@ -128,11 +150,4 @@ func _draw() -> void:
 	var w := ts.x * s
 	var h := ts.y * s
 	draw_texture_rect(sky, Rect2((vp.x - w) * 0.5, hy + 40.0 - h, w, h), false)
-	if wall:
-		# the area's scenery, repeated along the horizon, a little hazy
-		var wh := vp.y * WALL_H
-		var ww := wh * wall.get_width() / float(wall.get_height())
-		var x := -MARGIN - ww * 0.3
-		while x < vp.x + MARGIN:
-			draw_texture_rect(wall, Rect2(x, hy + 30.0 - wh, ww, wh), false, Color.WHITE.lerp(fog, 0.25))
-			x += ww
+

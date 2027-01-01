@@ -75,7 +75,7 @@ func _floor_art(t: Texture2D, d: int, lane := 0) -> void:
 		draw_polygon(pts, PackedColorArray([_fog(Color.WHITE, (z0 + z1) * 0.5)]), PackedVector2Array([Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1)]), t)
 
 ## A side wall along tile d, textured (the art repeats tile to tile).
-func _side_art(t: Texture2D, d: int, is_left: bool) -> void:
+func _side_art(t: Texture2D, d: int, is_left: bool, k := 1.0) -> void:
 	var cx := size.x * 0.5
 	var hz := size.y * 0.5
 	var sgn := -1.0 if is_left else 1.0
@@ -84,7 +84,7 @@ func _side_art(t: Texture2D, d: int, is_left: bool) -> void:
 		var z1 := d + float(i + 1) / STRIPS
 		var a := _half(z0)
 		var b := _half(z1)
-		var pts := PackedVector2Array([Vector2(cx + sgn * a.x, hz - a.y), Vector2(cx + sgn * b.x, hz - b.y), Vector2(cx + sgn * b.x, hz + b.y), Vector2(cx + sgn * a.x, hz + a.y)])
+		var pts := PackedVector2Array([Vector2(cx + sgn * a.x * k, hz - a.y), Vector2(cx + sgn * b.x * k, hz - b.y), Vector2(cx + sgn * b.x * k, hz + b.y), Vector2(cx + sgn * a.x * k, hz + a.y)])
 		var u0 := float(i) / STRIPS
 		var u1 := float(i + 1) / STRIPS
 		var col := _fog(Color.WHITE, (z0 + z1) * 0.5).darkened(0.18)
@@ -121,7 +121,7 @@ func _canopy_ceiling() -> void:
 			draw_texture_rect(ct, Rect2(x, y, w, h * CANOPY_H), false, col)
 
 ## The canopy along a side wall of tile d, in perspective like _side_art.
-func _canopy_side(d: int, is_left: bool) -> void:
+func _canopy_side(d: int, is_left: bool, k := 1.0) -> void:
 	var ct := _loc_tex("canopy")
 	if ct == null:
 		return
@@ -135,7 +135,7 @@ func _canopy_side(d: int, is_left: bool) -> void:
 		var b := _half(z1)
 		var a_top := hz - a.y - 2.0 * a.y * CANOPY_ABOVE
 		var b_top := hz - b.y - 2.0 * b.y * CANOPY_ABOVE
-		var pts := PackedVector2Array([Vector2(cx + sgn * a.x, a_top), Vector2(cx + sgn * b.x, b_top), Vector2(cx + sgn * b.x, b_top + 2.0 * b.y * CANOPY_H), Vector2(cx + sgn * a.x, a_top + 2.0 * a.y * CANOPY_H)])
+		var pts := PackedVector2Array([Vector2(cx + sgn * a.x * k, a_top), Vector2(cx + sgn * b.x * k, b_top), Vector2(cx + sgn * b.x * k, b_top + 2.0 * b.y * CANOPY_H), Vector2(cx + sgn * a.x * k, a_top + 2.0 * a.y * CANOPY_H)])
 		var u0 := float(i) / STRIPS
 		var u1 := float(i + 1) / STRIPS
 		var col := _fog(Color.WHITE, (z0 + z1) * 0.5).darkened(0.18)
@@ -235,6 +235,11 @@ func _draw() -> void:
 		draw_texture_rect(back, Rect2(0, 0, size.x, size.y * 0.5 + 2), false)
 	_canopy_ceiling()
 	var fwd: Vector2i = FloorGen.DIRS[facing]
+	# the passages either side, drawn first: through an opening you see down
+	# them (their floor, far wall and end) and this corridor's walls cover the rest
+	_surround()
+	_lane((facing + 3) % 4, true)
+	_lane((facing + 1) % 4, false)
 	# how far until a wall
 	var end := depth + 1
 	for d in range(1, depth + 2):
@@ -312,6 +317,56 @@ func _wall_face(r: Rect2, d: int) -> void:
 		var x = r.position.x + r.size.x * float(i) / n
 		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), wall.darkened(0.25), max(1.0, r.size.x * 0.012))
 	draw_rect(r, edge, false, 2.0)
+
+## What lies past everything drawn: the ground out to both edges of the view
+## and a dim wall of scenery right across the edge of sight, so open rooms
+## and wide passages never show the bare backdrop bands.
+func _surround() -> void:
+	var wt := _loc_tex("wall")
+	if wt == null:
+		return
+	var gt := _loc_tex("ground")
+	var cx := size.x * 0.5
+	if gt:
+		for d in range(0, depth + 1):
+			var hx := _half(d + 1).x
+			var lanes := int(ceil((cx / hx + 1.0) * 0.5))
+			for l in range(-lanes, lanes + 1):
+				if l != 0:
+					_floor_art(gt, d, l)
+	var r := _rect(depth + 1)
+	var w := r.size.x
+	var n := int(ceil(cx / w)) + 1
+	for k in range(-n, n + 1):
+		var face := Rect2(r.position.x + k * w, r.position.y, w, r.size.y)
+		draw_texture_rect(wt, face, false, _fog(Color.WHITE, depth + 1).darkened(0.4))
+		_canopy_face(face, depth + 1, 0.4)
+
+## The column of tiles beside this corridor (side `sdir`), as far as the view
+## reaches: its floor, its outer wall, and the wall that ends it (or darkness).
+## Only what shows through openings survives; the corridor is drawn over it.
+func _lane(sdir: int, is_left: bool) -> void:
+	var wt := _loc_tex("wall")
+	if wt == null:
+		return
+	var gt := _loc_tex("ground")
+	var fwd: Vector2i = FloorGen.DIRS[facing]
+	var side: Vector2i = FloorGen.DIRS[sdir]
+	var cx := size.x * 0.5
+	for e in range(0, depth + 1):
+		var lt: Vector2i = pos + side + fwd * e
+		if gt:
+			_floor_art(gt, e, -1 if is_left else 1)
+		if _wall(lt, sdir):
+			_side_art(wt, e, is_left, 3.0)
+			_canopy_side(e, is_left, 3.0)
+		if _wall(lt, facing) or e == depth:
+			var r := _rect(e + 1)
+			var face := Rect2(cx - r.size.x * 1.5 if is_left else cx + r.size.x * 0.5, r.position.y, r.size.x, r.size.y)
+			var dark := 0.08 if e < depth else 0.4
+			draw_texture_rect(wt, face, false, _fog(Color.WHITE, e + 1).darkened(dark))
+			_canopy_face(face, e + 1, dark)
+			return
 
 ## The left or right side of tile `c` (side `sdir`): a wall along it, or an
 ## opening into a side passage (with the wall across that passage, if any).
