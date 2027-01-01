@@ -114,7 +114,7 @@ back to the flat blockout colours.
 Battles in an explored area reuse the same art as their background
 (`scenes/battle/visuals/AreaBackdrop.gd`): `backdrop.png` fills the sky above
 the horizon (60% down the screen, cropped to cover, never squashed) and
-`ground.png` is tiled in perspective below it, with fog at the horizon. So
+`ground.png` is tiled in perspective below it, with fog at the horizon. If the area has a `wall.png`, it stands along the horizon behind the enemies (62% of the screen tall, repeated, a little hazy), and a `canopy.png` hangs over the top of the screen in two rows. So
 `ground.png` must tile left to right too, and `backdrop.png` should keep its
 interest in the middle (the sides can be cropped). The Tower keeps
 `backgrounds/WaveBackground.png` until it gets its own.

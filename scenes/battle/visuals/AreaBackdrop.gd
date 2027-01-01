@@ -3,14 +3,26 @@
 # first-person view uses (assets/Images/explore/<location>/): the area's
 # backdrop as the sky, its ground tiled in perspective up to the horizon, a
 # band of fog where they meet and a vignette so the HUD stays readable.
+# With wall.png the area's scenery stands along the horizon behind the foes,
+# and with canopy.png leaves hang over the top of the screen (two rows, far
+# and near), as in the first-person view.
+# Battle.tscn's camera isn't centred on (0, 0), so the backdrop places itself
+# on the camera's view, with a margin so screen shake shows no bare edges.
 # The Tower keeps Battle.tscn's own painted background.
 class_name AreaBackdrop
 extends Node2D
 
 const HORIZON := 0.6       # where sky meets ground, as a fraction of the screen height
 
+## Extra art drawn past each screen edge, so camera shake never shows the edge.
+const MARGIN := 64.0
+## The scenery's height as a fraction of the screen; it stands on the horizon.
+const WALL_H := 0.62
+
 var sky: Texture2D
 var ground: Texture2D
+var wall: Texture2D
+var canopy: Texture2D
 var fog := Color("0c0d12")
 
 ## The backdrop for `location`, or null when the area has no art (the Tower).
@@ -21,6 +33,10 @@ static func for_location(location: String) -> AreaBackdrop:
 	var b := AreaBackdrop.new()
 	b.sky = load(base + "backdrop.png")
 	b.ground = load(base + "ground.png")
+	if ResourceLoader.exists(base + "wall.png"):
+		b.wall = load(base + "wall.png")
+	if ResourceLoader.exists(base + "canopy.png"):
+		b.canopy = load(base + "canopy.png")
 	b.z_index = -10
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return b
@@ -40,9 +56,12 @@ void fragment() {
 
 func _ready() -> void:
 	var vp := get_viewport_rect().size
+	var cam := get_viewport().get_camera_2d()
+	if cam:
+		global_position = cam.get_screen_center_position() - vp * 0.5
 	var floor_rect := ColorRect.new()
-	floor_rect.position = Vector2(0, vp.y * HORIZON)
-	floor_rect.size = Vector2(vp.x, vp.y * (1.0 - HORIZON))
+	floor_rect.position = Vector2(-MARGIN, vp.y * HORIZON)
+	floor_rect.size = Vector2(vp.x + MARGIN * 2.0, vp.y * (1.0 - HORIZON) + MARGIN)
 	floor_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := Shader.new()
 	sh.code = GROUND_SHADER
@@ -55,6 +74,31 @@ func _ready() -> void:
 	var ov := Overlay.new()
 	ov.fog = fog
 	add_child(ov)
+	if canopy:
+		var c := Canopy.new()
+		c.tex = canopy
+		c.fog = fog
+		c.texture_filter = texture_filter
+		add_child(c)
+
+## Leaves over the top of the screen: a dim far row, then a near row with
+## its vines hanging over the fight. Drawn over the floor and the fog.
+class Canopy extends Node2D:
+	var tex: Texture2D
+	var fog: Color
+	func _draw() -> void:
+		var vp := get_viewport_rect().size
+		var ar := tex.get_height() / float(tex.get_width())
+		for row in [[0.55, -0.06, 0.45, 0.5], [0.95, -0.2, 0.15, 0.0]]:
+			var w: float = vp.x * float(row[0])
+			var h: float = w * ar
+			var y: float = vp.y * float(row[1])
+			var col := Color.WHITE.lerp(fog, float(row[2]))
+			var x: float = -MARGIN_X - w * float(row[3])
+			while x < vp.x + MARGIN_X:
+				draw_texture_rect(tex, Rect2(x, y, w, h), false, col)
+				x += w
+	const MARGIN_X := 64.0
 
 ## Fog where sky meets ground, darker edges and bottom so the HUD stays readable.
 class Overlay extends Node2D:
@@ -62,12 +106,13 @@ class Overlay extends Node2D:
 	func _draw() -> void:
 		var vp := get_viewport_rect().size
 		var hy := vp.y * AreaBackdrop.HORIZON
+		var m := AreaBackdrop.MARGIN
 		for i in range(12):
 			var f := float(i) / 12.0
 			var a := (1.0 - f) * 0.5
 			var c := Color(fog.r, fog.g, fog.b, a)
-			draw_rect(Rect2(0, hy - 14.0 + f * 40.0, vp.x, 4.0), c)
-			draw_rect(Rect2(0, hy - 14.0 - f * 30.0, vp.x, 3.0), Color(c.r, c.g, c.b, a * 0.6))
+			draw_rect(Rect2(-m, hy - 14.0 + f * 40.0, vp.x + 2.0 * m, 4.0), c)
+			draw_rect(Rect2(-m, hy - 14.0 - f * 30.0, vp.x + 2.0 * m, 3.0), Color(c.r, c.g, c.b, a * 0.6))
 		for i in range(10):
 			var f := float(i) / 10.0
 			draw_rect(Rect2(0, vp.y - 220.0 + f * 220.0, vp.x, 23.0), Color(0, 0, 0, f * 0.05))
@@ -79,7 +124,15 @@ func _draw() -> void:
 	var hy := vp.y * HORIZON
 	# sky: the backdrop, covering everything above the horizon (cropped, not squashed)
 	var ts := sky.get_size()
-	var s := maxf(vp.x / ts.x, (hy + 40.0) / ts.y)
+	var s := maxf((vp.x + MARGIN * 2.0) / ts.x, (hy + 40.0 + MARGIN) / ts.y)
 	var w := ts.x * s
 	var h := ts.y * s
 	draw_texture_rect(sky, Rect2((vp.x - w) * 0.5, hy + 40.0 - h, w, h), false)
+	if wall:
+		# the area's scenery, repeated along the horizon, a little hazy
+		var wh := vp.y * WALL_H
+		var ww := wh * wall.get_width() / float(wall.get_height())
+		var x := -MARGIN - ww * 0.3
+		while x < vp.x + MARGIN:
+			draw_texture_rect(wall, Rect2(x, hy + 30.0 - wh, ww, wh), false, Color.WHITE.lerp(fog, 0.25))
+			x += ww
