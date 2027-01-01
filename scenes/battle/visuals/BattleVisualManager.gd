@@ -100,12 +100,16 @@ func add_enemy_sprite(enemy: CharacterData) -> void:
 ## Full-size sources: art_source/enemies/.
 const CLASS_ART := {
 	"goblin": {"minion": "minion", "brute": "brute", "guard": "brute", "mage": "mage",
-		"hexer": "hexer", "shaman": "hexer"},
+		"hexer": "hexer", "shaman": "hexer", "king": "king"},
 }
 ## Races with battle sprites; anyone else (adventurers) shows only a plate.
 const MONSTER_RACES := ["goblin", "orc", "troll", "fairy"]
 ## Where the art's feet sit, below the sprite's position (so different heights share a ground line).
 const ART_GROUND := 80.0
+## Art taller than this stands lower (by DROP_PER_PX per extra pixel), so its
+## name plate, which can't rise above the turn order row, clears its head.
+const TALL_ART := 220.0
+const DROP_PER_PX := 0.5
 
 func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
 	"""Instantiate sprite based on enemy race (and class, where there is art)"""
@@ -124,7 +128,8 @@ func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
 		body.name = "Sprite2D"
 		body.texture = load(art)
 		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		body.offset = Vector2(0, ART_GROUND - body.texture.get_height() * 0.5)
+		var h := float(body.texture.get_height())
+		body.offset = Vector2(0, ART_GROUND + maxf(0.0, h - TALL_ART) * DROP_PER_PX - h * 0.5)
 		root.add_child(body)
 		return root
 	
@@ -144,7 +149,10 @@ func _create_enemy_sprite(enemy: CharacterData) -> Node2D:
 
 ## The class art file for a race + class, or "" (use the race sprite).
 static func class_art_path(race: String, cls: String) -> String:
-	var file := String(CLASS_ART.get(race.to_lower(), {}).get(cls.to_lower(), ""))
+	var key := cls.to_lower()
+	if key.begins_with("king"):   # bosses are "King (<archetype>)"
+		key = "king"
+	var file := String(CLASS_ART.get(race.to_lower(), {}).get(key, ""))
 	if file == "":
 		return ""
 	var path := "res://assets/Images/enemies/%s/%s.png" % [race.to_lower(), file]

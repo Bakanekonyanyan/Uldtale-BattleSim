@@ -280,6 +280,13 @@ func _refresh_plates() -> void:
 		p.root.visible = true
 		var elite: bool = e.has_meta("elite_affix")
 		p.name.text = ("★ " if elite else "") + e.name.to_upper()
+		# long names (Goblin Guard King) shrink to fit rather than lose letters
+		var room := PLATE_W - 24.0 - 64.0
+		var fs := 18
+		var fnt: Font = p.name.get_theme_font("font")
+		while fs > 11 and fnt and fnt.get_string_size(p.name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+			fs -= 1
+		p.name.add_theme_font_size_override("font_size", fs)
 		p.name.add_theme_color_override("font_color", HudStyle.GOLD if elite else HudStyle.TEXT)
 		HudStyle.set_bar(p.hp, e.current_hp, e.max_hp)
 		var barrier: int = int(e.get_meta("barrier", 0))
