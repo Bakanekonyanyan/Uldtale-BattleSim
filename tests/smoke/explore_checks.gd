@@ -288,6 +288,22 @@ func _explore_elite_checks() -> void:
 		if String(f.features[c].type) == "elite":
 			moves[String(f.features[c].move)] = true
 	check(moves.size() >= 1, "Elites have ways of moving (%s)" % ", ".join(moves.keys()))
+	# each Elite is someone from the start: the view shows it, its fight brings it
+	var k0: String = MapManager.run.elites.keys()[0]
+	var look := MapManager.elite_look_at(MapManager.run.elites[k0].pos)
+	check(EnemyArchetypes.archetypes().has(String(look.get("arch", ""))) and String(look.get("race", "")) != "", "a map Elite has a race and class from the start (%s %s)" % [look.get("race", ""), look.get("arch", "")])
+	DungeonStateManager.start_dungeon(p, fl, EX_LOC)
+	MapManager.start_run(p, EX_LOC, fl)
+	var e0: Dictionary = MapManager.run.elites[MapManager.run.elites.keys()[0]]
+	e0["arch"] = "Hexer"
+	e0["race"] = "goblin"
+	DungeonStateManager.explore_battle("elite", e0.pos)
+	var lead0: CharacterData = DungeonStateManager.active_enemies[0]
+	check(String(lead0.character_class) == "Hexer" and lead0.has_meta("elite_affix"), "the Elite you saw leads its fight (%s)" % lead0.character_class)
+	check(EnemyFactory.force_next.is_empty(), "and only that one enemy is forced")
+	check(FirstPersonView.elite_art("goblin", "Hexer").get("path", "") != "", "a goblin Elite has art for the view")
+	_leave_explore()
+	MapManager.start_run(p, EX_LOC, fl)
 	# make one chase, stand 3 steps away: it reaches you
 	var k: String = MapManager.run.elites.keys()[0]
 	var e: Dictionary = MapManager.run.elites[k]

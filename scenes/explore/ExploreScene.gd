@@ -293,6 +293,7 @@ func _refresh() -> void:
 		"shortcut": func(c, dir): return MapManager.is_shortcut(player, loc, fl, c, dir),
 		"hidden": func(c, dir): return MapManager.is_hidden(player, loc, fl, c, dir),
 		"elite": func(c): return MapManager.elite_at(c) != "",
+		"elite_look": func(c): return MapManager.elite_look_at(c),
 		"ledge": func(c, dir): return MapManager.ledge_dir(player, loc, fl, c, dir),
 		"stalker": func(c): return MapManager.elite_at(c) == MapManager.STALKER,
 		"alert": func(c): return MapManager.elite_at(c) != "" and bool(MapManager.run.elites[MapManager.elite_at(c)].get("alert", false)),

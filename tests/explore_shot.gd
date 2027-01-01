@@ -85,7 +85,7 @@ func _ready() -> void:
 			continue
 		for i in range(4):
 			if _stand(f, c, i, 2):
-				MapManager.run["elites"] = {"shot": {"pos": c, "move": "still", "route": [c], "ri": 0, "rd": 1, "alert": false}}
+				MapManager.run["elites"] = {"shot": {"pos": c, "move": "still", "route": [c], "ri": 0, "rd": 1, "alert": false, "race": "goblin", "arch": "Brute"}}
 				scene._refresh()
 				scene._describe_tile()
 				await _shot("elite")

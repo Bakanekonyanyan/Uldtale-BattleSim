@@ -25,6 +25,34 @@ static var _tex_cache: Dictionary = {}
 static func prop_tex(n: String) -> Texture2D:
 	return _load_tex(PROP_DIR + n + ".png")
 
+## A prop as this area draws it: assets/Images/explore/<location>/props/<n>.png
+## when the area has its own, else the shared one.
+func area_prop(n: String) -> Texture2D:
+	var loc := String(floor_data.get("location", ""))
+	if loc != "":
+		var t := _load_tex("res://assets/Images/explore/%s/props/%s.png" % [loc, n])
+		if t:
+			return t
+	return prop_tex(n)
+
+## A map Elite's art: the hand-drawn shadow version
+## (assets/Images/explore/elites/<race>/<battle art file name>) if there is
+## one ("shadow": true), else its battle art, which the view darkens, else {}.
+static func elite_art(race: String, arch: String) -> Dictionary:
+	var battle := BattleVisualManager.class_art_path(race, arch)
+	if battle == "":
+		return {}
+	var shadow := "res://assets/Images/explore/elites/%s/%s" % [race.to_lower(), battle.get_file()]
+	if ResourceLoader.exists(shadow):
+		return {"path": shadow, "shadow": true}
+	return {"path": battle, "shadow": false}
+
+## Elite art this tall (px) stands ELITE_H corridor widths tall (taller art, taller foe).
+const ELITE_REF_H := 215.0
+const ELITE_H := 0.62
+## Battle art standing in for a missing shadow version is tinted this dark.
+const SHADOW_TINT := Color(0.3, 0.36, 0.3)
+
 static func _load_tex(p: String) -> Texture2D:
 	if not _tex_cache.has(p):
 		_tex_cache[p] = load(p) if ResourceLoader.exists(p) else null
@@ -144,7 +172,7 @@ func _canopy_side(d: int, is_left: bool, k := 1.0) -> void:
 ## Draw a prop texture standing on `base` (bottom centre), `frac` of the
 ## corridor's width at that depth (`lane` px). False if there is no art for it.
 func _sprite(n: String, base: Vector2, frac: float, lane: float, d: int) -> bool:
-	var t := prop_tex(n)
+	var t := area_prop(n)
 	if t == null:
 		return false
 	var wpx := frac * lane
@@ -305,6 +333,17 @@ func _draw() -> void:
 				var u := 120.0 * (near.size.y + far.size.y) * 0.5 / size.y
 				var alert := _ask("alert", c)
 				var wide := (near.size.x + far.size.x) * 0.5
+				var look: Dictionary = q["elite_look"].call(c) if q.has("elite_look") else {}
+				var art := elite_art(String(look.get("race", "")), String(look.get("arch", ""))) if not look.is_empty() else {}
+				var et: Texture2D = _load_tex(String(art.path)) if not art.is_empty() else null
+				if et and not _ask("stalker", c):
+					# the Elite as itself, in shadow; its eyes glow near the top
+					var hpx := wide * ELITE_H * et.get_height() / ELITE_REF_H
+					var wpx := hpx * et.get_width() / float(et.get_height())
+					var tint := _fog(Color.WHITE if bool(art.shadow) else SHADOW_TINT, d)
+					draw_texture_rect(et, Rect2(base.x - wpx * 0.5, base.y - hpx, wpx, hpx), false, tint)
+					_glow("elite_alert" if alert else "elite", base - Vector2(0, hpx * 0.86), wide, d)
+					continue
 				_glow("stalker" if _ask("stalker", c) else ("elite_alert" if alert else "elite"), base - Vector2(0, wide * 0.42), wide, d)
 				if _ask("stalker", c):
 					if not _sprite("stalker", base, 0.62, (near.size.x + far.size.x) * 0.5, d):

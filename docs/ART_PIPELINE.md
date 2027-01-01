@@ -119,6 +119,29 @@ the horizon (60% down the screen, cropped to cover, never squashed) and
 interest in the middle (the sides can be cropped). The Tower keeps
 `backgrounds/WaveBackground.png` until it gets its own.
 
+### Area props and Elites in exploration
+
+Props are shared by every area, but an area can have its own version of any
+of them: put it at `assets/Images/explore/<location>/props/<name>.png` (same
+names as `assets/Images/explore/props/`). The first one is the floor
+guardian, `goblin_forest/props/guardian.png`, drawn in the shadow style (dark
+fill, black lines, glowing eyes).
+
+Elites on the map are who they'll be in the fight: each gets a race and class
+when the floor starts, and the view shows that class in the shadow style. The file is
+`assets/Images/explore/elites/<race>/<file>.png`, named like the battle art:
+
+| Goblin class | File |
+|---|---|
+| Minion | `elites/goblin/minion.png` |
+| Brute, Guard | `elites/goblin/brute.png` |
+| Mage | `elites/goblin/mage.png` |
+| Hexer, Shaman | `elites/goblin/hexer.png` |
+
+Draw them at the battle art's scale: height sets how tall the Elite stands
+(215 px = about two-thirds of the corridor's width), and taller art stands
+taller. Until a shadow version exists, the view darkens the battle art.
+
 ### Light
 
 Godot's 2D lights sit on top of this art (`data/lighting.json`, per area):

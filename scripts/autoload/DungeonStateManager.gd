@@ -92,7 +92,11 @@ func explore_battle(kind: String, tile: Vector2i = Vector2i(-1, -1)) -> Dictiona
 	else:
 		current_wave = RandomManager.randi_range(1, max(1, waves_per_floor - 1))
 	enemy_group = EnemyGroup.new()
+	if kind == "elite":
+		# the Elite you saw on the map leads the pack
+		EnemyFactory.force_next = MapManager.elite_look_at(tile)
 	enemy_group.initialize(current_floor, current_wave, is_boss_fight)
+	EnemyFactory.force_next = {}
 	active_enemies = enemy_group.enemies.duplicate()
 	if (kind == "elite" or kind == "stalker") and not active_enemies.is_empty() and not active_enemies[0].has_meta("elite_affix"):
 		var affix = EliteAffixes.roll_affix()

@@ -18,6 +18,8 @@ var current_dungeon_race: String = ""
 var current_floor: int = 0
 ## Testing/balance: when set, every regular enemy uses this archetype
 var force_archetype: String = ""
+## The next create_enemy() only: {"race", "arch"} (a map Elite's look). Used up by that call.
+var force_next: Dictionary = {}
 
 func _ready():
 	load_data()
@@ -59,7 +61,9 @@ func _race_for_enemy() -> String:
 func create_enemy(level: int = 1, floor: int = 1, wave: int = 1, momentum_level: int = 0) -> CharacterData:
 	var enemy = CharacterData.new()
 	level = floor
-	var race_name = _race_for_enemy()
+	var forced := force_next
+	force_next = {}
+	var race_name = String(forced.get("race", "")) if races["non_playable"].has(String(forced.get("race", ""))) else _race_for_enemy()
 	if not races["non_playable"].has(race_name):
 		push_error("EnemyFactory: Race '%s' not found in races['non_playable']" % race_name)
 		return enemy
@@ -67,6 +71,8 @@ func create_enemy(level: int = 1, floor: int = 1, wave: int = 1, momentum_level:
 	# Archetype (role template): stats from classes.json, skills from hero-class
 	# pools + monster skills, talents in one hero branch (EnemyArchetypes)
 	var archetype = force_archetype if EnemyArchetypes.archetypes().has(force_archetype) else EnemyArchetypes.pick_archetype(race_name)
+	if EnemyArchetypes.archetypes().has(String(forced.get("arch", ""))):
+		archetype = String(forced.arch)
 	var stats_class = String(EnemyArchetypes.get_archetype(archetype).get("stats_class", archetype))
 	if not classes["non_playable"].has(stats_class):
 		stats_class = classes["non_playable"].keys()[0]

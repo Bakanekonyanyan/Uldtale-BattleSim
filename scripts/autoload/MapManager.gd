@@ -515,6 +515,23 @@ func mark_elite_beaten(player: CharacterData, location_id: String, floor_num: in
 # They never enter campfires, exits, stairs, chests or gathering spots, so
 # those tiles are safe. Run into one, or let one reach you, and you fight it.
 
+## Who a map Elite is, chosen when the floor starts so the view can show it
+## and its fight brings it: {"race", "arch"} (an EnemyArchetypes id).
+func elite_look(location_id: String) -> Dictionary:
+	var pool: Array = LocationManager.get_races(location_id, EnemyFactory.races.get("non_playable", {}).keys())
+	if pool.is_empty():
+		return {}
+	var race := String(pool[RandomManager.randi() % pool.size()])
+	return {"race": race, "arch": EnemyArchetypes.pick_archetype(race)}
+
+## The look of the Elite at a tile ({} for none, the Stalker, or an old save).
+func elite_look_at(c: Vector2i) -> Dictionary:
+	var k := elite_at(c)
+	if k == "" or k == STALKER:
+		return {}
+	var e: Dictionary = run.elites[k]
+	return {"race": String(e.get("race", "")), "arch": String(e.get("arch", ""))} if e.has("arch") else {}
+
 ## The Stalker's key in run.elites (it moves like an Elite, with move "stalk").
 const STALKER := "stalker"
 
@@ -787,6 +804,7 @@ func start_run(player: CharacterData, location_id: String, floor_num: int) -> vo
 		var ft: Dictionary = f.features[c]
 		if String(ft.type) == "elite" and not m.elites.has(ck(c)):
 			run.elites[ck(c)] = {"pos": c, "move": String(ft.get("move", "still")), "route": ft.get("route", [c]), "ri": 0, "rd": 1, "alert": false}
+			run.elites[ck(c)].merge(elite_look(location_id))
 	reveal(player, location_id, floor_num, f.start, int(f.facing), auto_path(player), auto_walls(player))
 	run["tip"] = companion_tip(player, location_id, floor_num)
 	CampfireMeet.place(player, location_id, floor_num)
