@@ -10,18 +10,18 @@ WHAT'S NEW IN 0.55
 * Every class has a signature mechanic: the Samurai's draw and parry, the Monk's stances, the Shinobi's hand seals, the Necromancer's raised dead, and more
 * Talent trees rebuilt: 3 branches per class, each with a new skill and an ultimate
 * Strike twice: Monks fight bare-handed, Shinobi with a blade in each hand, and Samurai with two katanas
-* Weapon arts get their own tab in battle and no longer take a loadout slot
-* A Companions tab: lend your party your gear
-* AUTO for your own hero, as well as your companions
+* Weapon arts no longer take a loadout slot: they're always at hand, on their own tab in battle
 * Companions with nerve: morale, bonds and class-flavoured duo arts. Push a companion who doesn't trust you too far and they may run.
+* A Companions tab: lend your party gear from your pack, and take it back when you like
+* AUTO for your own hero, as well as your companions
 * Crime is now an option: pick pockets, work the underworld, dodge bounty hunters, or get thrown out of the Guild and buy your way back
 * Clans, apprentices, favours and debts, and a reputation that spreads through the Guild
 * Endgame: World Firsts, the Ascension Trial, title defence and a Hall of Fame across worlds
-* A living market: what adventurers bring back sets prices, and the Alchemist and Blacksmith stock the shop from it
-* An 8-day week named for the gods, a festival for each god, and world events: plague, market crashes and monster stampedes out of the Tower
-* Combat feedback: floating numbers, hit-stop, placeholder sound effects and a new UI style
-* One look across every screen: info cards for enemies, skills, your party and items, and battles that take place in front of each area's own scenery
+* A living market: what adventurers bring back sets prices, and the Alchemist and Blacksmith stock the shop from it. Sell them your herbs and ore directly and they pay more, then turn it into next week's stock.
 * Backpacks: 50 slots to start, bigger packs at the Shop, and loot past the cap still comes home (at a cost to your stats)
+* An 8-day week named for the gods, a festival for each god, and world events: plague, market crashes and monster stampedes out of the Tower
+* A new look across every screen: info cards for enemies, skills, your party and items, and battles in front of each area's own scenery
+* Combat feedback: floating numbers, hit-stop and placeholder sound effects
 
 CURRENT FEATURES
 
