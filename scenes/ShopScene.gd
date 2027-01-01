@@ -92,6 +92,8 @@ func _apply_chrome():
 	ScreenChrome.place(sell_item_list, Rect2(32, 398, 440, 226))
 	ScreenChrome.place(item_info_label, Rect2(496, 72, 672, 430))
 	item_info_label.bbcode_enabled = true
+	item_info_label.fit_content = false   # a long description scrolls instead of running under the buttons
+	item_info_label.scroll_active = true
 	_build_qty_row()
 	ScreenChrome.place(buy_button, Rect2(496, 576, 200, 44))
 	ScreenChrome.place(sell_button, Rect2(712, 576, 200, 44))

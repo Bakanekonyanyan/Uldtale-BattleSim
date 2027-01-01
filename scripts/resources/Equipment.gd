@@ -349,7 +349,9 @@ func get_full_description() -> String:
 	desc += "[color=gray]Item Level: %d[/color]\n" % item_level
 	if upgrade_level > 0:
 		desc += "[color=gold]Upgraded +%d[/color]\n" % upgrade_level
-	desc += "[color=%s]%s[/color]\n" % [get_rarity_color(), rarity.capitalize()]
+	# lightened like the item lists (ScreenChrome.rarity_color): plain blue is unreadable on the dark panels
+	var rc := get_rarity_color()
+	desc += "[color=#%s]%s[/color]\n" % [Color(rc).lerp(Color.WHITE, 0.35).to_html(false) if rc != "" else "e6dccb", rarity.capitalize()]
 	if not enchants.is_empty():
 		desc += "[color=#c77dff]Enchanted: %s[/color]\n" % ", ".join(enchants)
 	desc += "\n%s\n" % description
@@ -409,7 +411,11 @@ func get_full_description() -> String:
 	
 	# Show class restrictions if any
 	if not class_restriction.is_empty():
-		desc += "\n[color=yellow]Class Restriction: %s[/color]\n" % ", ".join(class_restriction)
+		# only the heroes' classes: enemy kinds (Minion, Brute...) share these lists
+		var playable: Dictionary = DataRegistry.get_data("classes").get("playable", {})
+		var shown: Array = class_restriction.filter(func(c): return playable.is_empty() or playable.has(c))
+		if not shown.is_empty():
+			desc += "\n[color=yellow]Classes: %s[/color]\n" % ", ".join(shown)
 	
 	if flavor_text:
 		desc += "\n[i][color=gray]%s[/color][/i]\n" % flavor_text
