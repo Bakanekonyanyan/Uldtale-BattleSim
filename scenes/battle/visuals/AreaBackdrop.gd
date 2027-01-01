@@ -31,6 +31,7 @@ static func for_location(location: String) -> AreaBackdrop:
 	if location == "" or not ResourceLoader.exists(base + "backdrop.png") or not ResourceLoader.exists(base + "ground.png"):
 		return null
 	var b := AreaBackdrop.new()
+	b.light_mask = 1 | BattleLighting.SCENERY_MASK   # boss halos light the scenery
 	b.sky = load(base + "backdrop.png")
 	b.ground = load(base + "ground.png")
 	if ResourceLoader.exists(base + "wall.png"):
@@ -63,6 +64,7 @@ func _ready() -> void:
 	floor_rect.position = Vector2(-MARGIN, vp.y * HORIZON)
 	floor_rect.size = Vector2(vp.x + MARGIN * 2.0, vp.y * (1.0 - HORIZON) + MARGIN)
 	floor_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	floor_rect.light_mask = light_mask
 	var sh := Shader.new()
 	sh.code = GROUND_SHADER
 	var m := ShaderMaterial.new()
@@ -73,6 +75,7 @@ func _ready() -> void:
 	add_child(floor_rect)
 	var ov := Overlay.new()
 	ov.fog = fog
+	ov.light_mask = light_mask
 	add_child(ov)
 	if wall:
 		# in front of the floor and the horizon fog, so the grass at the foot
@@ -81,11 +84,13 @@ func _ready() -> void:
 		var wl := Treeline.new()
 		wl.tex = wall
 		wl.fog = fog
+		wl.light_mask = light_mask
 		add_child(wl)
 	if canopy:
 		var c := Canopy.new()
 		c.tex = canopy
 		c.fog = fog
+		c.light_mask = light_mask
 		c.texture_filter = texture_filter
 		add_child(c)
 

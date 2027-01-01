@@ -75,10 +75,17 @@ func _ready():
 
 ## Explored areas fight in front of their own art; the Tower keeps the painted wave background.
 func _area_backdrop() -> void:
-	if not DungeonStateManager.exploring:
-		return
-	var b := AreaBackdrop.for_location(DungeonStateManager.current_location)
+	var loc := String(DungeonStateManager.current_location) if DungeonStateManager.exploring else ""
 	var old := get_node_or_null("Sprite2D")
+	if old:
+		old.light_mask = 1 | BattleLighting.SCENERY_MASK   # a boss halo lights the painted Tower too
+	var lit := BattleLighting.create(loc, visual_manager)
+	add_child(lit)
+	if visual_manager:
+		lit.place_atmosphere(self, visual_manager)
+	if loc == "":
+		return
+	var b := AreaBackdrop.for_location(loc)
 	if b == null:
 		return
 	add_child(b)

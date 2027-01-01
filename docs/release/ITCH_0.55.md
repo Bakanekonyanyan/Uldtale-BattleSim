@@ -21,6 +21,7 @@ WHAT'S NEW IN 0.55
 * Backpacks: 50 slots to start, bigger packs at the Shop, and loot past the cap still comes home (at a cost to your stats)
 * An 8-day week named for the gods, a festival for each god, and world events: plague, market crashes and monster stampedes out of the Tower
 * A new look across every screen: info cards for enemies, skills, your party and items, and battles in front of each area's own scenery
+* Light and shadow: a lantern lights your way through the dungeons, campfires glow, Elites' eyes shine in the dark, and fireflies and shafts of light drift through the forest, in battle too
 * Combat feedback: floating numbers, hit-stop and placeholder sound effects
 
 CURRENT FEATURES

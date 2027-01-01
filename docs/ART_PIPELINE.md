@@ -119,6 +119,25 @@ the horizon (60% down the screen, cropped to cover, never squashed) and
 interest in the middle (the sides can be cropped). The Tower keeps
 `backgrounds/WaveBackground.png` until it gets its own.
 
+### Light
+
+Godot's 2D lights sit on top of this art (`data/lighting.json`, per area):
+
+- **Exploration** (`scenes/explore/ExploreLighting.gd`): the view is drawn in
+  its own SubViewport, so the darkening never reaches the HUD. The area's
+  `ambient` colour multiplies the whole view, then a flickering lantern lights
+  the floor in front of you. Campfires, herbs, the Guardian and Elites' eyes
+  glow (`props`). Fireflies (`motes`) and shafts of light through the canopy
+  (`shafts`) are added on top.
+- **Battle** (`scenes/battle/visuals/BattleLighting.gd`): the same idea for
+  the battle world (the HUD and effects are on their own layers, unlit). A
+  soft light falls from above, a boss gets a halo on the scenery behind it,
+  and the area's shafts and motes drift behind the enemies.
+
+Lights add colour in proportion to the art's own colour, so dark art takes
+light weakly. Draw at normal brightness; the ambient does the darkening.
+Turn it all off with `"enabled": false`.
+
 ## Characters: the layered ("paper doll") system
 
 Goal: player characters, shopkeepers and **every generated NPC adventurer**

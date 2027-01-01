@@ -152,6 +152,14 @@ func _sprite(n: String, base: Vector2, frac: float, lane: float, d: int) -> bool
 	draw_texture_rect(t, Rect2(base.x - wpx * 0.5, base.y - hpx, wpx, hpx), false, _fog(Color.WHITE, d))
 	return true
 
+## Things that give off light this frame (ExploreLighting reads it):
+## {kind, pos (view px), lane (corridor width there, px), d (depth)}.
+var light_spots: Array = []
+
+## Note a light source (kind = a data/lighting.json "props" key).
+func _glow(kind: String, at: Vector2, lane: float, d: int) -> void:
+	light_spots.append({"kind": kind, "pos": at, "lane": lane, "d": d})
+
 var floor_data: Dictionary = {}
 var pos := Vector2i.ZERO
 var facing := 0
@@ -217,6 +225,7 @@ func _fog(c: Color, d: float) -> Color:
 	return c.lerp(_col("fog", "#0c0d12"), clamp(d / float(depth + 1), 0.0, 0.85))
 
 func _draw() -> void:
+	light_spots.clear()
 	if floor_data.is_empty():
 		return
 	var shake = Vector2(sin(bump_t * 40.0) * 6.0 * bump_t, 0)
@@ -295,6 +304,8 @@ func _draw() -> void:
 				var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
 				var u := 120.0 * (near.size.y + far.size.y) * 0.5 / size.y
 				var alert := _ask("alert", c)
+				var wide := (near.size.x + far.size.x) * 0.5
+				_glow("stalker" if _ask("stalker", c) else ("elite_alert" if alert else "elite"), base - Vector2(0, wide * 0.42), wide, d)
 				if _ask("stalker", c):
 					if not _sprite("stalker", base, 0.62, (near.size.x + far.size.x) * 0.5, d):
 						_figure(base, u * 1.25, Color("#7a3fb0"), d, false)
@@ -421,6 +432,16 @@ func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:
 	var base := Vector2(size.x * 0.5, (near.end.y + far.end.y) * 0.5)
 	var u := 120.0 * s                                    # one "unit" at this depth
 	var lane := (near.size.x + far.size.x) * 0.5          # corridor width at this depth
+	match String(ft.type):
+		"campfire":
+			if not done:
+				_glow("campfire", base - Vector2(0, lane * 0.12), lane, d)
+		"gather":
+			if not done:
+				_glow("herbs", base - Vector2(0, lane * 0.1), lane, d)
+		"stairs":
+			if not done:
+				_glow("guardian", base - Vector2(0, lane * 0.35), lane, d)
 	match String(ft.type):
 		"chest":
 			var cn := "chest_open" if done else ("chest_secret" if bool(ft.get("secret", false)) else "chest")

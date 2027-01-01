@@ -23,6 +23,7 @@ var busy := false
 var _steps_since_save := 0
 
 var view: FirstPersonView
+var lighting: ExploreLighting
 var minimap: MapView
 var message: RichTextLabel
 var header: Label
@@ -165,9 +166,11 @@ func _build() -> void:
 	add_child(header)
 
 	view = FirstPersonView.new()
-	view.position = VIEW_RECT.position
-	view.size = VIEW_RECT.size
-	add_child(view)
+	# lit in its own viewport (ExploreLighting); motes and shafts above it
+	lighting = ExploreLighting.new()
+	var glow := lighting.attach(view, VIEW_RECT)
+	add_child(lighting)
+	add_child(glow)
 
 	flash = ColorRect.new()
 	flash.color = Color(0.9, 0.1, 0.1, 0.0)
