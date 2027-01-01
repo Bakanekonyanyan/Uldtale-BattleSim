@@ -9,6 +9,9 @@
 # It looks up the tiles 0..view_depth ahead and draws, far to near: the wall
 # that ends the view, side walls or side openings, then props on the ground.
 # Turning only changes which tiles are looked up.
+# An optional canopy.png (transparent) hangs over the top of every wall: it
+# pokes above the wall and drapes down over it, shrinking with distance and
+# following side walls in perspective (see CANOPY_*).
 class_name FirstPersonView
 extends Control
 
@@ -34,9 +37,14 @@ func _loc_tex(n: String) -> Texture2D:
 
 ## Strips per tile when mapping art in perspective (more = less warping).
 const STRIPS := 6
+## canopy.png over a wall, as fractions of the wall's height: how far it pokes
+## above the wall's top, and its full height (the rest drapes over the wall).
+const CANOPY_ABOVE := 0.2
+const CANOPY_H := 0.6
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	clip_contents = true   # the canopy over near walls reaches past the top
 
 ## Size of the opening at a fractional depth (geometric between SCALES).
 func _scale_at(z: float) -> float:
@@ -79,6 +87,35 @@ func _side_art(t: Texture2D, d: int, is_left: bool) -> void:
 		var u1 := float(i + 1) / STRIPS
 		var col := _fog(Color.WHITE, (z0 + z1) * 0.5).darkened(0.18)
 		draw_polygon(pts, PackedColorArray([col]), PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), t)
+
+## The canopy over a wall face seen straight on (rect `r`, depth d).
+func _canopy_face(r: Rect2, d: float, dark := 0.0) -> void:
+	var ct := _loc_tex("canopy")
+	if ct == null:
+		return
+	var h := r.size.y
+	draw_texture_rect(ct, Rect2(r.position.x, r.position.y - h * CANOPY_ABOVE, r.size.x, h * CANOPY_H), false, _fog(Color.WHITE, d).darkened(dark))
+
+## The canopy along a side wall of tile d, in perspective like _side_art.
+func _canopy_side(d: int, is_left: bool) -> void:
+	var ct := _loc_tex("canopy")
+	if ct == null:
+		return
+	var cx := size.x * 0.5
+	var hz := size.y * 0.5
+	var sgn := -1.0 if is_left else 1.0
+	for i in range(STRIPS):
+		var z0 := d + float(i) / STRIPS
+		var z1 := d + float(i + 1) / STRIPS
+		var a := _half(z0)
+		var b := _half(z1)
+		var a_top := hz - a.y - 2.0 * a.y * CANOPY_ABOVE
+		var b_top := hz - b.y - 2.0 * b.y * CANOPY_ABOVE
+		var pts := PackedVector2Array([Vector2(cx + sgn * a.x, a_top), Vector2(cx + sgn * b.x, b_top), Vector2(cx + sgn * b.x, b_top + 2.0 * b.y * CANOPY_H), Vector2(cx + sgn * a.x, a_top + 2.0 * a.y * CANOPY_H)])
+		var u0 := float(i) / STRIPS
+		var u1 := float(i + 1) / STRIPS
+		var col := _fog(Color.WHITE, (z0 + z1) * 0.5).darkened(0.18)
+		draw_polygon(pts, PackedColorArray([col]), PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), ct)
 
 ## Draw a prop texture standing on `base` (bottom centre), `frac` of the
 ## corridor's width at that depth (`lane` px). False if there is no art for it.
@@ -196,11 +233,13 @@ func _draw() -> void:
 					_tangle(er, end)
 			elif _ask_e("hidden", ea, facing) and end <= 2:
 				_draft(er, end)
+		_canopy_face(er, end)
 	else:
 		# beyond sight: the scenery fades into the dark
 		var wt := _loc_tex("wall")
 		if wt:
 			draw_texture_rect(wt, er, false, _fog(Color.WHITE, depth + 1).darkened(0.4))
+			_canopy_face(er, depth + 1, 0.4)
 		else:
 			draw_rect(er, _col("fog", "#0c0d12"))
 	# tiles, far to near
@@ -262,6 +301,7 @@ func _side(c: Vector2i, sdir: int, near: Rect2, far: Rect2, d: int, is_left: boo
 	var walled := _wall(c, sdir)
 	if walled and wt:
 		_side_art(wt, d, is_left)
+		_canopy_side(d, is_left)
 		return
 	if walled:
 		var pts := PackedVector2Array([Vector2(nx, near.position.y), Vector2(fx, far.position.y), Vector2(fx, far.end.y), Vector2(nx, near.end.y)])
@@ -282,6 +322,7 @@ func _side(c: Vector2i, sdir: int, near: Rect2, far: Rect2, d: int, is_left: boo
 				# the whole wall across the side passage, one corridor wide
 				var full := Rect2(far.position.x - far.size.x if is_left else far.end.x, far.position.y, far.size.x, far.size.y)
 				draw_texture_rect(wt, full, false, _fog(Color.WHITE, d + 1).darkened(0.08))
+				_canopy_face(full, d + 1, 0.08)
 			else:
 				draw_rect(face, _fog(_col("wall", "#24402a"), d + 1).darkened(0.05))
 				draw_rect(face, edge, false, 1.5)
