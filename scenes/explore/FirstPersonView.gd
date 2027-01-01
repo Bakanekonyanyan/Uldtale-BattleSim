@@ -43,7 +43,9 @@ const CANOPY_ABOVE := 0.2
 const CANOPY_H := 0.6
 
 func _init() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# anisotropic: side walls squeeze the art sideways far more than up and
+	# down, and plain mipmaps then blur it both ways (the smear)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	clip_contents = true   # the canopy over near walls reaches past the top
 
 ## Size of the opening at a fractional depth (geometric between SCALES).
@@ -95,6 +97,28 @@ func _canopy_face(r: Rect2, d: float, dark := 0.0) -> void:
 		return
 	var h := r.size.y
 	draw_texture_rect(ct, Rect2(r.position.x, r.position.y - h * CANOPY_ABOVE, r.size.x, h * CANOPY_H), false, _fog(Color.WHITE, d).darkened(dark))
+
+## A leafy roof: rows of canopy.png from the far distance to overhead, one
+## per depth, each at the height of that depth's wall tops and repeated
+## across the view (alternate rows shifted half a tile), so no bare sky shows.
+func _canopy_ceiling() -> void:
+	var ct := _loc_tex("canopy")
+	if ct == null:
+		return
+	var cx := size.x * 0.5
+	for d in range(depth + 1, -1, -1):
+		var r := _rect(d)
+		var w := r.size.x
+		var h := r.size.y
+		var y := r.position.y - h * CANOPY_ABOVE
+		var col := _fog(Color.WHITE, d + 0.5).darkened(0.15)
+		var shift := w * 0.5 if d % 2 == 1 else 0.0
+		var n := int(ceil(cx / w)) + 1
+		for k in range(-n, n + 1):
+			var x := cx - w * 0.5 + k * w + shift
+			if x > size.x or x + w < 0:
+				continue
+			draw_texture_rect(ct, Rect2(x, y, w, h * CANOPY_H), false, col)
 
 ## The canopy along a side wall of tile d, in perspective like _side_art.
 func _canopy_side(d: int, is_left: bool) -> void:
@@ -209,6 +233,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, size.y * 0.5 + size.y * 0.5 * t, size.x, size.y * 0.5 / bands + 1), ground.lerp(_col("fog", "#0c0d12"), (1.0 - t) * 0.6))
 	if back:
 		draw_texture_rect(back, Rect2(0, 0, size.x, size.y * 0.5 + 2), false)
+	_canopy_ceiling()
 	var fwd: Vector2i = FloorGen.DIRS[facing]
 	# how far until a wall
 	var end := depth + 1

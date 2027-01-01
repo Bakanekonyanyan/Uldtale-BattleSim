@@ -105,9 +105,9 @@ drawing the blockout shapes for anything that has no PNG. Run
 | `wall.png` | 1024x600 | One wall face, seen straight on. Must tile left to right; the view stretches it onto side walls in perspective. |
 | `ground.png` | 512x512 | One floor tile seen from above. The bottom edge is the side nearest the player; must tile top to bottom. |
 | `backdrop.png` | 1640x470 | Sky or ceiling over the corridor, drawn over the top half of the view. |
-| `canopy.png` | 1200x470, transparent | Optional. Hangs over the top of every wall: leaves at the top, vines hanging below, nothing behind them. Drawn at the wall's width and 60% of its height, starting 20% above the wall's top (`CANOPY_ABOVE`, `CANOPY_H` in `FirstPersonView.gd`), so it pokes above the wall and drapes a third of the way down; bent in perspective along side walls. Must tile left to right. |
+| `canopy.png` | 1200x470, transparent | Optional. Hangs over the top of every wall: leaves at the top, vines hanging below, nothing behind them. Drawn at the wall's width and 60% of its height, starting 20% above the wall's top (`CANOPY_ABOVE`, `CANOPY_H` in `FirstPersonView.gd`), so it pokes above the wall and drapes a third of the way down; bent in perspective along side walls. The same art also roofs the corridor: one row per depth, repeated across the view (alternate rows shifted half a tile), so the backdrop only shows through gaps in the leaves. Must tile left to right. |
 
-The view draws each with mipmaps (`mipmaps/generate=true` in the `.import`
+The view draws each with mipmaps and 16x anisotropic filtering (which keeps side walls sharp where perspective squeezes them sideways) (`mipmaps/generate=true` in the `.import`
 file; keep it on for hand-drawn replacements). A location with no PNG falls
 back to the flat blockout colours.
 
