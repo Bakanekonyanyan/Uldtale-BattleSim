@@ -162,9 +162,11 @@ func _calculate_enemy_positions(count: int) -> Array:
 	"""Calculate sprite positions based on enemy count"""
 	# one row across the field, staggered a little; plates (BattleHUD) sit above
 	var row: Array = []
-	var span: float = min(170.0, 620.0 / max(1, count))
+	# spaced a name plate's width apart (BattleHUD.PLATE_W + a gap) while that
+	# fits, so each plate sits over its own foe; centred on the screen
+	var span: float = min(200.0, 1040.0 / max(1, count))
 	for i in range(count):
-		row.append(Vector2(560.0 + (i - (count - 1) / 2.0) * span, 330.0 + (18.0 if i % 2 else 0.0)))
+		row.append(Vector2(592.0 + (i - (count - 1) / 2.0) * span, 330.0 + (18.0 if i % 2 else 0.0)))
 	return row
 	var positions = []
 	var base_x = 700.0  # clear of the enemy info panels (x >= 868)

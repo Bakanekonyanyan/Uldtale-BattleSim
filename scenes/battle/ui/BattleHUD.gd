@@ -348,16 +348,23 @@ func _spread_plates(placed: Array) -> void:
 	if placed.size() < 2:
 		return
 	placed.sort_custom(func(a, b): return a[0] < b[0])
-	var right := -INF
-	for it in placed:
-		var c: Control = it[1]
-		c.position.x = maxf(c.position.x, right + 6.0)
-		right = c.position.x + c.size.x
-	var over := right - (size.x - 8.0)
-	if over > 0:
+	# overlapping neighbours each move half the overlap, in both directions,
+	# so a crowd fans out around its foes instead of drifting one way
+	for _pass in range(12):
+		var moved := false
+		for i in range(placed.size() - 1):
+			var l: Control = placed[i][1]
+			var r: Control = placed[i + 1][1]
+			var over := l.position.x + l.size.x + 6.0 - r.position.x
+			if over > 0.5:
+				l.position.x -= over * 0.5
+				r.position.x += over * 0.5
+				moved = true
 		for it in placed:
 			var c: Control = it[1]
-			c.position.x -= over
+			c.position.x = clampf(c.position.x, 8.0, size.x - c.size.x - 8.0)
+		if not moved:
+			break
 
 # ------------------------------------------------------------------ party
 
