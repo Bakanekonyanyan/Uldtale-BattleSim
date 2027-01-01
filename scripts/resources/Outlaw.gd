@@ -527,6 +527,7 @@ static func _jail_npc(player: CharacterData, o: Dictionary, day: int, news: Stri
 	_count(player, "jailed")
 	if PartyManager.is_member(player, int(o.id)):
 		PartyManager.party_ids(player).erase(int(o.id))
+		CompanionKit.return_all(player, o)   # your lent gear comes home
 	o.status = "jailed"
 	o.job = {}
 	o["jailed_until"] = day + AdventurerManager._range(_nc().get("jail_days", [5, 9]))

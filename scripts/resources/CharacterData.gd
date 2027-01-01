@@ -190,16 +190,30 @@ func get_all_flat_bonuses() -> Dictionary:
 			total[stat] = total.get(stat, 0.0) + inj[stat]
 	return total
 
-## Skills usable in battle: the equipped loadout (or the first N known if none chosen).
+## Skills usable in battle: the class-skill loadout (or the first N known if
+## none chosen), then every weapon art you know (arts don't take a slot).
 func get_battle_skills() -> Array:
-	var known = skills
+	return get_loadout_skills() + get_art_skills()
+
+## The class-skill loadout (max TalentManager.loadout_size()); no weapon arts.
+func get_loadout_skills() -> Array:
+	var known := get_class_skills()
 	var picked = equipped_skills.filter(func(s): return s in known)
 	if picked.is_empty():
 		picked = known.slice(0, TalentManager.loadout_size())
 	return picked
 
+## Known skills that aren't weapon arts.
+func get_class_skills() -> Array:
+	return skills.filter(func(s): return not WeaponArts.is_art(String(s)))
+
+## Known weapon arts, in the order learned.
+func get_art_skills() -> Array:
+	return skills.filter(func(s): return WeaponArts.is_art(String(s)))
+
 func set_equipped_skills(names: Array) -> void:
-	equipped_skills = names.filter(func(s): return s in skills).slice(0, TalentManager.loadout_size())
+	var known := get_class_skills()
+	equipped_skills = names.filter(func(s): return s in known).slice(0, TalentManager.loadout_size())
 
 func remove_skill(skill_name: String) -> void:
 	if skill_manager:

@@ -1,5 +1,6 @@
 # res://ui/CharacterTabs.gd
-# The Character screen's tabs: Status, Equipment, Inventory and Talents are
+# The Character screen's tabs: Status, Equipment, Inventory, Talents and
+# Companions are
 # separate scenes that share this tab row in the header, so switching between
 # them is one click (SceneManager.swap_to keeps the way back intact).
 #   CharacterTabs.attach(chrome, "status", character)
@@ -11,6 +12,7 @@ const TABS := [
 	["equipment", "Equipment", SceneManager.ScenePath.EQUIPMENT],
 	["inventory", "Inventory", SceneManager.ScenePath.INVENTORY],
 	["talents", "Talents", SceneManager.ScenePath.TALENTS],
+	["companions", "Companions", SceneManager.ScenePath.COMPANIONS],
 ]
 
 ## Replace the chrome's title with the tab row. Talents is hidden during an
@@ -19,12 +21,12 @@ static func attach(chrome: ScreenChrome, active: String, character: CharacterDat
 	if chrome == null:
 		return null
 	chrome.title_label.visible = false
-	chrome.info_label.position.x = 640
-	chrome.info_label.size.x = 528
+	chrome.info_label.position.x = 740
+	chrome.info_label.size.x = 428
 	var row := HBoxContainer.new()
 	row.name = "CharacterTabs"
 	row.position = Vector2(ScreenChrome.LEFT_X, 8)
-	row.size = Vector2(600, ScreenChrome.HEADER_H - 16)
+	row.size = Vector2(740, ScreenChrome.HEADER_H - 16)
 	row.add_theme_constant_override("separation", 4)
 	chrome.title_label.get_parent().add_child(row)
 	var in_run := DungeonStateManager.dungeon_active
@@ -36,7 +38,7 @@ static func attach(chrome: ScreenChrome, active: String, character: CharacterDat
 			continue
 		var b := Button.new()
 		b.text = t[1] + _badge(t[0], character)
-		b.custom_minimum_size = Vector2(140, 40)
+		b.custom_minimum_size = Vector2(128, 40)
 		b.focus_mode = Control.FOCUS_NONE
 		if t[0] == active:
 			index = tabs.size()

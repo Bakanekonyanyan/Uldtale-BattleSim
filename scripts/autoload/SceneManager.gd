@@ -31,7 +31,8 @@ enum ScenePath {
 	DEFEAT,
 	TAVERN,
 	CHARACTER_CREATION,
-	EXPLORE
+	EXPLORE,
+	COMPANIONS
 }
 
 # Scene path lookup
@@ -53,6 +54,7 @@ const SCENE_PATHS = {
 	ScenePath.ENCHANTER: "res://scenes/town/EnchanterScene.tscn",
 	ScenePath.GUILD: "res://scenes/town/GuildScene.tscn",
 	ScenePath.TALENTS: "res://scenes/town/TalentScene.tscn",
+	ScenePath.COMPANIONS: "res://scenes/CompanionsScene.tscn",
 	ScenePath.DEFEAT: "res://scenes/town/DefeatScene.tscn",
 	ScenePath.TAVERN: "res://scenes/town/TavernScene.tscn",
 	ScenePath.CHARACTER_CREATION: "res://scenes/ui/CharacterCreation.tscn",

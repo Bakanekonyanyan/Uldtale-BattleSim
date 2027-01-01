@@ -94,6 +94,7 @@ func set_player(character: CharacterData) -> void:
 	_ensure_context()
 	context.player = character
 	if character and character.is_player:
+		character.set_meta("auto", bool(character.town_state.get("auto_battle", false)))   # your AUTO toggle, kept between fights
 		character.calculate_secondary_attributes()   # an Overburdened pack (Packs) counts from the first swing
 
 ## An expedition encounter rolled for this wave (EncounterManager.roll).
@@ -510,7 +511,7 @@ func _run_turn(actor: CharacterData) -> void:
 
 	if Summons.is_summon(actor):
 		await _run_summon_turn(actor)
-	elif is_player_turn and actor != context.player and actor.get_meta("auto", false):
+	elif is_player_turn and actor.get_meta("auto", false) and not (actor == context.player and context.is_pvp_mode):
 		await _run_auto_hero_turn(actor)
 	elif is_player_turn:
 		await _run_player_turn(actor)
@@ -751,7 +752,10 @@ func finish_encounter(won: bool) -> void:
 
 func _on_ally_auto_toggled(ally: CharacterData, auto: bool) -> void:
 	ally.set_meta("auto", auto)
-	PartyManager.set_auto(ally, auto)
+	if ally == context.player:
+		context.player.town_state["auto_battle"] = auto   # your own AUTO, kept for the next fight
+	else:
+		PartyManager.set_auto(ally, auto)
 	# flipping it during their own turn hands the turn over right away
 	if auto and _awaiting_player_action and ui_controller.player == ally and not _action_in_progress:
 		var action = AutoBattler.hero_policy(ally, context)

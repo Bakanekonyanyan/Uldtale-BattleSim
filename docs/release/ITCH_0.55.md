@@ -10,6 +10,9 @@ WHAT'S NEW IN 0.55
 * Every class has a signature mechanic: the Samurai's draw and parry, the Monk's stances, the Shinobi's hand seals, the Necromancer's raised dead, and more
 * Talent trees rebuilt: 3 branches per class, each with a new skill and an ultimate
 * Strike twice: Monks fight bare-handed, Shinobi with a blade in each hand, and Samurai with two katanas
+* Weapon arts get their own tab in battle and no longer take a loadout slot
+* A Companions tab: lend your party your gear
+* AUTO for your own hero, as well as your companions
 * Companions with nerve: morale, bonds and class-flavoured duo arts. Push a companion who doesn't trust you too far and they may run.
 * Crime is now an option: pick pockets, work the underworld, dodge bounty hunters, or get thrown out of the Guild and buy your way back
 * Clans, apprentices, favours and debts, and a reputation that spreads through the Guild
@@ -29,7 +32,7 @@ Character System
 * Leveling and stat progression, with attribute milestones that unlock passives
 * A signature mechanic for every class (Grace, Arsenal, Draw and Parry, Bloodlust, Stances and Chi, Hand Seals, Talismans, Attunement, Sanctuary, Raise Dead, Grove and Bloom, Spirit Hosting)
 * Talent trees: 3 branches per class, 5 tiers each, with a new skill and an ultimate in every branch
-* Choose 6 skills to take into battle
+* Choose 6 class skills to take into battle; weapon arts are always at hand, on their own tab
 * Fighting styles that strike twice: bare-handed Monks, dual-wielding Shinobi, and two-katana Samurai
 * Equipment proficiency (get better with gear the more you use it), plus weapon and armor arts unlocked by mastery
 * Armor training: wear what your class knows, or pay for it
@@ -50,6 +53,7 @@ Combat
 * Elite enemies with affixes, and bosses with charge-up attacks
 * Hidden weaknesses and a bestiary that fills in as you fight
 * Enemy AI that uses skills, items and tactics
+* AUTO: let any hero in your party fight on their own, yourself included
 
 Exploration
 
@@ -92,6 +96,7 @@ Town
 * Enchanter (raise an item's rarity and add an enchantment, if you're lucky)
 * The Wandering Bazaar: one week a season, with named gear
 * Tavern: meet adventurers, hear rumors, hire help, build your team
+* Lend your companions gear from your pack (it stays yours)
 * Town standing: help the town and the keepers treat you better. Make trouble and pay the fine.
 
 The Living World

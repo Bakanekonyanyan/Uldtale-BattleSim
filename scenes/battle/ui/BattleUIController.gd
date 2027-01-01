@@ -219,6 +219,42 @@ func _on_items_pressed():
 
 # === SKILL MENU ===
 
+## Two tabs atop the skill menu: the class-skill loadout and the weapon arts
+## (arts take no loadout slot, so they get their own page).
+var _skill_tab := "class"
+var _skill_tabs: HBoxContainer
+var _tab_class: Button
+var _tab_arts: Button
+
+func _ensure_skill_tabs() -> void:
+	if _skill_tabs != null and is_instance_valid(_skill_tabs):
+		return
+	_skill_tabs = HBoxContainer.new()
+	_skill_tabs.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	_tab_class = _skill_tab_button("Class Skills", "class", group)
+	_tab_arts = _skill_tab_button("Weapon Arts", "arts", group)
+	var parent := skill_buttons_container.get_parent()
+	parent.add_child(_skill_tabs)
+	parent.move_child(_skill_tabs, skill_buttons_container.get_index())
+
+func _skill_tab_button(text: String, tab: String, group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.button_group = group
+	b.focus_mode = Control.FOCUS_NONE
+	HudStyle.command_button(b, 16)
+	b.custom_minimum_size = Vector2(170, 30)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.pressed.connect(func():
+		if _skill_tab != tab:
+			_skill_tab = tab
+			_show_skill_menu())
+	_skill_tabs.add_child(b)
+	return b
+
 func _show_skill_menu():
 	if not skill_menu_panel or not skill_buttons_container:
 		push_error("BattleUIController: Skill menu components not found")
@@ -228,8 +264,17 @@ func _show_skill_menu():
 		skill_buttons_container.remove_child(child)   # out now, so the menu sizes to the new rows
 		child.queue_free()
 	
+	_ensure_skill_tabs()
+	var arts: Array = player.get_art_skills()
+	if arts.is_empty():
+		_skill_tab = "class"
+	_tab_arts.disabled = arts.is_empty()
+	_tab_arts.text = "Weapon Arts (%d)" % arts.size() if not arts.is_empty() else "Weapon Arts"
+	_tab_class.set_pressed_no_signal(_skill_tab == "class")
+	_tab_arts.set_pressed_no_signal(_skill_tab == "arts")
 	var has_any_skills = false
-	for skill_name in player.get_battle_skills():   # the equipped loadout (max 6)
+	var shown: Array = arts if _skill_tab == "arts" else player.get_loadout_skills()   # loadout max 6; arts apart
+	for skill_name in shown:
 		# CRITICAL: Get player's skill instance, not template
 		var skill = player.get_skill_instance(skill_name)
 		if not skill:

@@ -74,9 +74,7 @@ static func check_unlocks(c: CharacterData) -> Array:
 		return lines
 	for a in available(c):
 		if not c.skills.has(a.skill):
-			c.add_skills([a.skill])
-			if c.equipped_skills.size() > 0 and c.equipped_skills.size() < TalentManager.loadout_size():
-				c.equipped_skills.append(a.skill)
+			c.add_skills([a.skill])   # arts aren't in the loadout: always at hand
 			lines.append("%s learned the %s art %s!" % [c.name, ("signature" if a.kind == "signature" else String(cfg().families[a.family].name).to_lower()), a.skill])
 	return lines
 
@@ -92,6 +90,26 @@ static func grant_npc(c: CharacterData) -> void:
 			c.add_skills([String(arts[0])])
 		if arts.size() > 1 and c.level >= int(nl.get("second", 30)):
 			c.add_skills([String(arts[1])])
+
+## Every weapon art's skill name (signatures and family arts).
+static var _art_names := {}
+static func art_names() -> Dictionary:
+	if _art_names.is_empty():
+		for cls in cfg().get("signatures", {}):
+			for fam in cfg().signatures[cls]:
+				_art_names[String(cfg().signatures[cls][fam])] = String(fam)
+		for fam in cfg().get("arts", {}):
+			for sn in cfg().arts[fam]:
+				_art_names[String(sn)] = String(fam)
+	return _art_names
+
+## Weapon arts sit outside the 6-skill loadout (always at hand in battle).
+static func is_art(skill_name: String) -> bool:
+	return art_names().has(skill_name)
+
+## The family an art belongs to ("" if it isn't one).
+static func art_family(skill_name: String) -> String:
+	return String(art_names().get(skill_name, ""))
 
 ## The signature families of a class (Myrmidon: several).
 static func signature_families(cls: String) -> Array:

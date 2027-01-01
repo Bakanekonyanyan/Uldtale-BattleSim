@@ -465,7 +465,7 @@ func _talent_checks() -> void:
 	
 	# loadout cap and respec
 	sam.set_equipped_skills(sam.skills + ["Nonexistent"])
-	check(sam.get_battle_skills().size() <= TalentManager.loadout_size(), "loadout capped at %d skills" % TalentManager.loadout_size())
+	check(sam.get_loadout_skills().size() <= TalentManager.loadout_size(), "loadout capped at %d skills" % TalentManager.loadout_size())
 	var gold = sam.currency.copper
 	sam.currency.copper = 5000
 	check(sam.talents.respec() and sam.talents.spent_points() == 0 and not "Flash Draw" in sam.skills and sam.get_skill_instance("Iaido").power == iaido_before,

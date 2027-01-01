@@ -41,6 +41,8 @@ static func build_hero(npc: Dictionary) -> CharacterData:
 				break
 		if armor != "":
 			_equip(p, armor, floor_num)
+	if npc.has("kit"):
+		CompanionKit.apply(p, npc)   # gear you lent them (Companions tab)
 	WeaponArts.grant_npc(p)   # their weapon arts, by level
 	p.calculate_secondary_attributes()
 	p.reset_for_new_battle()

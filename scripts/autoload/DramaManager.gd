@@ -250,6 +250,7 @@ func on_expedition_end(player: CharacterData, cleared: bool) -> void:
 
 func _release_guest(player: CharacterData, m: Dictionary, day: int, why: String) -> void:
 	PartyManager.party_ids(player).erase(int(m.id))
+	CompanionKit.return_all(player, m)   # your lent gear comes home
 	m.erase("guest")
 	m.erase("guest_since")
 	if String(m.status) == "party":

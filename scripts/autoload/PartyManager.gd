@@ -142,6 +142,8 @@ func hire(player: CharacterData, id: int) -> Dictionary:
 ## A hire goes back to their own work.
 func release_hire(player: CharacterData, n: Dictionary, why: String) -> void:
 	party_ids(player).erase(int(n.id))
+	for line in CompanionKit.return_all(player, n):   # your lent gear comes home
+		WorldClock.add_news(player, String(line), "party")
 	n.erase("hired")
 	n.erase("hired_since")
 	if String(n.get("status", "")) == "party":
@@ -176,6 +178,8 @@ func dismiss(player: CharacterData, id: int, reason := "") -> Dictionary:
 		return {"ok": false, "reason": "They aren't in your party."}
 	party_ids(player).erase(id)
 	var n = AdventurerManager.get_npc(player, id)
+	for line in CompanionKit.return_all(player, n):   # your lent gear comes home
+		WorldClock.add_news(player, String(line), "party")
 	n.erase("guest")
 	n.erase("guest_since")
 	n.erase("hired")        # a hire who leaves is no longer hired
@@ -349,6 +353,8 @@ func _on_expedition_ended(location_id: String, cleared: bool) -> void:
 		# full party defeat: a small chance of death, by personality
 		if not cleared and RandomManager.randf() < float(c.get("wipe_death_chance", 0.04)) * AdventurerManager.trait_mult(n, "death"):
 			party_ids(player).erase(int(n.id))
+			for line in CompanionKit.return_all(player, n):   # the Guild brings back what you lent
+				WorldClock.add_news(player, String(line), "party")
 			n.status = "dead"
 			n.died_day = day
 			AdventurerManager._history(n, day, "Fell beside %s in %s." % [player.name, where])

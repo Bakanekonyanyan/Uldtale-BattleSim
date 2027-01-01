@@ -19,6 +19,7 @@ var respec_button: Button
 var status_label: Label
 var loadout_box: GridContainer
 var loadout_label: Label
+var arts_box: VBoxContainer   # weapon arts: outside the loadout, listed under it
 
 const MUTED := "#a89cb0"
 const ACCENT := "#dfa226"
@@ -93,10 +94,21 @@ func _build_ui() -> void:
 	loadout_label.add_theme_color_override("font_color", Color(ACCENT))
 	ScreenChrome.place(loadout_label, Rect2(14, 8, 644, 24))
 	lp.add_child(loadout_label)
+	# class skills (the 6-slot loadout), then the weapon arts you know, in one scroll
+	var lscroll := ScrollContainer.new()
+	lscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ScreenChrome.place(lscroll, Rect2(14, 36, 650, 170))
+	lp.add_child(lscroll)
+	var lcol := VBoxContainer.new()
+	lcol.custom_minimum_size = Vector2(630, 0)
+	lcol.add_theme_constant_override("separation", 6)
+	lscroll.add_child(lcol)
 	loadout_box = GridContainer.new()
 	loadout_box.columns = 3
-	ScreenChrome.place(loadout_box, Rect2(14, 38, 644, 166))
-	lp.add_child(loadout_box)
+	lcol.add_child(loadout_box)
+	arts_box = VBoxContainer.new()
+	arts_box.add_theme_constant_override("separation", 2)
+	lcol.add_child(arts_box)
 	
 	respec_button = Button.new()
 	ScreenChrome.place(respec_button, Rect2(32, 640, 260, 48))
@@ -310,9 +322,9 @@ func _on_swap_main() -> void:
 func _update_loadout() -> void:
 	for c in loadout_box.get_children():
 		c.queue_free()
-	var equipped = player_character.get_battle_skills()
-	loadout_label.text = "BATTLE LOADOUT  %d / %d   (skills you can use in battle)" % [equipped.size(), TalentManager.loadout_size()]
-	for sn in player_character.skills:
+	var equipped = player_character.get_loadout_skills()
+	loadout_label.text = "BATTLE LOADOUT  %d / %d   (class skills you take into battle)" % [equipped.size(), TalentManager.loadout_size()]
+	for sn in player_character.get_class_skills():
 		var cb := CheckBox.new()
 		cb.text = sn
 		cb.button_pressed = sn in equipped
@@ -323,9 +335,29 @@ func _update_loadout() -> void:
 			cb.add_theme_color_override("font_color", Color(ACCENT))
 		cb.toggled.connect(func(on): _toggle_skill(sn, on))
 		loadout_box.add_child(cb)
+	_update_arts()
+
+## Weapon arts: always at hand in battle (their own tab), so no checkbox.
+## Each shows its family and whether what you hold lets you use it.
+func _update_arts() -> void:
+	for c in arts_box.get_children():
+		c.queue_free()
+	var arts: Array = player_character.get_art_skills()
+	var head := HudStyle.label_in(HudStyle.font("caps"), "WEAPON ARTS  %d   (always at hand; no loadout slot)" % arts.size(), 15, HudStyle.GOLD)
+	arts_box.add_child(head)
+	if arts.is_empty():
+		arts_box.add_child(HudStyle.label_in(HudStyle.F_TYPE, "None yet. Fight with a weapon family to learn its arts.", 14, HudStyle.MUTED))
+		return
+	var held: Array = WeaponArts.held_families(player_character)
+	for sn in arts:
+		var fam := WeaponArts.art_family(String(sn))
+		var fam_name := String(WeaponArts.cfg().get("families", {}).get(fam, {}).get("name", fam.capitalize()))
+		var ready := fam in held
+		var row := HudStyle.label_in(HudStyle.F_TYPE, "%s  -  %s%s" % [sn, fam_name, "" if ready else "   (needs %s %s in hand)" % ["an" if fam_name.to_lower().left(1) in ["a", "e", "i", "o", "u"] else "a", fam_name.to_lower()]], 14, HudStyle.TEXT if ready else HudStyle.MUTED)
+		arts_box.add_child(row)
 
 func _toggle_skill(skill_name: String, on: bool) -> void:
-	var eq: Array = player_character.get_battle_skills().duplicate()
+	var eq: Array = player_character.get_loadout_skills().duplicate()
 	if on and not skill_name in eq:
 		if eq.size() >= TalentManager.loadout_size():
 			status_label.text = "The loadout is full (%d). Untick a skill first." % TalentManager.loadout_size()

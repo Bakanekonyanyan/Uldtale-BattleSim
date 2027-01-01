@@ -414,7 +414,7 @@ func rebuild_cards() -> void:
 		info.pressed.connect(func(): ui._show_hero_info(h))
 		header.add_child(info)
 		var auto: Button = null
-		if h != ui.heroes[0]:
+		if h != ui.heroes[0] or not (ui.battle_context and ui.battle_context.is_pvp_mode):   # you too, outside PvP
 			auto = _auto_button(h)
 			header.add_child(auto)
 		v.add_child(header)

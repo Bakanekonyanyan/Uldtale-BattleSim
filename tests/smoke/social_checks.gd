@@ -665,6 +665,8 @@ func _social_life_checks() -> void:
 	_bribe_checks(p, mk)
 	_town_market_checks()
 	_crafter_trade_checks()
+	_companion_kit_checks()
+	_loadout_arts_checks()
 	p.town_state.erase("approaches")
 	CharacterManager.current_character_resource.set_meta("current_character", prev_cur)
 
@@ -1889,4 +1891,65 @@ func _crafter_trade_checks() -> void:
 	var left := {"health_potion": 5}
 	var notes := CrafterTrade.alchemist_week(p, left)
 	check(int(left.health_potion) == 7 and notes.size() == 1, "crafters: a bin with two Health Potion recipes brews 2 extra (%s)" % str(notes))
+
+## Lending gear to companions (CompanionKit.gd, the Companions tab)
+func _companion_kit_checks() -> void:
+	var p = make_player()
+	var n := {"id": 990001, "name": "Kit Test", "race": "Hume", "cls": "Paladin", "level": 5, "gear_floor": 1, "branch": 0}
+	var own = AutoBattler.build_hero(n)
+	var helm = ItemManager.create_equipment_for_floor("plate_helm", 20) if ItemManager.get_equipment_template("plate_helm").size() > 0 else null
+	if helm == null:   # any head piece the Paladin can wear
+		for id in ["iron_helm", "leather_cap", "cloth_hood"]:
+			if ItemManager.get_equipment_template(id).size() > 0:
+				helm = ItemManager.create_equipment_for_floor(id, 20)
+				break
+	check(helm is Equipment, "companions: a head piece to lend")
+	if not (helm is Equipment):
+		return
+	helm.display_name = "Lent Helm"
+	p.inventory.add_item(helm, 1)
+	var key = ""
+	for k in p.inventory.items:
+		if p.inventory.items[k].item == helm:
+			key = k
+	var r := CompanionKit.give(p, n, key)
+	check(r.ok and CompanionKit.kit(n).has("head") and not p.inventory.items.has(key), "companions: give a helm (%s)" % r.text)
+	var h = AutoBattler.build_hero(n)
+	check(h.equipment.head is Equipment and String(h.equipment.head.display_name) == "Lent Helm", "companions: the lent helm replaces their own when they set out")
+	var back := CompanionKit.take_back(p, n, "head")
+	var home := false
+	for k in p.inventory.items:
+		if p.inventory.items[k].item is Equipment and String(p.inventory.items[k].item.display_name) == "Lent Helm":
+			home = true
+	check(back != "" and not CompanionKit.kit(n).has("head") and home, "companions: take it back into your pack (%s)" % back)
+	var k2 = ""
+	for k in p.inventory.items:
+		if p.inventory.items[k].item is Equipment and String(p.inventory.items[k].item.display_name) == "Lent Helm":
+			k2 = k
+	var r2 := CompanionKit.give(p, n, k2)
+	check(CompanionKit.return_all(p, n).size() == (1 if r2.ok else 0) and CompanionKit.kit(n).is_empty(), "companions: everything comes back when they leave")
+	var pot = ItemManager.get_item("health_potion")
+	p.inventory.add_item(pot, 1)
+	var pk = ""
+	for k in p.inventory.items:
+		if not (p.inventory.items[k].item is Equipment):
+			pk = k
+	check(not CompanionKit.give(p, n, pk).ok, "companions: potions aren't given (the pack is shared)")
+	check(own.equipment.head == null or String(own.equipment.head.display_name) != "Lent Helm", "companions: their own build is untouched")
+
+## Weapon arts sit outside the 6-skill loadout
+func _loadout_arts_checks() -> void:
+	var p = make_player()
+	var art := ""
+	for sn in WeaponArts.art_names():
+		if SkillManager.has_method("get_skill") and SkillManager.get_skill(String(sn)) != null:
+			art = String(sn)
+			break
+	if art == "":
+		art = String(WeaponArts.art_names().keys()[0])
+	check(WeaponArts.is_art(art) and not WeaponArts.is_art(String(p.get_class_skills()[0])), "arts: %s is a weapon art; class skills aren't" % art)
+	p.add_skills([art])
+	check(art in p.get_battle_skills() and not art in p.get_loadout_skills() and art in p.get_art_skills(), "arts: a known art is in battle but takes no loadout slot")
+	p.set_equipped_skills(p.skills)
+	check(not art in p.equipped_skills and p.get_loadout_skills().size() <= TalentManager.loadout_size(), "arts: the loadout holds class skills only")
 
