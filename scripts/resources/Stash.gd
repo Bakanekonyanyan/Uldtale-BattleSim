@@ -7,11 +7,11 @@ func _init():
 	items = {}  # Initialize the dictionary
 	capacity = 999999  # Effectively unlimited
 
-func add_item(item: Item, quantity: int = 1) -> bool:
+func add_item(item: Item, quantity: int = 1, _force: bool = false) -> bool:   # the stash has no limit
 	# Equipment should never stack - each piece is unique with its own rarity
 	if item is Equipment:
 		# Generate a unique key for this equipment piece
-		var unique_key = "%s_%d" % [item.id, Time.get_ticks_msec()]
+		var unique_key = new_key(item.id, items)
 		
 		# Store the key in the equipment so we can remove it later
 		item.inventory_key = unique_key
@@ -20,7 +20,7 @@ func add_item(item: Item, quantity: int = 1) -> bool:
 		
 		# Add as unique item with quantity 1
 		items[unique_key] = {"item": item, "quantity": 1}
-		print(" Added unique equipment to stash: '%s' (rarity: %s, damage: %d, armor: %d, mods: %s) with key: %s" % [
+		Log.debug("stash", " Added unique equipment to stash: '%s' (rarity: %s, damage: %d, armor: %d, mods: %s) with key: %s" % [
 			item.display_name, 
 			item.rarity, 
 			item.damage, 
@@ -36,5 +36,5 @@ func add_item(item: Item, quantity: int = 1) -> bool:
 	else:
 		items[item.id] = {"item": item, "quantity": quantity}
 	
-	print(" Added %dx %s to stash" % [quantity, item.display_name])
+	Log.debug("stash", " Added %dx %s to stash" % [quantity, item.display_name])
 	return true

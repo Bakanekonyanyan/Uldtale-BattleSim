@@ -1,0 +1,93 @@
+{
+  "_doc": "The Wandering Bazaar (ShopManager): a caravan that opens in the Market for one week each season (week_of_season, 1-based). It sells a few named pieces of gear (picked from unique each visit, at least min_rarity, scaled to the deepest floor you have unlocked) and rare crafting materials. Names, flavour and stats are drafts to edit.",
+  "name": "The Wandering Bazaar",
+  "week_of_season": 3,
+  "news_open": "Bright awnings in the square: the Wandering Bazaar has come to town for the week.",
+  "news_close": "The Wandering Bazaar packs up its wagons and rolls on.",
+  "gear_count": 4,
+  "min_rarity": "rare",
+  "upgrade": 1,
+  "price_mult": 1.6,
+  "materials_count": 5,
+  "material_price_mult": 2.5,
+  "material_stock": [2, 5],
+  "materials": ["mithril_ore", "adamant_ore", "monster_core", "silk_cloth", "spellweave_cloth", "thick_hide", "drake_hide", "fairy_wing", "troll_fang", "embershard_fragment", "mindglass_shard"],
+  "unique": {
+    "sunforged_blade": {
+      "base": "short_sword",
+      "name": "Sunforged Blade",
+      "flavor": "Hammered on the longest day of Suncrest; the edge stays warm.",
+      "bonus": {"STRENGTH": 3, "FAITH": 2},
+      "seasons": ["Suncrest"]
+    },
+    "frostmere_fang": {
+      "base": "dagger",
+      "name": "Frostmere Fang",
+      "flavor": "Carved from ice that never melted, then fooled into being steel.",
+      "bonus": {"AGILITY": 3, "DEXTERITY": 2},
+      "seasons": ["Frostmere"]
+    },
+    "bloomtide_staff": {
+      "base": "staff",
+      "name": "Bloomtide Staff",
+      "flavor": "It buds a little every spring, wherever it is.",
+      "bonus": {"INTELLIGENCE": 3, "VITALITY": 2},
+      "seasons": ["Bloomtide"]
+    },
+    "emberfall_axe": {
+      "base": "axe",
+      "name": "Emberfall Axe",
+      "flavor": "The haft is charred black; the head is the colour of turning leaves.",
+      "bonus": {"STRENGTH": 4},
+      "seasons": ["Emberfall"]
+    },
+    "caravan_katana": {
+      "base": "katana",
+      "name": "Caravan-Guard Katana",
+      "flavor": "Every scratch on the scabbard is a robbery that didn't happen.",
+      "bonus": {"DEXTERITY": 3, "AGILITY": 1}
+    },
+    "far_shore_tome": {
+      "base": "tome",
+      "name": "Tome of the Far Shore",
+      "flavor": "Written in a language nobody in Nyxarys reads. The spells work anyway.",
+      "bonus": {"INTELLIGENCE": 2, "ARCANE": 3}
+    },
+    "pilgrims_relic": {
+      "base": "relic",
+      "name": "Pilgrim's Relic",
+      "flavor": "A finger bone of a saint, or a very convincing goat.",
+      "bonus": {"FAITH": 4}
+    },
+    "merchant_shield": {
+      "base": "buckler",
+      "name": "Merchant's Buckler",
+      "flavor": "Dented in exactly the places a thrown bottle lands.",
+      "bonus": {"ENDURANCE": 3, "VITALITY": 1}
+    },
+    "nomad_leathers": {
+      "base": "leather_armor",
+      "name": "Nomad's Leathers",
+      "flavor": "Oiled against sand, rain and the opinions of others.",
+      "bonus": {"AGILITY": 2, "ENDURANCE": 2}
+    },
+    "dune_silk_robe": {
+      "base": "cloth_robe",
+      "name": "Dune-Silk Robe",
+      "flavor": "Light as a rumour and twice as hard to pin down.",
+      "bonus": {"INTELLIGENCE": 2, "ARCANE": 2}
+    },
+    "wagonmaster_mail": {
+      "base": "mail_hauberk",
+      "name": "Wagonmaster's Mail",
+      "flavor": "The caravan's own guards wear it. This one was 'spare'.",
+      "bonus": {"ENDURANCE": 3, "STRENGTH": 1}
+    },
+    "gatewarden_plate": {
+      "base": "plate_armor",
+      "name": "Gatewarden Plate",
+      "flavor": "Bought from a city that no longer needs a gate.",
+      "bonus": {"ENDURANCE": 4, "FORTITUDE": 1}
+    }
+  }
+}

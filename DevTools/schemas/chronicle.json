@@ -1,0 +1,220 @@
+{
+ "tab": "Chronicle",
+ "file": "data/chronicle.json",
+ "order": 59,
+ "description": "The Chronicle and Legends (ChronicleManager.gd, LegendManager.gd): what the world remembers, epithets, epitaphs, and how your Legend is written and carried to new worlds.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Chronicle",
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "min_importance",
+     "type": "int",
+     "min": 0,
+     "help": "News at or above this importance is kept in the Chronicle."
+    },
+    {
+     "name": "max_entries",
+     "type": "int",
+     "min": 50,
+     "help": "Cap; the least important, oldest entries go first."
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "int"
+     },
+     "name": "kind_importance",
+     "help": "News kind -> base importance (death, rival, rank, adventurer, guild, party, tavern, info, event, chronicle)."
+    },
+    {
+     "type": "object_list",
+     "item_label": "boost",
+     "fields": [
+      {
+       "name": "contains",
+       "type": "str"
+      },
+      {
+       "name": "add",
+       "type": "int"
+      }
+     ],
+     "name": "boosts",
+     "help": "[{contains, add}]: extra importance when a line contains the text."
+    },
+    {
+     "type": "object_list",
+     "fields": [
+      {
+       "name": "id",
+       "type": "str"
+      },
+      {
+       "name": "text",
+       "type": "str"
+      },
+      {
+       "name": "crowns",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "kills",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "avenged",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "rescues",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "firsts",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "near_death",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "deepest",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "bosses",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "top_rank",
+       "type": "int",
+       "optional": true
+      }
+     ],
+     "name": "epithets",
+     "help": "[{id, text, <deed>: minimum}] - the first whose every minimum is met. Deeds: crowns, bosses, deepest, firsts, kills, avenged, rescues, near_death, top_rank."
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "text"
+     },
+     "name": "epitaphs",
+     "help": "trait -> one line for the Fallen; 'default' otherwise."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "max_beats",
+       "type": "int"
+      },
+      {
+       "name": "origin",
+       "type": "text"
+      },
+      {
+       "name": "deed",
+       "type": "str"
+      },
+      {
+       "name": "bond",
+       "type": "text"
+      },
+      {
+       "name": "rival",
+       "type": "text"
+      },
+      {
+       "name": "crowns",
+       "type": "text"
+      },
+      {
+       "name": "end",
+       "type": "text"
+      },
+      {
+       "name": "bard_intro",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "heir_chance",
+       "type": "float"
+      },
+      {
+       "name": "heir_drive",
+       "type": "str"
+      },
+      {
+       "name": "relic_chance",
+       "type": "float"
+      },
+      {
+       "name": "relic_rarity",
+       "type": "int"
+      },
+      {
+       "name": "quote_chance",
+       "type": "float"
+      },
+      {
+       "name": "heir_quote_chance",
+       "type": "float"
+      },
+      {
+       "name": "quotes",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "same_class_quotes",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "heir_quotes",
+       "type": "list",
+       "item": {
+        "type": "text"
+       }
+      },
+      {
+       "name": "end_death",
+       "type": "text"
+      }
+     ],
+     "name": "legend",
+     "help": "Legend writing: max_beats, templates (origin, deed, bond, rival, crowns, end, bard_intro) with {name} {race} {class} {year} {season} {friend} {rival} {rank} {epithet} {count} {text}; heir_chance, heir_drive, relic_chance, relic_rarity."
+    }
+   ]
+  }
+ ]
+}

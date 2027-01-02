@@ -1,0 +1,3127 @@
+{
+ "tab": "Social",
+ "file": "data/social.json",
+ "order": 57,
+ "description": "The Guild's social simulation: memories, gossip, grudges and debts (MemoryManager.gd), NPC-to-NPC relationships (RelationsManager.gd) and drama - companies, invitations, romance, grief, feuds, jealousy (DramaManager.gd).",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Memory",
+   "path": [
+    "memory"
+   ],
+   "fields": [
+    {
+     "name": "max_per_holder",
+     "type": "int",
+     "min": 5
+    },
+    {
+     "name": "fade_per_day",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Non-core memories lose this share of their weight each day."
+    },
+    {
+     "name": "forget_below",
+     "type": "float",
+     "min": 0
+    },
+    {
+     "name": "gossip_per_day",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "name": "gossip_min_weight",
+     "type": "float",
+     "min": 0
+    },
+    {
+     "name": "gossip_share",
+     "type": "float",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "heard_rapport_factor",
+     "type": "float",
+     "min": 0
+    },
+    {
+     "name": "full_view_rapport",
+     "type": "int",
+     "help": "Rapport at which the Tavern shows full memories instead of a hint."
+    },
+    {
+     "name": "grudge_at",
+     "type": "float"
+    },
+    {
+     "name": "debt_at",
+     "type": "float"
+    },
+    {
+     "name": "nemesis_learns_after",
+     "type": "int",
+     "min": 1
+    },
+    {
+     "name": "nemesis_resist",
+     "type": "float",
+     "min": 0,
+     "max": 1
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Memory kinds",
+   "fields": [
+    {
+     "name": "heard_hint",
+     "type": "str"
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Memory kind list",
+   "path": [
+    "kinds"
+   ],
+   "key_label": "Kind",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "weight",
+     "type": "int"
+    },
+    {
+     "name": "cap",
+     "type": "int"
+    },
+    {
+     "name": "text",
+     "type": "str"
+    },
+    {
+     "name": "you_text",
+     "type": "str"
+    },
+    {
+     "name": "hint",
+     "type": "str"
+    },
+    {
+     "name": "grudge",
+     "type": "bool",
+     "optional": true
+    },
+    {
+     "name": "honorable_weight",
+     "type": "int",
+     "optional": true
+    },
+    {
+     "name": "core",
+     "type": "bool",
+     "optional": true
+    },
+    {
+     "name": "mine_text",
+     "type": "str",
+     "optional": true
+    }
+   ],
+   "key_help": "kind -> {weight, cap, core, text ({about}), you_text (their memory of you), mine_text (your memory of them), hint, grudge, honorable_weight}"
+  },
+  {
+   "kind": "settings",
+   "label": "Relationships",
+   "path": [
+    "relations"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "max_per_npc",
+     "type": "int",
+     "help": "Relations each adventurer keeps; the weakest is forgotten.",
+     "min": 1
+    },
+    {
+     "name": "town_pairs_per_day",
+     "type": "int",
+     "help": "Random pairs of adventurers in town who spend time together each day.",
+     "min": 0
+    },
+    {
+     "type": "list",
+     "item": {
+      "type": "list",
+      "item": {
+       "type": "enum",
+       "source": "traits"
+      },
+      "labels": [
+       "",
+       "+"
+      ]
+     },
+     "name": "compatible",
+     "help": "Trait pairs that get along: +1 affinity per pair each time they meet in town."
+    },
+    {
+     "type": "list",
+     "item": {
+      "type": "list",
+      "item": {
+       "type": "enum",
+       "source": "traits"
+      },
+      "labels": [
+       "",
+       "vs"
+      ]
+     },
+     "name": "clashing",
+     "help": "Trait pairs that grate: -1 affinity per pair each time they meet."
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "int"
+     },
+     "name": "events",
+     "help": "Affinity changes: job_success, job_fail, job_fail_blame, rescued, rescuer, generous, ledger_rivalry_week (two Ambitious within 3 places), ledger_neighbour_week (anyone within 2 places), passed_over."
+    },
+    {
+     "type": "enum_list",
+     "source": "traits",
+     "name": "blame_traits",
+     "help": "Traits that blame partners after a failed job."
+    },
+    {
+     "type": "enum_list",
+     "source": "traits",
+     "name": "generous_traits",
+     "help": "Traits that buy rounds (+generous when either has one)."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "friends",
+       "type": "int"
+      },
+      {
+       "name": "sworn",
+       "type": "int"
+      },
+      {
+       "name": "rivals",
+       "type": "int"
+      },
+      {
+       "name": "feud",
+       "type": "int"
+      }
+     ],
+     "name": "thresholds",
+     "help": "Affinity for friends, sworn, rivals, feud."
+    },
+    {
+     "name": "ripple",
+     "type": "float",
+     "help": "Share of a rapport change with you that spreads to their friends (and the other way to rivals).",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "ripple_min",
+     "type": "int",
+     "help": "Smallest rapport change that ripples.",
+     "min": 0
+    },
+    {
+     "name": "pair_with_friend",
+     "type": "float",
+     "help": "Chance an idle friend comes along on a job.",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "pair_with_sworn",
+     "type": "float",
+     "help": "Chance an idle sworn companion comes along.",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "group_bonus_per_member",
+     "type": "float",
+     "help": "Success chance added per extra member on a shared job.",
+     "min": 0
+    },
+    {
+     "name": "rescue_chance",
+     "type": "float",
+     "help": "Chance a partner drags a dying partner out (they're injured instead).",
+     "min": 0,
+     "max": 1
+    },
+    {
+     "name": "chemistry_mult",
+     "type": "int",
+     "min": 0,
+     "help": "Affinity per compatible (or clashing) trait pair at each town meeting."
+    },
+    {
+     "name": "familiar_share",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Share of town meetings with someone they already know (so bonds deepen instead of spreading thin)."
+    },
+    {
+     "name": "acquainted_at",
+     "type": "int",
+     "help": "Affinity at which someone may invite the other along on a job."
+    },
+    {
+     "name": "pair_with_acquaintance",
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "help": "Chance an idle acquaintance comes along on a job."
+    },
+    {
+     "name": "weekly_drift",
+     "type": "int",
+     "min": 0,
+     "help": "Each week every relation moves this much back toward 0 (bonds need tending); at 0 it's forgotten."
+    },
+    {
+     "name": "clash_mult",
+     "type": "int",
+     "min": 0,
+     "help": "Affinity lost per clashing trait pair at each town meeting."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Social actions",
+   "path": [
+    "actions"
+   ],
+   "fields": [
+    {
+     "name": "introduce",
+     "type": "object",
+     "help": "Introduce two who barely know each other.",
+     "fields": [
+      {
+       "name": "know_below",
+       "type": "int",
+       "min": 0,
+       "help": "Only pairs whose affinity is within this of 0."
+      },
+      {
+       "name": "base",
+       "type": "int",
+       "help": "Affinity when they meet (no clash)."
+      },
+      {
+       "name": "chem_mult",
+       "type": "int",
+       "help": "Affinity per point of trait chemistry (a clash counts against)."
+      },
+      {
+       "name": "rapport",
+       "type": "int",
+       "help": "Rapport with each when they hit it off."
+      }
+     ]
+    },
+    {
+     "name": "peace",
+     "type": "object",
+     "help": "Make peace between rivals.",
+     "fields": [
+      {
+       "name": "base",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "rapport_div",
+       "type": "float",
+       "min": 1,
+       "help": "Chance + (your rapport with both) / this."
+      },
+      {
+       "name": "peacemaker_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "trait_bonus",
+       "type": "float",
+       "min": 0,
+       "max": 1,
+       "help": "Chance per peacemaker among the two."
+      },
+      {
+       "name": "affinity",
+       "type": "int"
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "fail_rapport",
+       "type": "int"
+      }
+     ]
+    },
+    {
+     "name": "side",
+     "type": "object",
+     "help": "Take their side against a rival.",
+     "fields": [
+      {
+       "name": "affinity",
+       "type": "int"
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "rival_rapport",
+       "type": "int"
+      }
+     ]
+    },
+    {
+     "name": "defend",
+     "type": "object",
+     "help": "Call out a bully.",
+     "fields": [
+      {
+       "name": "days",
+       "type": "int",
+       "min": 1,
+       "help": "How far back a bullying counts."
+      },
+      {
+       "name": "rapport",
+       "type": "int"
+      },
+      {
+       "name": "bully_rapport",
+       "type": "int"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Drama",
+   "path": [
+    "drama"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "max_size",
+       "type": "int"
+      },
+      {
+       "name": "join_min_affinity",
+       "type": "int"
+      },
+      {
+       "name": "adjectives",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "nouns",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      }
+     ],
+     "name": "companies",
+     "help": "max_size, join_min_affinity (with every member), adjectives/nouns for names ('The Ember Wardens')."
+    },
+    {
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     },
+     "name": "invitations",
+     "help": "chance_per_day, min_rapport (a member's rapport with you), valid_days, max_heroes (you + allies), decline_limit, decline_rapport, victory_rapport, hardship_rapport, guest_days (guests leave if you don't set out)."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "weekly_chance",
+       "type": "float"
+      },
+      {
+       "name": "compatible_mult",
+       "type": "float"
+      },
+      {
+       "name": "aloof_trait",
+       "type": "str"
+      },
+      {
+       "name": "pair_mult",
+       "type": "float"
+      }
+     ],
+     "name": "romance",
+     "help": "weekly_chance for sworn pairs, compatible_mult, aloof_trait (one aloof stops it; two may), pair_mult (partners go on jobs together more)."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "job_chance_mult",
+       "type": "float"
+      },
+      {
+       "name": "outcomes",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "base",
+          "type": "float",
+          "min": 0
+         },
+         {
+          "name": "traits",
+          "type": "map",
+          "key": {
+           "type": "enum",
+           "source": "traits"
+          },
+          "value": {
+           "type": "float"
+          }
+         }
+        ]
+       },
+       "help": "Outcome -> base weight, and trait -> weight multiplier."
+      },
+      {
+       "name": "harden_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "vengeance_job_chance",
+       "type": "float"
+      },
+      {
+       "name": "vengeance_days",
+       "type": "int"
+      },
+      {
+       "name": "vengeance_feud",
+       "type": "int"
+      },
+      {
+       "name": "avenged_rapport",
+       "type": "int"
+      },
+      {
+       "name": "min_affinity",
+       "type": "int"
+      }
+     ],
+     "name": "grief",
+     "help": "min_affinity (who grieves: relations at or above it); days [min,max]; job_chance_mult while grieving; outcomes {vengeance, withdraws, hardens, carries_on: {base, traits: {trait: mult}}}; harden_traits; vengeance_job_chance, vengeance_days, vengeance_feud, avenged_rapport."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "weekly_chance",
+       "type": "float"
+      },
+      {
+       "name": "cruel_mult",
+       "type": "float"
+      },
+      {
+       "name": "gentle_mult",
+       "type": "float"
+      },
+      {
+       "name": "gentle_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "lethal_chance",
+       "type": "float"
+      },
+      {
+       "name": "lethal_level_gap",
+       "type": "int"
+      },
+      {
+       "name": "injury_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "killer_affinity",
+       "type": "int"
+      },
+      {
+       "name": "honourable_conduct",
+       "type": "bool"
+      },
+      {
+       "name": "killer_demerits",
+       "type": "int"
+      },
+      {
+       "name": "killer_rank_drop",
+       "type": "int"
+      }
+     ],
+     "name": "feuds",
+     "help": "weekly_chance, cruel_mult, gentle_mult + gentle_traits, lethal_chance (if cruel or level gap >= lethal_level_gap), injury_days, killer_affinity (mourners vs the killer), honourable_conduct, killer_demerits, killer_rank_drop."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "archetype",
+       "type": "enum",
+       "source": "archetypes"
+      },
+      {
+       "name": "stage",
+       "type": "str"
+      },
+      {
+       "name": "margin",
+       "type": "int"
+      },
+      {
+       "name": "affinity",
+       "type": "int"
+      },
+      {
+       "name": "gossip_at",
+       "type": "int"
+      },
+      {
+       "name": "gossip_listeners",
+       "type": "int"
+      },
+      {
+       "name": "gossip_affinity",
+       "type": "int"
+      },
+      {
+       "name": "sabotage_at",
+       "type": "int"
+      },
+      {
+       "name": "sabotage_chance",
+       "type": "float"
+      },
+      {
+       "name": "caught_chance",
+       "type": "float"
+      },
+      {
+       "name": "caught_affinity",
+       "type": "int"
+      },
+      {
+       "name": "injury_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ]
+      },
+      {
+       "name": "break_below",
+       "type": "int"
+      },
+      {
+       "name": "break_rivalry",
+       "type": "int"
+      }
+     ],
+     "name": "jealousy",
+     "help": "archetype + stage that is jealous, margin, affinity per week, gossip_at / sabotage_at (opinion of the rival), gossip_listeners, gossip_affinity, sabotage_chance, caught_chance, caught_affinity, injury_days, break_below (rapport: they turn on you), break_rivalry."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Social life (adventurers' own moves)",
+   "path": [
+    "life"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "approaches",
+     "type": "object",
+     "help": "Adventurers coming up to you in the Tavern (queued daily, played when you walk in).",
+     "fields": [
+      {
+       "name": "max_pending",
+       "type": "int",
+       "help": "Most approaches waiting at once."
+      },
+      {
+       "name": "expire_days",
+       "type": "int",
+       "help": "Days an approach waits before they give up."
+      },
+      {
+       "name": "per_day",
+       "type": "int",
+       "help": "Most new approaches a day."
+      },
+      {
+       "name": "base_chance",
+       "type": "float",
+       "help": "Daily chance for anyone in town."
+      },
+      {
+       "name": "per_rapport",
+       "type": "float",
+       "help": "Extra chance per point of their rapport with you."
+      },
+      {
+       "name": "owed_bonus",
+       "type": "float",
+       "help": "Extra chance if they owe you a favour."
+      },
+      {
+       "name": "clan_mult",
+       "type": "float",
+       "help": "Chance multiplier for your clan-mates."
+      },
+      {
+       "name": "fame_bonus",
+       "type": "float",
+       "help": "Extra chance if your rank is at least theirs."
+      },
+      {
+       "name": "trait_mult",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "source": "traits"
+       },
+       "value": {
+        "type": "float"
+       },
+       "help": "Trait -> how much more (or less) they come over. Also how sociable they are with each other."
+      },
+      {
+       "name": "kinds",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "weight",
+          "type": "float"
+         },
+         {
+          "name": "min_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "max_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "rapport",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "optional": true
+         },
+         {
+          "name": "return_rapport",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "optional": true
+         },
+         {
+          "name": "snub_rapport",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "proud",
+          "type": "enum_list",
+          "source": "traits",
+          "optional": true
+         },
+         {
+          "name": "generous_min",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "generous",
+          "type": "enum_list",
+          "source": "traits",
+          "optional": true
+         },
+         {
+          "name": "thank_rapport",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "optional": true
+         },
+         {
+          "name": "refuse_respect",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "refuse_hurt",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "respect",
+          "type": "enum_list",
+          "source": "traits",
+          "optional": true
+         },
+         {
+          "name": "gear_at",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "gear_chance",
+          "type": "float",
+          "optional": true
+         },
+         {
+          "name": "days_after_clear",
+          "type": "int",
+          "optional": true
+         },
+         {
+          "name": "house_rapport",
+          "type": "int",
+          "optional": true
+         }
+        ]
+       },
+       "help": "introduce, drink, gift, toast: weight (how often), min_rapport / max_rapport, rapport ranges for your answers, proud / respect traits (react to a refusal), gear_at + gear_chance (close friends may give gear), days_after_clear (toast)."
+      },
+      {
+       "name": "return_days",
+       "type": "int",
+       "help": "Days you have to return a favour for the bonus."
+      },
+      {
+       "name": "return_bonus",
+       "type": "int",
+       "help": "Rapport for returning a favour in time."
+      },
+      {
+       "name": "gift_pools",
+       "type": "object_list",
+       "help": "What they give you, by their level (the first pool whose max_level covers them).",
+       "fields": [
+        {
+         "name": "max_level",
+         "type": "int"
+        },
+        {
+         "name": "items",
+         "type": "ref_list",
+         "source": "items",
+         "help": "Consumables or materials."
+        }
+       ]
+      },
+      {
+       "name": "lines",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "list",
+        "item": {
+         "type": "str"
+        }
+       },
+       "help": "Scene text by kind. {name}, {cls}, {you}, {item}, {place}."
+      }
+     ]
+    },
+    {
+     "name": "acts",
+     "type": "object",
+     "help": "Adventurers doing the same with each other (Tavern talk).",
+     "fields": [
+      {
+       "name": "per_day",
+       "type": "int",
+       "help": "Acts a day across the Guild."
+      },
+      {
+       "name": "want_friends",
+       "type": "int",
+       "help": "Fewer friends than this: they seek company more."
+      },
+      {
+       "name": "lonely_mult",
+       "type": "float",
+       "help": "How much more the lonely seek company."
+      },
+      {
+       "name": "kinds",
+       "type": "map",
+       "key": {
+        "type": "str"
+       },
+       "value": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "weight",
+          "type": "float"
+         },
+         {
+          "name": "min_aff",
+          "type": "int",
+          "help": "Least affinity for this act.",
+          "optional": true
+         },
+         {
+          "name": "aff",
+          "type": "list",
+          "item": {
+           "type": "int"
+          },
+          "labels": [
+           "min",
+           "max"
+          ],
+          "help": "Affinity it adds (x1.3 with good chemistry)."
+         },
+         {
+          "name": "owes",
+          "type": "bool",
+          "help": "The receiver owes a favour back.",
+          "optional": true
+         },
+         {
+          "name": "line",
+          "type": "list",
+          "item": {
+           "type": "str"
+          },
+          "help": "Tavern talk lines (one picked at random). {a} the giver, {b} the other, {gift} the gift."
+         }
+        ]
+       },
+       "help": "buy_round, gift, share_meal, repay (returning a favour), snub (a clash)."
+      },
+      {
+       "name": "snub_on_clash",
+       "type": "float",
+       "help": "Chance a clashing pair's act becomes a snub."
+      },
+      {
+       "name": "gift_names",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "help": "What they give each other."
+      },
+      {
+       "name": "friends_line",
+       "type": "str",
+       "help": "Talk line when two become friends."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Clans",
+   "path": [
+    "clans"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "max_clans",
+     "type": "int"
+    },
+    {
+     "name": "max_members",
+     "type": "int"
+    },
+    {
+     "name": "found_min_friends",
+     "type": "int",
+     "help": "Friends (outside clans) a leader needs to found one."
+    },
+    {
+     "name": "found_chance",
+     "type": "float",
+     "help": "Weekly chance a would-be leader founds one (one clan a week at most)."
+    },
+    {
+     "name": "leader_traits",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "Who founds clans."
+    },
+    {
+     "name": "recruit_chance",
+     "type": "float",
+     "help": "Weekly chance a clan takes in someone."
+    },
+    {
+     "name": "recruit_min_aff",
+     "type": "int",
+     "help": "A member's affinity with the recruit."
+    },
+    {
+     "name": "recruit_min_avg",
+     "type": "int",
+     "help": "Recruit's average affinity with the clan."
+    },
+    {
+     "name": "leave_below",
+     "type": "int",
+     "help": "Average affinity with clan-mates below which a member walks."
+    },
+    {
+     "name": "bond_per_week",
+     "type": "int",
+     "help": "Affinity every pair of clan-mates gains weekly."
+    },
+    {
+     "name": "rival_aff",
+     "type": "int",
+     "help": "Rival clans: weekly affinity hit (x3, one random pair)."
+    },
+    {
+     "name": "mediate_aff",
+     "type": "int",
+     "help": "Affinity when the acting head (leader, or Sub Leader while the leader is away) settles a quarrel - one a week."
+    },
+    {
+     "name": "log_keep",
+     "type": "int",
+     "help": "Clan business lines kept."
+    },
+    {
+     "name": "player",
+     "type": "object",
+     "help": "You and clans.",
+     "fields": [
+      {
+       "name": "invite_leader_rapport",
+       "type": "int",
+       "help": "The leader's rapport with you before they invite you."
+      },
+      {
+       "name": "invite_avg_rapport",
+       "type": "int",
+       "help": "Members' average rapport with you."
+      },
+      {
+       "name": "invite_chance",
+       "type": "float",
+       "help": "Weekly chance of an invitation once eligible."
+      },
+      {
+       "name": "hire_discount",
+       "type": "float",
+       "help": "Hire-fee discount on clan-mates."
+      },
+      {
+       "name": "weekly_rapport",
+       "type": "int",
+       "help": "Rapport with each clan-mate each week."
+      },
+      {
+       "name": "leave_rapport",
+       "type": "int",
+       "help": "Rapport with each member when you leave."
+      },
+      {
+       "name": "decline_cooldown_days",
+       "type": "int",
+       "help": "Days before a clan you turned down asks again."
+      },
+      {
+       "name": "found_min_rank",
+       "type": "ref",
+       "source": "ranks",
+       "help": "Rank needed to found a clan."
+      },
+      {
+       "name": "found_cost",
+       "type": "int",
+       "help": "Guild charter fee (copper)."
+      },
+      {
+       "name": "found_with",
+       "type": "int",
+       "help": "Friends outside clans you need to found one."
+      },
+      {
+       "name": "found_friend_rapport",
+       "type": "int",
+       "help": "Rapport that counts as a friend for founding."
+      },
+      {
+       "name": "invite_accept",
+       "type": "list",
+       "item": {
+        "type": "list",
+        "item": {
+         "type": "float"
+        },
+        "labels": [
+         "rapport",
+         "chance"
+        ]
+       },
+       "help": "[rapport, chance] rows, highest first: chance they accept your invitation (loyal +10%, aloof -20%)."
+      },
+      {
+       "name": "invite_cooldown_days",
+       "type": "int",
+       "help": "Days before you can ask the same adventurer again."
+      },
+      {
+       "name": "join_min_rapport",
+       "type": "int",
+       "help": "Rapport a would-be member needs with you."
+      },
+      {
+       "name": "welcome_rapport",
+       "type": "int",
+       "help": "Rapport when you welcome someone who asked."
+      },
+      {
+       "name": "appoint_rapport",
+       "type": "int",
+       "help": "Rapport when you make someone Sub Leader."
+      },
+      {
+       "name": "leave_rapport_player",
+       "type": "int",
+       "help": "In your clan: a member whose rapport with you falls this low walks out."
+      },
+      {
+       "name": "rival_rapport",
+       "type": "int",
+       "help": "A clan whose leader's rapport with you is this low becomes your clan's rival."
+      },
+      {
+       "name": "disband_rapport",
+       "type": "int",
+       "help": "Rapport with each member when you disband."
+      }
+     ]
+    },
+    {
+     "name": "battles",
+     "type": "object",
+     "help": "Clan battles: never in town (Guild rules, town law), always in the field.",
+     "fields": [
+      {
+       "name": "npc_chance",
+       "type": "float",
+       "help": "Weekly chance two rival NPC clans clash."
+      },
+      {
+       "name": "challenge_chance",
+       "type": "float",
+       "help": "Weekly chance a rival clan challenges yours."
+      },
+      {
+       "name": "challenge_days",
+       "type": "int",
+       "help": "Days a challenge stands (fought on your next expedition)."
+      },
+      {
+       "name": "group",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Fighters per side."
+      },
+      {
+       "name": "glory_win",
+       "type": "int",
+       "help": "Glory for the winner."
+      },
+      {
+       "name": "glory_loss",
+       "type": "int",
+       "help": "Glory change for the loser."
+      },
+      {
+       "name": "withdraw_glory",
+       "type": "int",
+       "help": "Glory change if you withdraw."
+      },
+      {
+       "name": "injury_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days the losers' fighters are hurt."
+      },
+      {
+       "name": "ally_chance",
+       "type": "float",
+       "help": "Chance a clan-mate in the field joins you."
+      }
+     ]
+    },
+    {
+     "name": "names",
+     "type": "object",
+     "help": "Clan names: a form filled from the lists.",
+     "fields": [
+      {
+       "name": "forms",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "help": "{adj}, {noun}, {thing}."
+      },
+      {
+       "name": "adj",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "noun",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "thing",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      }
+     ]
+    },
+    {
+     "name": "mottos",
+     "type": "list",
+     "item": {
+      "type": "str"
+     }
+    },
+    {
+     "name": "hall",
+     "type": "object",
+     "optional": true,
+     "help": "Clan jobs, rank and halls (ClanHall.gd).",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "text"
+      },
+      {
+       "name": "cost",
+       "type": "int",
+       "help": "Hall cost (treasury first, then your purse)."
+      },
+      {
+       "name": "base_stash",
+       "type": "int",
+       "help": "Stash room once built."
+      },
+      {
+       "name": "ranks",
+       "type": "list",
+       "item": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "glory",
+          "type": "int"
+         },
+         {
+          "name": "name",
+          "type": "str"
+         },
+         {
+          "name": "job_bonus",
+          "type": "float",
+          "help": "Clan job success."
+         },
+         {
+          "name": "stash",
+          "type": "int",
+          "help": "Extra stash room."
+         },
+         {
+          "name": "hire_bonus",
+          "type": "float",
+          "help": "Extra hire discount for clan-mates."
+         }
+        ]
+       }
+      },
+      {
+       "name": "jobs",
+       "type": "object",
+       "fields": [
+        {
+         "name": "weekly_chance",
+         "type": "float"
+        },
+        {
+         "name": "team",
+         "type": "list",
+         "item": {
+          "type": "int"
+         },
+         "labels": [
+          "min",
+          "max"
+         ]
+        },
+        {
+         "name": "floor_bonus",
+         "type": "int"
+        },
+        {
+         "name": "glory",
+         "type": "int"
+        },
+        {
+         "name": "boss_chance",
+         "type": "float"
+        },
+        {
+         "name": "boss_glory",
+         "type": "int"
+        },
+        {
+         "name": "coin_per_floor",
+         "type": "int",
+         "help": "x floor x members, to the treasury."
+        },
+        {
+         "name": "your_share",
+         "type": "float",
+         "help": "Your cut when you're a member, not the leader."
+        },
+        {
+         "name": "cooldown_days",
+         "type": "int"
+        }
+       ]
+      },
+      {
+       "name": "board",
+       "type": "object",
+       "fields": [
+        {
+         "name": "post_chance",
+         "type": "float",
+         "help": "Per member per day."
+        },
+        {
+         "name": "max_posts",
+         "type": "int"
+        },
+        {
+         "name": "days",
+         "type": "int"
+        },
+        {
+         "name": "glory",
+         "type": "int"
+        },
+        {
+         "name": "rapport",
+         "type": "int"
+        },
+        {
+         "name": "npc_fill_chance",
+         "type": "float"
+        },
+        {
+         "name": "npc_fill_aff",
+         "type": "int"
+        },
+        {
+         "name": "pay_mult",
+         "type": "float",
+         "help": "You're paid item value x this."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Favours (they ask you)",
+   "path": [
+    "favours"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "name": "min_rapport",
+     "type": "int",
+     "help": "Rapport before an adventurer will ask you a favour."
+    },
+    {
+     "name": "max_active",
+     "type": "int",
+     "help": "Most open promises at once."
+    },
+    {
+     "name": "approach_weight",
+     "type": "float",
+     "help": "How often a favour is picked among approaches."
+    },
+    {
+     "name": "accept_rapport",
+     "type": "int",
+     "help": "Rapport for saying yes."
+    },
+    {
+     "name": "decline_rapport",
+     "type": "int",
+     "help": "Rapport for saying no."
+    },
+    {
+     "name": "proud",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "Take a refusal worse."
+    },
+    {
+     "name": "proud_decline",
+     "type": "int"
+    },
+    {
+     "name": "fail_rapport",
+     "type": "int",
+     "help": "Rapport for a broken promise."
+    },
+    {
+     "name": "kinds",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "loan",
+       "item",
+       "word",
+       "search"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "weight",
+        "type": "float"
+       },
+       {
+        "name": "days",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ],
+        "help": "Days until it's due.",
+        "optional": true
+       },
+       {
+        "name": "copper_per_level",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ],
+        "help": "loan: amount x their level.",
+        "optional": true
+       },
+       {
+        "name": "interest",
+        "type": "float",
+        "help": "loan: extra they pay back.",
+        "optional": true
+       },
+       {
+        "name": "repay_chance",
+        "type": "float",
+        "help": "loan: chance they pay on the day (halved when late).",
+        "optional": true
+       },
+       {
+        "name": "trait_repay",
+        "type": "map",
+        "key": {
+         "type": "enum",
+         "source": "traits"
+        },
+        "value": {
+         "type": "float"
+        },
+        "optional": true,
+        "help": "loan: trait -> repay chance multiplier."
+       },
+       {
+        "name": "repaid_rapport",
+        "type": "int",
+        "help": "loan",
+        "optional": true
+       },
+       {
+        "name": "late_tries",
+        "type": "int",
+        "help": "loan: weekly retries before the money is gone.",
+        "optional": true
+       },
+       {
+        "name": "pay_mult",
+        "type": "float",
+        "help": "item: they pay item value x this.",
+        "optional": true
+       },
+       {
+        "name": "rapport",
+        "type": "int",
+        "help": "Rapport when the promise is kept.",
+        "optional": true
+       },
+       {
+        "name": "base",
+        "type": "float",
+        "help": "word: base chance.",
+        "optional": true
+       },
+       {
+        "name": "rapport_div",
+        "type": "int",
+        "help": "word: + your rapport with the rival / this.",
+        "optional": true
+       },
+       {
+        "name": "success_aff",
+        "type": "int",
+        "help": "word: affinity between them on success.",
+        "optional": true
+       },
+       {
+        "name": "success_rapport",
+        "type": "int",
+        "help": "word",
+        "optional": true
+       },
+       {
+        "name": "rival_fail_rapport",
+        "type": "int",
+        "help": "word: the rival's rapport with you on failure.",
+        "optional": true
+       },
+       {
+        "name": "friend_rapport",
+        "type": "int",
+        "help": "search: the friend's rapport with you.",
+        "optional": true
+       }
+      ]
+     },
+     "help": "loan, item, word (with a rival), search (for a friend out on a job)."
+    },
+    {
+     "name": "press",
+     "type": "object",
+     "help": "Pressing a late borrower, or forgiving the debt (Get involved...).",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "text"
+      },
+      {
+       "name": "cooldown_days",
+       "type": "int"
+      },
+      {
+       "name": "base",
+       "type": "float",
+       "help": "Base chance they pay in full."
+      },
+      {
+       "name": "rank_bonus",
+       "type": "float",
+       "help": "Extra chance if you outrank them."
+      },
+      {
+       "name": "partial",
+       "type": "float",
+       "help": "On a miss, chance they pay half."
+      },
+      {
+       "name": "trait_mult",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "source": "traits"
+       },
+       "value": {
+        "type": "float"
+       }
+      },
+      {
+       "name": "paid_rapport",
+       "type": "int"
+      },
+      {
+       "name": "partial_rapport",
+       "type": "int"
+      },
+      {
+       "name": "fail_rapport",
+       "type": "int"
+      },
+      {
+       "name": "angry",
+       "type": "enum_list",
+       "source": "traits",
+       "help": "Take being pressed badly."
+      },
+      {
+       "name": "angry_rapport",
+       "type": "int"
+      },
+      {
+       "name": "forgive_rapport",
+       "type": "int"
+      }
+     ]
+    },
+    {
+     "name": "lines",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "str"
+      }
+     },
+     "help": "Scene text by kind. {name}, {amount}, {due}, {item}, {rival}, {friend}, {location}."
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Reputation (your name in town)",
+   "path": [
+    "reputation"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "fade_per_week",
+     "type": "float",
+     "help": "Scores x this each week."
+    },
+    {
+     "name": "cap",
+     "type": "float"
+    },
+    {
+     "name": "spread_max",
+     "type": "int",
+     "help": "How many others hear of a deed."
+    },
+    {
+     "name": "talk_chance",
+     "type": "float",
+     "help": "Chance a deed makes the Tavern talk."
+    },
+    {
+     "name": "label_at",
+     "type": "float",
+     "help": "Score before people talk about it."
+    },
+    {
+     "name": "strong_at",
+     "type": "float",
+     "help": "Score for 'really'."
+    },
+    {
+     "name": "deeds",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "word",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "mercy",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "valour",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "generosity",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "spread",
+        "type": "int",
+        "help": "Rapport for each who hears.",
+        "optional": true
+       },
+       {
+        "name": "talk",
+        "type": "str",
+        "optional": true,
+        "help": "{you}, {name}, {place}"
+       }
+      ]
+     },
+     "help": "Deed -> axis changes. Hooked: kept_promise, broke_promise, rescued, lent, forgave, pressed, hounded, clan_win, withdrew, gift, drink."
+    },
+    {
+     "name": "labels",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "word",
+       "mercy",
+       "valour",
+       "generosity"
+      ]
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "str"
+      },
+      "labels": [
+       "good",
+       "bad"
+      ]
+     },
+     "help": "'People say you ...'"
+    },
+    {
+     "name": "effects",
+     "type": "object",
+     "fields": [
+      {
+       "name": "first_impression",
+       "type": "object",
+       "fields": [
+        {
+         "name": "word",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "mercy",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "valour",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "generosity",
+         "type": "float",
+         "optional": true
+        },
+        {
+         "name": "max",
+         "type": "float",
+         "optional": true
+        }
+       ],
+       "help": "Newcomers' starting rapport = sum(score x weight), capped."
+      },
+      {
+       "name": "favour_weight_word",
+       "type": "float",
+       "help": "Favour approach weight x (1 + word x this)."
+      },
+      {
+       "name": "press_bonus_hard",
+       "type": "float",
+       "help": "Press chance bonus when known to hound debtors."
+      },
+      {
+       "name": "repay_mult_hard",
+       "type": "float",
+       "help": "Loan repay chance x this when hard."
+      },
+      {
+       "name": "invite_valour",
+       "type": "float",
+       "help": "Clan invite chance + valour x this."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Mentoring (apprentices)",
+   "path": [
+    "mentoring"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "min_rank",
+     "type": "enum",
+     "source": "ranks",
+     "help": "Your rank to take an apprentice."
+    },
+    {
+     "name": "ranks_below",
+     "type": "int",
+     "help": "They must be at least this many ranks below you."
+    },
+    {
+     "name": "min_rapport",
+     "type": "int"
+    },
+    {
+     "name": "proud",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "May refuse a teacher."
+    },
+    {
+     "name": "proud_refuse",
+     "type": "float"
+    },
+    {
+     "name": "lesson_xp_per_level",
+     "type": "int",
+     "help": "Weekly lesson XP x your level."
+    },
+    {
+     "name": "lesson_rapport",
+     "type": "int"
+    },
+    {
+     "name": "job_xp_mult",
+     "type": "float",
+     "help": "Their own job XP x this."
+    },
+    {
+     "name": "party_xp_per_level",
+     "type": "int",
+     "help": "After an expedition with you, x your level."
+    },
+    {
+     "name": "party_rapport",
+     "type": "int"
+    },
+    {
+     "name": "style_weeks",
+     "type": "int",
+     "help": "Lessons before they take up your main branch (same class) or gain an edge."
+    },
+    {
+     "name": "edge",
+     "type": "float",
+     "help": "Job success edge (other classes)."
+    },
+    {
+     "name": "graduate_weeks",
+     "type": "int"
+    },
+    {
+     "name": "graduate_rapport",
+     "type": "int"
+    },
+    {
+     "name": "sub_bonus",
+     "type": "int",
+     "help": "Added to their rapport when your clan picks a Sub Leader."
+    },
+    {
+     "name": "invite_bonus",
+     "type": "float",
+     "help": "Clan invite chance."
+    },
+    {
+     "name": "rival_traits",
+     "type": "enum_list",
+     "source": "traits",
+     "help": "May swear to surpass you (title challenger first)."
+    },
+    {
+     "name": "rival_chance",
+     "type": "float"
+    },
+    {
+     "name": "release_rapport",
+     "type": "int"
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Town standing and townsfolk",
+   "path": [
+    "town"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "per_rank",
+     "type": "float"
+    },
+    {
+     "name": "per_first",
+     "type": "float",
+     "help": "Per World First you hold."
+    },
+    {
+     "name": "champion",
+     "type": "float"
+    },
+    {
+     "name": "rep_weights",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "word",
+       "mercy",
+       "valour",
+       "generosity"
+      ]
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Reputation axis x weight."
+    },
+    {
+     "name": "per_disturbance",
+     "type": "float"
+    },
+    {
+     "name": "overdue_penalty",
+     "type": "float"
+    },
+    {
+     "name": "help_fade",
+     "type": "float",
+     "help": "Weekly fade of help from town requests."
+    },
+    {
+     "name": "tiers",
+     "type": "list",
+     "item": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "at",
+        "type": "int"
+       },
+       {
+        "name": "name",
+        "type": "str"
+       },
+       {
+        "name": "price",
+        "type": "float",
+        "help": "Shop and inn prices x this."
+       },
+       {
+        "name": "tip",
+        "type": "bool",
+        "optional": true,
+        "help": "The innkeeper tips you off to a rumour weekly."
+       }
+      ]
+     }
+    },
+    {
+     "name": "keepers",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "shop",
+       "inn",
+       "blacksmith",
+       "alchemist",
+       "enchanter",
+       "guild"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "name",
+        "type": "str"
+       },
+       {
+        "name": "role",
+        "type": "str"
+       }
+      ]
+     }
+    },
+    {
+     "name": "greet",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "list",
+      "item": {
+       "type": "str"
+      }
+     },
+     "help": "Tier name -> greetings. {keeper}."
+    },
+    {
+     "name": "requests",
+     "type": "object",
+     "fields": [
+      {
+       "name": "weekly_chance",
+       "type": "float"
+      },
+      {
+       "name": "max",
+       "type": "int"
+      },
+      {
+       "name": "days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days to fill."
+      },
+      {
+       "name": "qty",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "How many."
+      },
+      {
+       "name": "pay_mult",
+       "type": "float",
+       "help": "Item value x qty x this."
+      },
+      {
+       "name": "help",
+       "type": "float",
+       "help": "Standing help per request."
+      },
+      {
+       "name": "who",
+       "type": "list",
+       "item": {
+        "type": "str"
+       }
+      },
+      {
+       "name": "lines",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "help": "{who}, {qty}, {item}, {due}"
+      }
+     ]
+    },
+    {
+     "name": "law",
+     "type": "object",
+     "fields": [
+      {
+       "name": "disturbance",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "options": [
+         "hounded",
+         "clan_battle",
+         "challenge"
+        ]
+       },
+       "value": {
+        "type": "float"
+       }
+      },
+      {
+       "name": "decay",
+       "type": "float",
+       "help": "Weekly."
+      },
+      {
+       "name": "fine_at",
+       "type": "float"
+      },
+      {
+       "name": "fine_per_level",
+       "type": "int",
+       "help": "Fine = this x your level."
+      },
+      {
+       "name": "fine_days",
+       "type": "int"
+      },
+      {
+       "name": "fine_news",
+       "type": "str",
+       "help": "{amount}, {due}"
+      },
+      {
+       "name": "overdue_news",
+       "type": "str"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Outlaw (crime and the law)",
+   "path": [
+    "outlaw"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "tiers",
+     "type": "list",
+     "item": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "at",
+        "type": "int"
+       },
+       {
+        "name": "name",
+        "type": "str"
+       }
+      ]
+     },
+     "help": "Notoriety tiers."
+    },
+    {
+     "name": "wanted_at",
+     "type": "float",
+     "help": "Notoriety at which bounty hunters come."
+    },
+    {
+     "name": "fade_per_week",
+     "type": "float"
+    },
+    {
+     "name": "cap",
+     "type": "float"
+    },
+    {
+     "name": "dex_per_point",
+     "type": "float",
+     "help": "Crime chance per Dexterity point over 10."
+    },
+    {
+     "name": "class_bonus",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "classes"
+     },
+     "value": {
+      "type": "float"
+     }
+    },
+    {
+     "name": "witnesses",
+     "type": "int",
+     "help": "How many others in town might see."
+    },
+    {
+     "name": "see_chance",
+     "type": "float",
+     "help": "Chance each sees a crime that went right."
+    },
+    {
+     "name": "report_traits",
+     "type": "enum_list",
+     "source": "traits"
+    },
+    {
+     "name": "approve_traits",
+     "type": "enum_list",
+     "source": "traits"
+    },
+    {
+     "name": "approve_rapport",
+     "type": "int"
+    },
+    {
+     "name": "friend_rapport",
+     "type": "int",
+     "help": "The victim's friends."
+    },
+    {
+     "name": "alert_traits",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "source": "traits"
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Harder to rob (+) or easier (-).",
+     "optional": true
+    },
+    {
+     "name": "arrest_chance",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Notoriety tier -> chance the watch comes when you're caught."
+    },
+    {
+     "name": "crimes",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "pickpocket",
+       "shoplift",
+       "extort"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "base",
+        "type": "float"
+       },
+       {
+        "name": "per_level_gap",
+        "type": "float",
+        "help": "pickpocket",
+        "optional": true
+       },
+       {
+        "name": "copper_per_level",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ],
+        "help": "x their level",
+        "optional": true
+       },
+       {
+        "name": "item_chance",
+        "type": "float",
+        "help": "pickpocket: also an item",
+        "optional": true
+       },
+       {
+        "name": "notoriety_caught",
+        "type": "float",
+        "optional": true
+       },
+       {
+        "name": "notoriety_reported",
+        "type": "float",
+        "help": "Per witness who reports.",
+        "optional": true
+       },
+       {
+        "name": "victim_rapport",
+        "type": "int",
+        "optional": true
+       },
+       {
+        "name": "cooldown_days",
+        "type": "int",
+        "optional": true
+       },
+       {
+        "name": "gear_penalty",
+        "type": "float",
+        "help": "shoplift",
+        "optional": true
+       },
+       {
+        "name": "ban_days",
+        "type": "int",
+        "help": "shoplift",
+        "optional": true
+       },
+       {
+        "name": "standing_bonus",
+        "type": "float",
+        "help": "shoplift: + town standing x this",
+        "optional": true
+       },
+       {
+        "name": "per_rank",
+        "type": "float",
+        "help": "extort: per rank you're above them",
+        "optional": true
+       },
+       {
+        "name": "traits",
+        "type": "map",
+        "key": {
+         "type": "enum",
+         "source": "traits"
+        },
+        "value": {
+         "type": "float"
+        },
+        "help": "extort: trait -> chance",
+        "optional": true
+       },
+       {
+        "name": "debt_mult",
+        "type": "float",
+        "help": "extort: a debtor pays the debt x this",
+        "optional": true
+       }
+      ]
+     }
+    },
+    {
+     "name": "jail",
+     "type": "object",
+     "fields": [
+      {
+       "name": "fine_per_level",
+       "type": "int"
+      },
+      {
+       "name": "fine_per_notoriety",
+       "type": "float"
+      },
+      {
+       "name": "pay_clears",
+       "type": "float",
+       "help": "Notoriety cleared by paying."
+      },
+      {
+       "name": "serve_clears",
+       "type": "float",
+       "help": "By serving time."
+      },
+      {
+       "name": "days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days in the cells.",
+       "optional": false
+      },
+      {
+       "name": "bribe_mult",
+       "type": "float",
+       "help": "Bribe = fine x this."
+      },
+      {
+       "name": "bribe_chance",
+       "type": "float"
+      },
+      {
+       "name": "failed_bribe_days",
+       "type": "int"
+      }
+     ]
+    },
+    {
+     "name": "fence",
+     "type": "object",
+     "fields": [
+      {
+       "name": "hot_rate",
+       "type": "float",
+       "help": "Fence pays item value x this."
+      },
+      {
+       "name": "quiet_cost_per_point",
+       "type": "int"
+      },
+      {
+       "name": "quiet_points",
+       "type": "int",
+       "help": "Notoriety removed by quieting the watch."
+      }
+     ]
+    },
+    {
+     "name": "hunters",
+     "type": "object",
+     "fields": [
+      {
+       "name": "min_level_gap",
+       "type": "int",
+       "help": "Hunters' level vs yours."
+      },
+      {
+       "name": "traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "max_rapport",
+       "type": "int"
+      },
+      {
+       "name": "group",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Hunters at once.",
+       "optional": false
+      },
+      {
+       "name": "fine_mult",
+       "type": "float"
+      },
+      {
+       "name": "confiscate",
+       "type": "float",
+       "help": "Banked loot taken on surrender or defeat."
+      },
+      {
+       "name": "resist_notoriety",
+       "type": "float",
+       "help": "Notoriety for beating them."
+      },
+      {
+       "name": "win_news",
+       "type": "str",
+       "help": "{you}, {place}"
+      }
+     ]
+    },
+    {
+     "name": "npcs",
+     "type": "object",
+     "optional": true,
+     "help": "NPC outlaws and Guild warrants.",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "text"
+      },
+      {
+       "name": "crook_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "never_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "crook_share",
+       "type": "float",
+       "help": "Of those who could, the share who are crooked."
+      },
+      {
+       "name": "crime_chance",
+       "type": "float",
+       "help": "Per crook per day in town."
+      },
+      {
+       "name": "kinds",
+       "type": "map",
+       "key": {
+        "type": "enum",
+        "options": [
+         "rob_npc",
+         "rob_you",
+         "stash"
+        ]
+       },
+       "value": {
+        "type": "float"
+       },
+       "help": "Crime weights."
+      },
+      {
+       "name": "notice_chance",
+       "type": "float"
+      },
+      {
+       "name": "notoriety_per_crime",
+       "type": "float"
+      },
+      {
+       "name": "rob_copper_per_level",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "x their level"
+      },
+      {
+       "name": "rob_you_max_frac",
+       "type": "float",
+       "help": "Most of your purse they take."
+      },
+      {
+       "name": "you_notice_base",
+       "type": "float"
+      },
+      {
+       "name": "you_notice_per_level",
+       "type": "float",
+       "help": "Per level you're above them."
+      },
+      {
+       "name": "warrant_at",
+       "type": "float"
+      },
+      {
+       "name": "reward_per_level",
+       "type": "int"
+      },
+      {
+       "name": "reward_per_notoriety",
+       "type": "float"
+      },
+      {
+       "name": "points",
+       "type": "int",
+       "help": "Guild Points for bringing one in."
+      },
+      {
+       "name": "jail_days",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "labels": [
+        "min",
+        "max"
+       ],
+       "help": "Days in the cells."
+      },
+      {
+       "name": "fade_per_week",
+       "type": "float"
+      },
+      {
+       "name": "npc_hunt_chance",
+       "type": "float",
+       "help": "Weekly chance an honourable adventurer brings each one in."
+      },
+      {
+       "name": "hunter_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "turn_in_base",
+       "type": "float"
+      },
+      {
+       "name": "turn_in_per_rank",
+       "type": "float"
+      },
+      {
+       "name": "turn_in_fail_rapport",
+       "type": "int"
+      },
+      {
+       "name": "betrayed_rapport",
+       "type": "int",
+       "help": "Turning in a friend."
+      },
+      {
+       "name": "let_go_rapport",
+       "type": "int"
+      },
+      {
+       "name": "bribe_mult",
+       "type": "float",
+       "help": "Their bribe = reward x this."
+      },
+      {
+       "name": "bribe_notoriety",
+       "type": "float"
+      },
+      {
+       "name": "standing_help",
+       "type": "float"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Underworld (back rooms, contracts, gangs)",
+   "path": [
+    "underworld"
+   ],
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text"
+    },
+    {
+     "name": "tiers",
+     "type": "list",
+     "item": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "at",
+        "type": "int"
+       },
+       {
+        "name": "name",
+        "type": "str"
+       }
+      ]
+     },
+     "help": "Standing tiers (0-100)."
+    },
+    {
+     "name": "gain",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "crime",
+       "fence",
+       "bribe",
+       "let_go",
+       "contract",
+       "shadow_job"
+      ]
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Standing gained (and as many marks, which never fade)."
+    },
+    {
+     "name": "loss",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "brought_in",
+       "turned_in",
+       "contract_failed",
+       "shadow_job_lost"
+      ]
+     },
+     "value": {
+      "type": "float"
+     },
+     "help": "Standing lost."
+    },
+    {
+     "name": "fade_per_week",
+     "type": "float"
+    },
+    {
+     "name": "fence_bonus_per_point",
+     "type": "float",
+     "help": "Fence rate per point of standing."
+    },
+    {
+     "name": "quiet_discount_made",
+     "type": "float",
+     "help": "Quieting the watch costs x this when Made."
+    },
+    {
+     "name": "board_at",
+     "type": "float",
+     "help": "Standing to see the contracts board."
+    },
+    {
+     "name": "board_size",
+     "type": "int"
+    },
+    {
+     "name": "max_active",
+     "type": "int"
+    },
+    {
+     "name": "contracts",
+     "type": "map",
+     "key": {
+      "type": "enum",
+      "options": [
+       "lift",
+       "lean",
+       "pocket",
+       "run"
+      ]
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "weight",
+        "type": "float"
+       },
+       {
+        "name": "title",
+        "type": "str",
+        "help": "{target}, {place}"
+       },
+       {
+        "name": "pay_per_level",
+        "type": "int"
+       },
+       {
+        "name": "notoriety",
+        "type": "float",
+        "optional": true,
+        "help": "run: notoriety for carrying it."
+       }
+      ]
+     }
+    },
+    {
+     "name": "gang_pay_mult",
+     "type": "float",
+     "help": "Contract pay in a gang."
+    },
+    {
+     "name": "guild",
+     "type": "object",
+     "fields": [
+      {
+       "name": "suspend_at",
+       "type": "float",
+       "help": "Notoriety that gets you suspended."
+      },
+      {
+       "name": "suspend_days",
+       "type": "int"
+      },
+      {
+       "name": "expel_memory_days",
+       "type": "int",
+       "help": "A second suspension within this is expulsion."
+      },
+      {
+       "name": "news_suspend",
+       "type": "str",
+       "help": "{you}"
+      },
+      {
+       "name": "news_expel",
+       "type": "str",
+       "help": "{you}"
+      }
+     ]
+    },
+    {
+     "name": "gang",
+     "type": "object",
+     "fields": [
+      {
+       "name": "need_standing",
+       "type": "float"
+      },
+      {
+       "name": "lawful_traits",
+       "type": "enum_list",
+       "source": "traits"
+      },
+      {
+       "name": "stay_chance",
+       "type": "float",
+       "help": "Others who stay when the clan turns."
+      },
+      {
+       "name": "npc_turn_chance",
+       "type": "float",
+       "help": "Weekly, for a crooked NPC leader."
+      },
+      {
+       "name": "crime_mult",
+       "type": "float"
+      },
+      {
+       "name": "hideout_fade",
+       "type": "float",
+       "help": "Weekly notoriety fade with a hideout."
+      },
+      {
+       "name": "lie_low_days",
+       "type": "int"
+      },
+      {
+       "name": "lie_low_keep",
+       "type": "float",
+       "help": "Notoriety kept after lying low."
+      },
+      {
+       "name": "hideout_fence_bonus",
+       "type": "float"
+      }
+     ]
+    },
+    {
+     "name": "shadow",
+     "type": "object",
+     "help": "Shadow ranks: marks plus a shadow job (a rival crew in the dungeon). floor_cap = how deep forged papers take you while the Guild won't deal with you (0 = no cap).",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "str"
+      },
+      {
+       "name": "ranks",
+       "type": "list",
+       "item": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "name",
+          "type": "str"
+         },
+         {
+          "name": "marks",
+          "type": "int",
+          "min": 0
+         },
+         {
+          "name": "min_floor",
+          "type": "int",
+          "min": 1,
+          "help": "The crew comes on this floor or deeper."
+         },
+         {
+          "name": "floor_cap",
+          "type": "int",
+          "min": 0
+         }
+        ]
+       }
+      },
+      {
+       "name": "job_marks",
+       "type": "int"
+      },
+      {
+       "name": "retry_days",
+       "type": "int",
+       "min": 0,
+       "help": "Wait after losing the job's fight."
+      },
+      {
+       "name": "papers",
+       "type": "object",
+       "fields": [
+        {
+         "name": "copper_per_level",
+         "type": "int"
+        },
+        {
+         "name": "days",
+         "type": "int"
+        },
+        {
+         "name": "check_chance",
+         "type": "float",
+         "min": 0,
+         "max": 1,
+         "help": "Per floor cleared past your Guild cap."
+        },
+        {
+         "name": "caught_notoriety",
+         "type": "float"
+        },
+        {
+         "name": "caught_news",
+         "type": "str",
+         "help": "{you}"
+        }
+       ]
+      },
+      {
+       "name": "news_rank",
+       "type": "str",
+       "help": "{you}, {rank}"
+      }
+     ]
+    },
+    {
+     "name": "redemption",
+     "type": "object",
+     "help": "Clearing your name after an expulsion: dangerous Guild requests, one at a time. Any new crime voids them. All done: record wiped.",
+     "fields": [
+      {
+       "name": "_doc",
+       "type": "str"
+      },
+      {
+       "name": "min_level",
+       "type": "int",
+       "min": 1
+      },
+      {
+       "name": "requests",
+       "type": "list",
+       "item": {
+        "type": "object",
+        "fields": [
+         {
+          "name": "title",
+          "type": "str"
+         },
+         {
+          "name": "description",
+          "type": "str"
+         },
+         {
+          "name": "min_floor",
+          "type": "int",
+          "min": 1,
+          "help": "Defeat a boss on this floor or deeper. The Guild writes a pass to it."
+         }
+        ]
+       }
+      },
+      {
+       "name": "crime_voids",
+       "type": "bool"
+      },
+      {
+       "name": "news_void",
+       "type": "str",
+       "help": "{you}"
+      },
+      {
+       "name": "news_cleared",
+       "type": "str",
+       "help": "{you}"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

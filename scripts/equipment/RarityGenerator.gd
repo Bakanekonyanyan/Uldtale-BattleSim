@@ -43,6 +43,7 @@ const RARITY_TIERS = {
 	"legendary": 5
 }
 
+# The 10 attributes an affix can raise (data/affixes.json "stats" picks which roll).
 const PRIMARY_STATS = [
 	Skill.AttributeTarget.VITALITY,
 	Skill.AttributeTarget.STRENGTH,
@@ -81,7 +82,7 @@ func roll_rarity(min_rarity_tier: int = 0) -> String:
 		if rolled_tier < min_rarity_tier:
 			# Upgrade to minimum tier
 			rarity = _get_rarity_by_tier(min_rarity_tier)
-			print("RarityGenerator: Upgraded to minimum tier %d (%s)" % [min_rarity_tier, rarity])
+			Log.debug("items", "RarityGenerator: Upgraded to minimum tier %d (%s)" % [min_rarity_tier, rarity])
 	
 	return rarity
 
@@ -105,51 +106,91 @@ func get_color(rarity: String) -> String:
 	return RARITY_COLORS.get(rarity, "white")
 
 # === MODIFIER GENERATION ===
+# Rules and pools come from data/affixes.json (Content Manager: Affixes).
+
+func _cfg() -> Dictionary:
+	var d = DataRegistry.get_data("affixes")
+	return d if d is Dictionary else {}
+
+## The attributes / statuses that can roll, in file order.
+func _pool(kind: String, enum_dict: Dictionary) -> Array:
+	var out: Array = []
+	var entries: Dictionary = _cfg().get(kind, {})
+	for key in entries:
+		if String(key).begins_with("_") or not entries[key].get("rolls", true):
+			continue
+		if enum_dict.has(String(key)):
+			out.append(enum_dict[String(key)])
+	return out
 
 func generate_modifiers(rarity: String, ilvl: int) -> Dictionary:
 	"""Generate all modifiers for a rarity tier"""
 	var result = {
 		"stat_modifiers": {},
+		"secondary_modifiers": {},
 		"status_effect": Skill.StatusEffect.NONE,
 		"status_chance": 0.0,
 		"bonus_damage": 0
 	}
-	
-	match rarity:
-		"common":
-			pass  # No modifiers
-		"uncommon":
-			result.stat_modifiers = _roll_stat_modifiers(1, ilvl, false)
-		"magic":
-			result.stat_modifiers = _roll_stat_modifiers(2, ilvl, false)
-		"rare":
-			if RandomManager.randf() < 0.3:
-				result.stat_modifiers = _roll_stat_modifiers(2, ilvl, false)
-				result.status_effect = _roll_status_effect()
-				result.status_chance = _calculate_status_chance(rarity, ilvl)
-			else:
-				result.stat_modifiers = _roll_stat_modifiers(3, ilvl, false)
-		"epic":
-			result.stat_modifiers = _roll_stat_modifiers(3, ilvl, true)
-			result.status_effect = _roll_status_effect()
-			result.status_chance = _calculate_status_chance(rarity, ilvl)
-		"legendary":
-			result.stat_modifiers = _roll_stat_modifiers(3, ilvl, true)
-			result.status_effect = _roll_status_effect()
-			result.status_chance = _calculate_status_chance(rarity, ilvl)
-			result.bonus_damage = int((5 + ilvl * 0.5) * (1 + RandomManager.randf() * 0.5))
-	
+	var cfg = _cfg()
+	var r: Dictionary = cfg.get("rarities", {}).get(rarity, {})
+	if r.is_empty():
+		return result
+	var unique = bool(r.get("unique", false))
+	var status_roll = float(r.get("status_roll", 0.0))
+	# a roll is only made when the chance is between 0 and 1 (keeps rolls stable)
+	var gets_status = status_roll >= 1.0 or (status_roll > 0.0 and RandomManager.randf() < status_roll)
+	var count = int(r.get("stats_with_status", r.get("stats", 0))) if gets_status else int(r.get("stats", 0))
+	if count > 0:
+		result.stat_modifiers = _roll_stat_modifiers(count, ilvl, unique)
+	if gets_status:
+		result.status_effect = _roll_status_effect()
+		result.status_chance = _calculate_status_chance(rarity, ilvl)
+	if r.get("bonus_damage", false):
+		var bd: Dictionary = cfg.get("bonus_damage", {})
+		result.bonus_damage = int((float(bd.get("base", 5)) + ilvl * float(bd.get("per_ilvl", 0.5))) * (1 + RandomManager.randf() * float(bd.get("spread", 0.5))))
+	result.secondary_modifiers = _roll_secondary(r, ilvl)
 	return result
+
+# === SECONDARY AFFIXES (crit chance, dodge...) ===
+
+## {stat: fraction} - at most one secondary affix, with the rarity's secondary_chance.
+## No roll is made when the chance is 0, so rarities without one stay unchanged.
+func _roll_secondary(r: Dictionary, ilvl: int) -> Dictionary:
+	var chance = float(r.get("secondary_chance", 0.0))
+	if chance <= 0.0 or (chance < 1.0 and RandomManager.randf() >= chance):
+		return {}
+	var entries: Dictionary = _cfg().get("secondary", {})
+	var pool: Array = []
+	for key in entries:
+		if not String(key).begins_with("_") and entries[key].get("rolls", true):
+			pool.append(String(key))
+	if pool.is_empty():
+		return {}
+	var stat: String = pool[RandomManager.randi() % pool.size()]
+	var v: Dictionary = entries[stat].get("value", {})
+	var lo = float(v.get("min_base", 0.01)) + ilvl * float(v.get("min_per_ilvl", 0.0))
+	var hi = max(lo, float(v.get("max_base", 0.03)) + ilvl * float(v.get("max_per_ilvl", 0.0)))
+	if v.has("cap"):
+		hi = min(hi, float(v.cap))
+		lo = min(lo, hi)
+	return {stat: snappedf(lo + RandomManager.randf() * (hi - lo), 0.001)}
+
+## Display label for a secondary stat ("Crit chance").
+func secondary_label(stat: String) -> String:
+	return String(_cfg().get("secondary", {}).get(stat, {}).get("label", stat.replace("_", " ").capitalize()))
 
 # === STAT MODIFIERS ===
 
 func _roll_stat_modifiers(count: int, ilvl: int, unique: bool) -> Dictionary:
 	"""Roll random stat modifiers scaled by ilvl"""
 	var modifiers = {}
-	var available = PRIMARY_STATS.duplicate()
-	
-	var min_val = max(1, int(1 + ilvl * 0.15))
-	var max_val = max(3, int(3 + ilvl * 0.25))
+	var available = _pool("stats", Skill.AttributeTarget)
+	var sv: Dictionary = _cfg().get("stat_value", {})
+	var min_base = int(sv.get("min_base", 1))
+	var max_base = int(sv.get("max_base", 3))
+	var min_val = max(min_base, int(min_base + ilvl * float(sv.get("min_per_ilvl", 0.15))))
+	var max_val = max(max_base, int(max_base + ilvl * float(sv.get("max_per_ilvl", 0.25))))
 	
 	for i in range(count):
 		if available.is_empty():
@@ -173,24 +214,17 @@ func _roll_stat_modifiers(count: int, ilvl: int, unique: bool) -> Dictionary:
 
 func _roll_status_effect() -> Skill.StatusEffect:
 	"""Roll random status effect"""
-	var effects = [
-		Skill.StatusEffect.BURN,
-		Skill.StatusEffect.FREEZE,
-		Skill.StatusEffect.POISON,
-		Skill.StatusEffect.SHOCK
-	]
+	var effects = _pool("statuses", Skill.StatusEffect)
+	if effects.is_empty():
+		return Skill.StatusEffect.NONE
 	return effects[RandomManager.randi() % effects.size()]
 
 func _calculate_status_chance(rarity: String, ilvl: int) -> float:
 	"""Calculate status proc chance based on rarity and ilvl"""
-	var base = 0.10 + (ilvl * 0.005)
-	
-	match rarity:
-		"rare":
-			return min(0.40, base + randf_range(0.05, 0.15))
-		"epic":
-			return min(0.50, base + randf_range(0.10, 0.25))
-		"legendary":
-			return min(0.60, base + randf_range(0.20, 0.35))
-	
-	return 0.0
+	var cfg = _cfg()
+	var r: Dictionary = cfg.get("rarities", {}).get(rarity, {})
+	var bonus: Array = r.get("status_bonus", [])
+	if bonus.size() < 2:
+		return 0.0
+	var base = float(cfg.get("status_base", 0.10)) + ilvl * float(cfg.get("status_per_ilvl", 0.005))
+	return min(float(r.get("status_cap", 1.0)), base + randf_range(float(bonus[0]), float(bonus[1])))

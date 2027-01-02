@@ -1,0 +1,91 @@
+{
+	"_doc": "Armour arts (ArmorArts.gd): passive bonuses from armour proficiency. Wearing armour builds proficiency in its weight (each piece, each turn: ProficiencyManager). You get the arts of your worn weight: the one most of your armour pieces are (at least min_pieces; a tie goes to the heavier). Each tier unlocks at a proficiency level and replaces the one before. Bonuses: damage_reduction (share of damage taken, after defence), dodge (added), sp_regen / mp_regen (share of max SP / MP restored at the start of each of your turns). NPC adventurers get tiers by character level (npc_levels); enemies have none.",
+	"settings": {
+		"enabled": true,
+		"min_pieces": 2,
+		"tier_names": [
+			"Novice",
+			"Adept",
+			"Master"
+		]
+	},
+	"npc_levels": [
+		5,
+		15,
+		30
+	],
+	"arts": {
+		"plate": {
+			"name": "Iron Skin",
+			"blurb": "Steel takes the edge off every blow.",
+			"tiers": [
+				{
+					"level": 2,
+					"damage_reduction": 0.04
+				},
+				{
+					"level": 4,
+					"damage_reduction": 0.07
+				},
+				{
+					"level": 6,
+					"damage_reduction": 0.1
+				}
+			]
+		},
+		"mail": {
+			"name": "Second Wind",
+			"blurb": "Used to the weight: breath comes back between blows.",
+			"tiers": [
+				{
+					"level": 2,
+					"sp_regen": 0.03
+				},
+				{
+					"level": 4,
+					"sp_regen": 0.05
+				},
+				{
+					"level": 6,
+					"sp_regen": 0.07
+				}
+			]
+		},
+		"leather": {
+			"name": "Light Step",
+			"blurb": "Nothing to slow you down.",
+			"tiers": [
+				{
+					"level": 2,
+					"dodge": 0.02
+				},
+				{
+					"level": 4,
+					"dodge": 0.04
+				},
+				{
+					"level": 6,
+					"dodge": 0.06
+				}
+			]
+		},
+		"cloth": {
+			"name": "Mana Weave",
+			"blurb": "Threads that drink the ambient mana and pass it on.",
+			"tiers": [
+				{
+					"level": 2,
+					"mp_regen": 0.03
+				},
+				{
+					"level": 4,
+					"mp_regen": 0.05
+				},
+				{
+					"level": 6,
+					"mp_regen": 0.07
+				}
+			]
+		}
+	}
+}

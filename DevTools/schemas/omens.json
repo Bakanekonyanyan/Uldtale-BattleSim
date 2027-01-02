@@ -1,0 +1,105 @@
+{
+ "tab": "Omens",
+ "file": "data/omens.json",
+ "order": 50,
+ "description": "Optional run modifiers picked when setting out (RunState.gd). Harder rules, more gold and materials.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "fields": [
+    {
+     "name": "max_omens",
+     "type": "int",
+     "min": 0,
+     "max": 7
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Omens",
+   "path": [
+    "omens"
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "name": "reward",
+     "type": "float",
+     "min": 0,
+     "help": "Loot bonus (0.2 = +20% gold and materials)."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "enemy_damage_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy damage x this.",
+       "default": 1.0
+      },
+      {
+       "name": "enemy_hp_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy HP x this.",
+       "default": 1.0
+      },
+      {
+       "name": "enemy_agility_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy agility x this.",
+       "default": 1.0
+      },
+      {
+       "name": "elite_chance_add",
+       "type": "float",
+       "optional": true,
+       "help": "Elite chance + this (0.1 = 10 points)."
+      },
+      {
+       "name": "break_hits_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break an enemy +/- this."
+      },
+      {
+       "name": "gear_drop_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Gear drop chance x this.",
+       "default": 1.0
+      },
+      {
+       "name": "link_gain_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Link gauge gain x this.",
+       "default": 1.0
+      },
+      {
+       "name": "hide_weaknesses",
+       "type": "bool",
+       "optional": true,
+       "help": "Enemy weaknesses stay hidden."
+      }
+     ],
+     "help": "Tick the effects this omen has.",
+     "name": "effects"
+    }
+   ]
+  }
+ ]
+}

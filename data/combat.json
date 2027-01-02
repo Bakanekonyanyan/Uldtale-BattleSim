@@ -1,0 +1,127 @@
+{
+  "_doc": "Combat rules shared by real battles and headless ones (BattleRules.gd). Intents: each enemy's next action is planned and shown ahead of time; bosses charge their signature/ultimate for a turn first. Break: weakness hits (and combos) fill an enemy's break meter; at its threshold the enemy is Broken - it loses its next turn, takes extra damage until then, and a charge is cancelled. Link: a party gauge that fills from hits, combos and breaks; ultimates spend it, LINK skills add to it and pull the next ally forward, Unison Strike spends a full gauge for an attack by the whole party.",
+  "class_profiles": {
+    "_doc": "Derived stats by class category (data/creation.json: Warden, Martialist, Sorcerer, Mender), then per-class overrides, then per-main-tree overrides (trees, keyed Class:branch, applied once that tree is the main tree). dodge_cap / crit_cap: the category's dodge and crit ceilings; dodge is unchanged up to half of it, then bends toward it (the hard cap for everyone is 75%). physical_defense_mult / magical_defense_mult scale defense, armour included. spell_power_mult scales spell power. mp_from_spell_stat: MP per point of a faith or arcane spell stat. ward_from_spell_stat: spell ward per point of the spell stat. attack_power_mult / max_hp_mult: per-class tuning. hp_from_main: HP per point of a non-strength main stat (main_stat 'spell' = the spell stat, otherwise the attack stat). power_per_level: a main tree's level slope, power x(1 + slope x (level - level_pivot)), HP half as much (or hp_per_level, its own HP slope). Read by ClassProfile.gd.",
+    "level_pivot": 45,
+    "categories": {
+      "Warden": {"dodge_cap": 0.25, "crit_cap": 0.4, "physical_defense_mult": 1.8, "magical_defense_mult": 1.3},
+      "Martialist": {"dodge_cap": 0.65, "crit_cap": 0.6, "hp_from_main": 1.5},
+      "Sorcerer": {"dodge_cap": 0.4, "crit_cap": 0.45, "main_stat": "spell", "hp_from_main": 1.5, "spell_power_mult": 1.4, "mp_from_spell_stat": 3, "ward_from_spell_stat": 0.3},
+      "Mender": {"dodge_cap": 0.4, "crit_cap": 0.35, "main_stat": "spell", "hp_from_main": 1.5, "spell_power_mult": 1.2, "mp_from_spell_stat": 3, "ward_from_spell_stat": 0.3}
+    },
+    "classes": {
+      "Samurai": {"_doc": "The one Warden who dodges rather than shrugs: the Martialist ceiling, no extra defense.", "dodge_cap": 0.65, "crit_cap": 0.6, "physical_defense_mult": 1.0, "magical_defense_mult": 1.0}
+    },
+    "trees": {
+      "Paladin:bulwark": {"attack_power_mult": 1.18, "spell_power_mult": 1.18, "max_hp_mult": 1.09, "power_per_level": 0.0039},
+      "Paladin:crusader": {"attack_power_mult": 1.31, "spell_power_mult": 1.31, "max_hp_mult": 1.16, "power_per_level": 0.005},
+      "Paladin:sanctuary": {"attack_power_mult": 1.18, "spell_power_mult": 1.18, "max_hp_mult": 1.09},
+      "Necromancer:curses": {"attack_power_mult": 1.09, "spell_power_mult": 1.53, "max_hp_mult": 1.04, "power_per_level": -0.0066},
+      "Necromancer:binder": {"attack_power_mult": 1.16, "spell_power_mult": 1.62, "max_hp_mult": 1.08},
+      "Necromancer:gravecaller": {"attack_power_mult": 1.2, "spell_power_mult": 1.68, "max_hp_mult": 1.1, "summon_power_per_level": 0.012},
+      "Myrmidon:arms_master": {"attack_power_mult": 1.21, "spell_power_mult": 1.21, "max_hp_mult": 1.1, "power_per_level": 0.0031},
+      "Myrmidon:skirmisher": {"attack_power_mult": 1.05, "spell_power_mult": 1.05, "max_hp_mult": 1.02, "power_per_level": 0.0023},
+      "Myrmidon:mercenary": {"attack_power_mult": 0.99, "spell_power_mult": 0.99, "max_hp_mult": 0.99},
+      "Cleric:battle_priest": {"attack_power_mult": 0.85, "spell_power_mult": 1.02, "max_hp_mult": 0.93, "power_per_level": -0.0023},
+      "Cleric:restoration": {"attack_power_mult": 0.87, "spell_power_mult": 1.04, "max_hp_mult": 0.94},
+      "Cleric:inquisitor": {"attack_power_mult": 0.98, "spell_power_mult": 1.18, "max_hp_mult": 0.99},
+      "Samurai:iai": {"attack_power_mult": 1.09, "spell_power_mult": 1.09, "max_hp_mult": 1.04},
+      "Samurai:bushido": {"attack_power_mult": 1.28, "spell_power_mult": 1.28, "max_hp_mult": 1.14},
+      "Samurai:kenjutsu": {"attack_power_mult": 0.74, "spell_power_mult": 0.74, "max_hp_mult": 0.87},
+      "Elementalist:conflux": {"attack_power_mult": 1.15, "spell_power_mult": 1.61, "max_hp_mult": 1.07, "power_per_level": 0.0032},
+      "Elementalist:stormcalling": {"attack_power_mult": 1.29, "spell_power_mult": 1.81, "max_hp_mult": 1.15, "power_per_level": 0.008},
+      "Elementalist:fifth_element": {"attack_power_mult": 1.44, "spell_power_mult": 2.02, "max_hp_mult": 1.22, "power_per_level": 0.0052},
+      "Druid:grove": {"attack_power_mult": 0.95, "spell_power_mult": 1.14, "max_hp_mult": 0.97, "power_per_level": -0.0022},
+      "Druid:alraune": {"attack_power_mult": 1.07, "spell_power_mult": 1.28, "max_hp_mult": 1.03},
+      "Druid:purifier": {"attack_power_mult": 1.51, "spell_power_mult": 1.81, "max_hp_mult": 1.25},
+      "Monk:tiger": {"attack_power_mult": 1.04, "spell_power_mult": 1.04, "max_hp_mult": 1.02},
+      "Monk:crane": {"attack_power_mult": 0.99, "spell_power_mult": 0.99, "max_hp_mult": 0.99, "power_per_level": -0.0034},
+      "Monk:verdant_heart": {"attack_power_mult": 1.01, "spell_power_mult": 1.01, "max_hp_mult": 1.0, "power_per_level": -0.0055},
+      "Berserker:carnage": {"attack_power_mult": 0.83, "spell_power_mult": 0.83, "max_hp_mult": 0.92},
+      "Berserker:bloodlust": {"attack_power_mult": 0.79, "spell_power_mult": 0.79, "max_hp_mult": 0.9, "power_per_level": 0.0023},
+      "Berserker:war_wolf": {"attack_power_mult": 0.5, "spell_power_mult": 0.5, "max_hp_mult": 0.75, "power_per_level": -0.0038},
+      "Shinobi:kage": {"attack_power_mult": 1.3, "spell_power_mult": 1.3, "max_hp_mult": 1.15},
+      "Shinobi:ninjutsu": {"attack_power_mult": 1.35, "spell_power_mult": 1.35, "max_hp_mult": 1.18, "power_per_level": 0.0033},
+      "Shinobi:tools": {"attack_power_mult": 1.2, "spell_power_mult": 1.2, "max_hp_mult": 1.1},
+      "Kannagi:barrier_arts": {"attack_power_mult": 0.42, "spell_power_mult": 0.5, "max_hp_mult": 0.71, "power_per_level": -0.0075, "hp_per_level": -0.012},
+      "Kannagi:ancestral_spirits": {"attack_power_mult": 0.95, "spell_power_mult": 1.14, "max_hp_mult": 0.97},
+      "Kannagi:kotodama": {"attack_power_mult": 0.69, "spell_power_mult": 0.83, "max_hp_mult": 0.84, "power_per_level": -0.0092, "hp_per_level": -0.007},
+      "Beastmaster:predator": {"attack_power_mult": 1.2, "spell_power_mult": 1.68, "max_hp_mult": 1.1},
+      "Beastmaster:behemoth": {"attack_power_mult": 1.16, "spell_power_mult": 1.62, "max_hp_mult": 1.08, "power_per_level": 0.0032},
+      "Beastmaster:rites": {"attack_power_mult": 1.67, "spell_power_mult": 2.34, "max_hp_mult": 1.33, "power_per_level": 0.0042}
+    }
+  },
+  "_weapon_styles": "How you hold your weapons changes a basic Attack (WeaponStyle.gd). dual_wield: a weapon in each hand strikes twice, the first hit at first_mult and the off-hand hit at second_mult (a double_strike talent raises the second hit and keeps the first at full). two_handed: a two-handed weapon hits at damage_mult and may Stagger (stagger_chance, stagger_turns). focus: a focus in the off hand restores mp_regen of max MP at the start of each turn.",
+  "weapon_styles": {
+    "dual_wield": {"first_mult": 0.85, "second_mult": 0.55},
+    "two_handed": {"damage_mult": 1.2, "stagger_chance": 0.15, "stagger_turns": 2},
+    "focus": {"mp_regen": 0.04}
+  },
+  "_field_status": "Statuses while exploring (FieldStatus.gd): each step is one turn. Damage-over-time ticks at damage_mult of its battle tick and never takes anyone below min_hp.",
+  "field_status": {
+    "damage_mult": 0.5,
+    "min_hp": 1
+  },
+  "intents": {
+    "boss_charge": true,
+    "charge_power_mult": 2.0,
+    "regular_charge_chance": 0.4,
+    "regular_charge_min_power": 20
+  },
+  "double_strike": {
+    "_doc": "Talent double_strike (Monk Empty Hand, Shinobi Twin Fangs, Samurai Two Heavens): a basic Attack lands a second hit on the same target at the talent's mult, using the off-hand weapon's damage when dual wielding. The second hit puts second_break x attack_weak_break extra points on the Break meter. fists: weapon damage for the listed classes with an empty main hand = base x the rarity multiplier at item level = character level, plus gloves x the hands armor's Armor.",
+    "second_break": 0.5,
+    "fists": {"classes": ["Monk"], "base": 8, "rarity": "uncommon", "gloves": 0.5}
+  },
+  "rhythm": {
+    "skill_cost_mult": 1.6,
+    "cost_per_level": 0.1,
+    "attack_restore": 0.12,
+    "defend_restore": 0.15,
+    "riposte_bonus": 0.3,
+    "attack_weak_break": 2,
+    "_doc": "The combat rhythm for heroes (you and your party): skills cost skill_cost_mult x their listed MP/SP, rising cost_per_level per level so they keep pace with your pools; a basic attack restores attack_restore of max MP and SP, a Defend restores defend_restore. A Perfect Guard sets up a riposte: your next action deals +riposte_bonus. A basic attack on a weakness puts attack_weak_break points on the Break meter (skills put 1)."
+  },
+  "weakness_bonus": 0.3,
+  "_weakness_bonus": "Extra damage for a hit on a weakness (damage type or element), on top of the affinity itself.",
+  "break": {
+    "regular_hits": 2,
+    "elite_hits": 2,
+    "boss_hits": 3,
+    "hero_hits": 3,
+    "growth_per_break": 1,
+    "combo_bonus": 1,
+    "broken_damage_bonus": 0.3,
+    "link_gain": 25,
+    "_doc": "Break counts weakness hits (damage type or element the enemy is weak to): each is 1 point, a hit that also triggers a combo is 1 more. Neutral hits don't count. Heroes and companions have the same meter (hero_hits): enemies hitting their weaknesses (race, armor) break them too. At the enemy's threshold it is Broken; each break raises that enemy's threshold by growth_per_break."
+  },
+  "bestiary": {
+    "enabled": true,
+    "scholar_classes": ["Elementalist", "Necromancer", "Druid", "Kannagi"],
+    "scholar_traits": ["scholarly"],
+    "_doc": "Enemy weaknesses show ??? until found: a weakness hit reveals it for that race, a Break reveals all. Inspect reveals all when a party member is a scholar class or has a scholar trait."
+  },
+  "seal": {
+    "_doc": "SEALED (Kannagi seals): a sealed character can't use skills; a skill turns into a basic attack (or a Defend, if it was meant for an ally), and a boss's charge-up is lost. Bosses and the player's side (player, companions, summons): a seal lasts at most boss_max_turns, then boss_immune_turns of immunity. Regular foes get the full duration.",
+    "blocks_skills": true,
+    "boss_max_turns": 1,
+    "boss_immune_turns": 3
+  },
+  "guard": {
+    "enabled": true,
+    "damage_mult": 0.5,
+    "attacker_pips": 1,
+    "counter_mult": 0.75,
+    "_doc": "Perfect Guard: a hero who Defends while an enemy's shown intent targets them (or a boss is charging) takes damage_mult of the already-halved damage, gains no Break pips, gives the attacker attacker_pips, and counters a charged strike for counter_mult of a basic hit."
+  },
+  "link": {
+    "max": 100,
+    "start_per_momentum": 10,
+    "gain_per_hit": 4,
+    "gain_combo": 15,
+    "gain_link_skill": 15,
+    "ultimate_cost": 50,
+    "unison_cost": 100,
+    "unison_mult": 1.4
+  }
+}

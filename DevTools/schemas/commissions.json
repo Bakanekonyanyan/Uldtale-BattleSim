@@ -1,0 +1,111 @@
+{
+ "tab": "Commissions",
+ "file": "data/commissions.json",
+ "order": 53,
+ "description": "Shop commissions and standing (CommissionManager.gd).",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Commissions",
+   "fields": [
+    {
+     "name": "deadline_days",
+     "type": "int",
+     "min": 1
+    },
+    {
+     "name": "reward_per_value",
+     "type": "float",
+     "min": 0
+    },
+    {
+     "name": "min_reward",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "type": "object_list",
+     "item_label": "tier",
+     "fields": [
+      {
+       "name": "done",
+       "type": "int",
+       "min": 0,
+       "help": "Commissions completed."
+      },
+      {
+       "name": "name",
+       "type": "str"
+      },
+      {
+       "name": "discount",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "success",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      }
+     ],
+     "name": "standing_tiers",
+     "help": "[{done, name, discount, success}]"
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Shops",
+   "path": [
+    "shops"
+   ],
+   "key_label": "Shop",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "line",
+     "type": "text"
+    },
+    {
+     "name": "materials",
+     "type": "map",
+     "key": {
+      "type": "ref",
+      "source": "materials"
+     },
+     "value": {
+      "type": "object",
+      "fields": [
+       {
+        "name": "qty",
+        "type": "list",
+        "item": {
+         "type": "int"
+        },
+        "labels": [
+         "min",
+         "max"
+        ]
+       },
+       {
+        "name": "min_floor",
+        "type": "int",
+        "optional": true,
+        "min": 1
+       }
+      ]
+     },
+     "help": "Material -> quantity range and the deepest floor reached needed."
+    }
+   ],
+   "key_help": "shop -> {name, line, materials: {id: {qty: [min,max], min_floor}}}",
+   "name_field": "name"
+  }
+ ]
+}

@@ -1,0 +1,1695 @@
+{
+	"_comment": "The Guild's social simulation (MemoryManager.gd; docs/design/LIVING_WORLD.md sections A, B, G). Memories are what an adventurer (or you) remembers about someone: weight > 0 good, < 0 bad. They fade daily unless core; the same kind about the same person adds up (to the kind's cap). Gossip copies strong memories to listeners at a fraction of their weight.",
+	"memory": {
+		"max_per_holder": 20,
+		"fade_per_day": 0.02,
+		"forget_below": 1.0,
+		"gossip_per_day": 2,
+		"gossip_min_weight": 15,
+		"gossip_share": 0.3,
+		"heard_rapport_factor": 0.5,
+		"full_view_rapport": 40,
+		"grudge_at": -20,
+		"debt_at": 20,
+		"nemesis_learns_after": 2,
+		"nemesis_resist": 0.3
+	},
+	"kinds": {
+		"saved_me": {
+			"weight": 30,
+			"cap": 60,
+			"text": "{about} saved them when they were dying",
+			"you_text": "You saved them when they were dying",
+			"hint": "keeps glancing at you gratefully"
+		},
+		"helped_me": {
+			"weight": 15,
+			"cap": 40,
+			"text": "{about} helped them",
+			"you_text": "You helped them",
+			"hint": "seems glad to see you"
+		},
+		"fought_beside": {
+			"weight": 8,
+			"cap": 40,
+			"text": "fought beside {about}",
+			"you_text": "You fought side by side",
+			"hint": "nods at you like an old comrade"
+		},
+		"gifted_me": {
+			"weight": 5,
+			"cap": 25,
+			"text": "{about} gave them gifts",
+			"you_text": "You gave them gifts",
+			"hint": "smiles when you come in"
+		},
+		"abandoned_me": {
+			"weight": -30,
+			"cap": -60,
+			"text": "{about} left them to die",
+			"you_text": "You left them to die",
+			"hint": "won't meet your eye",
+			"grudge": true
+		},
+		"robbed_me": {
+			"weight": -25,
+			"cap": -60,
+			"text": "{about} robbed them",
+			"you_text": "You robbed them",
+			"hint": "keeps a hand on their purse around you",
+			"grudge": true
+		},
+		"ambushed_me": {
+			"weight": -20,
+			"cap": -50,
+			"text": "{about} ambushed them",
+			"you_text": "You ambushed them",
+			"hint": "watches you like a hawk",
+			"grudge": true
+		},
+		"betrayed_me": {
+			"weight": -35,
+			"cap": -70,
+			"text": "{about} betrayed them",
+			"you_text": "You betrayed them",
+			"hint": "turns away when you approach",
+			"grudge": true
+		},
+		"beat_me": {
+			"weight": -15,
+			"cap": -45,
+			"text": "lost to {about} in a fight",
+			"you_text": "You beat them in a fight",
+			"hint": "glares at you",
+			"honorable_weight": 5
+		},
+		"took_my_bounty": {
+			"weight": -5,
+			"cap": -20,
+			"text": "{about} took a bounty they wanted",
+			"you_text": "You took a bounty they wanted",
+			"hint": "mutters about stolen work"
+		},
+		"killed_my_friend": {
+			"weight": -60,
+			"cap": -100,
+			"core": true,
+			"text": "{about} killed someone they loved",
+			"you_text": "You killed someone they loved",
+			"hint": "looks at you with pure hatred",
+			"grudge": true,
+			"mine_text": "{about} killed someone you cared about"
+		},
+		"avenged_me": {
+			"weight": 50,
+			"cap": 100,
+			"core": true,
+			"text": "{about} avenged someone they lost",
+			"you_text": "You avenged someone they lost",
+			"hint": "would follow you anywhere"
+		},
+		"lost_companion": {
+			"weight": 0,
+			"cap": 0,
+			"core": true,
+			"text": "lost {about}",
+			"you_text": "",
+			"hint": "",
+			"mine_text": "You lost {about}"
+		},
+		"shared_victory": {
+			"weight": 10,
+			"cap": 40,
+			"text": "{about} joined their company for a job and won",
+			"you_text": "You joined their company and won",
+			"mine_text": "You joined {about}'s company and won",
+			"hint": "talks about the job you did together"
+		},
+		"shared_hardship": {
+			"weight": 4,
+			"cap": 30,
+			"text": "{about} joined their company on a bad job",
+			"you_text": "You joined their company on a hard job",
+			"mine_text": "You had a hard job with {about}'s company",
+			"hint": "remembers you stuck it out with them"
+		},
+		"jealous_of": {
+			"weight": -10,
+			"cap": -80,
+			"text": "is jealous of {about}",
+			"you_text": "",
+			"hint": ""
+		},
+		"slandered": {
+			"weight": -8,
+			"cap": -30,
+			"text": "heard ugly things about {about}",
+			"you_text": "",
+			"hint": ""
+		},
+		"bullied_me": {
+			"weight": -12,
+			"cap": -40,
+			"grudge": true,
+			"text": "{about} bullied them",
+			"you_text": "",
+			"mine_text": "{about} bullied you",
+			"hint": ""
+		},
+		"taught_me": {
+			"weight": 8,
+			"cap": 30,
+			"text": "learned a great deal from {about}",
+			"you_text": "You taught them",
+			"mine_text": "{about} taught you",
+			"hint": ""
+		},
+		"stood_up_for_me": {
+			"weight": 15,
+			"cap": 40,
+			"text": "{about} stood up for them",
+			"you_text": "You stood up for them",
+			"mine_text": "{about} stood up for you",
+			"hint": "seems to think you're one of the good ones"
+		},
+		"fulfilled_drive": {
+			"weight": 30,
+			"cap": 60,
+			"core": true,
+			"text": "{about} helped them with what they live for",
+			"you_text": "You helped them with what they live for",
+			"hint": "would follow you anywhere"
+		},
+		"made_peace": {
+			"weight": 10,
+			"cap": 30,
+			"text": "{about} made peace between them and a rival",
+			"you_text": "You made peace for them",
+			"hint": "nods to you warmly"
+		},
+		"introduced_us": {
+			"weight": 4,
+			"cap": 12,
+			"text": "{about} introduced them to a friend",
+			"you_text": "You introduced them to someone",
+			"hint": ""
+		},
+		"sided_against_me": {
+			"weight": -20,
+			"cap": -50,
+			"grudge": true,
+			"text": "{about} sided against them",
+			"you_text": "You sided against them",
+			"hint": "won't meet your eye"
+		},
+		"shamed_me": {
+			"weight": -20,
+			"cap": -50,
+			"grudge": true,
+			"text": "{about} called them out in front of everyone",
+			"you_text": "You called them out in public",
+			"hint": "glares at you"
+		}
+	},
+	"heard_hint": "has heard things about you",
+	"relations": {
+		"_doc": "NPC-to-NPC relationships (RelationsManager.gd). Affinity -100..100 between two adventurers who've interacted; each keeps at most max_per_npc relations (the weakest is forgotten).",
+		"max_per_npc": 8,
+		"town_pairs_per_day": 3,
+		"compatible": [
+			[
+				"kind",
+				"kind"
+			],
+			[
+				"devout",
+				"devout"
+			],
+			[
+				"scholarly",
+				"scholarly"
+			],
+			[
+				"loyal",
+				"honorable"
+			],
+			[
+				"cheerful",
+				"kind"
+			],
+			[
+				"cheerful",
+				"cheerful"
+			],
+			[
+				"cautious",
+				"cautious"
+			],
+			[
+				"ambitious",
+				"ambitious"
+			],
+			[
+				"reckless",
+				"reckless"
+			],
+			[
+				"honorable",
+				"honorable"
+			],
+			[
+				"loyal",
+				"loyal"
+			]
+		],
+		"clashing": [
+			[
+				"honorable",
+				"cruel"
+			],
+			[
+				"cautious",
+				"reckless"
+			],
+			[
+				"greedy",
+				"kind"
+			],
+			[
+				"lazy",
+				"ambitious"
+			],
+			[
+				"cheerful",
+				"aloof"
+			],
+			[
+				"boastful",
+				"aloof"
+			],
+			[
+				"cowardly",
+				"reckless"
+			],
+			[
+				"kind",
+				"cruel"
+			]
+		],
+		"events": {
+			"job_success": 4,
+			"job_fail": 2,
+			"job_fail_blame": -4,
+			"rescued": 20,
+			"rescuer": 5,
+			"generous": 1,
+			"ledger_rivalry_week": -3,
+			"passed_over": -5,
+			"ledger_neighbour_week": -1
+		},
+		"blame_traits": [
+			"boastful",
+			"cruel"
+		],
+		"generous_traits": [
+			"kind",
+			"cheerful",
+			"loyal"
+		],
+		"thresholds": {
+			"friends": 40,
+			"sworn": 70,
+			"rivals": -40,
+			"feud": -70
+		},
+		"ripple": 0.25,
+		"ripple_min": 4,
+		"pair_with_friend": 0.5,
+		"pair_with_sworn": 0.9,
+		"group_bonus_per_member": 0.08,
+		"rescue_chance": 0.35,
+		"chemistry_mult": 2,
+		"familiar_share": 0.5,
+		"acquainted_at": 15,
+		"pair_with_acquaintance": 0.15,
+		"weekly_drift": 1,
+		"clash_mult": 2
+	},
+	"_actions": "Your social actions at the Tavern (SocialActions.gd), one per adventurer per day, both in town. introduce: two adventurers who barely know each other (|affinity| < know_below) meet: affinity base + chemistry x chem_mult (a clash can sour it). peace: a rival or feud pair; chance = base + (your rapport with both)/rapport_div + peacemaker traits; success raises affinity and rapport, failure costs rapport. side: take their side against a rival: rapport with them up, with the rival down (a grudge, so the rival may come for you on an expedition). defend: call out someone who bullied them: rapport with them up, the bully resents you; a bully who is cowardly or below your level backs down for good.",
+	"actions": {
+		"introduce": {
+			"know_below": 20,
+			"base": 8,
+			"chem_mult": 6,
+			"rapport": 1
+		},
+		"peace": {
+			"base": 0.3,
+			"rapport_div": 400,
+			"peacemaker_traits": [
+				"honorable",
+				"kind",
+				"loyal"
+			],
+			"trait_bonus": 0.15,
+			"affinity": 35,
+			"rapport": 4,
+			"fail_rapport": -3
+		},
+		"side": {
+			"affinity": -10,
+			"rapport": 8,
+			"rival_rapport": -10
+		},
+		"defend": {
+			"days": 30,
+			"rapport": 8,
+			"bully_rapport": -6
+		}
+	},
+	"drama": {
+		"_doc": "Phase 3 drama (DramaManager.gd; LIVING_WORLD.md A, F): companies, invitations, romance, grief, lethal feuds, jealousy.",
+		"companies": {
+			"max_size": 3,
+			"join_min_affinity": 40,
+			"adjectives": [
+				"Ashpelt",
+				"Ember",
+				"Iron",
+				"Silver",
+				"Gloam",
+				"Thorn",
+				"Wild",
+				"Stone",
+				"Dawn",
+				"Hollow",
+				"Crimson",
+				"Oak",
+				"Storm",
+				"Lantern",
+				"Raven",
+				"Briar"
+			],
+			"nouns": [
+				"Wardens",
+				"Blades",
+				"Company",
+				"Fellowship",
+				"Lanterns",
+				"Wolves",
+				"Oath",
+				"Hands",
+				"Pact",
+				"Seekers",
+				"Watch",
+				"Banners",
+				"Few",
+				"Circle"
+			]
+		},
+		"invitations": {
+			"chance_per_day": 0.04,
+			"min_rapport": 40,
+			"valid_days": 3,
+			"max_heroes": 3,
+			"decline_limit": 3,
+			"decline_rapport": -3,
+			"victory_rapport": 5,
+			"hardship_rapport": 1,
+			"guest_days": 4
+		},
+		"romance": {
+			"weekly_chance": 0.1,
+			"compatible_mult": 2.0,
+			"aloof_trait": "aloof",
+			"pair_mult": 1.5
+		},
+		"grief": {
+			"days": [
+				14,
+				28
+			],
+			"job_chance_mult": 0.4,
+			"outcomes": {
+				"vengeance": {
+					"base": 1.0,
+					"traits": {
+						"reckless": 2.0,
+						"loyal": 2.0,
+						"honorable": 1.5
+					}
+				},
+				"withdraws": {
+					"base": 0.5,
+					"traits": {
+						"cautious": 2.0,
+						"cowardly": 2.5,
+						"kind": 1.5
+					}
+				},
+				"hardens": {
+					"base": 0.6,
+					"traits": {
+						"ambitious": 2.0,
+						"cruel": 2.5
+					}
+				},
+				"carries_on": {
+					"base": 1.2,
+					"traits": {
+						"cheerful": 2.0,
+						"devout": 2.0
+					}
+				}
+			},
+			"harden_traits": [
+				"aloof",
+				"cruel"
+			],
+			"vengeance_job_chance": 0.6,
+			"vengeance_days": 120,
+			"vengeance_feud": -80,
+			"avenged_rapport": 25,
+			"min_affinity": 30
+		},
+		"feuds": {
+			"weekly_chance": 0.08,
+			"cruel_mult": 2.0,
+			"gentle_mult": 0.5,
+			"gentle_traits": [
+				"honorable",
+				"kind"
+			],
+			"lethal_chance": 0.25,
+			"lethal_level_gap": 5,
+			"injury_days": [
+				4,
+				9
+			],
+			"killer_affinity": -50,
+			"honourable_conduct": true,
+			"killer_demerits": 3,
+			"killer_rank_drop": 1
+		},
+		"jealousy": {
+			"archetype": "yandere",
+			"stage": "jealousy",
+			"margin": 0,
+			"affinity": -8,
+			"gossip_at": -20,
+			"gossip_listeners": 2,
+			"gossip_affinity": -4,
+			"sabotage_at": -40,
+			"sabotage_chance": 0.25,
+			"caught_chance": 0.5,
+			"caught_affinity": -30,
+			"injury_days": [
+				3,
+				6
+			],
+			"break_below": 20,
+			"break_rivalry": 5
+		}
+	},
+	"life": {
+		"_doc": "Adventurers' own social moves (SocialLife.gd). approaches: they come up to YOU in the Tavern (queued, played when you walk in). acts: they do the same with each other (Tavern talk). Favours are remembered: whoever got a drink or a gift wants to return it.",
+		"approaches": {
+			"max_pending": 3,
+			"expire_days": 3,
+			"per_day": 2,
+			"base_chance": 0.02,
+			"per_rapport": 0.0012,
+			"owed_bonus": 0.12,
+			"clan_mult": 1.5,
+			"fame_bonus": 0.02,
+			"trait_mult": {
+				"cheerful": 1.6,
+				"kind": 1.3,
+				"boastful": 1.3,
+				"ambitious": 1.2,
+				"loyal": 1.1,
+				"aloof": 0.4,
+				"cowardly": 0.7,
+				"cruel": 0.5,
+				"greedy": 0.6,
+				"lazy": 0.8
+			},
+			"kinds": {
+				"introduce": {
+					"weight": 3,
+					"max_rapport": 9,
+					"rapport": [
+						2,
+						4
+					]
+				},
+				"drink": {
+					"weight": 5,
+					"min_rapport": -5,
+					"rapport": [
+						3,
+						6
+					],
+					"return_rapport": [
+						5,
+						9
+					],
+					"snub_rapport": -3,
+					"proud": [
+						"boastful",
+						"cruel",
+						"ambitious"
+					]
+				},
+				"gift": {
+					"weight": 3,
+					"min_rapport": 20,
+					"generous_min": 8,
+					"generous": [
+						"kind",
+						"cheerful",
+						"loyal"
+					],
+					"thank_rapport": [
+						2,
+						4
+					],
+					"refuse_respect": 1,
+					"refuse_hurt": -4,
+					"respect": [
+						"kind",
+						"honorable"
+					],
+					"gear_at": 60,
+					"gear_chance": 0.25
+				},
+				"toast": {
+					"weight": 4,
+					"min_rapport": 0,
+					"days_after_clear": 3,
+					"rapport": [
+						2,
+						4
+					],
+					"house_rapport": 2
+				}
+			},
+			"return_days": 7,
+			"return_bonus": 3,
+			"gift_pools": [
+				{
+					"max_level": 10,
+					"items": [
+						"health_potion",
+						"antidote_herb",
+						"awakening_spice",
+						"stone_shard",
+						"glowcap_mushroom",
+						"linen_cloth",
+						"rawhide",
+						"iron_ore",
+						"homeward_thread",
+						"coagulant_bandage"
+					]
+				},
+				{
+					"max_level": 25,
+					"items": [
+						"mana_potion",
+						"stamina_potion",
+						"flame_flask",
+						"frost_crystal",
+						"smoke_bomb",
+						"warmth_charm",
+						"clarity_droplet",
+						"silk_cloth",
+						"thick_hide",
+						"mithril_ore",
+						"field_dressing"
+					]
+				},
+				{
+					"max_level": 999,
+					"items": [
+						"greater_health_potion",
+						"ether",
+						"berserker_brew",
+						"holy_water",
+						"thunder_orb",
+						"sages_draught",
+						"ironbark_tonic",
+						"spellweave_cloth",
+						"drake_hide",
+						"monster_core",
+						"waystone"
+					]
+				}
+			],
+			"lines": {
+				"introduce": [
+					"{name} slides onto the bench beside you. \"Don't think we've met. {name}, {cls}. I've heard your name around the board.\"",
+					"{name} raises a mug from across the room, then wanders over. \"You're the one everyone's talking about. I'm {name}.\""
+				],
+				"drink": [
+					"{name} sets a mug in front of you. \"On me. You look like you've earned it.\"",
+					"\"Barkeep! One for my friend here.\" {name} grins and pushes a drink your way.",
+					"{name} drops into the seat across from you with two mugs. \"Can't drink alone, can I?\""
+				],
+				"gift": [
+					"{name} presses something into your hands. \"Picked this up on my last job. Thought of you.\" ({item})",
+					"\"Here - I've no use for it, and you'll put it to work.\" {name} hands you {item}.",
+					"{name} looks almost shy. \"For watching my back. Don't make a fuss.\" ({item})"
+				],
+				"toast": [
+					"{name} climbs onto a bench. \"To {you}, who came back from {place} with the boss's head!\" The room drinks.",
+					"{name} raises a mug in your direction. \"Heard about {place}. Here's to you!\""
+				]
+			}
+		},
+		"acts": {
+			"per_day": 3,
+			"want_friends": 2,
+			"lonely_mult": 1.5,
+			"kinds": {
+				"buy_round": {
+					"weight": 5,
+					"min_aff": -10,
+					"aff": [
+						2,
+						4
+					],
+					"owes": true,
+					"line": [
+						"{a} bought {b} a round.",
+						"{a} slid a mug across the table to {b}.",
+						"{a} stood {b} a drink and an earful about the lower floors.",
+						"{a} and {b} closed out the night over a pitcher."
+					]
+				},
+				"gift": {
+					"weight": 2,
+					"min_aff": 15,
+					"aff": [
+						4,
+						7
+					],
+					"owes": true,
+					"line": [
+						"{a} gave {b} {gift}.",
+						"{a} pressed {gift} into {b}'s hands.",
+						"{b} got {gift} from {a}, \"for luck\"."
+					]
+				},
+				"share_meal": {
+					"weight": 3,
+					"min_aff": 5,
+					"aff": [
+						1,
+						3
+					],
+					"line": [
+						"{a} and {b} shared a meal and swapped stories.",
+						"{a} cooked for {b}. It was mostly edible.",
+						"{a} and {b} split a roast and argued about the best way through the caves."
+					]
+				},
+				"repay": {
+					"weight": 6,
+					"aff": [
+						3,
+						5
+					],
+					"line": [
+						"{a} returned {b}'s kindness with a round of their own.",
+						"{a} paid {b} back with a drink.",
+						"{a} settled up with {b} - and then some."
+					]
+				},
+				"snub": {
+					"weight": 0,
+					"aff": [
+						-4,
+						-2
+					],
+					"line": [
+						"{b} turned down {a}'s offer of a drink.",
+						"{b} gave {a} the cold shoulder.",
+						"{a} tried to make friends with {b}. It went badly."
+					]
+				}
+			},
+			"snub_on_clash": 0.5,
+			"gift_names": [
+				"a whetstone",
+				"a pouch of healing herbs",
+				"a lucky charm",
+				"a sharpened knife",
+				"a warm cloak",
+				"a flask of good brandy",
+				"a map of the lower floors",
+				"a carved token",
+				"a spare set of bandages",
+				"a monster fang on a cord"
+			],
+			"friends_line": "{a} and {b} have become fast friends."
+		}
+	},
+	"clans": {
+		"_doc": "Clans (Clans.gd): a Leader and a Sub Leader (who runs clan business while the leader is away on a Guild request). Leaders with friends found them; clans recruit, bond, settle quarrels, fall out with rival clans and fight them in the field - never in town. You can join one, or found your own (rank D+).",
+		"max_clans": 5,
+		"max_members": 6,
+		"found_min_friends": 2,
+		"found_chance": 0.3,
+		"leader_traits": [
+			"ambitious",
+			"honorable",
+			"loyal",
+			"cheerful",
+			"boastful"
+		],
+		"recruit_chance": 0.6,
+		"recruit_min_aff": 30,
+		"recruit_min_avg": 0,
+		"leave_below": -25,
+		"bond_per_week": 1,
+		"rival_aff": -1,
+		"player": {
+			"invite_leader_rapport": 45,
+			"invite_avg_rapport": 10,
+			"invite_chance": 0.5,
+			"hire_discount": 0.5,
+			"weekly_rapport": 1,
+			"leave_rapport": -10,
+			"decline_cooldown_days": 21,
+			"found_min_rank": "D",
+			"found_cost": 5000,
+			"found_with": 2,
+			"found_friend_rapport": 40,
+			"invite_accept": [
+				[
+					40,
+					0.9
+				],
+				[
+					20,
+					0.5
+				],
+				[
+					5,
+					0.15
+				]
+			],
+			"invite_cooldown_days": 7,
+			"join_min_rapport": 0,
+			"welcome_rapport": 5,
+			"appoint_rapport": 5,
+			"leave_rapport_player": -20,
+			"rival_rapport": -20,
+			"disband_rapport": -5
+		},
+		"names": {
+			"forms": [
+				"The {adj} {noun}",
+				"{noun} of the {adj} {thing}"
+			],
+			"adj": [
+				"Iron",
+				"Silver",
+				"Ember",
+				"Gloam",
+				"Oaken",
+				"Storm",
+				"Ashen",
+				"Golden",
+				"Hollow",
+				"Crimson",
+				"Moonlit",
+				"Thorned"
+			],
+			"noun": [
+				"Oath",
+				"Hearth",
+				"Banner",
+				"Kin",
+				"Covenant",
+				"Lodge",
+				"Brotherhood",
+				"Sisterhood",
+				"Accord",
+				"Vanguard",
+				"Order",
+				"Hold"
+			],
+			"thing": [
+				"Flame",
+				"Gate",
+				"Tree",
+				"Crown",
+				"Hound",
+				"Star",
+				"Shield",
+				"River"
+			]
+		},
+		"mottos": [
+			"No one walks alone.",
+			"We go down together and come up together.",
+			"First in, last out.",
+			"Coin, steel and each other.",
+			"The deep remembers us.",
+			"Mend, guard, strike.",
+			"Loud cups, sharp blades.",
+			"Kin before glory."
+		],
+		"mediate_aff": 8,
+		"log_keep": 12,
+		"battles": {
+			"npc_chance": 0.3,
+			"challenge_chance": 0.25,
+			"challenge_days": 14,
+			"group": [
+				2,
+				3
+			],
+			"glory_win": 10,
+			"glory_loss": -3,
+			"withdraw_glory": -5,
+			"injury_days": [
+				2,
+				5
+			],
+			"ally_chance": 0.5
+		},
+		"hall": {
+			"_doc": "Clan jobs and clan halls (ClanHall.gd). Each week a clan whose Leader or Sub Leader is in town may send a team (2-3 idle members, the strongest as captain) on a clan job, a floor harder than usual. Success: glory and coin for the clan treasury (members of your clan who aren't its leader get your_share of it). In your clan you send teams yourself (Send a team...); while you're away your Sub Leader does. A hall (cost, from the treasury then your purse; NPC clans build one when the treasury allows) opens a shared stash for consumables and materials and a notice board where members post what they need. Clan rank comes from glory and gives perks.",
+			"cost": 5000,
+			"base_stash": 4,
+			"ranks": [
+				{
+					"glory": 0,
+					"name": "Fledgling",
+					"job_bonus": 0.0,
+					"stash": 0,
+					"hire_bonus": 0.0
+				},
+				{
+					"glory": 25,
+					"name": "Known",
+					"job_bonus": 0.03,
+					"stash": 4,
+					"hire_bonus": 0.0
+				},
+				{
+					"glory": 60,
+					"name": "Respected",
+					"job_bonus": 0.05,
+					"stash": 8,
+					"hire_bonus": 0.1
+				},
+				{
+					"glory": 120,
+					"name": "Renowned",
+					"job_bonus": 0.08,
+					"stash": 14,
+					"hire_bonus": 0.15
+				},
+				{
+					"glory": 250,
+					"name": "Legendary",
+					"job_bonus": 0.12,
+					"stash": 20,
+					"hire_bonus": 0.2
+				}
+			],
+			"jobs": {
+				"weekly_chance": 0.6,
+				"team": [
+					2,
+					3
+				],
+				"floor_bonus": 1,
+				"glory": 4,
+				"boss_chance": 0.2,
+				"boss_glory": 8,
+				"coin_per_floor": 120,
+				"your_share": 0.25,
+				"cooldown_days": 3
+			},
+			"board": {
+				"post_chance": 0.12,
+				"max_posts": 4,
+				"days": 10,
+				"glory": 2,
+				"rapport": 4,
+				"npc_fill_chance": 0.12,
+				"npc_fill_aff": 6,
+				"pay_mult": 1.0
+			}
+		}
+	},
+	"favours": {
+		"_doc": "Adventurers asking YOU for help (Favours.gd). They come to you in the Tavern (an approach) once they trust you a little. Accept and it's a promise: keep it in time for rapport, break it and they remember. loan: lend them coin, repaid with a little extra (or late, or never - temperament). item: they need something for their next job. word: have a word with their rival (a chance, from your rapport with the rival). search: a friend of theirs is out on a job - look in on them when your next expedition goes there.",
+		"min_rapport": 10,
+		"max_active": 3,
+		"approach_weight": 3,
+		"accept_rapport": 2,
+		"decline_rapport": -1,
+		"proud": [
+			"boastful",
+			"ambitious",
+			"cruel"
+		],
+		"proud_decline": -3,
+		"fail_rapport": -8,
+		"kinds": {
+			"loan": {
+				"weight": 3,
+				"copper_per_level": [
+					15,
+					30
+				],
+				"days": [
+					5,
+					9
+				],
+				"interest": 0.2,
+				"repay_chance": 0.75,
+				"trait_repay": {
+					"honorable": 1.3,
+					"loyal": 1.2,
+					"greedy": 0.6,
+					"lazy": 0.7,
+					"reckless": 0.8
+				},
+				"repaid_rapport": 6,
+				"late_tries": 3
+			},
+			"item": {
+				"weight": 3,
+				"days": [
+					4,
+					7
+				],
+				"pay_mult": 1.5,
+				"rapport": 6
+			},
+			"word": {
+				"weight": 2,
+				"base": 0.35,
+				"rapport_div": 200,
+				"success_aff": 15,
+				"success_rapport": 6,
+				"rival_fail_rapport": -4
+			},
+			"search": {
+				"weight": 2,
+				"days": [
+					6,
+					10
+				],
+				"rapport": 10,
+				"friend_rapport": 8
+			}
+		},
+		"lines": {
+			"loan": [
+				"{name} lowers their voice. \"I'm short this week. Could you spare {amount}? I'll pay you back by day {due}, with a little extra.\""
+			],
+			"item": [
+				"\"My next job's a nasty one and I'm out of {item}. Could you find me one by day {due}? I'll make it worth your while.\" {name} looks hopeful."
+			],
+			"word": [
+				"{name} glances across the room at {rival}. \"We can't be in the same room without it going badly. They might listen to you. Would you have a word?\""
+			],
+			"search": [
+				"{name} hasn't touched their drink. \"{friend} went to {location} and should've sent word by now. If you're heading that way, would you look for them? Day {due}, at the latest.\""
+			]
+		},
+		"press": {
+			"_doc": "Pressing a late borrower (Get involved...). Once they've missed the day. chance = base x trait mults (+rank_bonus if you outrank them); a miss can still get half back (partial). Forgive: the debt is gone, they're grateful.",
+			"cooldown_days": 3,
+			"base": 0.5,
+			"rank_bonus": 0.1,
+			"partial": 0.4,
+			"trait_mult": {
+				"honorable": 1.4,
+				"loyal": 1.2,
+				"cowardly": 1.5,
+				"kind": 1.1,
+				"greedy": 0.6,
+				"cruel": 0.5,
+				"boastful": 0.8,
+				"lazy": 0.8
+			},
+			"paid_rapport": -2,
+			"partial_rapport": -3,
+			"fail_rapport": -5,
+			"angry": [
+				"cruel",
+				"boastful",
+				"greedy"
+			],
+			"angry_rapport": -10,
+			"forgive_rapport": 8
+		}
+	},
+	"reputation": {
+		"_doc": "Your name in town (Reputation.gd). Deeds move four axes: word (promises kept/broken), mercy (forgiving vs hounding debtors), valour (rescues and clan battles), generosity (loans, gifts, rounds). The adventurer's friends and clan-mates hear of it: up to spread_max of them shift their rapport by the deed's spread (friends already follow via the rapport ripple, so this reaches clan-mates and acquaintances). Scores fade each week. Effects: newcomers' first impression, how often you're asked favours, borrowers paying when you're known to be hard, clans inviting brave adventurers.",
+		"fade_per_week": 0.9,
+		"cap": 100,
+		"spread_max": 3,
+		"talk_chance": 0.35,
+		"label_at": 10,
+		"strong_at": 30,
+		"deeds": {
+			"kept_promise": {
+				"word": 4,
+				"spread": 2,
+				"talk": "Word is {you} kept their promise to {name}."
+			},
+			"broke_promise": {
+				"word": -6,
+				"spread": -3,
+				"talk": "{name} has been telling anyone who'll listen that {you} let them down."
+			},
+			"rescued": {
+				"word": 3,
+				"valour": 4,
+				"spread": 3,
+				"talk": "They say {you} went into {place} to find {name}'s friend."
+			},
+			"lent": {
+				"generosity": 3,
+				"spread": 1
+			},
+			"forgave": {
+				"mercy": 6,
+				"generosity": 3,
+				"spread": 3,
+				"talk": "{you} forgave {name} a debt, just like that. People noticed."
+			},
+			"pressed": {
+				"mercy": -2,
+				"spread": -1
+			},
+			"hounded": {
+				"mercy": -5,
+				"spread": -2,
+				"talk": "{you} has been leaning on {name} for money, they say."
+			},
+			"clan_win": {
+				"valour": 4,
+				"spread": 0
+			},
+			"withdrew": {
+				"valour": -3,
+				"spread": 0
+			},
+			"gift": {
+				"generosity": 1,
+				"spread": 0
+			},
+			"drink": {
+				"generosity": 0.5,
+				"spread": 0
+			},
+			"graduated": {
+				"word": 2,
+				"generosity": 3,
+				"spread": 2,
+				"talk": "{name} graduated under {you}. Not everyone takes the time to teach."
+			},
+			"brought_in": {
+				"valour": 3,
+				"word": 1,
+				"spread": 0,
+				"talk": "{you} brought {name} in for the Guild's warrant."
+			},
+			"took_bribe": {
+				"word": -3,
+				"spread": 0
+			},
+			"snitched": {
+				"word": -2,
+				"spread": -2,
+				"talk": "Word in the back rooms: {you} sold out {name} to the watch."
+			},
+			"spared": {
+				"mercy": 3,
+				"spread": 2,
+				"talk": "{you} beat {name} in a fight and helped them up."
+			},
+			"humiliated": {
+				"mercy": -3,
+				"valour": 1,
+				"spread": -3,
+				"talk": "{you} beat {name} and took their purse while they lay there."
+			}
+		},
+		"labels": {
+			"word": [
+				"keep your word",
+				"break your promises"
+			],
+			"mercy": [
+				"are forgiving",
+				"hound debtors"
+			],
+			"valour": [
+				"are brave",
+				"back down from a fight"
+			],
+			"generosity": [
+				"are generous",
+				"are tight-fisted"
+			]
+		},
+		"effects": {
+			"first_impression": {
+				"word": 0.15,
+				"generosity": 0.1,
+				"mercy": 0.05,
+				"valour": 0.1,
+				"max": 10
+			},
+			"favour_weight_word": 0.02,
+			"press_bonus_hard": 0.15,
+			"repay_mult_hard": 1.2,
+			"invite_valour": 0.004
+		}
+	},
+	"mentoring": {
+		"_doc": "Taking an apprentice (Mentoring.gd). At rank C or better you can take one adventurer at least one rank below you under your wing (rapport 20+; the proud may refuse). Each week you're both in town you give a lesson: XP from your level, a little rapport. On their own jobs and in your party they learn faster. After style_weeks lessons a same-class apprentice takes up your main talent branch as their playstyle; others gain a small job edge. After graduate_weeks lessons (or when they reach your rank) they graduate: a core memory, rapport, a better chance to become your Sub Leader or join your clan - and the ambitious may set out to surpass you (they come first as title challengers).",
+		"min_rank": "C",
+		"ranks_below": 1,
+		"min_rapport": 20,
+		"proud": [
+			"boastful",
+			"cruel",
+			"aloof"
+		],
+		"proud_refuse": 0.5,
+		"lesson_xp_per_level": 60,
+		"lesson_rapport": 2,
+		"job_xp_mult": 1.5,
+		"party_xp_per_level": 40,
+		"party_rapport": 2,
+		"style_weeks": 4,
+		"edge": 0.05,
+		"graduate_weeks": 10,
+		"graduate_rapport": 10,
+		"sub_bonus": 30,
+		"invite_bonus": 0.2,
+		"rival_traits": [
+			"ambitious",
+			"boastful"
+		],
+		"rival_chance": 0.6,
+		"release_rapport": -6
+	},
+	"town": {
+		"_doc": "Town standing and the townsfolk (TownStanding.gd). Standing = rank x per_rank + your World Firsts x per_first (+champion) + your reputation axes x weights + help (town requests, fading) - disturbance x per_disturbance - overdue fine. Tiers change shop and inn prices (not the Wandering Bazaar), and at the higher tiers the innkeeper tips you off to a rumour each week. Keepers greet you by your standing. Town requests: the townsfolk post small requests (bring an item) in the Tavern (Town...). Town law: hounding debtors in the Tavern and clan battles your clan fights or calls stir up trouble; at fine_at disturbance the Guild clerk fines you. Unpaid past the due day: a Guild demerit and a standing penalty until paid.",
+		"per_rank": 6,
+		"per_first": 4,
+		"champion": 20,
+		"rep_weights": {
+			"word": 0.3,
+			"mercy": 0.2,
+			"valour": 0.2,
+			"generosity": 0.2
+		},
+		"per_disturbance": 3,
+		"overdue_penalty": 15,
+		"help_fade": 0.95,
+		"tiers": [
+			{
+				"at": -100,
+				"name": "Unwelcome",
+				"price": 1.15
+			},
+			{
+				"at": -40,
+				"name": "Watched",
+				"price": 1.07
+			},
+			{
+				"at": -10,
+				"name": "Known",
+				"price": 1.0
+			},
+			{
+				"at": 25,
+				"name": "Respected",
+				"price": 0.95,
+				"tip": true
+			},
+			{
+				"at": 50,
+				"name": "Admired",
+				"price": 0.9,
+				"tip": true
+			},
+			{
+				"at": 80,
+				"name": "Hero of the town",
+				"price": 0.85,
+				"tip": true
+			}
+		],
+		"keepers": {
+			"shop": {
+				"name": "Marta Bell",
+				"role": "the shopkeeper"
+			},
+			"inn": {
+				"name": "Old Bram",
+				"role": "the innkeeper"
+			},
+			"blacksmith": {
+				"name": "Hilde",
+				"role": "the smith"
+			},
+			"alchemist": {
+				"name": "Wren",
+				"role": "the alchemist"
+			},
+			"enchanter": {
+				"name": "Sabine Vey",
+				"role": "the enchanter"
+			},
+			"guild": {
+				"name": "Clerk Oswin",
+				"role": "the Guild clerk"
+			}
+		},
+		"greet": {
+			"Unwelcome": [
+				"{keeper} watches your hands the whole time you're here.",
+				"{keeper} doesn't bother to hide a scowl."
+			],
+			"Watched": [
+				"{keeper} gives you a long look before saying anything.",
+				"\"No trouble today,\" {keeper} says. It isn't a question."
+			],
+			"Known": [
+				"{keeper} nods hello.",
+				"\"Back again?\" {keeper} says."
+			],
+			"Respected": [
+				"{keeper} brightens when you come in.",
+				"\"Good to see you,\" {keeper} says, and means it."
+			],
+			"Admired": [
+				"{keeper} waves you over. \"For you, a fair price - fairer than fair.\"",
+				"{keeper} tells another customer who you are."
+			],
+			"Hero of the town": [
+				"{keeper} insists on shaking your hand. Again.",
+				"\"The town owes you,\" {keeper} says. \"Let me knock a bit off.\""
+			]
+		},
+		"requests": {
+			"weekly_chance": 0.7,
+			"max": 3,
+			"days": [
+				6,
+				10
+			],
+			"qty": [
+				1,
+				2
+			],
+			"pay_mult": 1.5,
+			"help": 5,
+			"who": [
+				"Old Bram",
+				"Marta Bell",
+				"the widow Ashby",
+				"the miller's boy",
+				"Sister Imelda at the shrine",
+				"the night watch"
+			],
+			"lines": [
+				"{who} could use {qty} {item} by day {due}.",
+				"{who} is asking around for {qty} {item} (by day {due})."
+			]
+		},
+		"law": {
+			"disturbance": {
+				"hounded": 2,
+				"clan_battle": 1,
+				"challenge": 1
+			},
+			"decay": 0.7,
+			"fine_at": 4,
+			"fine_per_level": 40,
+			"fine_days": 14,
+			"fine_news": "Clerk Oswin has fined you {amount} for disturbing the peace. Pay it in the Tavern (Town...) by day {due}.",
+			"overdue_news": "Your fine is overdue: the Guild has given you a demerit, and the town remembers."
+		}
+	},
+	"outlaw": {
+		"_doc": "Crime and the law (Outlaw.gd). Notoriety is how much the law knows of your crimes - separate from town standing. Crimes: pickpocket an adventurer (Get involved...), shoplift (Pocket it, in the shop), extort a debtor or a weaker adventurer (Get involved...). Each rolls success (base + Dexterity over 10 x dex_per_point + class bonus - their alertness) and is watched by up to `witnesses` others in town: the honourable report you (+notoriety), the cruel and greedy approve (+rapport), the victim's friends resent you. Caught red-handed: notoriety, and a chance the watch arrests you (pay the fine, bribe the guard, or serve days in the cells). The fence (Tavern -> Town..., once you've stolen) buys hot goods at a better rate and, for a price, quiets the watch. At `wanted_at` notoriety, bounty hunters come for you on expeditions (EncounterManager bounty_hunter): fight or surrender. Notoriety fades weekly. Adventurers are never murdered: crime here is theft, threats and running.",
+		"tiers": [
+			{
+				"at": 0,
+				"name": "Clean"
+			},
+			{
+				"at": 10,
+				"name": "Suspected"
+			},
+			{
+				"at": 30,
+				"name": "Wanted"
+			},
+			{
+				"at": 60,
+				"name": "Infamous"
+			}
+		],
+		"wanted_at": 30,
+		"fade_per_week": 0.85,
+		"cap": 100,
+		"dex_per_point": 0.015,
+		"class_bonus": {
+			"Shinobi": 0.2,
+			"Beastmaster": 0.05
+		},
+		"witnesses": 3,
+		"see_chance": 0.35,
+		"report_traits": [
+			"honorable",
+			"kind",
+			"devout",
+			"loyal"
+		],
+		"approve_traits": [
+			"cruel",
+			"greedy"
+		],
+		"approve_rapport": 3,
+		"friend_rapport": -4,
+		"alert_traits": {
+			"cautious": 0.15,
+			"aloof": 0.05,
+			"cheerful": -0.1,
+			"reckless": -0.05,
+			"lazy": -0.05
+		},
+		"arrest_chance": {
+			"Clean": 0.2,
+			"Suspected": 0.35,
+			"Wanted": 0.6,
+			"Infamous": 0.8
+		},
+		"crimes": {
+			"pickpocket": {
+				"base": 0.5,
+				"per_level_gap": 0.02,
+				"copper_per_level": [
+					15,
+					40
+				],
+				"item_chance": 0.25,
+				"notoriety_caught": 6,
+				"notoriety_reported": 3,
+				"victim_rapport": -12,
+				"cooldown_days": 5
+			},
+			"shoplift": {
+				"base": 0.45,
+				"gear_penalty": 0.25,
+				"notoriety_caught": 8,
+				"notoriety_reported": 3,
+				"ban_days": 7,
+				"standing_bonus": 0.003
+			},
+			"extort": {
+				"base": 0.5,
+				"per_rank": 0.12,
+				"traits": {
+					"cowardly": 0.25,
+					"lazy": 0.05,
+					"cruel": -0.25,
+					"reckless": -0.1,
+					"honorable": -0.15
+				},
+				"copper_per_level": [
+					30,
+					60
+				],
+				"debt_mult": 1.3,
+				"victim_rapport": -20,
+				"notoriety_caught": 10,
+				"notoriety_reported": 4,
+				"cooldown_days": 7
+			}
+		},
+		"jail": {
+			"fine_per_level": 30,
+			"fine_per_notoriety": 6,
+			"pay_clears": 0.4,
+			"serve_clears": 0.7,
+			"days": [
+				2,
+				4
+			],
+			"bribe_mult": 0.5,
+			"bribe_chance": 0.6,
+			"failed_bribe_days": 1
+		},
+		"fence": {
+			"hot_rate": 0.7,
+			"quiet_cost_per_point": 40,
+			"quiet_points": 10
+		},
+		"hunters": {
+			"min_level_gap": -3,
+			"traits": [
+				"honorable",
+				"ambitious",
+				"greedy"
+			],
+			"max_rapport": 30,
+			"group": [
+				1,
+				2
+			],
+			"fine_mult": 1.0,
+			"confiscate": 1.0,
+			"resist_notoriety": 4,
+			"win_news": "Bounty hunters came for {you} in {place} and limped home empty-handed."
+		},
+		"npcs": {
+			"_doc": "NPC outlaws (Outlaw.gd). Crooked adventurers (crook_traits, never the honourable; only crook_share of them, decided once each) commit crimes in town: robbing other adventurers, lifting your purse, or raiding your clan's stash. A crime may be noticed (notice_chance): the crook gains notoriety; robbing you, you notice by your level against theirs. At warrant_at notoriety the Guild posts a warrant (reward copper x level + per notoriety). Anyone can bring them in: you, by catching them on an expedition (encounter outlaw) or turning them in to the watch in the Tavern; or an honourable Guild adventurer (weekly). Brought in: the cells for jail_days, notoriety cleared. Warrants are lifted when notoriety fades below half.",
+			"crook_traits": [
+				"cruel",
+				"greedy"
+			],
+			"never_traits": [
+				"honorable",
+				"devout"
+			],
+			"crime_chance": 0.05,
+			"kinds": {
+				"rob_npc": 4,
+				"rob_you": 3,
+				"stash": 1
+			},
+			"notice_chance": 0.5,
+			"notoriety_per_crime": 12,
+			"rob_copper_per_level": [
+				10,
+				30
+			],
+			"rob_you_max_frac": 0.1,
+			"you_notice_base": 0.4,
+			"you_notice_per_level": 0.04,
+			"warrant_at": 20,
+			"reward_per_level": 60,
+			"reward_per_notoriety": 10,
+			"points": 15,
+			"jail_days": [
+				5,
+				9
+			],
+			"fade_per_week": 0.92,
+			"npc_hunt_chance": 0.15,
+			"hunter_traits": [
+				"honorable",
+				"ambitious"
+			],
+			"turn_in_base": 0.55,
+			"turn_in_per_rank": 0.08,
+			"turn_in_fail_rapport": -15,
+			"betrayed_rapport": -30,
+			"let_go_rapport": 12,
+			"bribe_mult": 0.7,
+			"bribe_notoriety": 5,
+			"standing_help": 5,
+			"crook_share": 0.5
+		}
+	},
+	"underworld": {
+		"_doc": "The underworld (Underworld.gd): your standing among thieves, the contracts board, Guild suspension and expulsion, gangs and hideouts. Standing (0-100) rises with crimes that work, fencing, contracts and bribes taken; falls hard when you bring outlaws in or point them out to the watch. The contracts board (Tavern -> Town...) opens at 'board_at'. Infamous notoriety gets you suspended from the Guild; a second suspension within 'expel_memory_days' is expulsion, lifted only by petition. A clan can turn gang; a gang's hall is a hideout. Shadow ranks and forged papers (shadow); clearing your name after an expulsion (redemption).",
+		"tiers": [
+			{
+				"at": 0,
+				"name": "Nobody"
+			},
+			{
+				"at": 15,
+				"name": "Known"
+			},
+			{
+				"at": 40,
+				"name": "Trusted"
+			},
+			{
+				"at": 70,
+				"name": "Made"
+			}
+		],
+		"gain": {
+			"crime": 2,
+			"fence": 1,
+			"bribe": 4,
+			"let_go": 3,
+			"contract": 8,
+			"shadow_job": 10
+		},
+		"loss": {
+			"brought_in": 10,
+			"turned_in": 15,
+			"contract_failed": 4,
+			"shadow_job_lost": 6
+		},
+		"fade_per_week": 0.97,
+		"fence_bonus_per_point": 0.002,
+		"quiet_discount_made": 0.5,
+		"board_at": 10,
+		"board_size": 3,
+		"max_active": 2,
+		"contracts": {
+			"lift": {
+				"weight": 3,
+				"title": "Lift {target}'s purse",
+				"pay_per_level": 40
+			},
+			"lean": {
+				"weight": 2,
+				"title": "Lean on {target} for what they owe a friend of ours",
+				"pay_per_level": 50
+			},
+			"pocket": {
+				"weight": 2,
+				"title": "Walk something out of the shop",
+				"pay_per_level": 30
+			},
+			"run": {
+				"weight": 2,
+				"title": "Run a package to {place} (clear a floor there)",
+				"pay_per_level": 60,
+				"notoriety": 3
+			}
+		},
+		"gang_pay_mult": 1.25,
+		"guild": {
+			"suspend_at": 60,
+			"suspend_days": 14,
+			"expel_memory_days": 90,
+			"news_suspend": "The Guild has suspended {you} pending an inquiry.",
+			"news_expel": "The Guild has expelled {you}. Their name is struck from the rolls - for good, unless they earn it back."
+		},
+		"gang": {
+			"need_standing": 15,
+			"lawful_traits": [
+				"honorable",
+				"devout"
+			],
+			"stay_chance": 0.5,
+			"npc_turn_chance": 0.1,
+			"crime_mult": 2.0,
+			"hideout_fade": 0.7,
+			"lie_low_days": 3,
+			"lie_low_keep": 0.6,
+			"hideout_fence_bonus": 0.1
+		},
+		"shadow": {
+			"_doc": "Shadow ranks: a thief's rank, earned and never faded (standing fades; marks don't). Marks come with every standing gain. Each rank needs its marks and a shadow job: a rival crew to beat in the dungeon, on floor min_floor or deeper (encounter shadow_job). floor_cap is what forged papers let you reach while the Guild won't deal with you (0 = no cap).",
+			"ranks": [
+				{
+					"name": "Cutpurse",
+					"marks": 15,
+					"min_floor": 3,
+					"floor_cap": 8
+				},
+				{
+					"name": "Footpad",
+					"marks": 40,
+					"min_floor": 6,
+					"floor_cap": 12
+				},
+				{
+					"name": "Blade",
+					"marks": 80,
+					"min_floor": 10,
+					"floor_cap": 16
+				},
+				{
+					"name": "Shade",
+					"marks": 140,
+					"min_floor": 14,
+					"floor_cap": 20
+				},
+				{
+					"name": "Nightlord",
+					"marks": 220,
+					"min_floor": 18,
+					"floor_cap": 0
+				},
+				{
+					"name": "Kingpin",
+					"marks": 320,
+					"min_floor": 23,
+					"floor_cap": 0
+				}
+			],
+			"job_marks": 10,
+			"retry_days": 7,
+			"papers": {
+				"copper_per_level": 60,
+				"days": 7,
+				"check_chance": 0.08,
+				"caught_notoriety": 6,
+				"caught_news": "The watch stopped {you} at the dungeon gate. The papers were forged; they were seized."
+			},
+			"news_rank": "Word in the back rooms: {you} is a {rank} now."
+		},
+		"redemption": {
+			"_doc": "An expulsion is for good - unless you clear your name: a run of high, dangerous Guild requests, one at a time (bosses deep in the dungeon). While one is open the Guild writes you a pass to its floor. Any new crime voids the lot. Finish them all and your record is wiped: reinstated, notoriety gone, demerits cleared.",
+			"min_level": 15,
+			"requests": [
+				{
+					"title": "The Warden's Debt",
+					"description": "Defeat the boss of floor 14 or deeper, anywhere.",
+					"min_floor": 14
+				},
+				{
+					"title": "Blood for the Rolls",
+					"description": "Defeat the boss of floor 18 or deeper, anywhere.",
+					"min_floor": 18
+				},
+				{
+					"title": "The Last Word",
+					"description": "Defeat the boss of floor 22 or deeper, anywhere.",
+					"min_floor": 22
+				}
+			],
+			"crime_voids": true,
+			"news_void": "The Guild heard what {you} did. Their redemption is void; they start again from nothing.",
+			"news_cleared": "The Guild has cleared {you}'s name. Their record is wiped clean."
+		}
+	}
+}

@@ -1,0 +1,13 @@
+{
+  "_doc": "Pack slots and backpacks (Packs.gd). A slot is one item entry (a stack counts once). Loot over the limit is kept, but you're Overburdened: each slot over lowers the stats below, up to max_slots worth. Backpacks are bought once at the shop, in order; slots is the total bonus at that tier.",
+  "base_capacity": 50,
+  "overburdened": {
+    "per_slot": { "agility": -1, "vitality": -1, "fortitude": -1 },
+    "max_slots": 15
+  },
+  "tiers": [
+    { "id": "satchel", "name": "Leather Satchel", "slots": 10, "price": 400, "description": "Room for ten more things you swore you'd sell." },
+    { "id": "rucksack", "name": "Hide Rucksack", "slots": 25, "price": 1500, "description": "Troll hide, double-stitched. Smells like it." },
+    { "id": "expedition", "name": "Expedition Pack", "slots": 40, "price": 5000, "description": "Frame, straps and a dozen pockets. Carry the whole floor home." }
+  ]
+}

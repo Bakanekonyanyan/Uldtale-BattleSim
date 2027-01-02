@@ -1,0 +1,97 @@
+{
+ "tab": "Shop",
+ "file": "data/shop.json",
+ "order": 41,
+ "description": "Consumables the shop sells and their base prices in copper (ShopManager). Weekly drift and world events change the final price.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Consumables",
+   "fields": [
+    {
+     "name": "consumables",
+     "type": "map",
+     "key": {
+      "type": "ref",
+      "source": "consumables"
+     },
+     "value": {
+      "type": "int",
+      "min": 0
+     },
+     "help": "item -> base price (copper)"
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "equipment",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      },
+      {
+       "name": "other",
+       "type": "float",
+       "min": 0,
+       "max": 1
+      }
+     ],
+     "name": "sell_fraction",
+     "help": "{equipment, other}: share of an item's value the shop pays when you sell it"
+    },
+    {
+     "name": "stock",
+     "type": "object",
+     "help": "Weekly stock: default count, and per-item counts. Refills at the start of every week.",
+     "fields": [
+      {
+       "name": "default",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "items",
+       "type": "map",
+       "key": {
+        "type": "ref",
+        "source": "consumables"
+       },
+       "value": {
+        "type": "int",
+        "min": 0
+       },
+       "help": "item -> how many per week"
+      }
+     ]
+    },
+    {
+     "name": "gear",
+     "type": "object",
+     "help": "Weekly gear: a common piece of each weapon and armour, plus upgraded_count pieces at +N.",
+     "fields": [
+      {
+       "name": "upgraded_count",
+       "type": "int",
+       "min": 0
+      },
+      {
+       "name": "upgrade_levels",
+       "type": "list",
+       "item": {
+        "type": "int",
+        "min": 1
+       },
+       "help": "the +N levels upgraded pieces are drawn from"
+      },
+      {
+       "name": "upgrade_price_per_level",
+       "type": "float",
+       "min": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "tab": "Armour training",
+ "file": "data/armor_training.json",
+ "order": 17,
+ "description": "Armour training (ArmorTraining.gd): each class is trained up to an armour weight (and shields or not); promotions grant a point to train heavier or in shields; untrained pieces carry penalties.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Armour training",
+   "fields": [
+    {
+     "name": "_doc",
+     "type": "text",
+     "help": "Notes for designers."
+    },
+    {
+     "type": "enum_list",
+     "allow_custom": true,
+     "name": "weights",
+     "help": "Armour weights, lightest first."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "weight",
+       "type": "enum",
+       "options": [
+        "cloth",
+        "leather",
+        "mail",
+        "plate"
+       ]
+      },
+      {
+       "name": "shield",
+       "type": "bool",
+       "optional": true
+      }
+     ],
+     "name": "default_start",
+     "help": "Training for classes not listed."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "accuracy",
+       "type": "float"
+      },
+      {
+       "name": "dodge",
+       "type": "float"
+      },
+      {
+       "name": "sp_cost",
+       "type": "float"
+      }
+     ],
+     "name": "penalty_per_piece",
+     "help": "Per untrained armour piece: accuracy, dodge (fractions), sp_cost (+fraction of SP costs)."
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "accuracy",
+       "type": "float"
+      },
+      {
+       "name": "dodge",
+       "type": "float"
+      },
+      {
+       "name": "sp_cost",
+       "type": "float"
+      }
+     ],
+     "name": "shield_penalty",
+     "help": "For an untrained shield."
+    },
+    {
+     "name": "points_per_promotion",
+     "type": "int",
+     "min": 0,
+     "help": "Training points each promotion grants."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Class training",
+   "path": [
+    "start"
+   ],
+   "key_label": "Class",
+   "key_style": "any",
+   "fields": [
+    {
+     "name": "weight",
+     "type": "enum",
+     "options": [
+      "cloth",
+      "leather",
+      "mail",
+      "plate"
+     ],
+     "help": "Heaviest armour weight this class is trained in."
+    },
+    {
+     "name": "shield",
+     "type": "bool",
+     "optional": true,
+     "help": "Trained with shields."
+    }
+   ],
+   "key_help": "class -> {weight: heaviest trained weight, shield: true if trained with shields}."
+  }
+ ]
+}

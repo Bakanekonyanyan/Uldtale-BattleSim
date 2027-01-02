@@ -1,0 +1,368 @@
+{
+	"_comment": "Bonds and companion opinions (BondManager.gd). Bonds: as a companion's rapport crosses each tier, a short scene plays the next time you visit the Tavern; the last tier unlocks a duo tech (a Link skill you use when that companion fights beside you). Opinions: companions in your party react to your choices by trait (rapport changes).",
+	"tiers": [
+		{ "rapport": 25, "name": "Acquainted" },
+		{ "rapport": 50, "name": "Trusted" },
+		{ "rapport": 75, "name": "Bonded" }
+	],
+	"_battle": "Relationships in battle (BattleBonds.gd). cover: a companion at rapport tier `tier` (0 Acquainted, 1 Trusted, 2 Bonded) may take a blow that would leave you under `below` HP, once a battle (`chance`; they take `share` of it; you gain `rapport` with them). Companions who are friends cover each other the same way (+`affinity`). friend_guard: friends in the party take less damage while both stand. rival_damage: rivals hit harder. morale: each companion brings morale (0-100) into a fight: base (or hired) + rapport x per_rapport + traits + grudges about you (grudge each, at most grudge_cap) + debts to you + clan-mate + apprentice. Tiers change damage; Breaking companions may flee (below flee_hp, flee_chance a turn) and are gone for the rest of the expedition. Events shift it. Cover needs cover_min morale; each point over 50 adds cover_per_point to the chance, a Protect order adds protect_bonus. lines: what companions and foes say from what they remember ({you} = your first name). class_bonds: bonded = a companion at bonded_tier rapport with you, or two companions who are friends. When a bonded ally falls, each of their bonded allies surges (their class mechanic, as on a Break) and gains vengeance damage (more for a Berserker; at most vengeance_cap stacks). Being covered surges you too. A healer heals bonded allies more (heal_bonus by class, _any for others); a Paladin's vow guards a bonded ward better (vow_bonus: more of the blow taken, more damage for the ward). Your apprentice may echo your attacks (echo_chance, echo_power x a basic hit). Clan banner: with banner_min or more of your clan fighting (you included), each deals and guards banner_base + banner_per_rank x clan rank; a gang hits harder instead (gang_banner). aftermath: after you beat adventurers in a fight (types), choose: help them up (spare: rapport, a memory, a mercy deed; honourable foes like it more), take their purse (humiliate: coin x their level, rapport, a memory, notoriety; proud foes take it worse), or walk away. Companions react by trait (opinions: spare_foe, humiliate_foe). steal: a Steal action (your main action): base + Dexterity/class skill (Outlaw) + class_bonus - boss/elite penalty. From a monster: coin or one of monster_items; from an adventurer: coin x their level (they remember it; underworld standing). Once per foe.",
+	"battle": {
+		"enabled": true,
+		"cover": {
+			"tier": 1,
+			"below": 0.35,
+			"chance": 0.5,
+			"share": 0.7,
+			"rapport": 3,
+			"affinity": 6,
+			"cover_min": 30,
+			"cover_per_point": 0.005,
+			"protect_bonus": 0.25
+		},
+		"friend_guard": 0.06,
+		"rival_damage": 0.06,
+		"morale": {
+			"base": 50,
+			"hired": 55,
+			"per_rapport": 0.4,
+			"traits": {
+				"reckless": 10,
+				"loyal": 8,
+				"honorable": 4,
+				"cheerful": 4,
+				"cowardly": -15,
+				"cautious": -5,
+				"lazy": -5,
+				"aloof": -3
+			},
+			"boss_traits": {
+				"cowardly": -10,
+				"cautious": -5,
+				"reckless": 5,
+				"ambitious": 5
+			},
+			"grudges": [
+				"robbed_me",
+				"bullied_me",
+				"betrayed_me",
+				"sided_against_me",
+				"abandoned_me",
+				"shamed_me",
+				"slandered"
+			],
+			"grudge": -20,
+			"grudge_cap": -40,
+			"debts": [
+				"saved_me",
+				"avenged_me",
+				"stood_up_for_me",
+				"helped_me",
+				"taught_me"
+			],
+			"debt": 8,
+			"clan": 10,
+			"apprentice": 10,
+			"tiers": [
+				{
+					"at": 0,
+					"name": "Breaking",
+					"damage": -0.15
+				},
+				{
+					"at": 20,
+					"name": "Shaken",
+					"damage": -0.08
+				},
+				{
+					"at": 40,
+					"name": "Steady",
+					"damage": 0.0
+				},
+				{
+					"at": 80,
+					"name": "Inspired",
+					"damage": 0.1
+				}
+			],
+			"events": {
+				"you_down": -25,
+				"ally_down": -10,
+				"friend_down": -10,
+				"rival_down": 3,
+				"enemy_down": 4,
+				"boss_down": 15,
+				"covered": 10
+			},
+			"flee_hp": 0.4,
+			"flee_chance": 0.3,
+			"fled_news": "{name} ran from the fight and made for town."
+		},
+		"lines": {
+			"companion": {
+				"grudge": [
+					"Don't expect me to bleed for you, {you}.",
+					"I'm here for the coin. Not for you.",
+					"Watch your own back."
+				],
+				"debt": [
+					"I haven't forgotten what I owe you, {you}.",
+					"My turn to keep you breathing.",
+					"I owe you one. Let's even it."
+				],
+				"inspired": [
+					"With you, {you}? Let them come!",
+					"I've got your back.",
+					"Nothing gets past us today."
+				],
+				"shaken": [
+					"I... I don't like this, {you}.",
+					"Tell me we've got a way out.",
+					"This is a bad idea."
+				]
+			},
+			"foe_order": [
+				"betrayed_me",
+				"robbed_me",
+				"bullied_me",
+				"beat_me",
+				"helped_me",
+				"saved_me"
+			],
+			"foe": {
+				"betrayed_me": [
+					"You sold me out, {you}. Now you pay.",
+					"I trusted you!"
+				],
+				"robbed_me": [
+					"This is for my purse, {you}!",
+					"Thief. I've been waiting for this."
+				],
+				"bullied_me": [
+					"You won't push me around out here.",
+					"No crowd to hide behind now, {you}."
+				],
+				"beat_me": [
+					"Not this time, {you}.",
+					"I've been training for this."
+				],
+				"helped_me": [
+					"Nothing personal, {you}. We were square... almost.",
+					"I didn't want it to be you."
+				],
+				"saved_me": [
+					"You saved my life once. I'm sorry, {you}.",
+					"Of all the people..."
+				]
+			},
+			"tier_up": "{name} steadies.",
+			"tier_inspired": "{name} is fired up!",
+			"tier_shaken": "{name} is shaken.",
+			"tier_breaking": "{name} is close to breaking!",
+			"flee": "{name} breaks and runs!"
+		},
+		"class_bonds": {
+			"bonded_tier": 1,
+			"vengeance": 0.08,
+			"vengeance_class": {
+				"Berserker": 0.15
+			},
+			"vengeance_cap": 2,
+			"surge_on": [
+				"ally_fell",
+				"covered"
+			],
+			"heal_bonus": {
+				"Cleric": 0.15,
+				"_any": 0.05
+			},
+			"oath_parry": {"Samurai": {"cut_bonus": 0.15, "drawn_cut": 0.45}},
+			"vow_bonus": {
+				"Paladin": 0.15
+			},
+			"echo_chance": 0.3,
+			"echo_power": 0.5,
+			"banner_min": 2,
+			"banner_per_rank": 0.02,
+			"banner_base": 0.02,
+			"gang_banner": {
+				"damage": 1.5,
+				"guard": 0.0
+			}
+		},
+		"aftermath": {
+			"types": [
+				"bounty_hunter",
+				"clan_battle",
+				"saboteur",
+				"shadow_job"
+			],
+			"spare": {
+				"rapport": 10,
+				"honourable_bonus": 6,
+				"memory": "made_peace"
+			},
+			"humiliate": {
+				"copper_per_level": [
+					20,
+					50
+				],
+				"rapport": -20,
+				"memory": "shamed_me",
+				"notoriety": 3,
+				"proud_traits": [
+					"boastful",
+					"ambitious",
+					"honorable"
+				],
+				"proud_extra": -10
+			},
+			"text": "{names} {lie} beaten at your feet."
+		},
+		"steal": {
+			"base": 0.35,
+			"class_bonus": {
+				"Shinobi": 0.15
+			},
+			"boss_penalty": 0.25,
+			"elite_penalty": 0.1,
+			"monster_coin": 0.5,
+			"monster_copper_per_level": [
+				4,
+				12
+			],
+			"monster_items": [
+				"health_potion",
+				"mana_potion",
+				"stamina_potion",
+				"smoke_bomb",
+				"flame_flask",
+				"venom_vial"
+			],
+			"npc_copper_per_level": [
+				15,
+				40
+			],
+			"npc_standing": 1
+		}
+	},
+	"_tips": "Map tips (MapManager.companion_tip). The first time you enter a floor, your companion with the most rapport, if at tier `tier` or above (0 Acquainted, 1 Trusted, 2 Bonded) and not a hire, marks one unfound thing on your map, trying `kinds` in order. `chance` per floor. `lines` take the companion's name.",
+	"tips": { "enabled": true, "tier": 1, "chance": 0.6, "kinds": ["elite", "chest", "campfire"], "lines": { "elite": "%s taps your map: \"Something big walks this floor. Here.\"", "chest": "%s marks a spot on your map: \"Heard of a cache around here.\"", "campfire": "%s marks your map: \"Safe camp, about there.\"" } },
+	"_opinions": "event -> {trait: rapport change}. Events: press_on, breather, omens (per Omen taken), boss_win, help_wounded, refuse_wounded, confront_thief, let_thief_go, challenge_done.",
+	"opinions": {
+		"spare_foe": {"kind": 2, "honorable": 2, "devout": 1, "cruel": -2, "greedy": -1},
+		"humiliate_foe": {"cruel": 2, "greedy": 2, "boastful": 1, "kind": -2, "honorable": -2, "devout": -1},
+		"press_on": { "reckless": 2, "ambitious": 1, "cautious": -1, "cowardly": -2, "lazy": -1 },
+		"breather": { "cautious": 1, "lazy": 2, "cowardly": 1, "reckless": -1, "ambitious": -1 },
+		"omens": { "reckless": 2, "ambitious": 2, "boastful": 1, "cautious": -2, "cowardly": -3 },
+		"boss_win": { "ambitious": 2, "boastful": 2, "cheerful": 1, "loyal": 1 },
+		"help_wounded": { "kind": 3, "honorable": 2, "devout": 2, "loyal": 1, "cruel": -2, "greedy": -1 },
+		"refuse_wounded": { "kind": -3, "honorable": -2, "devout": -1, "cruel": 1, "greedy": 1 },
+		"confront_thief": { "honorable": 2, "reckless": 1, "ambitious": 1, "cowardly": -2, "kind": -1 },
+		"let_thief_go": { "kind": 1, "lazy": 1, "honorable": -1, "greedy": -2, "boastful": -1 },
+		"challenge_done": { "ambitious": 1, "boastful": 1, "scholarly": 1 }
+	},
+	"opinion_lines": {
+		"up": "{name} approves.",
+		"down": "{name} disapproves."
+	},
+	"_scenes": "trait -> one line per tier ({name} = the companion). A scene uses the companion's first trait that has lines, else the default.",
+	"scenes": {
+		"default": [
+			"{name} lingers after the others leave. \"You fight like someone with something to prove. I like that.\"",
+			"Over a late meal {name} tells you about the village they left, and why they can't go back.",
+			"\"Whatever's down there,\" {name} says, \"we face it together.\" You clasp hands. Something has changed between you."
+		],
+		"reckless": [
+			"{name} shows you a scar from a fight they \"definitely won\". You're not sure they did.",
+			"{name} admits charging in is easier than waiting: waiting is when the fear catches up.",
+			"\"Next time I run at something huge,\" {name} grins, \"you're right behind me. Deal?\""
+		],
+		"cautious": [
+			"{name} has mapped every floor you've cleared together, in tiny careful handwriting.",
+			"{name} lost a party once, to one bad call. They've checked every corner twice since.",
+			"\"I trust your calls,\" {name} says quietly. From them, that's everything."
+		],
+		"ambitious": [
+			"{name} wants their name on the Guild's wall. They ask how high you plan to climb.",
+			"{name} confesses the rank matters less than proving a sneering old mentor wrong.",
+			"\"When they carve our names,\" {name} says, \"they'll carve them side by side.\""
+		],
+		"greedy": [
+			"{name} counts their share twice, then grudgingly buys the next round.",
+			"{name} sends half of every purse home to a family that doesn't know where it comes from.",
+			"{name} slides a coin across the table. \"Lucky coin. Keep it. Don't tell anyone I'm sentimental.\""
+		],
+		"loyal": [
+			"{name} stood guard all night without being asked. \"Habit,\" they shrug.",
+			"{name} once served a lord who left them to die. They swore never to follow anyone unworthy again.",
+			"\"I've chosen,\" {name} says simply. \"Where you go, I go.\""
+		],
+		"honorable": [
+			"{name} returns a coin purse you dropped, untouched, with a lecture about carelessness.",
+			"{name} tells of an oath broken by their order. They left rather than share the shame.",
+			"\"You keep your word,\" {name} says. \"So will I - to you, whatever comes.\""
+		],
+		"cowardly": [
+			"{name} jumps at every shadow, but they haven't left yet. That counts for something.",
+			"{name} admits they joined the Guild on a dare and never found the nerve to quit.",
+			"\"I'm still scared,\" {name} says, \"but less, when it's you beside me.\""
+		],
+		"kind": [
+			"{name} spends their wages on bread for the street children by the Guild hall.",
+			"{name} was a healer's apprentice who couldn't save someone. They fight so fewer people need saving.",
+			"\"You're a good person,\" {name} says. \"Don't let this work change that. I'll remind you.\""
+		],
+		"cruel": [
+			"{name} laughs at a fallen goblin. You wonder what made them like this.",
+			"{name} grew up in the fighting pits. Mercy was a thing that got you killed.",
+			"\"I don't do friends,\" {name} mutters - then stays by your side all night anyway."
+		],
+		"lazy": [
+			"{name} is asleep in the corner. Somehow they still beat you at cards later.",
+			"{name} admits they're tired because they never stop worrying. Sleep is just... easier than thinking.",
+			"\"For you,\" {name} yawns, \"I might even get up early.\" High praise."
+		],
+		"cheerful": [
+			"{name} has a song for every floor. Most of them are terrible. You hum along anyway.",
+			"{name} smiles because the alternative is remembering too much. They tell you a little of it.",
+			"\"You made me laugh for real,\" {name} says. \"Not the act. Thank you.\""
+		],
+		"aloof": [
+			"{name} answers with one word. Then, unprompted, a second. Progress.",
+			"{name} tells you about the stars their people navigate by, and which one is theirs.",
+			"{name} sits beside you without being asked. For them, that's a speech."
+		],
+		"devout": [
+			"{name} prays before every descent. They pray for you too, you notice.",
+			"{name} lost their faith once, in the dark below. It was a stranger's kindness that brought it back.",
+			"\"The gods sent me to you,\" {name} says, without a trace of doubt."
+		],
+		"scholarly": [
+			"{name} is cataloguing monster weaknesses in a battered notebook. They let you peek.",
+			"{name} was expelled from the academy for a theory everyone laughed at. The dungeon is proving it right.",
+			"\"Co-authors,\" {name} says, writing your name beside theirs on the notebook's cover."
+		],
+		"boastful": [
+			"{name} tells the tavern about \"their\" boss kill. You were there. It went differently.",
+			"{name} admits the bragging started because nobody noticed them as a child.",
+			"\"Fine,\" {name} sighs, \"it was OUR boss kill. You can have half the song.\""
+		]
+	},
+	"_duo_techs": "Duo tech by the companion's class: a Link skill (costs link_cost) you use while that Bonded companion fights beside you. It hits like a skill and pulls the companion forward to act next. Fields are skill fields.",
+	"link_cost": 50,
+	"duo_flavour": {"_doc": "Duo arts take a twist from YOUR class (BondManager.duo_skill): a prefix on the name, power added, status duration added, an element if the art has none, and a buff on you after it (self_status, self_turns). Signature arts for story pairs come later.", "Paladin": {"prefix": "Hallowed", "power": 5, "element": "HOLY", "self_status": "REFLECT", "self_turns": 1, "line": "A holy aegis rises around you."}, "Cleric": {"prefix": "Blessed", "self_status": "REGENERATION", "self_turns": 3, "line": "Grace lingers on you."}, "Kannagi": {"prefix": "Warded", "power": 5, "duration": 1, "line": "Talismans pin it in place."}, "Druid": {"prefix": "Wildgrown", "element": "EARTH", "self_status": "REGENERATION", "self_turns": 2, "line": "Green life knits your wounds."}, "Elementalist": {"prefix": "Attuned", "power": 10, "element": "FIRE", "line": "Your attunement feeds it."}, "Necromancer": {"prefix": "Grim", "element": "DARK", "duration": 2, "line": "Grave-cold clings to the wound."}, "Beastmaster": {"prefix": "Feral", "power": 10, "duration": 1, "line": "Your hosted spirit howls with it."}, "Samurai": {"prefix": "Iai", "power": 15, "line": "One decisive cut."}, "Berserker": {"prefix": "Savage", "power": 10, "self_status": "ENRAGED", "self_turns": 2, "line": "You come out of it roaring."}, "Myrmidon": {"prefix": "Drilled", "power": 10, "duration": 1, "line": "Drilled footwork, no wasted motion."}, "Monk": {"prefix": "Flowing", "power": 5, "self_status": "EVASIVE", "self_turns": 2, "line": "You flow out of reach."}, "Shinobi": {"prefix": "Shadowed", "power": 5, "element": "DARK", "duration": 1, "line": "It strikes from a shadow."}},
+	"duo_techs": {
+		"Paladin": { "name": "Oathbound Strike", "description": "You strike as your Paladin raises a sacred ward.", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ENEMY", "element": "HOLY", "status_effect": "STAGGERED", "power": 140, "duration": 2 },
+		"Cleric": { "name": "Benediction Blade", "description": "Holy light runs along your weapon.", "ability_type": "MAGICAL", "type": "DAMAGE", "target": "ENEMY", "element": "HOLY", "status_effect": "BLIND", "power": 130, "duration": 2 },
+		"Necromancer": { "name": "Grave Pact", "description": "Shadows rise to hold the foe for your blow.", "ability_type": "MAGICAL", "type": "DAMAGE", "target": "ENEMY", "element": "DARK", "status_effect": "SLEEP", "power": 130, "duration": 1 },
+		"Elementalist": { "name": "Prismatic Burst", "description": "Every element at once, guided by your strike.", "ability_type": "MAGICAL", "type": "DAMAGE", "target": "ALL_ENEMIES", "element": "FIRE", "status_effect": "BURN", "power": 90, "duration": 2 },
+		"Druid": { "name": "Thornbound", "description": "Roots seize the foe as you strike.", "ability_type": "MAGICAL", "type": "DAMAGE", "target": "ENEMY", "element": "EARTH", "status_effect": "POISON", "power": 130, "duration": 3 },
+		"Myrmidon": { "name": "Phalanx Rush", "description": "Shoulder to shoulder, you drive through the line.", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ALL_ENEMIES", "damage_type": "PIERCE", "status_effect": "STAGGERED", "power": 90, "duration": 2 },
+		"Samurai": { "name": "Twin Moon Cut", "description": "Two blades, one breath.", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ENEMY", "damage_type": "SLASH", "status_effect": "BLEED", "power": 150, "duration": 2 },
+		"Monk": { "name": "Thousand Palms", "description": "A storm of blows, perfectly in rhythm.", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ENEMY", "damage_type": "BLUNT", "status_effect": "STAGGERED", "power": 140, "duration": 2 },
+		"Beastmaster": { "name": "Pack Hunt", "description": "Beast, companion and you strike as one pack.", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ENEMY", "damage_type": "SLASH", "status_effect": "MARKED", "power": 140, "duration": 2 },
+		"Kannagi": { "name": "Spirit Binding Rite", "description": "A seal of light pins the foe for your blow.", "ability_type": "MAGICAL", "type": "DAMAGE", "target": "ENEMY", "element": "HOLY", "status_effect": "SEALED", "power": 130, "duration": 2 },
+		"Shinobi": { "name": "Shadow Crossing", "description": "Two shadows cross; the foe never sees either.", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ENEMY", "damage_type": "PIERCE", "status_effect": "POISON", "power": 140, "duration": 3 },
+		"Berserker": { "name": "Blood Frenzy", "description": "Fury shared is fury doubled.", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ALL_ENEMIES", "damage_type": "SLASH", "status_effect": "BLEED", "power": 100, "duration": 2 }
+	}
+}

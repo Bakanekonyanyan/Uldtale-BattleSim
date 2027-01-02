@@ -1,0 +1,148 @@
+{
+ "tab": "Boons",
+ "file": "data/boons.json",
+ "order": 51,
+ "description": "Run boons picked after each boss (RunState.gd, BoonPicker.gd). Last until the expedition ends.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "fields": [
+    {
+     "name": "offer_count",
+     "type": "int",
+     "min": 1,
+     "max": 5
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Boons",
+   "path": [
+    "boons"
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "type": "object",
+     "fields": [
+      {
+       "name": "break_heal",
+       "type": "float",
+       "optional": true,
+       "help": "Heal this fraction of max HP when you Break an enemy."
+      },
+      {
+       "name": "reveal_weaknesses",
+       "type": "bool",
+       "optional": true,
+       "help": "Enemy weaknesses are shown."
+      },
+      {
+       "name": "enemy_break_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break enemies +/- this."
+      },
+      {
+       "name": "hero_break_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break you +/- this."
+      },
+      {
+       "name": "wave_heal",
+       "type": "float",
+       "optional": true,
+       "help": "Heal this fraction after each wave."
+      },
+      {
+       "name": "start_link",
+       "type": "int",
+       "optional": true,
+       "help": "Link gauge at the start of each fight."
+      },
+      {
+       "name": "gold_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Gold x this.",
+       "default": 1.0
+      },
+      {
+       "name": "guard_pips",
+       "type": "int",
+       "optional": true,
+       "help": "Extra Perfect Guard pips."
+      },
+      {
+       "name": "enemy_damage_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy damage x this.",
+       "default": 1.0
+      },
+      {
+       "name": "enemy_hp_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy HP x this.",
+       "default": 1.0
+      },
+      {
+       "name": "enemy_agility_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Enemy agility x this.",
+       "default": 1.0
+      },
+      {
+       "name": "elite_chance_add",
+       "type": "float",
+       "optional": true,
+       "help": "Elite chance + this (0.1 = 10 points)."
+      },
+      {
+       "name": "break_hits_delta",
+       "type": "int",
+       "optional": true,
+       "help": "Hits needed to Break an enemy +/- this."
+      },
+      {
+       "name": "gear_drop_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Gear drop chance x this.",
+       "default": 1.0
+      },
+      {
+       "name": "link_gain_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Link gauge gain x this.",
+       "default": 1.0
+      },
+      {
+       "name": "hide_weaknesses",
+       "type": "bool",
+       "optional": true,
+       "help": "Enemy weaknesses stay hidden."
+      }
+     ],
+     "help": "Tick the effects this boon has (Omen effects work here too).",
+     "name": "effects"
+    }
+   ]
+  }
+ ]
+}

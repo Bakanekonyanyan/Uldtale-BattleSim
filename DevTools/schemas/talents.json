@@ -1,0 +1,255 @@
+{
+ "tab": "Talents",
+ "file": "data/talents.json",
+ "order": 14,
+ "description": "Talent trees: 3 branches x 5 tiers per class. tools/talent_spec.py generated the first version; edit here from now on. Engine: scripts/resources/TalentManager.gd.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Talent settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "points_per_level",
+     "type": "int",
+     "min": 1,
+     "max": 5
+    },
+    {
+     "name": "first_point_level",
+     "type": "int",
+     "min": 1
+    },
+    {
+     "type": "list",
+     "item": {
+      "type": "int"
+     },
+     "columns": 5,
+     "name": "tier_points",
+     "help": "Points that must be spent in a branch before each tier opens, e.g. [0, 2, 4, 6, 8]."
+    },
+    {
+     "name": "respec_gold_per_level",
+     "type": "int",
+     "min": 0,
+     "help": "Respec cost in copper = this x level."
+    },
+    {
+     "name": "loadout_size",
+     "type": "int",
+     "min": 1,
+     "max": 12,
+     "help": "Skills a character can take into battle."
+    },
+    {
+     "name": "retired_skills",
+     "type": "map",
+     "optional": true,
+     "key": {
+      "type": "ref",
+      "source": "classes"
+     },
+     "value": {
+      "type": "ref_list",
+      "source": "skills"
+     },
+     "help": "Skills a class no longer has after a rework: removed from saved characters on load, who also get the class's current starting skills."
+    },
+    {
+     "name": "v2",
+     "type": "object",
+     "optional": true,
+     "help": "Talents v2: classes on 8-tier main/secondary trees with overload and gear ranks (docs/design/TALENTS_V2_PALADIN.md).",
+     "fields": [
+      {
+       "name": "classes",
+       "type": "list",
+       "item": {
+        "type": "str"
+       },
+       "optional": true
+      },
+      {
+       "name": "tiers",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "tier_points",
+       "type": "list",
+       "item": {
+        "type": "int"
+       },
+       "optional": true,
+       "help": "Points needed in a tree for tiers 1..8."
+      },
+      {
+       "name": "secondary_level",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "secondary_max_tier",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "overload_level",
+       "type": "int",
+       "optional": true
+      },
+      {
+       "name": "overload_decay",
+       "type": "float",
+       "optional": true
+      },
+      {
+       "name": "main_swap_mult",
+       "type": "float",
+       "optional": true,
+       "help": "Changing the main tree costs this x the respec cost."
+      },
+      {
+       "name": "gear_low_tiers",
+       "type": "int",
+       "optional": true,
+       "help": "Gear talent affixes on magic/rare gear only roll nodes up to this tier."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Branches",
+   "path": [
+    "branches"
+   ],
+   "levels": [
+    {
+     "name": "class"
+    }
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "name": "order",
+     "type": "int",
+     "min": 0,
+     "max": 2
+    },
+    {
+     "name": "start_skill",
+     "type": "ref",
+     "source": "skills",
+     "optional": true,
+     "help": "v2: the skill this tree gives at level 1."
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Nodes",
+   "path": [
+    "nodes"
+   ],
+   "levels": [
+    {
+     "name": "class"
+    },
+    {
+     "name": "branch"
+    }
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "summary": "Tier {tier}, {max_rank} rank(s)",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "description",
+     "type": "text"
+    },
+    {
+     "name": "tier",
+     "type": "int",
+     "min": 1,
+     "max": 8,
+     "default": 1,
+     "help": "Tier 1-5 (old trees) or 1-8 (v2 trees: settings.v2.classes)."
+    },
+    {
+     "name": "max_rank",
+     "type": "int",
+     "min": 1,
+     "max": 5,
+     "default": 1
+    },
+    {
+     "name": "skill",
+     "type": "ref",
+     "source": "skills",
+     "optional": true,
+     "help": "This node unlocks an active skill (then 'effects' is usually empty)."
+    },
+    {
+     "use": "effects",
+     "name": "effects",
+     "help": "List of effects per rank, e.g. [{\"type\": \"stats\", \"stats\": {\"toughness\": 3}}, {\"type\": \"damage\", \"mult\": 0.05, \"with\": \"two_handed\"}]. Types: stats, damage, defense, heal_bonus, lifesteal, summons (stronger or more summons), spirit (Spirit Hosting), skill, combo, status_chance, regen, mutate (change a skill: target, power_mult, add_status, set_status, add_element, turn_delay, hp_cost, after_use {heal_pct, mp_pct, sp_pct, self_status, self_turns}, special {taunt, thorns, targets, all, heal, damage_mult, blind, brand_jump, brand_truth, defend, self_reduce}), on_kill / on_defend {hp, mp, sp}, on_block {next_damage}, ally_low {below, mult, turns}, intercept {below, share}, save {count, hp}, vow {taken, share, mp_on_taken, regen_hp, ally_damage}, immune {statuses}; skill also takes cost_pct; 'defending': true is a condition. See TalentManager.gd and SkillSpecials.gd. Talents v2 core: on_crit {hp,mp,sp,party_sp}, on_dodge {hp,mp,sp,counter}, counter {chance,power}, extra_hit {chance,mult}, next_crit, status_power {status(es),mult,leech}, status_duration {statuses,turns}, dot_spread {statuses}; on_kill also takes extra_action and cooldown {skill,cut,by}; save takes self. Conditions: user_hp_above, user_mp_above, user_sp_above, area, first_action, first_hit, target_not_acted; scaling per_round / focus / per_status with max. Long tail: on_heal {mp,damage,turns}, on_cleanse {hp,immune}, overkill {share}, summon_fall {party_hp,hp,damage,turns}, status_resist {chance,party}, thorns {share}, execute {below}, echo {chance}, overheal {barrier,max,damage}, party_leech {share}, barrier {regen,reform,break_status}, ally_dodge {chance}, aura {damage,reduce,+conditions on the holder}, last_stand {turns,hp,damage}, battle_reward {gold}, dispel {chance}; dot_spread takes tick_chance; on_kill takes stack/max and vanish. Conditions my_status, has_barrier; scaling per_summon. Skill specials: see the SkillSpecials.gd header.",
+     "optional": true
+    },
+    {
+     "name": "choice",
+     "type": "str",
+     "optional": true,
+     "help": "Fork id: nodes in a branch with the same choice are mutually exclusive (mut2 = tier-2 skill mutation, t4 = tier-4 passive, mut5 = ultimate mutation)."
+    },
+    {
+     "name": "requires",
+     "type": "str",
+     "optional": true,
+     "help": "Node id in this branch that must be learned first (a mutation needs its skill)."
+    },
+    {
+     "name": "fork_alt",
+     "type": "bool",
+     "optional": true,
+     "help": "Marks the added second option of the tier-4 fork."
+    },
+    {
+     "name": "fork",
+     "type": "bool",
+     "optional": true,
+     "help": "v2: a mutation fork (never overloaded, never on gear)."
+    },
+    {
+     "use": "effects",
+     "name": "overload",
+     "optional": true,
+     "help": "v2: effects per overload rank (and per gear rank past the max). Default: +5% power for a skill node, else the node's effects x overload_scale."
+    },
+    {
+     "name": "overload_scale",
+     "type": "float",
+     "optional": true,
+     "help": "v2: share of a rank each overload rank gives when 'overload' is absent (0.35)."
+    }
+   ]
+  }
+ ]
+}

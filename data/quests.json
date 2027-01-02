@@ -1,0 +1,90 @@
+{
+	"_doc": "Drive quests (DriveQuests.gd). Once you know an adventurer's drive and your rapport reaches `rapport`, they may ask for your help with it. Types: boss (beat the guardian of a floor with them in your party; floor = your deepest there + floor_offset; `with_protege` also needs the weakest adventurer they look out for in the party), find (a marked spot on a floor's map; walk to it and search), deliver (bring `material` x `qty`, or `gold_per_level` x their level in copper). Fulfilling it fulfils their drive (its mods end), and they give `reward_rapport`, a gift (equipment of `gift_rarity`+) and a memory of you. Text: {name}, {location}, {floor}, {item}, {qty}, {gold}, {protege}.",
+	"settings": {
+		"enabled": true,
+		"rapport": 50,
+		"max_active": 3,
+		"reward_rapport": 15,
+		"gift_rarity": 2,
+		"find_icon": "star"
+	},
+	"drives": {
+		"champion": {
+			"type": "boss",
+			"floor_offset": 1,
+			"offer": "\"I'll be Champion one day. Help me prove it: we take the guardian of {location}, floor {floor}, together.\"",
+			"done": "{name} is grinning for days. \"Champion material. Both of us.\""
+		},
+		"s_rank": {
+			"type": "boss",
+			"floor_offset": 2,
+			"offer": "\"S-Rank adventurers don't stop at the floors everyone knows. {location}, floor {floor}. Come with me.\"",
+			"done": "{name} writes the floor into their log twice, to be sure."
+		},
+		"avenge": {
+			"type": "boss",
+			"floor_offset": 1,
+			"at_place": true,
+			"offer": "\"The thing that killed my sibling still walks {location}. Floor {floor}. I can't do it alone.\"",
+			"done": "{name} stands over the guardian a long time. \"It's done. Thank you.\""
+		},
+		"family_name": {
+			"type": "boss",
+			"floor_offset": 1,
+			"offer": "\"My family's name is mud in the Guild. A guardian's head would change that: {location}, floor {floor}.\"",
+			"done": "The Guild clerks say {name}'s family name with respect now."
+		},
+		"thrill": {
+			"type": "boss",
+			"floor_offset": 2,
+			"offer": "\"I've heard the guardian of {location}, floor {floor}, is something else. You in?\"",
+			"done": "{name} is still shaking. \"That. That was the one.\""
+		},
+		"protect": {
+			"type": "boss",
+			"floor_offset": 0,
+			"with_protege": true,
+			"offer": "\"{protege} is going to get themselves killed. Take them through {location}, floor {floor}, with us. Show them how it's done.\"",
+			"done": "{protege} came home in one piece, and {name} let out a breath they'd held for weeks."
+		},
+		"lost_mentor": {
+			"type": "find",
+			"floor_offset": 0,
+			"offer": "\"My mentor's last camp was on {location}, floor {floor}. I've marked it on your map. Will you look?\"",
+			"found": "Under a rotted bedroll: a journal in a hand {name} will know.",
+			"done": "{name} reads the journal cover to cover. They know what happened now."
+		},
+		"knowledge": {
+			"type": "find",
+			"floor_offset": 1,
+			"offer": "\"There's a sealed tome on {location}, floor {floor}. The Guild won't touch it. I've marked the spot.\"",
+			"found": "A book bound in something that isn't leather. It's warm.",
+			"done": "{name} hasn't slept since you brought them the tome."
+		},
+		"redemption": {
+			"type": "find",
+			"floor_offset": 0,
+			"offer": "\"I left someone behind on {location}, floor {floor}. Their tags are still there. I need them back.\"",
+			"found": "A set of Guild tags, still on the chain.",
+			"done": "{name} takes the tags to the family. They come back lighter."
+		},
+		"wealth": {
+			"type": "deliver",
+			"qty": 3,
+			"offer": "\"There's a buyer paying a fortune for {item}. Bring me {qty} and we split it.\"",
+			"done": "{name} sells the lot and buys a round for the whole Tavern."
+		},
+		"family_debt": {
+			"type": "deliver",
+			"gold_per_level": 400,
+			"offer": "\"The debt collectors came again. {gold} would clear it. I'd pay you back... somehow.\"",
+			"done": "{name} burns the last debt letter in the Tavern fire."
+		},
+		"quiet_life": {
+			"type": "deliver",
+			"gold_per_level": 250,
+			"offer": "\"There's a little farm going for {gold}. I'm so close.\"",
+			"done": "{name} talks about the farm all evening. They might not be at the Guild much longer."
+		}
+	}
+}

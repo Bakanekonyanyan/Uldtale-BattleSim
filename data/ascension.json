@@ -1,0 +1,79 @@
+{
+	"_doc": "The endgame (AscensionManager.gd, GAME_ROADMAP.md section 9). World Firsts: the first to clear a key floor at a location (you or an adventurer) claims it: renown (ledger.json per_first), news, and for you a purse. Ascension Trial: at `rank` and #1 on the Ledger, face the Vanguard (the top `vanguard` adventurers by renown) in solo duels, then the Ascension Guardian (the boss of your deepest cleared floor, stronger); win to be crowned Champion. A loss is a yield: no injury or fee, retry after retry_days. Title defence: while you are Champion, the strongest adventurer of challenger_min_rank or better (else simply the strongest) challenges you every challenge_days; answer at the Guild Ledger within answer_days or forfeit. Win and you keep the title (+defence renown); lose and it passes to them. At the yearly crowning a Champion is never simply replaced: if someone else tops the Ledger, they challenge you. An adventurer Champion faces the same challenges among adventurers (decided by power). trial.solo_handicap scales opponents by your class, since the Trial is fought alone; tune it with tests/trial_sim.tscn.",
+	"firsts": {
+		"enabled": true,
+		"key_floors": [
+			5,
+			10,
+			15,
+			20,
+			25
+		],
+		"player_gold_per_floor": 120,
+		"player_points_per_floor": 2
+	},
+	"trial": {
+		"rank": "S",
+		"position": 1,
+		"vanguard": 3,
+		"retry_days": 14,
+		"rest_restore": 0.5,
+		"duel_level_bonus": 0,
+		"duel_hp_mult": 1.35,
+		"duel_damage_mult": 0.9,
+		"guardian_hp_mult": 2.0,
+		"guardian_damage_mult": 1.1,
+		"champion_gold": 5000,
+		"champion_points": 100,
+		"solo_handicap": {
+			"Paladin": 0.72,
+			"Samurai": 1.25,
+			"Berserker": 1.7,
+			"Monk": 1.55,
+			"Myrmidon": 0.85,
+			"Shinobi": 1.3,
+			"Druid": 0.52,
+			"Cleric": 0.7,
+			"Kannagi": 1.25,
+			"Elementalist": 0.5,
+			"Beastmaster": 0.72,
+			"Necromancer": 0.42
+		}
+	},
+	"defense": {
+		"challenge_days": 28,
+		"answer_days": 7,
+		"challenger_min_rank": "A",
+		"defense_gold": 1500,
+		"duel_level_bonus": 1,
+		"npc_upset_per_power": 0.06
+	},
+	"text": {
+		"trial_open": "You stand at the top of the Ledger. The Guild offers you the Ascension Trial: duels with the Vanguard, then the Ascension Guardian.",
+		"duel": "Ascension Trial - duel {n} of {total}: {name} ({title})",
+		"guardian": "Ascension Trial - the Guardian of {location}, floor {floor}",
+		"trial_won": "You passed the Ascension Trial and are crowned Champion of the Guild!",
+		"trial_lost": "You yield to {name}. The Trial is over for now; the Guild will let you try again in {days} days.",
+		"challenge": "{name} challenges you for the title of Champion! Answer at the Guild Ledger within {days} days, or forfeit.",
+		"defended": "You defend your title against {name}.",
+		"lost_title": "{name} defeats you and takes the title of Champion.",
+		"forfeit": "You never answered {name}'s challenge: the title passes to them.",
+		"npc_defended": "{champ} defends the title of Champion against {name}.",
+		"npc_took": "{name} defeats {champ} and takes the title of Champion.",
+		"bribe_open": "A clerk who should know better takes your purse and writes your name on the Trial roll. The stands will not cheer for you.",
+		"trial_won_bribed": "Scandal! {you} bought a seat at the Ascension Trial - and won it. The Guild must name a criminal its Champion.",
+		"trial_lost_bribed": "{you} bought a seat at the Ascension Trial and lost it to {name}. The purse is gone; tongues are wagging."
+	},
+	"bribe": {
+		"_doc": "A bought seat at the Ascension Trial (AscensionManager.start_bribed_trial): for the underworld's top shadow rank, whatever the Guild thinks of you. No rank or Ledger place needed. The crowd is against you: less rest between fights. Lose and the bribe is gone, the watch may hear (arrest_chance), notoriety rises. Win and you're Champion - the Guild pays nothing, the town is scandalised (notoriety), and challengers come twice as often while you hold the title.",
+		"shadow_rank": 5,
+		"copper_per_level": 4000,
+		"rest_restore": 0.25,
+		"retry_days": 28,
+		"lost_notoriety": 15,
+		"arrest_chance": 0.35,
+		"won_notoriety": 20,
+		"champion_gold": 0,
+		"challenge_days_mult": 0.5
+	}
+}

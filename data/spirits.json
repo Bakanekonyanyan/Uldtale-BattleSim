@@ -1,0 +1,120 @@
+{
+	"settings": {
+		"max_kinship": 5,
+		"release_refund": 0.04,
+		"skill_per_kinship": 0.06,
+		"echo_share": 0.5,
+		"default_spirit": "fenrisulfr"
+	},
+	"spirits": {
+		"fenrisulfr": {
+			"name": "Fenrisulfr",
+			"description": "The Wild Father's wolf spirit: fangs and claws, fast bleeding strikes.",
+			"change": "fangs lengthen and claws split the fingers.",
+			"upkeep_mp": 4,
+			"physical_damage": 0.15,
+			"stats": {
+				"agility": 4,
+				"critical_hit_rate": 0.08
+			},
+			"on_hit": {
+				"status": "BLEED",
+				"chance": 0.3,
+				"per_kinship": 0.06,
+				"turns": 3
+			},
+			"skills": [
+				"Call of Fenrisulfr",
+				"Manticore Sting"
+			],
+			"drawbacks": {
+				"no_defend": true
+			}
+		},
+		"manticore": {
+			"name": "Manticore",
+			"description": "A tail and venom: poison and stings that pierce armour.",
+			"change": "a barbed tail uncoils from the spine.",
+			"upkeep_mp": 4,
+			"damage": 0.12,
+			"stats": {
+				"armor_penetration": 0.15
+			},
+			"on_hit": {
+				"status": "POISON",
+				"chance": 0.3,
+				"per_kinship": 0.06,
+				"turns": 3
+			},
+			"skills": [
+				"Manticore Sting"
+			],
+			"drawbacks": {
+				"weak_magic": 0.25
+			}
+		},
+		"behemoth": {
+			"name": "Behemoth",
+			"description": "Hide like stone and great weight: heavy blows, little gets through.",
+			"change": "the skin hardens into stone-grey hide.",
+			"upkeep_mp": 5,
+			"physical_damage": 0.1,
+			"reduce": 0.25,
+			"stats": {
+				"toughness": 6
+			},
+			"on_hit": {
+				"status": "STAGGERED",
+				"chance": 0.2,
+				"per_kinship": 0.04,
+				"turns": 1
+			},
+			"skills": [
+				"Earthshaker"
+			],
+			"drawbacks": {
+				"acts_last": true
+			}
+		},
+		"roc": {
+			"name": "Roc",
+			"description": "Wings: speed, dodge and strikes from above.",
+			"change": "great wings tear free of the shoulders.",
+			"upkeep_mp": 4,
+			"damage": 0.08,
+			"stats": {
+				"agility": 8,
+				"dodge": 0.1
+			},
+			"on_hit": {
+				"status": "MARKED",
+				"chance": 0.3,
+				"per_kinship": 0.05,
+				"turns": 2
+			},
+			"skills": [],
+			"drawbacks": {
+				"weak_physical": 0.25
+			}
+		},
+		"great_bear": {
+			"name": "Great Bear",
+			"description": "The bear spirit of the Druids' old tales: tough, and its wounds close by themselves.",
+			"change": "fur and bulk of a great bear.",
+			"upkeep_mp": 5,
+			"physical_damage": 0.08,
+			"reduce": 0.2,
+			"regen": 0.05,
+			"stats": {
+				"toughness": 4
+			},
+			"skills": [
+				"Earthshaker"
+			],
+			"drawbacks": {
+				"acts_last": true
+			},
+			"hunt": false
+		}
+	}
+}

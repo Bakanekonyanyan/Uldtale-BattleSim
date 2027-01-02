@@ -1,0 +1,222 @@
+{
+	"settings": {
+		"limit": 2,
+		"bound_hp": 0.6
+	},
+	"summons": {
+		"skeleton_warrior": {
+			"name": "Skeleton Warrior",
+			"description": "Bones from the nearest grave, held together by the caster's will. Strikes what the party strikes.",
+			"behaviour": "attack",
+			"turns": 3,
+			"hp_mult": 0.6,
+			"attack_type": "strength",
+			"attrs": {
+				"vitality": 0.6,
+				"strength": 0.9,
+				"dexterity": 0.6,
+				"agility": 0.7,
+				"endurance": 0.6,
+				"fortitude": 0.5
+			}
+		},
+		"treant": {
+			"name": "Treant",
+			"description": "A young tree woken to stand in the way. Guards and draws the enemy's blows.",
+			"behaviour": "guard",
+			"turns": 3,
+			"hp_mult": 1.3,
+			"attack_type": "strength",
+			"attrs": {
+				"vitality": 1.1,
+				"strength": 0.5,
+				"agility": 0.3,
+				"endurance": 0.8,
+				"fortitude": 1.0
+			}
+		},
+		"alraune_sprout": {
+			"name": "Alraune Sprout",
+			"description": "A flower spirit with a healing kiss. Tends the most hurt ally.",
+			"behaviour": "heal",
+			"turns": 3,
+			"hp_mult": 0.5,
+			"attack_type": "strength",
+			"skills": [
+				"Sprout's Kiss"
+			],
+			"attrs": {
+				"vitality": 0.5,
+				"faith": 0.9,
+				"mind": 0.9,
+				"intelligence": 0.6,
+				"agility": 0.6
+			}
+		},
+		"grove_wolf": {
+			"name": "Grove Wolf",
+			"description": "A wolf of the deep wood that answers the caster's call. Bites and makes foes bleed.",
+			"behaviour": "attack",
+			"turns": 3,
+			"hp_mult": 0.6,
+			"attack_type": "dexterity",
+			"skills": [
+				"Scratch"
+			],
+			"attrs": {
+				"vitality": 0.6,
+				"strength": 0.7,
+				"dexterity": 0.9,
+				"agility": 1.0,
+				"endurance": 0.8
+			}
+		},
+		"risen_dead": {
+			"name": "Risen Dead",
+			"description": "A fallen foe's body, dancing to the Necromancer's tune for a few turns.",
+			"behaviour": "attack",
+			"turns": 3,
+			"hp_mult": 0.5,
+			"attack_type": "strength",
+			"attrs": {
+				"vitality": 0.5,
+				"strength": 0.8,
+				"dexterity": 0.5,
+				"agility": 0.6,
+				"endurance": 0.5
+			}
+		},
+		"death_knight": {
+			"name": "Death Knight",
+			"description": "A knight who never stopped serving. Swings hard, draws the enemy's eye and takes part of every blow meant for its master.",
+			"behaviour": "attack",
+			"turns": -1,
+			"hp_mult": 1.4,
+			"attack_type": "strength",
+			"taunt": true,
+			"guards_caster": 0.3,
+			"skills": [
+				"Deathblade"
+			],
+			"attrs": {
+				"vitality": 1.0,
+				"strength": 1.0,
+				"dexterity": 0.6,
+				"agility": 0.6,
+				"endurance": 0.8,
+				"fortitude": 0.9
+			}
+		},
+		"hel_hound": {
+			"name": "Hel-hound",
+			"description": "One of the Shadow Keeper's hounds, lent for the length of a fight. Fast, and its bite bleeds.",
+			"behaviour": "attack",
+			"turns": -1,
+			"hp_mult": 0.9,
+			"attack_type": "strength",
+			"skills": [
+				"Hel's Bite"
+			],
+			"attrs": {
+				"vitality": 0.8,
+				"strength": 0.9,
+				"dexterity": 0.8,
+				"agility": 1.1,
+				"endurance": 0.8
+			}
+		},
+		"hel_pup": {
+			"name": "Hel-pup",
+			"description": "A younger hound of Hel. Two come together.",
+			"behaviour": "attack",
+			"turns": -1,
+			"hp_mult": 0.5,
+			"attack_type": "strength",
+			"skills": [
+				"Hel's Bite"
+			],
+			"attrs": {
+				"vitality": 0.5,
+				"strength": 0.6,
+				"dexterity": 0.6,
+				"agility": 1.1,
+				"endurance": 0.6
+			}
+		},
+		"hel_chosen": {
+			"name": "Hel's Chosen",
+			"description": "The hound Hel favours. Part of every wound it deals flows back to its master.",
+			"behaviour": "attack",
+			"turns": -1,
+			"hp_mult": 0.9,
+			"attack_type": "strength",
+			"feeds_caster": 0.3,
+			"skills": [
+				"Hel's Bite"
+			],
+			"attrs": {
+				"vitality": 0.8,
+				"strength": 0.9,
+				"dexterity": 0.8,
+				"agility": 1.1,
+				"endurance": 0.8
+			}
+		},
+		"thornbark_treant": {
+			"name": "Thornbark Treant",
+			"description": "A treant grown with thorns in its bark. Guards, draws blows and hurts whoever strikes it.",
+			"behaviour": "guard",
+			"turns": 3,
+			"hp_mult": 1.3,
+			"attack_type": "strength",
+			"attrs": {
+				"vitality": 1.1,
+				"strength": 0.5,
+				"agility": 0.3,
+				"endurance": 0.8,
+				"fortitude": 1.0
+			},
+			"thorns": 0.3
+		},
+		"elder_treant": {
+			"name": "Elder Treant",
+			"description": "The oldest tree of the grove. Guards the party and cleanses one ill each turn.",
+			"behaviour": "cleanse",
+			"turns": -1,
+			"hp_mult": 1.6,
+			"attack_type": "strength",
+			"skills": [
+				"Purifying Sap"
+			],
+			"attrs": {
+				"vitality": 1.2,
+				"strength": 0.5,
+				"faith": 0.8,
+				"mind": 0.8,
+				"agility": 0.3,
+				"endurance": 0.9,
+				"fortitude": 1.1
+			}
+		},
+		"blooming_heart": {
+			"name": "Blooming Heart",
+			"description": "The Elder Treant in full bloom. Its breath heals the whole party each turn.",
+			"behaviour": "heal",
+			"turns": -1,
+			"hp_mult": 1.4,
+			"attack_type": "strength",
+			"taunt": true,
+			"skills": [
+				"Garden's Breath"
+			],
+			"attrs": {
+				"vitality": 1.1,
+				"faith": 0.9,
+				"mind": 0.9,
+				"agility": 0.3,
+				"endurance": 0.9,
+				"fortitude": 1.0
+			}
+		}
+	}
+}

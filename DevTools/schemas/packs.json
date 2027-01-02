@@ -1,0 +1,31 @@
+{
+ "tab": "Packs",
+ "file": "data/packs.json",
+ "order": 57,
+ "description": "How much you can carry (Packs.gd). Base pack slots, the backpacks sold at the shop, and the Overburdened penalty for carrying more than your pack holds. Loot is never lost; it just weighs you down.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Pack",
+   "fields": [
+    {"name": "base_capacity", "type": "int", "min": 1, "help": "Pack slots with no backpack. A slot is one item entry; a stack counts once."},
+    {"name": "tiers", "type": "object_list", "item_label": "backpack", "help": "Backpacks sold at the shop, bought in this order.", "fields": [
+     {"name": "id", "type": "str"},
+     {"name": "name", "type": "str"},
+     {"name": "slots", "type": "int", "min": 0, "help": "Total extra slots at this tier (not on top of the last)."},
+     {"name": "price", "type": "int", "min": 0, "help": "Copper."},
+     {"name": "description", "type": "text", "optional": true}
+    ]}
+   ]
+  },
+  {
+   "kind": "settings",
+   "label": "Overburdened",
+   "path": ["overburdened"],
+   "fields": [
+    {"name": "per_slot", "type": "map", "key": {"type": "enum", "options": ["agility", "vitality", "fortitude", "strength", "dexterity", "endurance"], "allow_custom": true}, "value": {"type": "float"}, "help": "Stat change for each slot over the limit (negative)."},
+    {"name": "max_slots", "type": "int", "min": 0, "help": "The penalty stops growing after this many slots over."}
+   ]
+  }
+ ]
+}

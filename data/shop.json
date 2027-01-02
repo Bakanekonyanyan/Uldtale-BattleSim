@@ -1,0 +1,42 @@
+{
+  "_doc": "Shop consumables and their base prices in copper (ShopManager). Prices drift weekly and with world events (WorldClock).",
+  "sell_fraction": {"equipment": 0.2, "other": 0.5}, "consumables": {
+    "health_potion": 25,
+    "mana_potion": 30,
+    "stamina_potion": 30,
+    "flame_flask": 50,
+    "frost_crystal": 50,
+    "thunder_orb": 50,
+    "venom_vial": 50,
+    "stone_shard": 10,
+    "rotten_dung": 10,
+    "smoke_bomb": 15,
+    "berserker_brew": 30,
+    "holy_water": 50,
+    "homeward_thread": 60,
+    "waystone": 120,
+    "hels_tear": 350
+  },
+  "stock": {
+    "_doc": "How many of each consumable the shop has each week (ShopManager). Items not listed use default. It refills at the start of every week.",
+    "default": 10,
+    "items": {
+      "health_potion": 20,
+      "mana_potion": 12,
+      "stamina_potion": 12,
+      "stone_shard": 25,
+      "rotten_dung": 25,
+      "smoke_bomb": 8,
+      "holy_water": 6,
+      "homeward_thread": 5,
+      "waystone": 3,
+      "hels_tear": 2
+    }
+  },
+  "gear": {
+    "_doc": "Weekly gear: one common piece of each listed base (common_bases, empty = every weapon and armour the shop has always sold), plus upgraded_count pieces at +N (upgrade_levels, picked at random) priced x (1 + upgrade_price_per_level x N).",
+    "upgraded_count": 6,
+    "upgrade_levels": [1, 1, 1, 2, 2, 3],
+    "upgrade_price_per_level": 0.6
+  }
+}

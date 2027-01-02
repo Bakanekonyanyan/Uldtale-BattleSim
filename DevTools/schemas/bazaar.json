@@ -1,0 +1,128 @@
+{
+ "tab": "Bazaar",
+ "file": "data/bazaar.json",
+ "order": 41,
+ "description": "The Wandering Bazaar (ShopManager): in town one week each season, selling named gear and rare materials.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Bazaar",
+   "fields": [
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "week_of_season",
+     "type": "int",
+     "min": 1,
+     "help": "Which week of each season it is in town (1 = the first)."
+    },
+    {
+     "name": "news_open",
+     "type": "text"
+    },
+    {
+     "name": "news_close",
+     "type": "text"
+    },
+    {
+     "name": "gear_count",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "name": "min_rarity",
+     "type": "ref",
+     "source": "rarities"
+    },
+    {
+     "name": "upgrade",
+     "type": "int",
+     "min": 0,
+     "help": "Named gear comes at +N."
+    },
+    {
+     "name": "price_mult",
+     "type": "float",
+     "min": 0,
+     "help": "Gear price = item value x this."
+    },
+    {
+     "name": "materials_count",
+     "type": "int",
+     "min": 0
+    },
+    {
+     "name": "material_price_mult",
+     "type": "float",
+     "min": 0
+    },
+    {
+     "name": "material_stock",
+     "type": "list",
+     "item": {
+      "type": "int",
+      "min": 0
+     },
+     "labels": [
+      "min",
+      "max"
+     ]
+    },
+    {
+     "name": "materials",
+     "type": "ref_list",
+     "source": "materials"
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Named gear",
+   "path": [
+    "unique"
+   ],
+   "key_style": "snake",
+   "name_field": "name",
+   "fields": [
+    {
+     "name": "base",
+     "type": "ref",
+     "source": "equipment",
+     "help": "The weapon or armour it is built on."
+    },
+    {
+     "name": "name",
+     "type": "str"
+    },
+    {
+     "name": "flavor",
+     "type": "text",
+     "optional": true
+    },
+    {
+     "name": "bonus",
+     "type": "map",
+     "key": {
+      "type": "str"
+     },
+     "value": {
+      "type": "int"
+     },
+     "optional": true,
+     "help": "Extra attribute points on top of what the rarity rolls, by attribute in capitals (STRENGTH, AGILITY, INTELLIGENCE...)."
+    },
+    {
+     "name": "seasons",
+     "type": "list",
+     "item": {
+      "type": "str"
+     },
+     "optional": true,
+     "help": "Only in these seasons (always offered first then). Empty = any season."
+    }
+   ]
+  }
+ ]
+}

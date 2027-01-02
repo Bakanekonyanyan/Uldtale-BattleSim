@@ -1,0 +1,116 @@
+{
+ "tab": "Drive Quests",
+ "file": "data/quests.json",
+ "order": 56,
+ "description": "Drive quests (DriveQuests.gd): what an adventurer asks you to help with once you know their drive and they trust you. Text uses {name}, {location}, {floor}, {item}, {qty}, {gold}, {protege}.",
+ "sections": [
+  {
+   "kind": "settings",
+   "label": "Settings",
+   "path": [
+    "settings"
+   ],
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "rapport",
+     "type": "int",
+     "help": "Rapport before they ask."
+    },
+    {
+     "name": "max_active",
+     "type": "int",
+     "min": 1,
+     "help": "How many people you can be helping at once."
+    },
+    {
+     "name": "reward_rapport",
+     "type": "int"
+    },
+    {
+     "name": "gift_rarity",
+     "type": "int",
+     "min": 0,
+     "help": "Lowest rarity tier of their thank-you gift."
+    },
+    {
+     "name": "find_icon",
+     "type": "enum",
+     "options": [
+      "star",
+      "mark",
+      "event",
+      "key"
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "collection",
+   "label": "Drives",
+   "path": [
+    "drives"
+   ],
+   "key_style": "snake",
+   "summary": "{type}",
+   "fields": [
+    {
+     "name": "type",
+     "type": "enum",
+     "options": [
+      "boss",
+      "find",
+      "deliver"
+     ]
+    },
+    {
+     "name": "floor_offset",
+     "type": "int",
+     "optional": true,
+     "help": "boss/find: floors past your deepest there."
+    },
+    {
+     "name": "at_place",
+     "type": "bool",
+     "optional": true,
+     "help": "boss: at the place their drive names (avenge)."
+    },
+    {
+     "name": "with_protege",
+     "type": "bool",
+     "optional": true,
+     "help": "boss: the weakest adventurer in town must come too."
+    },
+    {
+     "name": "qty",
+     "type": "int",
+     "optional": true,
+     "help": "deliver: how many of a random material."
+    },
+    {
+     "name": "gold_per_level",
+     "type": "int",
+     "optional": true,
+     "help": "deliver: copper x their level (instead of a material)."
+    },
+    {
+     "name": "offer",
+     "type": "text"
+    },
+    {
+     "name": "found",
+     "type": "text",
+     "optional": true,
+     "help": "find: what you find on the spot."
+    },
+    {
+     "name": "done",
+     "type": "text"
+    }
+   ]
+  }
+ ]
+}
