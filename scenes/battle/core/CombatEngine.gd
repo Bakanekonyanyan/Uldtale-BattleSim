@@ -172,7 +172,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 	var is_crit = crit_mult > 1.0
 	var combo = Combos.find(target, Combos.hit_from_attack(attacker))
 	var combo_mult = combo.multiplier if not combo.is_empty() else 1.0
-	var damage = BattleFormulas.finalize(BattleFormulas.hit_damage(attacker, target, true) * crit_mult * combo_mult)
+	var damage = BattleFormulas.finalize(BattleFormulas.hit_damage(attacker, target, true) * crit_mult * combo_mult * WeaponStyle.attack_mult(attacker))
 	
 	Log.debug("battle", "[COMBAT] Attack: %s -> %s  offense=%.1f def=%.1f final=%d%s" % [
 		attacker.name, target.name, BattleFormulas.physical_offense(attacker),
@@ -187,6 +187,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 	var reflection_info = _track_reflection_damage(attacker, target, damage)
 	
 	target.take_damage(damage, attacker)
+	Skill.log_strike(target, int(damage), is_crit)
 	Combos.consume(target, combo)
 	BattleFormulas.apply_lifesteal(attacker, target, damage, true)
 	
@@ -199,6 +200,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 					if weapon.try_apply_status_effect(target):
 						status_msg = " and applied %s" % Skill.StatusEffect.keys()[weapon.status_effect_type]
 	
+	status_msg += WeaponStyle.on_attack_hit(attacker, target)   # a two-handed blow may Stagger
 	status_msg += SpiritHost.on_attack_hit(attacker, target)   # the hosted spirit's wound
 	status_msg += ClassMechanic.on_attack_hit(attacker, target, int(damage))   # Grace, Chi...
 	# Flurry of Steel, Twin Fang Spirit: a chance to strike again (talent extra_hit)
@@ -206,6 +208,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 	if float(eh.get("chance", 0.0)) > 0.0 and target.is_alive() and RandomManager.randf() < float(eh.chance):
 		var dmg2 = BattleFormulas.finalize(BattleFormulas.hit_damage(attacker, target, true) * float(eh.get("mult", 0.7)))
 		target.take_damage(dmg2, attacker)
+		Skill.log_strike(target, int(dmg2))
 		damage += dmg2
 		status_msg += " - and strikes again for %d" % dmg2
 	# Empty Hand, Twin Fangs, Two Heavens: a sure second hit (talent double_strike)
@@ -219,6 +222,7 @@ func _execute_attack(action: BattleAction) -> ActionResult:
 		attacker.remove_meta("strike_offhand")
 		d2 = int(ClassMechanic.resolve_hit(attacker, target, d2).damage)
 		target.take_damage(d2, attacker)
+		Skill.log_strike(target, int(d2), crit2 > 1.0)
 		BattleFormulas.apply_lifesteal(attacker, target, d2, true)
 		damage += d2
 		action.set_meta("double_struck", true)
@@ -274,6 +278,21 @@ func _execute_defend(action: BattleAction) -> ActionResult:
 
 # === SKILL ===
 
+## A skill that hits every foe (Stomp, Whirlwind) is aimed at all the living
+## foes, each rolling their own hit and dodge. A charged release and some AI
+## plans aimed it at one hero, so one miss missed "everyone".
+static func spread_targets(action: BattleAction) -> void:
+	if action == null or action.type != BattleAction.ActionType.SKILL or action.skill_data == null:
+		return
+	if action.skill_data.target != Skill.TargetType.ALL_ENEMIES or action.actor == null:
+		return
+	var foes := SkillSpecials.foes_of(action.actor)
+	if foes.is_empty():
+		return
+	action.targets.clear()
+	for f in foes:
+		action.targets.append(f)
+
 func _execute_skill(action: BattleAction) -> ActionResult:
 	var caster = action.actor
 	var skill = action.skill_data
@@ -291,6 +310,8 @@ func _execute_skill(action: BattleAction) -> ActionResult:
 		return ActionResult.failure_msg("Not enough %s" % ("MP" if caster.current_mp < skill.mp_cost_for(caster) else "SP"))
 	skill.pay_costs(caster)
 	
+	spread_targets(action)   # hit-all skills reach every foe, whoever built the action
+	targets = action.targets
 	#  CRITICAL FIX: Resolve empty targets for ALL_ALLIES skills
 	if targets.is_empty() and skill.target == Skill.TargetType.ALL_ALLIES:
 		targets = get_allies_for_character(caster)
@@ -464,6 +485,7 @@ func process_status_effects(character: CharacterData) -> ActionResult:
 	message += SpiritHost.on_turn_start(character)      # hosted spirit: upkeep, Kinship
 	message += ClassMechanic.on_turn_start(character)   # class mechanic: stances, words...
 	message += ArmorArts.on_turn_start(character)       # armour art: Second Wind, Mana Weave
+	message += WeaponStyle.on_turn_start(character)     # a focus in the off hand: MP
 	
 	# Capture state AFTER processing
 	var hp_after = character.current_hp

@@ -603,6 +603,18 @@ func revive(_user: CharacterData, targets: Array) -> Dictionary:
 
 # ===== UPDATE ALL SKILL METHODS TO RETURN DICTIONARY =====
 
+## Every strike that lands (or misses) during one action, in order:
+## [{target, damage, crit, miss}]. ActionExecutor clears it before an action
+## and replays multi-hit strikes one by one (a swing and a number each).
+static var strike_log: Array = []
+## Only the battle screen records (and clears after); sims and tests stay clean.
+static var strike_log_on := false
+
+static func log_strike(t: CharacterData, dmg: int, crit := false, miss := false) -> void:
+	if not strike_log_on:
+		return
+	strike_log.append({"target": t, "damage": dmg, "crit": crit, "miss": miss})
+
 func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 	var total_damage = 0
 	var target_results = []  #  Track per-target outcomes
@@ -631,10 +643,12 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 		#  Handle miss/dodge per target
 		if not accuracy_check:
 			target_results.append({"target": t.name, "missed": true})
+			log_strike(t, 0, false, true)
 			continue
 		
 		if dodge_check:
 			target_results.append({"target": t.name, "dodged": true})
+			log_strike(t, 0, false, true)
 			var answer := ClassMechanic.on_dodged(t, user)   # Samurai counter
 			if answer != "":
 				mech_notes.append(answer)
@@ -690,6 +704,7 @@ func deal_damage(user: CharacterData, targets: Array) -> Dictionary:
 		# Apply damage
 		t.take_damage(damage, user)
 		total_damage += damage
+		log_strike(t, int(damage), crit_check)
 		Combos.consume(t, combo)
 		BattleFormulas.apply_lifesteal(user, t, damage, ability_type == AbilityType.PHYSICAL, self, damage_type)
 		

@@ -458,6 +458,12 @@ static func _weakest(foes: Array) -> CharacterData:
 static func follow_up_attack(p: CharacterData, ctx: BattleContext) -> BattleAction:
 	if not p.is_alive() or ctx.is_battle_decided() or not ClassMechanic.note_attack(p):
 		return null
+	return next_attack(p, ctx)
+
+## The extra attack itself, once the first was counted (note_attack).
+static func next_attack(p: CharacterData, ctx: BattleContext) -> BattleAction:
+	if not p.is_alive() or ctx.is_battle_decided():
+		return null
 	for fid in ClassMechanic.ai_free(p, ctx):
 		ClassMechanic.do_free_action(p, fid)
 	var foes := ctx.get_living_enemies() if ctx.is_hero_side(p) else ctx.get_living_side()

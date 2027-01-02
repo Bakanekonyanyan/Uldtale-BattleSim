@@ -513,6 +513,9 @@ func _show_hero_info(h: CharacterData) -> void:
 	card.bar_row("HP", h.current_hp, h.max_hp, HudStyle.HP)
 	card.bar_row("MP", h.current_mp, h.max_mp, HudStyle.MP)
 	card.bar_row("SP", h.current_sp, h.max_sp, HudStyle.SP)
+	var style := WeaponStyle.describe(h)
+	if style != "":
+		card.text("[color=#bfb4c6]%s[/color]" % style, 14)
 	card.section("Right now", HudStyle.MOSS)
 	var now: Array = []
 	if not h.is_alive():

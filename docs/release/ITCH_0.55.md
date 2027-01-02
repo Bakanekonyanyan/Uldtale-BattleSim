@@ -77,6 +77,9 @@ Progression
 * Monster parts: ears, snouts, fangs and wings to sell to the Guild or craft with
 * Full inventory and stash system, with item cards that compare loot to what you're wearing
 * Favourite items (★) in your pack and stash, kept safe from selling and salvaging
+* Weapon styles: dual wielders strike twice, two-handed weapons hit harder and can stagger, and a focus restores MP each turn
+* Multi-hit skills show every strike, then the total
+* Status effects follow you out of battle: check them on your party cards while exploring, and poison, burn and bleed tick as you walk
 * Touch screens: drag to scroll any list, tap to pick several items at once
 * Backpacks: 50 slots to start, up to 90 with the Shop's packs. Go over and you carry it home Overburdened.
 * Defeat has a cost: rescue fees, injuries, and gear lost to the Guild's Lost & Found

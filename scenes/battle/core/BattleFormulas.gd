@@ -307,8 +307,10 @@ static func is_dual_wielding(c: CharacterData, family := "") -> bool:
 
 ## The second hit's power for a basic attack (0 = no double strike right now).
 static func double_strike_mult(c: CharacterData) -> float:
-	if c == null or c.talents == null:
+	if c == null:
 		return 0.0
+	if c.talents == null:
+		return WeaponStyle.second_mult(c)
 	var ds: Dictionary = c.talents.fx("double_strike")
 	var m := 0.0
 	if ds.has("unarmed") and is_unarmed(c):
@@ -317,4 +319,4 @@ static func double_strike_mult(c: CharacterData) -> float:
 		m = maxf(m, float(ds.dual_wield))
 	if ds.has("dual_katana") and is_dual_wielding(c, "katana"):
 		m = maxf(m, float(ds.dual_katana))
-	return m
+	return maxf(m, WeaponStyle.second_mult(c))   # every dual wielder strikes twice

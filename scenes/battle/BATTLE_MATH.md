@@ -76,6 +76,27 @@ Floor scaling (`get_base_multiplier`) and momentum (+10% enemy stats per level) 
 | Freeze | 25% stun | 15% stun |
 | Bleed burst (3 stacks) | 30% max HP | 20% |
 
+While exploring, each step is one turn (`FieldStatus.gd`, `combat.json field_status`):
+durations count down, and damage over time ticks at half its battle tick (Bleed
+3% max HP a stack). A field tick never takes anyone below 1 HP.
+
+### Weapon styles (`WeaponStyle.gd`, `combat.json weapon_styles`)
+
+How you hold your weapons changes a basic Attack. Draft numbers:
+
+| Style | Effect |
+|---|---|
+| Dual wield (a weapon in each hand) | Two hits: 85% then 55% (off-hand). A double_strike talent raises the second hit and keeps the first at full. |
+| Two-handed | Attacks hit 20% harder, 15% chance to Stagger for 2 turns |
+| Focus in the off hand | +4% max MP at the start of each turn |
+
+Skills that hit every foe (Stomp, Whirlwind) are always aimed at every living
+foe, and each foe rolls its own hit and dodge (`CombatEngine.spread_targets`).
+A charged release used to aim them at one hero, so one miss missed everyone.
+
+Multi-hit skills and second blades: each strike shows its own swing and number,
+then a TOTAL (`Skill.strike_log`, `ActionExecutor._replay_strikes`).
+
 ## What was wrong before
 
 1. **Skills did 2–8× a basic attack.** A skill dealt `power + 100% of offense − defense`, while a basic attack dealt `50% of offense`. Enemy Fireball hit a 140 HP Paladin for ~86.

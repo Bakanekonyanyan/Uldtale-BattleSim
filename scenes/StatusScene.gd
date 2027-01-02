@@ -165,6 +165,8 @@ func update_status():
 	if spend_button:
 		spend_button.visible = c.attribute_points > 0
 		spend_button.text = "Spend points (%d)" % c.attribute_points
+	if char_tabs and current_character:
+		CharacterTabs.refresh(char_tabs, current_character)
 	chrome.set_title(str(c.name))
 	chrome.set_info("%s  -  Lv %d  %s %s  -  %s" % [c.name, c.level, c.race, c.character_class, RankManager.display(RankManager.get_rank(c))])
 

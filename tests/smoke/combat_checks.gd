@@ -1481,3 +1481,82 @@ func _beastmaster_checks() -> void:
 	check(not "Fenris Rend" in old.skills and not "Roc Dive" in old.skills and "Host: Fenrisulfr" in old.skills and old.talents.spent_points() == 0,
 		"old Beastmaster saves lose Fenris Rend and Roc Dive, get Host: Fenrisulfr, and their Roc points come back")
 	rules = null
+
+
+## Fixes from playtest notes: hit-all skills, weapon styles, field statuses,
+## multi-hit strike log.
+func _playtest_fix_checks() -> void:
+	var hero = CharacterFactory.create_character("Notes", "Hume", "Myrmidon", true)
+	var mate = CharacterFactory.create_character("Mate", "Hume", "Cleric", true)
+	EnemyFactory.set_location("goblin_forest")
+	var foe = EnemyFactory.create_enemy(1, 2, 1)
+	var ctx = BattleContext.new()
+	ctx.player = hero
+	ctx.allies.append(mate)
+	ctx.enemies.append(foe)
+	Summons.bind(ctx)
+	# a charged Stomp aimed at one hero reaches every hero, each rolling their own dodge
+	var stomp: Skill = SkillManager.get_skill("Stomp") if SkillManager.has_method("get_skill") else null
+	if stomp == null:
+		stomp = Skill.create_from_dict({"name": "Stomp", "description": "", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ALL_ENEMIES", "power": 40, "cooldown": 0, "duration": 0})
+	var a := BattleAction.skill(foe, stomp, [hero])
+	CombatEngine.spread_targets(a)
+	check(a.targets.size() == 2 and hero in a.targets and mate in a.targets, "a hit-all skill aimed at one hero reaches every hero")
+	# weapon styles
+	var w1 = ItemManager.create_equipment_for_floor("short_sword", 2)
+	var w2 = ItemManager.create_equipment_for_floor("dagger", 2)
+	hero.equipment["main_hand"] = w1
+	hero.equipment["off_hand"] = w2
+	check(WeaponStyle.of(hero) == "dual_wield" and BattleFormulas.double_strike_mult(hero) > 0.0 and WeaponStyle.attack_mult(hero) < 1.0,
+		"dual wielding strikes twice, each hit a little weaker")
+	Skill.strike_log.clear()
+	Skill.strike_log_on = true
+	var eng = CombatEngine.new()
+	eng.initialize_multi(hero, ctx.enemies)
+	foe.hp_multiplier = 50.0; foe.calculate_secondary_attributes(); foe.current_hp = foe.max_hp
+	foe.set_meta("no_dodge", true)
+	var acc0 = hero.accuracy
+	hero.accuracy = 5.0
+	eng.execute_action(BattleAction.attack(hero, foe))
+	check(Skill.strike_log.size() == 2, "a dual-wield Attack logs two strikes (%d)" % Skill.strike_log.size())
+	var gs = ItemManager.create_equipment_for_floor("greatsword", 2)
+	hero.equipment["off_hand"] = null
+	hero.equipment["main_hand"] = gs
+	check(WeaponStyle.of(hero) == "two_handed" and WeaponStyle.attack_mult(hero) > 1.0 and BattleFormulas.double_strike_mult(hero) == 0.0,
+		"a two-handed weapon hits harder and strikes once")
+	var sc: Dictionary = WeaponStyle.cfg().two_handed
+	var ch0 = sc.stagger_chance
+	sc["stagger_chance"] = 1.0
+	WeaponStyle.on_attack_hit(hero, foe)
+	sc["stagger_chance"] = ch0
+	check(foe.has_status_effect(Skill.StatusEffect.STAGGERED), "a two-handed blow can Stagger")
+	var caster = CharacterFactory.create_character("Focus", "Hume", "Cleric", true)
+	var tome = ItemManager.create_equipment_for_floor("tome", 2)
+	caster.equipment["off_hand"] = tome
+	caster.current_mp = 0
+	var fm := WeaponStyle.on_turn_start(caster)
+	check(WeaponStyle.of(caster) == "focus" and caster.current_mp > 0 and fm != "", "a focus restores MP each turn (%s)" % fm.strip_edges())
+	# multi-hit skills log every strike
+	hero.equipment["main_hand"] = w1
+	var barrage = Skill.create_from_dict({"name": "Test Barrage", "description": "", "ability_type": "PHYSICAL", "type": "DAMAGE", "target": "ENEMY", "power": 50, "cooldown": 0, "duration": 0, "special": {"hits": 3, "hit_mult": 0.5}})
+	Skill.strike_log.clear()
+	barrage.use(hero, [foe])
+	check(Skill.strike_log.size() == 3 and Skill.strike_log.all(func(st): return st.target == foe), "a 3-hit skill logs three strikes (%d)" % Skill.strike_log.size())
+	hero.accuracy = acc0
+	foe.remove_meta("no_dodge")
+	Skill.strike_log_on = false
+	Skill.strike_log.clear()
+	# statuses while exploring: each step ticks and counts down, and never knocks out
+	var walker = CharacterFactory.create_character("Walker", "Hume", "Paladin", true)
+	walker.apply_status_effect(Skill.StatusEffect.POISON, 3)
+	var hp0 = walker.current_hp
+	var lines := FieldStatus.step([walker])
+	check(walker.current_hp < hp0 and int(walker.status_manager.active_effects.get(Skill.StatusEffect.POISON, 0)) == 2 and not lines.is_empty(),
+		"poison ticks and counts down with a step")
+	walker.current_hp = 1
+	FieldStatus.step([walker])
+	check(walker.current_hp == 1 and walker.is_alive(), "a field tick never knocks anyone out")
+	FieldStatus.step([walker])
+	check(not walker.has_status_effect(Skill.StatusEffect.POISON), "the poison wears off after its turns are walked")
+	check(FieldStatus.describe(walker).is_empty() and FieldStatus.short(walker) == "", "no statuses: nothing to show")
+	Summons.bind(null)

@@ -487,7 +487,7 @@ func _seal_checks() -> void:
 			sa.unequip_item(slot)
 	sa.equip_item(ItemManager.create_equipment_for_floor("katana", 1))
 	sa.equip_item(ItemManager.create_equipment_for_floor("dagger", 1))
-	check(BattleFormulas.double_strike_mult(sa) == 0.0, "Two Heavens: not with a katana and a dagger")
+	check(BattleFormulas.double_strike_mult(sa) == WeaponStyle.second_mult(sa), "Two Heavens: not with a katana and a dagger (only the base off-hand hit)")
 	sa.unequip_item("off_hand")
 	sa.equip_item(ItemManager.create_equipment_for_floor("katana", 1))
 	check(is_equal_approx(BattleFormulas.double_strike_mult(sa), 0.7), "Two Heavens: two katanas, a second hit at 70%")

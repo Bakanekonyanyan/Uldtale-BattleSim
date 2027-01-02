@@ -51,6 +51,17 @@
       "Beastmaster:rites": {"attack_power_mult": 1.67, "spell_power_mult": 2.34, "max_hp_mult": 1.33, "power_per_level": 0.0042}
     }
   },
+  "_weapon_styles": "How you hold your weapons changes a basic Attack (WeaponStyle.gd). dual_wield: a weapon in each hand strikes twice, the first hit at first_mult and the off-hand hit at second_mult (a double_strike talent raises the second hit and keeps the first at full). two_handed: a two-handed weapon hits at damage_mult and may Stagger (stagger_chance, stagger_turns). focus: a focus in the off hand restores mp_regen of max MP at the start of each turn.",
+  "weapon_styles": {
+    "dual_wield": {"first_mult": 0.85, "second_mult": 0.55},
+    "two_handed": {"damage_mult": 1.2, "stagger_chance": 0.15, "stagger_turns": 2},
+    "focus": {"mp_regen": 0.04}
+  },
+  "_field_status": "Statuses while exploring (FieldStatus.gd): each step is one turn. Damage-over-time ticks at damage_mult of its battle tick and never takes anyone below min_hp.",
+  "field_status": {
+    "damage_mult": 0.5,
+    "min_hp": 1
+  },
   "intents": {
     "boss_charge": true,
     "charge_power_mult": 2.0,

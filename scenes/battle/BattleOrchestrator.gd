@@ -548,6 +548,25 @@ func _present_player_actions() -> void:
 	ui_controller.set_commands_visible(true)
 	ui_controller.unlock_ui()
 	ui_controller.enable_actions()
+	# AUTO switched on mid-turn: the policy answers every prompt, the second
+	# attack of a class that strikes twice included (it used to wait for you)
+	var h: CharacterData = ui_controller.player
+	if h and h.get_meta("auto", false) and _awaiting_player_action and not (h == context.player and context.is_pvp_mode):
+		_auto_continue.call_deferred(h)
+
+## Pick for a hero on AUTO during a turn that began under your control.
+func _auto_continue(h: CharacterData) -> void:
+	if not _awaiting_player_action or _action_in_progress or context.battle_over or ui_controller.player != h \
+			or not h.get_meta("auto", false):
+		return
+	var action: BattleAction = AutoBattler.next_attack(h, context) if context.get_meta("attack_only", false) \
+		else AutoBattler.hero_policy(h, context)
+	if action == null:
+		if context.get_meta("attack_only", false):
+			_player_turn_finished.emit()   # no second target: the turn ends
+		return
+	ui_controller.lock_ui()
+	ui_controller.action_selected.emit(action)
 
 func _on_player_action_selected(action: BattleAction) -> void:
 	if not _awaiting_player_action or _action_in_progress or context.battle_over:
@@ -767,10 +786,7 @@ func _on_ally_auto_toggled(ally: CharacterData, auto: bool) -> void:
 		PartyManager.set_auto(ally, auto)
 	# flipping it during their own turn hands the turn over right away
 	if auto and _awaiting_player_action and ui_controller.player == ally and not _action_in_progress:
-		var action = AutoBattler.hero_policy(ally, context)
-		if action:
-			ui_controller.lock_ui()
-			ui_controller.action_selected.emit(action)
+		_auto_continue(ally)
 
 func _run_auto_hero_turn(ally: CharacterData) -> void:
 	ui_controller.set_active_hero(ally)

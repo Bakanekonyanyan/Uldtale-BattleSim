@@ -48,7 +48,9 @@ func snapshot() -> Dictionary:
 	return snap
 
 ## Show what changed since `snap`. `action` / `result` may be null (status ticks).
-func report(snap: Dictionary, action: BattleAction = null, result: ActionResult = null, lines: Array = []) -> void:
+## `multi`: targets struck several times (their strikes were shown one by
+## one; this shows the TOTAL).
+func report(snap: Dictionary, action: BattleAction = null, result: ActionResult = null, lines: Array = [], multi: Dictionary = {}) -> void:
 	if not enabled or snap.is_empty():
 		return
 	var element := _element_of(action)
@@ -70,7 +72,9 @@ func report(snap: Dictionary, action: BattleAction = null, result: ActionResult 
 			hurt_any = true
 			var is_target: bool = action != null and c in action.targets
 			var shown := str(-delta)
-			if crit and is_target:
+			if multi.has(c):
+				popup(c, shown, Color(1.0, 0.92, 0.6), 38, "TOTAL")
+			elif crit and is_target:
 				popup(c, shown + "!", Color(1.0, 0.78, 0.2), 40, "CRITICAL")
 			else:
 				popup(c, shown, Color(1, 1, 1) if not context.is_hero(c) else Color(1.0, 0.55, 0.5), 30)

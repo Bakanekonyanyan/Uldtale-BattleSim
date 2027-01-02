@@ -143,6 +143,7 @@ func _refresh() -> void:
 		return
 	var t: TalentManager = player_character.talents
 	chrome.set_info("Talent points: %d   (Level %d)" % [t.available_points(), player_character.level])
+	CharacterTabs.refresh(char_tabs, player_character)   # the (n) beside Talents counts down
 	var branches = _branches()
 	for i in branch_buttons.size():
 		var b = branch_buttons[i]

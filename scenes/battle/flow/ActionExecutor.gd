@@ -41,11 +41,19 @@ func execute(action: BattleAction, announce: bool = false) -> Outcome:
 	var fx: BattleFX = visual_manager.fx if visual_manager else null
 	var fx_snap: Dictionary = fx.snapshot() if fx else {}
 
+	CombatEngine.spread_targets(action)   # so the swing shows on every foe it hits
 	await _play_animation(action)
 
 	var rules: BattleRules = context.rules
 	var snap = rules.before_action(action) if rules else {}
+	Skill.strike_log.clear()
+	Skill.strike_log_on = true
 	outcome.result = combat_engine.execute_action(action)
+	Skill.strike_log_on = false
+	var multi := _multi_struck()
+	if not multi.is_empty():
+		await _replay_strikes(action, multi)
+	Skill.strike_log.clear()   # holds the fighters: let them go
 	if not outcome.result:
 		push_error("ActionExecutor: CombatEngine returned null for %s" % action.get_description())
 		outcome.result = ActionResult.failure_msg("Action failed")
@@ -56,7 +64,7 @@ func execute(action: BattleAction, announce: bool = false) -> Outcome:
 	# Break, Link, turn order, elite affixes (BattleRules)
 	var rule_lines: Array = rules.after_action(action, snap) if rules else []
 	if fx:
-		fx.report(fx_snap, action, outcome.result, rule_lines)
+		fx.report(fx_snap, action, outcome.result, rule_lines, multi)
 	if rules:
 		for line in rule_lines:
 			ui_controller.add_combat_log(line, "gold")
@@ -73,6 +81,42 @@ func execute(action: BattleAction, announce: bool = false) -> Outcome:
 
 	outcome.dead = _collect_dead(action)
 	return outcome
+
+## Targets struck more than once this action (multi-hit skills, a second
+## blade): {target: true}.
+func _multi_struck() -> Dictionary:
+	var n := {}
+	for st in Skill.strike_log:
+		n[st.target] = int(n.get(st.target, 0)) + 1
+	var out := {}
+	for t in n:
+		if int(n[t]) > 1:
+			out[t] = true
+	return out
+
+## One swing and one number per strike; the total follows (BattleFX.report).
+func _replay_strikes(action: BattleAction, multi: Dictionary) -> void:
+	var fx: BattleFX = visual_manager.fx if visual_manager else null
+	var is_magic: bool = action.type == BattleAction.ActionType.SKILL and action.skill_data \
+		and action.skill_data.ability_type != Skill.AbilityType.PHYSICAL
+	var seen := {}
+	for st in Skill.strike_log:
+		var t: CharacterData = st.target
+		if not multi.has(t):
+			continue
+		if seen.has(t) and visual_manager:   # the first swing already played
+			visual_manager.play_attack_animation(action.actor, t, is_magic)
+		seen[t] = true
+		if fx:
+			if bool(st.miss):
+				fx.popup(t, "Miss", Color(0.8, 0.85, 0.95), 20)
+			else:
+				fx.popup(t, str(int(st.damage)) + ("!" if bool(st.crit) else ""), Color(1.0, 0.78, 0.2) if bool(st.crit) else Color(1, 1, 1), 22 if not bool(st.crit) else 28)
+				fx.burst(t, Color.WHITE, 8)
+			if not context.is_hero(t) and visual_manager:
+				visual_manager.recoil(t, 6.0)
+		Sound.play("hit", -4.0)
+		await _wait(0.32)
 
 # === ANIMATION ===
 

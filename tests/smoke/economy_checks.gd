@@ -42,6 +42,7 @@ func _phase0_checks() -> void:
 	_leak_checks()
 	_data_registry_checks()
 	_combat_rules_checks()
+	_playtest_fix_checks()
 	
 	# Class-biased loot rolls (Breather drops pass the player's class)
 	var biased_ok := true

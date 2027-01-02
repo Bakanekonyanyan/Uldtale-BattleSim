@@ -1870,8 +1870,11 @@ func _world_events_checks() -> void:
 		var res := GuildManager.turn_in(r, int(b.uid))
 		check(res.ok and WorldClock.current_event(r).is_empty() and float(TownStanding.st(r).get("help", 0.0)) > h_before and String(res.reason).contains("drove the stampede back"), "stampede: drive it back and it ends, and the town remembers (%s)" % res.reason)
 	WorldClock.start_event(r, "stampede", "goblin_forest")
-	WorldClock.advance(r, 6)
-	check(GuildManager.get_active(r).filter(func(b): return b.get("stampede", false)).is_empty() and GuildManager.get_demerits(r) == 0, "stampede: left alone, it ends; the urgent bounty goes quietly")
+	for i in range(6):   # stop when it ends: a new event may roll in after
+		WorldClock.advance(r, 1)
+		if WorldClock.current_event(r).is_empty():
+			break
+	check(GuildManager.get_active(r).filter(func(b): return b.get("stampede", false)).is_empty() and GuildManager.get_demerits(r) == 0, "stampede: left alone, it ends; the urgent bounty goes quietly (bounties %d, demerits %d, event %s)" % [GuildManager.get_active(r).filter(func(b): return b.get("stampede", false)).size(), GuildManager.get_demerits(r), str(WorldClock.current_event(r).get("id", ""))])
 	DungeonStateManager.active_player = prev_active
 
 ## Selling materials to the crafters (CrafterTrade.gd, market.json crafter_trade)

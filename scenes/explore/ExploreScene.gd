@@ -354,6 +354,22 @@ func _refresh_party() -> void:
 			bar.position = Vector2(98, 36 + i * 23)
 			HudStyle.set_bar(bar, float(r[1]), float(max(1, int(r[2]))), HudStyle.HP_LOW if r[0] == "HP" and float(r[1]) < float(r[2]) * 0.3 else r[3])
 			card.add_child(bar)
+		var st := FieldStatus.short(c)
+		var sl := HudStyle.label(st if st != "" else "No status effects", 11, Color("#c7a6ff") if st != "" else HudStyle.MUTED)
+		sl.position = Vector2(10, 84)
+		sl.size = Vector2(170, 16)
+		sl.clip_text = true
+		card.add_child(sl)
+		# tap the card: statuses with steps left, and what each does
+		var open := Button.new()
+		open.flat = true
+		open.focus_mode = Control.FOCUS_NONE
+		open.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		open.tooltip_text = "%s: status effects" % c.name
+		open.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var who: CharacterData = c
+		open.pressed.connect(func(): FieldStatus.open(self, who))
+		card.add_child(open)
 		party_box.add_child(card)
 
 func _refresh_action() -> void:
@@ -565,6 +581,11 @@ func _move(rel: int) -> void:
 			return
 	MapManager.run["pos"] = to
 	MapManager.reveal(player, loc, fl, to, face, MapManager.auto_path(player), MapManager.auto_walls(player))
+	# poison, burn, bleed... tick with each step (FieldStatus)
+	var crew: Array = [player]
+	crew.append_array(PartyManager.battle_allies())
+	for line in FieldStatus.step(crew):
+		_say("[color=#c7a6ff]%s[/color]" % line)
 	Sound.play("ui_hover", -14.0, 0.8 + RandomManager.randf() * 0.2)
 	_steps_since_save += 1
 	if _steps_since_save >= 15:

@@ -38,6 +38,7 @@ static func attach(chrome: ScreenChrome, active: String, character: CharacterDat
 			continue
 		var b := Button.new()
 		b.text = t[1] + _badge(t[0], character)
+		b.set_meta("tab", t[0])
 		b.custom_minimum_size = Vector2(128, 40)
 		b.focus_mode = Control.FOCUS_NONE
 		if t[0] == active:
@@ -49,6 +50,17 @@ static func attach(chrome: ScreenChrome, active: String, character: CharacterDat
 		tabs.append(b)
 	ScreenChrome.set_active_tab(tabs, index)
 	return row
+
+## Relabel the tabs' point badges (after spending talent or attribute points).
+static func refresh(row: HBoxContainer, character: CharacterData) -> void:
+	if row == null or not is_instance_valid(row):
+		return
+	for b in row.get_children():
+		if b is Button and b.has_meta("tab"):
+			var id := String(b.get_meta("tab"))
+			for t in TABS:
+				if t[0] == id:
+					b.text = t[1] + _badge(id, character)
 
 ## "(3)" when there are points to spend.
 static func _badge(tab: String, c: CharacterData) -> String:
