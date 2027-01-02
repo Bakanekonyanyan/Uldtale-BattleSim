@@ -54,10 +54,10 @@ static func apply(e: CharacterData, id: String) -> void:
 ## A smaller copy of a Splitting elite (no affix of its own).
 static func make_fragment(parent: CharacterData, hp_frac: float, n: int, floor_num: int) -> CharacterData:
 	var arch = String(parent.get_meta("archetype", ""))
-	var saved = EnemyFactory.force_archetype
-	EnemyFactory.force_archetype = arch
+	# same race and class as the parent, so it gets the parent's art
+	EnemyFactory.force_next = {"race": String(parent.race), "arch": arch}
 	var c = EnemyFactory.create_enemy(1, floor_num, 1, 0)
-	EnemyFactory.force_archetype = saved
+	EnemyFactory.force_next = {}
 	c.name = "%s Fragment %d" % [String(parent.name).get_slice(" ", 1), n]
 	c.hp_multiplier *= hp_frac
 	c.calculate_secondary_attributes()

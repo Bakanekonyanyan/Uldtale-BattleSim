@@ -76,6 +76,8 @@ Progression
 * Rarity-based loot with random affixes (stats, on-hit effects, crit and dodge)
 * Monster parts: ears, snouts, fangs and wings to sell to the Guild or craft with
 * Full inventory and stash system, with item cards that compare loot to what you're wearing
+* Favourite items (★) in your pack and stash, kept safe from selling and salvaging
+* Touch screens: drag to scroll any list, tap to pick several items at once
 * Backpacks: 50 slots to start, up to 90 with the Shop's packs. Go over and you carry it home Overburdened.
 * Defeat has a cost: rescue fees, injuries, and gear lost to the Guild's Lost & Found
 * Optional permadeath mode
@@ -91,7 +93,7 @@ Town
 
 * Shop with weekly stock, upgraded gear and a Market Report
 * A connected market: prices follow what's scarce, and the crafters can only make what the town has
-* Blacksmith (upgrade, reinforce, temper, and salvage gear)
+* Blacksmith (upgrade, reinforce, temper, and salvage gear, or salvage a whole rarity at once)
 * Sell your ore and herbs straight to the Blacksmith and Alchemist: they pay more than the shop and turn them into next week's stock
 * Alchemist (39 recipes for potions and consumables, including revive tears)
 * Enchanter (raise an item's rarity and add an enchantment, if you're lucky)

@@ -14,6 +14,8 @@ enum TargetType { SELF, ALLY, ENEMY, ALL_ALLIES, ALL_ENEMIES }
 @export var item_type: ItemType
 @export var value: int
 @export var stackable: bool = false
+## Marked by the player (★): kept out of selling and salvaging. Saved with the item.
+@export var favorite: bool = false
 @export var max_stack: int = 1
 
 # For consumables

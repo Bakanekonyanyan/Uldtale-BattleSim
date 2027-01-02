@@ -313,6 +313,7 @@ func is_weapon() -> bool:
 func get_upgrade_save_data() -> Dictionary:
 	ensure_upgrade_base()
 	return {
+		"favorite": favorite,
 		"upgrade_level": upgrade_level,
 		"base_damage": base_damage,
 		"base_armor": base_armor,
@@ -326,6 +327,7 @@ func get_upgrade_save_data() -> Dictionary:
 ## Restore upgrade fields. Old saves have none: the current stats become the base.
 func apply_upgrade_save_data(data: Dictionary) -> void:
 	item_level = int(data.get("item_level", item_level))
+	favorite = bool(data.get("favorite", false))
 	value = int(data.get("value", value))
 	base_damage = int(data.get("base_damage", damage))
 	base_armor = int(data.get("base_armor", armor_value))

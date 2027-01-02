@@ -39,6 +39,20 @@ func _ready():
 
 var chrome: ScreenChrome
 var inspect_button: Button
+var fav_button: Button
+
+## Toggle ★ on the selected items (all on, unless they all already are).
+func _on_favourite_pressed() -> void:
+	var list := _get_filtered_items()
+	var picked: Array = []
+	for i in item_list.get_selected_items():
+		if i < list.size():
+			picked.append(list[i])
+	if picked.is_empty():
+		return
+	ItemFavorites.toggle(picked)
+	SaveManager.save_game(player_character)
+	refresh_inventory()
 
 ## The selected item's full card (ItemCard), compared with what you're wearing.
 func _inspect(index: int) -> void:
@@ -67,6 +81,12 @@ func _apply_chrome():
 	$UI.add_child(inspect_button)
 	ScreenChrome.place(inspect_button, Rect2(672, 640, 160, 48))
 	inspect_button.pressed.connect(func(): _inspect(item_list.get_selected_items()[0] if item_list.is_anything_selected() else -1))
+	fav_button = Button.new()
+	fav_button.text = "★ Favourite"
+	fav_button.tooltip_text = "Mark the selected item: favourites are never sold or salvaged."
+	$UI.add_child(fav_button)
+	ScreenChrome.place(fav_button, Rect2(848, 640, 180, 48))
+	fav_button.pressed.connect(_on_favourite_pressed)
 	item_info_label.bbcode_enabled = true
 	chrome.set_info(ScreenChrome.money_text(player_character))
 

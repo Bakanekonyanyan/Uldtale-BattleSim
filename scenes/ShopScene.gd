@@ -36,9 +36,9 @@ func _ready():
 	
 	# Enable multi-select
 	if item_list:
-		item_list.select_mode = ItemList.SELECT_MULTI
+		item_list.select_mode = TouchUI.multi_mode()
 	if sell_item_list:
-		sell_item_list.select_mode = ItemList.SELECT_MULTI
+		sell_item_list.select_mode = TouchUI.multi_mode()
 	
 	setup_tabs()
 	
@@ -536,6 +536,7 @@ func _on_sell_pressed():
 	selected_items.reverse()
 	
 	var total_earned = 0
+	var kept := 0
 	
 	for item_index in selected_items:
 		# Re-fetch item keys EACH iteration
@@ -548,6 +549,9 @@ func _on_sell_pressed():
 		var item_id = current_keys[item_index]
 		var item_data = player_character.inventory.items[item_id]
 		var item = item_data.item
+		if ItemFavorites.is_favorite(item):
+			kept += 1
+			continue
 		var sell_value = ShopManager.sell_total(item, 1, player_character)   # town market: records the sale
 		
 		# Add to buyback BEFORE removing
@@ -560,6 +564,8 @@ func _on_sell_pressed():
 	refresh_sell_items()
 	refresh_shop_display()
 	clear_item_info()
+	if kept > 0 and status_label:
+		status_label.text = ItemFavorites.KEPT
 	
 	Log.debug("shop", "Sold %d items for %d copper" % [selected_items.size(), total_earned])
 
@@ -575,6 +581,7 @@ func _on_sell_all_pressed():
 	selected_items.reverse()
 	
 	var total_earned = 0
+	var kept := 0
 	
 	for item_index in selected_items:
 		# Re-fetch keys EACH iteration
@@ -587,6 +594,9 @@ func _on_sell_all_pressed():
 		var item_id = current_keys[item_index]
 		var item_data = player_character.inventory.items[item_id]
 		var item = item_data.item
+		if ItemFavorites.is_favorite(item):
+			kept += 1
+			continue
 		var quantity = item_data.quantity
 		var stack_value = ShopManager.sell_total(item, quantity, player_character)   # a big stack lowers its own price
 		var sell_value = int(ceil(float(stack_value) / max(1, quantity)))
@@ -601,6 +611,8 @@ func _on_sell_all_pressed():
 	refresh_sell_items()
 	refresh_shop_display()
 	clear_item_info()
+	if kept > 0 and status_label:
+		status_label.text = ItemFavorites.KEPT
 	
 	Log.debug("shop", "Sold all quantities of %d items for %d copper" % [selected_items.size(), total_earned])
 

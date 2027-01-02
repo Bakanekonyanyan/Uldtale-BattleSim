@@ -180,7 +180,7 @@ static func slot_name(slot: String) -> String:
 
 ## One list row: "Name  (ilvl 12)  x3  -  1s 20c". Same format on every screen.
 static func item_row(item, quantity := 1, price := -1) -> String:
-	var t: String = item.display_name
+	var t: String = ("★ " if bool(item.get("favorite")) else "") + item.display_name
 	if item is Equipment:
 		t += "  (ilvl %d)" % item.item_level
 	if quantity > 1:

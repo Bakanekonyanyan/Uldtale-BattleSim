@@ -80,6 +80,25 @@ func _build_ui() -> void:
 	# sell your ore, hides and trophies (CrafterTrade)
 	_button(ui, "Sell Materials", Vector2(1010, 526), _on_sell_pressed, Vector2(160, 40))
 
+	# salvage everything of one rarity (favourites ★ and worn gear are kept)
+	bulk_rarity = OptionButton.new()
+	for r in BULK_RARITIES:
+		bulk_rarity.add_item(r.capitalize())
+	bulk_rarity.position = Vector2(496, 640)
+	bulk_rarity.custom_minimum_size = Vector2(150, 40)
+	ui.add_child(bulk_rarity)
+	bulk_stash = CheckBox.new()
+	bulk_stash.text = "Include stash"
+	bulk_stash.button_pressed = true
+	bulk_stash.position = Vector2(656, 644)
+	ui.add_child(bulk_stash)
+	bulk_button = _button(ui, "Salvage All", Vector2(800, 640), _on_bulk_pressed, Vector2(190, 40))
+	bulk_button.tooltip_text = "Salvage every piece of this rarity you aren't wearing. Favourites (★) are kept."
+	bulk_dialog = ConfirmationDialog.new()
+	bulk_dialog.title = "Salvage All"
+	bulk_dialog.confirmed.connect(_do_bulk_salvage)
+	ui.add_child(bulk_dialog)
+
 	status_label = _label(ui, "", Vector2(496, 580), 16)
 	status_label.size = Vector2(670, 50)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -119,6 +138,8 @@ func _refresh() -> void:
 	upgrade_tab.button_pressed = mode == Mode.UPGRADE
 	salvage_tab.button_pressed = mode == Mode.SALVAGE
 	forge_tab.button_pressed = mode == Mode.FORGE
+	for c in [bulk_rarity, bulk_stash, bulk_button]:
+		c.visible = mode == Mode.SALVAGE
 	money_label.text = "Money: %s" % player_character.currency.get_formatted()
 	if mode == Mode.FORGE:
 		_refresh_forge()
@@ -131,7 +152,7 @@ func _refresh() -> void:
 			continue  # can't salvage what you're wearing
 		var item: Equipment = entry.item
 		var tag = "Equipped" if entry.where == "equipped" else entry.where.capitalize()
-		var text = "[%s] %s" % [tag, item.display_name]
+		var text = "[%s] %s%s" % [tag, "★ " if item.favorite else "", item.display_name]
 		if mode == Mode.UPGRADE:
 			text += "  (+%d/+%d)" % [item.upgrade_level, BlacksmithManager.get_max_level(item)]
 		var idx = gear_list.add_item(text)
@@ -315,6 +336,32 @@ func _do_salvage() -> void:
 	var result = BlacksmithManager.salvage(player_character, selected)
 	status_label.text = result.reason
 	selected = null
+	_refresh()
+
+const BULK_RARITIES := ["common", "uncommon", "magic", "rare", "epic", "legendary"]
+var bulk_rarity: OptionButton
+var bulk_stash: CheckBox
+var bulk_button: Button
+var bulk_dialog: ConfirmationDialog
+
+func _bulk_pick() -> String:
+	return String(BULK_RARITIES[max(0, bulk_rarity.selected)])
+
+func _on_bulk_pressed() -> void:
+	var r := _bulk_pick()
+	var n := BlacksmithManager.salvage_rarity_items(player_character, r, bulk_stash.button_pressed).size()
+	if n == 0:
+		status_label.text = "No %s gear to salvage (worn gear and favourites ★ are kept)." % r
+		return
+	bulk_dialog.dialog_text = "Salvage all %d %s piece%s%s?\nWorn gear and favourites (★) are kept. This destroys the items." % [
+		n, r, "" if n == 1 else "s", "" if bulk_stash.button_pressed else " in your pack"]
+	bulk_dialog.popup_centered()
+
+func _do_bulk_salvage() -> void:
+	var res := BlacksmithManager.salvage_rarity(player_character, _bulk_pick(), bulk_stash.button_pressed)
+	status_label.text = res.reason
+	selected = null
+	SaveManager.save_game(player_character)
 	_refresh()
 
 func _on_sell_pressed() -> void:

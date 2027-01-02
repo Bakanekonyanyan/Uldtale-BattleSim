@@ -111,7 +111,8 @@ func save_game(player: CharacterData):
 		else:
 			save_data["inventory"][item_key] = {
 				"quantity": item_data.quantity,
-				"is_equipment": false
+				"is_equipment": false,
+				"favorite": item.favorite
 			}
 	
 	# Save stash - same fix
@@ -161,7 +162,8 @@ func save_game(player: CharacterData):
 		else:
 			save_data["stash"][item_key] = {
 				"quantity": item_data.quantity,
-				"is_equipment": false
+				"is_equipment": false,
+				"favorite": item.favorite
 			}
 	
 	# Save equipped items - same fix
@@ -357,6 +359,7 @@ func load_game(character_name: String) -> CharacterData:
 				var item = ItemManager.get_item(item_key)
 				if item:
 					player.inventory.add_item(item, item_data["quantity"])
+					item.favorite = bool(item_data.get("favorite", false))
 	
 	# Load stash - same fix
 	if "stash" in save_data:
@@ -407,6 +410,7 @@ func load_game(character_name: String) -> CharacterData:
 				var item = ItemManager.get_item(item_key)
 				if item:
 					player.stash.add_item(item, item_data["quantity"])
+					item.favorite = bool(item_data.get("favorite", false))
 	
 	# Load equipped items - same fix
 	if "equipment" in save_data:

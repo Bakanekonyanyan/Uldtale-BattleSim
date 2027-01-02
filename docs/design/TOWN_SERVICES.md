@@ -351,6 +351,11 @@ pity bonus.
 
 The ore tier follows the item's level (iron below ilvl 6, mithril 6–11, adamant 12+).
 Salvaging requires a confirmation, and equipped items can't be salvaged.
+Favourite items (★, marked in the pack or the stash) can't be salvaged or sold either.
+**Salvage All** (on the Salvage tab) breaks every piece of one rarity in one go,
+with or without the stash. Worn gear and favourites are kept, and the result
+line says how many favourites were left alone
+(`BlacksmithManager.salvage_rarity`).
 
 ### 5.6 UI (shop background for now)
 `BlacksmithScene` has two tabs, Upgrade and Salvage. Both list equipped, pack and

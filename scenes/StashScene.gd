@@ -35,8 +35,8 @@ func _ready():
 		return
 	
 	#  ENABLE MULTI-SELECT
-	inventory_list.select_mode = ItemList.SELECT_MULTI
-	stash_list.select_mode = ItemList.SELECT_MULTI
+	inventory_list.select_mode = TouchUI.multi_mode()
+	stash_list.select_mode = TouchUI.multi_mode()
 	
 	setup_tabs()
 	setup_batch_buttons()  # NEW
@@ -56,6 +56,23 @@ func _ready():
 
 var chrome: ScreenChrome
 
+## Toggle ★ on everything selected in both lists.
+func _on_favourite_pressed() -> void:
+	var picked: Array = []
+	var inv := _get_filtered_items_from(player_character.inventory)
+	for i in inventory_list.get_selected_items():
+		if i < inv.size():
+			picked.append(player_character.inventory.items[inv[i].get("key")].item)
+	var st := _get_filtered_items_from(player_character.stash)
+	for i in stash_list.get_selected_items():
+		if i < st.size():
+			picked.append(player_character.stash.items[st[i].get("key")].item)
+	if picked.is_empty():
+		return
+	ItemFavorites.toggle(picked)
+	SaveManager.save_game(player_character)
+	refresh_lists()
+
 func _apply_chrome():
 	chrome = ScreenChrome.attach(self, "Bank  -  Your Vault", _on_back_pressed)
 	back_button.visible = false
@@ -73,6 +90,12 @@ func _apply_chrome():
 	ScreenChrome.place(move_to_inventory_button, Rect2(344, 548, 288, 36))
 	ScreenChrome.place(move_all_to_inventory_button, Rect2(344, 590, 288, 36))
 	ScreenChrome.place(item_info_label, Rect2(656, 72, 512, 552))
+	var fav := Button.new()
+	fav.text = "★ Favourite selected"
+	fav.tooltip_text = "Mark the selected items in either list: favourites are never sold or salvaged."
+	add_child(fav)
+	ScreenChrome.place(fav, Rect2(32, 632, 600, 36))
+	fav.pressed.connect(_on_favourite_pressed)
 	item_info_label.bbcode_enabled = true
 	chrome.set_info(ScreenChrome.money_text(player_character))
 

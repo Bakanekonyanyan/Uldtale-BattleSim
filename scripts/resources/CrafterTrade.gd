@@ -82,7 +82,7 @@ static func offers(player: CharacterData, crafter: String) -> Array:
 	for key in player.inventory.items:
 		var row: Dictionary = player.inventory.items[key]
 		var it = row.get("item")
-		if it is Item and not (it is Equipment) and wants(crafter, String(it.id)):
+		if it is Item and not (it is Equipment) and not it.favorite and wants(crafter, String(it.id)):
 			out.append({"key": key, "item": it, "quantity": int(row.get("quantity", 1))})
 	out.sort_custom(func(a, b): return String(a.item.display_name) < String(b.item.display_name))
 	return out

@@ -141,6 +141,8 @@ func get_salvage_preview(item: Equipment) -> Dictionary:
 func salvage(player: CharacterData, item: Equipment) -> Dictionary:
 	if is_equipped(player, item):
 		return {"ok": false, "reason": "Unequip %s before salvaging it." % item.display_name, "materials": {}}
+	if item.favorite:
+		return {"ok": false, "reason": "%s is a favourite (★). Unmark it to salvage it." % item.display_name, "materials": {}}
 	var container: Inventory = null
 	if player.inventory.items.has(item.inventory_key) and player.inventory.items[item.inventory_key].item == item:
 		container = player.inventory
@@ -161,6 +163,43 @@ func salvage(player: CharacterData, item: Equipment) -> Dictionary:
 		player.add_to_pack(ItemManager.get_item(id), mats[id])
 		parts.append("%d x %s" % [mats[id], ItemManager.get_item(id).display_name])
 	return {"ok": true, "reason": "Salvaged %s into %s." % [item.display_name, ", ".join(parts)], "materials": mats}
+
+## Every piece of `rarity` in the pack (and the stash, if `stash`) that isn't
+## worn or a favourite. What salvage_rarity would break.
+func salvage_rarity_items(player: CharacterData, rarity: String, stash := true) -> Array:
+	var out: Array = []
+	for entry in list_gear(player):
+		if entry.where == "equipped" or (entry.where == "stash" and not stash):
+			continue
+		var it: Equipment = entry.item
+		if it.rarity == rarity and not it.favorite:
+			out.append(it)
+	return out
+
+## Salvage them all. Returns {"ok", "count", "kept", "reason", "materials"}:
+## kept = favourites of that rarity left alone.
+func salvage_rarity(player: CharacterData, rarity: String, stash := true) -> Dictionary:
+	var kept := 0
+	for entry in list_gear(player):
+		if entry.where != "equipped" and (stash or entry.where != "stash") \
+				and entry.item.rarity == rarity and entry.item.favorite:
+			kept += 1
+	var total := {}
+	var count := 0
+	for it in salvage_rarity_items(player, rarity, stash):
+		var r := salvage(player, it)
+		if r.ok:
+			count += 1
+			for id in r.materials:
+				total[id] = int(total.get(id, 0)) + int(r.materials[id])
+	var parts: PackedStringArray = []
+	for id in total:
+		parts.append("%d x %s" % [total[id], ItemManager.get_item(id).display_name])
+	var msg := "No %s gear to salvage." % rarity if count == 0 else \
+		"Salvaged %d %s piece%s into %s." % [count, rarity, "" if count == 1 else "s", ", ".join(parts)]
+	if kept > 0:
+		msg += " Kept %d favourite%s ★." % [kept, "" if kept == 1 else "s"]
+	return {"ok": count > 0, "count": count, "kept": kept, "reason": msg, "materials": total}
 
 # === INTERNAL ===
 

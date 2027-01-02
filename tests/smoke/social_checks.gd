@@ -1581,6 +1581,13 @@ func _aftermath_checks(p: CharacterData, mk: Callable, day: int) -> void:
 	ctx.enemies.append(af)
 	var c2 = p.currency.copper
 	line = BattleBonds.steal(sh, af)
+	for i in range(8):   # the odds top out at 90%
+		if not line.contains("nothing"):
+			break
+		af = EnemyFactory.create_enemy(1, 1, 1)
+		af.set_meta("npc_id", int(adv.id))
+		ctx.enemies.append(af)
+		line = BattleBonds.steal(sh, af)
 	sc["base"] = b0
 	check(p.currency.copper > c2 and MemoryManager.about_of(adv, "you").any(func(m): return m.kind == "robbed_me"), "rob an adventurer mid-fight - and they remember (%s)" % line)
 	Summons.bind(null)

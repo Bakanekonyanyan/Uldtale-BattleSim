@@ -619,6 +619,29 @@ func _blacksmith_checks() -> void:
 	var worn = _make_gear("rare")
 	p.equipment["main_hand"] = worn
 	check(not BlacksmithManager.salvage(p, worn).ok, "can't salvage equipped gear")
+
+	# Favourites (★) are never salvaged; Salvage All takes a rarity and keeps them
+	var fp = make_player()   # a clean pack: the checks above leave gear behind
+	var fav = _make_gear("uncommon"); fav.favorite = true
+	var u1 = _make_gear("uncommon"); var u2 = _make_gear("uncommon")
+	var other = _make_gear("rare")
+	for g in [fav, u1, other]:
+		fp.inventory.add_item(g, 1)
+	fp.stash.add_item(u2, 1)
+	check(not BlacksmithManager.salvage(fp, fav).ok, "a favourite can't be salvaged")
+	check(BlacksmithManager.salvage_rarity_items(fp, "uncommon", false).size() == 1, "Salvage All without the stash takes only the pack")
+	var bulk = BlacksmithManager.salvage_rarity(fp, "uncommon")
+	check(bulk.count == 2 and bulk.kept == 1 and fp.inventory.items.has(fav.inventory_key)
+		and fp.inventory.items.has(other.inventory_key) and not fp.stash.items.has(u2.inventory_key),
+		"Salvage All breaks every uncommon piece, keeps the favourite and other rarities (%s)" % bulk.reason)
+	check(ScreenChrome.item_row(fav).begins_with("★"), "favourites show a star in lists")
+	var fav_save: Dictionary = fav.get_upgrade_save_data()
+	var fav_back = _make_gear("uncommon"); fav_back.apply_upgrade_save_data(fav_save)
+	check(fav_back.favorite, "the favourite mark is saved with the item")
+	ItemFavorites.toggle([u1, fav])
+	check(u1.favorite and fav.favorite, "toggling a mixed selection marks them all")
+	ItemFavorites.toggle([u1, fav])
+	check(not u1.favorite and not fav.favorite, "toggling an all-marked selection clears them")
 	
 	# Caster off-hand bonuses now apply, survive recalculation, and scale with upgrades
 	var mage = make_player()

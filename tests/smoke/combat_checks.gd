@@ -395,6 +395,7 @@ func _combat_rules_checks() -> void:
 	rules._affix_checks(sp, hp_sp)
 	var spawned = rules.take_spawns()
 	check(spawned.size() == 2 and spawned.all(func(c): return c.max_hp < sp.max_hp and c in ctx.enemies), "a Splitting elite splits into two smaller enemies")
+	check(spawned.all(func(c): return c.race == sp.race and c.get_meta("archetype", "") == sp.get_meta("archetype", "")), "fragments share the parent's race and class (so they use its art)")
 	var rg = EnemyFactory.create_enemy(1, 3, 1)
 	EliteAffixes.apply(rg, "enraged")
 	var dm = rg.damage_multiplier

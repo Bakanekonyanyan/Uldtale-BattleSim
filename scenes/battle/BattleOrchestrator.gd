@@ -692,6 +692,8 @@ func _after_turn(actor: CharacterData) -> void:
 		enemy_planner.plan_intent(actor)
 	var spawned = rules.take_spawns()
 	for c in spawned:
+		if visual_manager:
+			visual_manager.add_enemy_sprite(c)   # fragments: art, and a place in the row
 		enemy_planner.add_enemy(c)
 	if not spawned.is_empty():
 		ui_controller._create_enemy_panels()
