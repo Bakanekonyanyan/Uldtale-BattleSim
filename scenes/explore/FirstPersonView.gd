@@ -44,10 +44,11 @@ static func elite_art(race: String, arch: String) -> Dictionary:
 		return {}
 	var shadow := "res://assets/Images/explore/elites/%s/%s" % [race.to_lower(), battle.get_file()]
 	if ResourceLoader.exists(shadow):
-		return {"path": shadow, "shadow": true}
-	return {"path": battle, "shadow": false}
+		return {"path": shadow, "shadow": true, "battle": battle}
+	return {"path": battle, "shadow": false, "battle": battle}
 
-## Elite art this tall (px) stands ELITE_H corridor widths tall (taller art, taller foe).
+## Battle art this tall (px) stands ELITE_H corridor widths tall (taller art,
+## taller foe); the shadow version, any size, is drawn at its battle art's height.
 const ELITE_REF_H := 215.0
 const ELITE_H := 0.62
 ## Battle art standing in for a missing shadow version is tinted this dark.
@@ -177,12 +178,27 @@ func _sprite(n: String, base: Vector2, frac: float, lane: float, d: int) -> bool
 		return false
 	var wpx := frac * lane
 	var hpx := wpx * t.get_height() / float(t.get_width())
-	draw_texture_rect(t, Rect2(base.x - wpx * 0.5, base.y - hpx, wpx, hpx), false, _fog(Color.WHITE, d))
+	var rr := Rect2(base.x - wpx * 0.5, base.y - hpx, wpx, hpx)
+	draw_texture_rect(t, rr, false, _fog(Color.WHITE, d))
+	_eyes(t, rr, d)
 	return true
 
 ## Things that give off light this frame (ExploreLighting reads it):
 ## {kind, pos (view px), lane (corridor width there, px), d (depth)}.
 var light_spots: Array = []
+## Glowing eyes this frame (ExploreLighting draws them above the dark):
+## {pos, r (px), color, d}.
+var eye_spots: Array = []
+
+## Note the glowing eyes of a texture drawn in `r` (data/lighting.json "eyes").
+func _eyes(t: Texture2D, r: Rect2, d: int) -> void:
+	var key := t.resource_path.trim_prefix("res://assets/Images/explore/").trim_suffix(".png")
+	var e: Dictionary = LightKit.cfg().get("eyes", {}).get(key, {})
+	if e.is_empty():
+		return
+	for a in e.get("at", []):
+		eye_spots.append({"pos": r.position + Vector2(float(a[0]) * r.size.x, float(a[1]) * r.size.y),
+			"r": float(e.get("size", 0.03)) * r.size.y, "color": Color(String(e.get("color", "#ffffff"))), "d": d})
 
 ## Note a light source (kind = a data/lighting.json "props" key).
 func _glow(kind: String, at: Vector2, lane: float, d: int) -> void:
@@ -254,6 +270,7 @@ func _fog(c: Color, d: float) -> Color:
 
 func _draw() -> void:
 	light_spots.clear()
+	eye_spots.clear()
 	if floor_data.is_empty():
 		return
 	var shake = Vector2(sin(bump_t * 40.0) * 6.0 * bump_t, 0)
@@ -338,10 +355,14 @@ func _draw() -> void:
 				var et: Texture2D = _load_tex(String(art.path)) if not art.is_empty() else null
 				if et and not _ask("stalker", c):
 					# the Elite as itself, in shadow; its eyes glow near the top
-					var hpx := wide * ELITE_H * et.get_height() / ELITE_REF_H
+					var bt := _load_tex(String(art.battle))
+					var ref_h: float = float(bt.get_height()) if bt else ELITE_REF_H
+					var hpx: float = wide * ELITE_H * ref_h / ELITE_REF_H
 					var wpx := hpx * et.get_width() / float(et.get_height())
 					var tint := _fog(Color.WHITE if bool(art.shadow) else SHADOW_TINT, d)
-					draw_texture_rect(et, Rect2(base.x - wpx * 0.5, base.y - hpx, wpx, hpx), false, tint)
+					var er2 := Rect2(base.x - wpx * 0.5, base.y - hpx, wpx, hpx)
+					draw_texture_rect(et, er2, false, tint)
+					_eyes(et, er2, d)
 					_glow("elite_alert" if alert else "elite", base - Vector2(0, hpx * 0.86), wide, d)
 					continue
 				_glow("stalker" if _ask("stalker", c) else ("elite_alert" if alert else "elite"), base - Vector2(0, wide * 0.42), wide, d)
@@ -498,7 +519,7 @@ func _prop(c: Vector2i, near: Rect2, far: Rect2, d: int) -> void:
 		"stairs":
 			if _sprite("stairs", base + Vector2(0, lane * 0.04), 0.75, lane, d):
 				if not done:
-					_sprite("guardian", base - Vector2(0, lane * 0.08), 0.5, lane, d)
+					_sprite("guardian", base + Vector2(0, lane * 0.02), 0.37, lane, d)
 				return
 	match String(ft.type):
 		"chest":

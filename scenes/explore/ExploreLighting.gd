@@ -110,6 +110,15 @@ class Overlay extends Control:
 		if rig == null or not LightKit.enabled():
 			return
 		ExploreLighting.draw_atmosphere(self, Rect2(Vector2.ZERO, size), rig.settings, rig._t, hash([rig.view.pos, rig.view.facing]))
+		# glowing eyes, pulsing a little, dimmer with distance
+		var pulse := 0.9 + 0.1 * sin(rig._t * 2.3)
+		for e in rig.view.eye_spots:
+			var c: Color = e.color
+			var fade := clampf(1.0 - float(e.d) / float(rig.view.depth + 2), 0.25, 1.0) * pulse
+			var r := maxf(1.0, float(e.r))
+			draw_circle(e.pos, r * 3.2, Color(c.r, c.g, c.b, 0.16 * fade))
+			draw_circle(e.pos, r * 1.7, Color(c.r, c.g, c.b, 0.35 * fade))
+			draw_circle(e.pos, r * 0.8, Color(c.r, c.g, c.b, 0.9 * fade))
 
 ## Shafts of light from above and drifting motes, drawn onto `ci` inside
 ## `r` (battles use it too). `shaft_seed` fixes where the shafts fall.

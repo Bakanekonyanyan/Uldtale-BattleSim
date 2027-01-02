@@ -125,7 +125,8 @@ Props are shared by every area, but an area can have its own version of any
 of them: put it at `assets/Images/explore/<location>/props/<name>.png` (same
 names as `assets/Images/explore/props/`). The first one is the floor
 guardian, `goblin_forest/props/guardian.png`, drawn in the shadow style (dark
-fill, black lines, glowing eyes).
+fill, black lines, glowing eyes); it stands on the stairs at 37% of the
+corridor's width, its feet a little below the top step.
 
 Elites on the map are who they'll be in the fight: each gets a race and class
 when the floor starts, and the view shows that class in the shadow style. The file is
@@ -138,9 +139,15 @@ when the floor starts, and the view shows that class in the shadow style. The fi
 | Mage | `elites/goblin/mage.png` |
 | Hexer, Shaman | `elites/goblin/hexer.png` |
 
-Draw them at the battle art's scale: height sets how tall the Elite stands
-(215 px = about two-thirds of the corridor's width), and taller art stands
-taller. Until a shadow version exists, the view darkens the battle art.
+All four goblin Elites are drawn. Any size works: the view stands each
+Elite as tall as its battle art would be (the battle Brute's 215 px = about
+two-thirds of the corridor's width). Full-size originals are kept in
+`art_source/explore/`; the game copies are 640 px tall. A class with no
+shadow version yet shows its battle art, darkened.
+
+Eyes glow above the darkness: each drawing's eye positions and colour are in
+`data/lighting.json` "eyes", keyed by the file (e.g. `elites/goblin/brute`),
+as fractions of the image. A new drawing needs an entry there to glow.
 
 ### Light
 

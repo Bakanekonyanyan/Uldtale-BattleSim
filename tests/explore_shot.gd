@@ -89,6 +89,10 @@ func _ready() -> void:
 				scene._refresh()
 				scene._describe_tile()
 				await _shot("elite")
+				for arch in ["Minion", "Mage", "Hexer"]:
+					MapManager.run.elites.shot["arch"] = arch
+					scene._refresh()
+					await _shot("elite_" + arch.to_lower())
 				# the Stalker in the same spot (and its HUD readout)
 				MapManager.run["elites"] = {MapManager.STALKER: {"pos": c, "move": "stalk", "route": [c], "ri": 0, "rd": 1, "alert": true}}
 				scene._refresh()

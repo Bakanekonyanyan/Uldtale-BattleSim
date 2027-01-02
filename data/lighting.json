@@ -23,5 +23,13 @@
 		"troll_caves": {"ambient": "#6a7388", "key": "#a8dcff", "key_energy": 0.5, "boss_halo": "#60c0ff", "boss_halo_energy": 2.6},
 		"orc_plains": {"ambient": "#b0a290", "key": "#ffe0a8", "key_energy": 0.4, "boss_halo": "#ff8a30", "boss_halo_energy": 2.4},
 		"fairy_circles": {"ambient": "#7a6c8c", "key": "#ffc8f0", "key_energy": 0.5, "boss_halo": "#e070ff", "boss_halo_energy": 2.6}
+	},
+	"eyes": {
+		"_doc": "Glowing eyes on exploration art, drawn above the darkness. Keyed by the file under assets/Images/explore/ (no .png). at: each glow's centre as fractions of the image (0,0 top-left); size: the glow's radius as a fraction of the image's height.",
+		"elites/goblin/brute": {"color": "#ffffff", "size": 0.028, "at": [[0.501, 0.095], [0.677, 0.115]]},
+		"elites/goblin/hexer": {"color": "#a070ff", "size": 0.026, "at": [[0.44, 0.235], [0.593, 0.233]]},
+		"elites/goblin/mage": {"color": "#ffd23c", "size": 0.026, "at": [[0.425, 0.186], [0.538, 0.179], [0.07, 0.237]]},
+		"elites/goblin/minion": {"color": "#ff3a2a", "size": 0.032, "at": [[0.433, 0.151], [0.53, 0.21]]},
+		"goblin_forest/props/guardian": {"color": "#ff2a2a", "size": 0.016, "at": [[0.386, 0.124], [0.58, 0.121]]}
 	}
 }
