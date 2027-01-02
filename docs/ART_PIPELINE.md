@@ -85,6 +85,8 @@ PNGs:
 | Source (SVG) | Used by the game (PNG) |
 |---|---|
 | `art/inspiration/exploration/props/*.svg` | `assets/Images/explore/props/*.png`: chest (closed / open / secret), campfire (lit / out), door, tangle (shortcut), ledge (one-way), stairs, herbs (fresh / picked), elite (calm / alert), guardian, exit |
+
+Hand-drawn so far: door, chest and chest_open (chest_secret uses the closed chest until its own drawing). Full-size originals go in `art_source/explore/props/`.
 | `art/inspiration/exploration/items/*.svg` | `assets/Images/explore/items/*.png`: Homeward Thread, Waystone |
 
 They are a starting point for mood and readability, not the final style. To
